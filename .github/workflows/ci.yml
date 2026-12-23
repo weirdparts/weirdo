@@ -18,6 +18,7 @@ jobs:
         run: python3 scripts/check-publication.py
       - name: Install pinned toolchain and targets
         run: rustup show
+      - run: python3 scripts/ci-zig.py
       - name: Check features, cross-builds, docs, and Embassy host example
         run: sh scripts/check.sh
       - uses: actions/setup-node@v4
@@ -94,6 +95,7 @@ jobs:
       - run: |
           rustup show
           rustup target add riscv32imc-unknown-none-elf
+      - run: python3 scripts/ci-zig.py
       - name: Check USB controller and relocated CH32 projects
         run: sh scripts/check-ch32.sh
 
@@ -128,6 +130,7 @@ jobs:
         run: sh scripts/check-micropython-devices.sh
       - name: Check Arduino files and shared LittleFS volumes
         run: sh scripts/check-arduino-filesystem.sh
+      - run: python3 scripts/ci-zig.py
       - name: Build relocated projects using managed tools
         run: sh scripts/check-foreign-projects.sh
       - name: Check image reproducibility across paths and tool stores
@@ -135,6 +138,7 @@ jobs:
       - name: Verify installation is sufficient on a minimal host
         run: |
           docker run --rm \
+            -e WEIRDO_BUNDLE=/opt/bundle -v "$WEIRDO_BUNDLE:/opt/bundle:ro" \
             -v "$PWD/target/release/weirdo:/opt/weirdo:ro" \
             -v "$PWD/examples:/examples:ro" \
             -v "$PWD/scripts/check-managed-install.sh:/check.sh:ro" \

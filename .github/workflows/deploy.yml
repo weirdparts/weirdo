@@ -71,6 +71,9 @@ jobs:
           overwrite: true
 
   app:
+    permissions:
+      contents: read
+      actions: read
     if: github.ref == 'refs/heads/main' && !inputs.check_only
     runs-on: ubuntu-24.04
     timeout-minutes: 100
@@ -107,20 +110,17 @@ jobs:
         with:
           path: web/compiler/pack
           key: compiler-linux-v1-${{ steps.inputs.outputs.pack }}
-      - name: Build the compiler pack with the in-tree AG32 engine
+      - name: Prepare the tested AG32 toolchain
         if: steps.pack.outputs.cache-hit != 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y bison flex libfl-dev m4 cmake pkg-config
-          pip install ziglang==0.17.1 cargo-zigbuild==0.24.1
-          mkdir -p "$RUNNER_TEMP/bin" "$RUNNER_TEMP/fabric"
-          printf '#!/bin/sh\nexec python3 -m ziglang "$@"\n' > "$RUNNER_TEMP/bin/zig"
-          chmod +x "$RUNNER_TEMP/bin/zig"
-          export PATH="$RUNNER_TEMP/bin:$PATH"
-          GLIBC=2.28 sh scripts/package-ag32-fabric.sh x86_64-unknown-linux-gnu "$RUNNER_TEMP/fabric"
-          tar -xJf "$RUNNER_TEMP"/fabric/*.tar.xz --strip-components=1 -C "$RUNNER_TEMP/fabric"
-          export WEIRDO_AG32_FABRIC="$RUNNER_TEMP/fabric"
-          pnpm --dir app prepare:compiler
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-fabric.sh
+      - name: Stage the pinned Linux Zig archive
+        if: steps.pack.outputs.cache-hit != 'true'
+        run: python3 scripts/ci-zig.py
+      - name: Build the browser compiler pack
+        if: steps.pack.outputs.cache-hit != 'true'
+        run: pnpm --dir app prepare:compiler
       - name: Build and test the IDE and Worker
         working-directory: app
         run: |
