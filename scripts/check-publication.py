@@ -33,7 +33,9 @@ def inspect(name, data, depth=0):
     if data[257:262] == b"ustar":
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tar:
             for entry in tar:
-                if entry.uname not in ("", "root") or entry.gname not in ("", "root"):
+                # BSD tar names the system group (gid 0) wheel on macOS.
+                system_group = entry.gname == "wheel" and entry.gid == 0
+                if entry.uname not in ("", "root") or (entry.gname not in ("", "root") and not system_group):
                     yield name, "archive owner"
                 if entry.isfile():
                     yield from inspect(f"{name}!{entry.name}", tar.extractfile(entry).read(), depth + 1)

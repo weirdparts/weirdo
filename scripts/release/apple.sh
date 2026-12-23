@@ -104,7 +104,7 @@ sign_candidates() {
             version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
             stem="$out/Weirdware-$version-$arch-apple-darwin"
             ditto -c -k --keepParent "$app" "$stem.zip"
-            COPYFILE_DISABLE=1 tar --no-xattrs --no-acls -czf "$stem.app.tar.gz" -C "$(dirname "$app")" Weirdware.app
+            COPYFILE_DISABLE=1 tar --no-xattrs --no-acls --uid 0 --gid 0 -czf "$stem.app.tar.gz" -C "$(dirname "$app")" Weirdware.app
         done
     fi
     stage="checksums"
