@@ -19,10 +19,32 @@ a signed installation.
 | Windows x64 | Cross-compiled the desktop host, CLI and stdio adapter. Managed Rust uses the GNU host with the official MinGW component. Verify on Windows, including WebView2 and ConPTY. Arduino, MicroPython and the AG32 tool releases still need Windows ports. |
 | Linux | Ubuntu ARM64 under Xvfb passed the Chiare Rust workbench test twice, including a repeat with Cargo offline. Checked shell directory and bundled CLI, Git staging, MCP access and five native tests. Check x86-64, installers and USB permissions. |
 | Tool distribution | All seven Apple silicon starters built from an empty store with offline sync, Cargo offline and a final locked sync. The pack includes verified tool archives and a separate Cargo seed. The Diretta Verilog tutorial circuit also built offline. Check first use without developer tools, third-party notices and corresponding source before signing. Git currently comes from the host. |
-| Chiare USB | The bundled CLI entered the loader at 1200 baud, programmed and verified the 23,264-byte Embassy test and received the expected echo. Restored the tutorial and exercised both blink speeds and steady LED commands. |
-| Diretta USB | Verified the saved pair before testing. The bundled CLI loaded a 6,100-byte Rust program and 99,944-byte circuit in RAM. After a power cycle the saved program enumerated again and all 262,144 flash bytes matched. |
-| Desktop UI and accounts | Repeat physical tests through the desktop controls, including contention and disconnects. GitHub still needs a browser handoff, OS credential storage and private repository creation. |
-| Distribution | Keep the release on hold for production USB IDs, signing, update and rollback tests, offline installation and hardware checks across all hosts. |
+| Chiare USB | The macOS desktop app entered WCH ISP at 1200 baud, programmed and verified Rust firmware, reopened the monitor and received an echo. Installed the rebuilt tutorial on the assigned ID. Checked both blink speeds and steady off and on after a USB port power cycle. |
+| Diretta USB | The desktop controls switched the preview firmware to Diretta Boot and verified a 6,100-byte Rust program and 99,944-byte circuit in RAM. The CLI refused a competing monitor. All 262,144 flash bytes matched the backup before the loader upgrade. After installation, two identical full reads confirmed the new loader, USB circuit, echo application and original FPGA circuit. |
+| Device selection | Tested a mixed pair on macOS. Simulated ambiguous devices, port renumbering, disappearing ports and incorrect product names. Repeat with two physical boards of one model, cable removal, manual recovery, Windows and Linux. |
+| Distribution | Signing, update and rollback tests, clean offline installation and USB qualification on each host remain open. Desktop GitHub sign-in and repository creation are deferred. |
+
+### USB identity and runtime coverage
+
+Diretta's application and resident loader share a PID. Product strings
+distinguish the modes, and the loader must answer the protocol handshake.
+The native tools also accept named preview devices on `1209:0001`. Browser
+pickers request only the selected production ID. To migrate a preview
+Diretta for browser use, its resident loader also needs updating. On the
+test board, the 4,136-byte echo program changed only in its VID and PID.
+The Tigard remained attached during the USB port power cycle. Repeat with
+only USB-C connected before signing off on cold boot.
+
+| Board and runtime | Firmware identity | Evidence and next check |
+| --- | --- | --- |
+| Chiare Rust | `16d0:1600` | Physical desktop flash, verification, monitor reconnect and echo. The ROM still uses `1a86:55e0`. |
+| Chiare Arduino | `16d0:1600` | Programmed and verified the tutorial in WCH ISP. The USB console acknowledged all five LED commands. |
+| Chiare Embassy | `16d0:1600` | Offline build passed. Repeat the earlier physical upload on the assigned ID. |
+| Chiare MicroPython | Unavailable | No desktop starter. |
+| Diretta Rust | `16d0:1601` | Verified the production loader over SWD, persistent USB flash, 1200-baud reentry, RAM execution and 1,024-byte echo after reset and USB port cycling. Repeat physical button recovery. |
+| Diretta Arduino, Embassy and MicroPython | `16d0:1601` | Rebuilt tutorial images. Verify serial and recovery with the new loader for each runtime. |
+| Aria | `16d0:1602` reserved | CH572 identification only. No hardware available. No runtime, erase or upload enabled. |
+| Custom boards | Project configuration | Built Rust projects derived from Chiare and Diretta and a D121BAV project. D121 uses the ROM SRAM path. No custom hardware tested. |
 
 ## What opening the app feels like
 
@@ -37,9 +59,8 @@ pickers. Show setup progress, build failures and connection help inline.
 - **Open folder** edits in place. Watch for terminal and Git changes. Reload
   clean files, offer a diff for conflicting edits and journal unsaved buffers
   locally for crash recovery. Keep generated output out of normal search.
-- **Open from GitHub** creates a local checkout. Users can diff, stage,
-  commit and branch offline, then fetch, push or create a private repository
-  when connected. Losing the session never loses local changes.
+- **Source Control** uses local Git and the computer's existing credentials.
+  Desktop GitHub account integration is outside this preview.
 - **Build** saves changed buffers after checking disk versions. A conflict
   stops the build. Output shows the equivalent CLI invocation, progress and
   exit status. Problems opens source locations. Rebuild before upload if
@@ -174,7 +195,7 @@ uploads and restore it after re-enumeration. Match the selected board using
 available serial, physical path and protocol checks. Ask again on ambiguity.
 Test two identical boards, mixed boards, a busy port, unplug, loader timeout,
 1200-baud reset and manual recovery. Keep USB IDs in board configuration and
-test fixtures. Shipping firmware depends on the production identity migration.
+test fixtures. Test the assigned IDs with production loaders before shipping.
 
 Keep native [capabilities](https://v2.tauri.app/security/capabilities/) scoped
 to the packaged workbench. External links and sign-in open in the system

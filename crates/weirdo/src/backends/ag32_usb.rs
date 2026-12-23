@@ -123,8 +123,8 @@ enum Device {
     Loader,
 }
 
-// The VID/PID is shared with other development devices. Only the USB
-// application built with the reset hook advertises "Diretta".
+// Previously shipped development loaders can still receive a production application.
+// Validate the product and the DUB1 handshake even with the assigned VID/PID.
 fn select_port<'a>(
     ports: &'a [SerialPortInfo],
     path: Option<&str>,
@@ -136,7 +136,7 @@ fn select_port<'a>(
         let SerialPortType::UsbPort(usb) = &port.port_type else {
             return None;
         };
-        if (usb.vid, usb.pid) != (0x1209, 0x0001) {
+        if !matches!((usb.vid, usb.pid), (0x16d0, 0x1601) | (0x1209, 1)) {
             return None;
         }
         let device = match usb.product.as_deref()? {

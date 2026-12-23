@@ -1,3 +1,4 @@
+import { desktop } from './desktop/bridge'
 import { useState } from 'react'
 import { Check, FolderPlus, LoaderCircle } from 'lucide-react'
 import { available, boards, runtimes, type Runtime, type Target } from './boards'
@@ -15,7 +16,13 @@ export default function NewProject({
   busy,
 }: {
   initial: Starter
-  create: (name: string, target: Target, runtime: Runtime, persistent?: boolean) => Promise<void>
+  create: (
+    name: string,
+    target: Target,
+    runtime: Runtime,
+    persistent?: boolean,
+    chooseParent?: boolean,
+  ) => Promise<void>
   cancel: () => void
   busy: boolean
 }) {
@@ -23,6 +30,7 @@ export default function NewProject({
   const [runtime, setRuntime] = useState(initial.runtime)
   const [persistent, setPersistent] = useState(false)
   const bare = target === 'diretta' && runtime === 'rust'
+  const [chooseParent, pick] = useState(false)
   const [name, setName] = useState<string>()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
@@ -39,7 +47,7 @@ export default function NewProject({
         setError('')
         setPending(true)
         try {
-          await create(project.trim(), target, runtime, bare && persistent)
+          await create(project.trim(), target, runtime, bare && persistent, chooseParent)
         } catch (err) {
           setError((err as Error).message)
         } finally {
@@ -49,6 +57,18 @@ export default function NewProject({
     >
       <fieldset disabled={pending || busy}>
         <h2>New project</h2>
+        {desktop && (
+          <label>
+            Location
+            <select
+              value={chooseParent ? 'pick' : 'default'}
+              onChange={(e) => pick(e.target.value === 'pick')}
+            >
+              <option value="default">Default projects folder</option>
+              <option value="pick">Choose a folder when creating…</option>
+            </select>
+          </label>
+        )}
         <label>
           Project name
           <input

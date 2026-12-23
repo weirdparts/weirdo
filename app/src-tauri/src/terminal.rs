@@ -11,6 +11,26 @@ use std::{
 };
 use tauri::{AppHandle, State, ipc::Channel};
 
+#[tauri::command]
+pub fn profiles() -> Vec<String> {
+    let mut names = vec!["Default".to_owned()];
+    #[cfg(unix)]
+    for path in [
+        "/bin/zsh",
+        "/bin/bash",
+        "/bin/sh",
+        "/usr/bin/fish",
+        "/opt/homebrew/bin/fish",
+        "/usr/local/bin/fish",
+    ] {
+        if std::path::Path::new(path).is_file() {
+            names.push(path.into());
+        }
+    }
+    #[cfg(windows)]
+    names.extend(["powershell.exe".to_string(), "cmd.exe".to_string()]);
+    names
+}
 struct Session {
     pty: Box<dyn MasterPty + Send>,
     input: Box<dyn Write + Send>,
@@ -38,6 +58,7 @@ pub async fn terminal_open(
     id: String,
     cols: u16,
     rows: u16,
+    profile: Option<String>,
     output: Channel<Vec<u8>>,
 ) -> Result<u32, Error> {
     static NEXT: AtomicU32 = AtomicU32::new(1);
@@ -48,6 +69,12 @@ pub async fn terminal_open(
         CommandBuilder::new(std::env::var_os("SHELL").unwrap_or_else(|| "/bin/sh".into()));
     #[cfg(windows)]
     let mut command = CommandBuilder::new("powershell.exe");
+    if let Some(profile) = profile.filter(|s| s != "Default") {
+        if !profiles().contains(&profile) {
+            return Err(anyhow::anyhow!("Unknown shell profile").into());
+        }
+        command = CommandBuilder::new(profile);
+    }
     command.cwd(project.root);
     command.env("TERM", "xterm-256color");
     command.env("COLORTERM", "truecolor");

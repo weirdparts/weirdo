@@ -141,6 +141,20 @@ fn pack(out: impl Write + Seek, root: &Path, files: Files) -> Result<()> {
     zip.finish()?;
     Ok(())
 }
+fn complete_snapshot(root: &Path, mut files: Files) -> Result<Files> {
+    let snapshot = scan(root, &files.keys().cloned().collect::<Vec<_>>())?;
+    let mut total = files.values().map(String::len).sum::<usize>() as u64;
+    for (name, (size, _)) in snapshot.deferred {
+        ensure!(
+            size <= 16 * 1024 * 1024 && total + size <= LIMIT,
+            "Source too large for ZIP export: {name}"
+        );
+        files.insert(name.clone(), fs::read_to_string(path(root, &name)?)?);
+        total += size;
+    }
+    Ok(files)
+}
+
 #[tauri::command]
 pub async fn export_project(
     app: AppHandle,
@@ -149,6 +163,7 @@ pub async fn export_project(
     files: Files,
 ) -> Result<(), Error> {
     let p = projects.get(&id, false)?;
+    let files = complete_snapshot(&p.root, files)?;
     if let Some(location) = app
         .dialog()
         .file()
@@ -179,9 +194,19 @@ fn round_trip() -> Result<()> {
         ("weird.toml".into(), "config".into()),
         ("src/main.rs".into(), "edited".into()),
     ]);
-    pack(fs::File::create(&zip)?, &root, files.clone())?;
+    fs::write(root.join("weird.toml"), "config")?;
+    fs::create_dir(root.join("src"))?;
+    let large = "x".repeat(300 * 1024);
+    fs::write(root.join("src/table.rs"), &large)?;
+    pack(
+        fs::File::create(&zip)?,
+        &root,
+        complete_snapshot(&root, files.clone())?,
+    )?;
+
     unpack(fs::File::open(&zip)?, &output)?;
     assert_eq!(read(&output)?, files);
+    assert_eq!(fs::read_to_string(output.join("src/table.rs"))?, large);
     assert_eq!(
         fs::read_to_string(output.join(".cargo/config.toml"))?,
         "profile"

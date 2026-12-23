@@ -478,7 +478,10 @@ Treat PA21 as reserved for reset unless your
 Set `[usb] supply_mv` to the MCU's actual supply, 3300 or 5000. It selects the
 USB PHY voltage mode and D+ pull-up. It does not set the voltage on the
 connector. The `1209:0001` pair is a pid.codes test identity for development.
-Use allocated IDs for a shipping device. `[upload]` tells weirdo how to find
+Use allocated IDs for a shipping device. Chiare uses `16d0:1600` and
+Diretta uses `16d0:1601`. Use your own pair for a custom product.
+
+`[upload]` tells weirdo how to find
 the firmware already on the board and ask it to enter the ROM. Its IDs can
 therefore differ while you migrate from existing firmware.
 

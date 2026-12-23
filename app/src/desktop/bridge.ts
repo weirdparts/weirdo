@@ -8,7 +8,28 @@ export function command<T>(cmd: string, args: Record<string, unknown> = {}) {
     throw new Error(String(e))
   })
 }
-export type Folder = { root: string; trusted: boolean }
+export type BoardInfo = {
+  board: string
+  target: Target | 'd121'
+  chip: string
+  framework: Runtime
+  executor: string
+  boot: string
+  environment: string
+  usb?: { product?: string; vid: number; pid: number } | null
+}
+export type Folder = {
+  root: string
+  trusted: boolean
+  board: BoardInfo
+  deferred: Record<string, unknown>
+}
+export type Scan = { files: Files; deferred: Record<string, unknown> }
+export function menuActions(callback: (name: string) => void) {
+  const handle = (event: Event) => callback((event as CustomEvent<string>).detail)
+  window.addEventListener('desktop-command', handle)
+  return () => window.removeEventListener('desktop-command', handle)
+}
 export type Snapshot = Folder & { id: string; name: string; files: Files }
 
 export async function openNative(options: {
@@ -16,27 +37,23 @@ export async function openNative(options: {
   starter?: [string, Target, Runtime]
   cloneUrl?: string
   importZip?: boolean
+  chooseParent?: boolean
+  custom?: string
 }) {
   const p = await command<Snapshot>('open_project', options)
-  const settings = p.files['weird.toml']
-  const target = settings.match(
-    /^board\s*=\s*["'](?:boards\/)?(chiare|diretta)(?:\.toml)?["']/m,
-  )?.[1] as Target
-  const lang = settings.match(/^framework\s*=\s*["'](rust|arduino|micropython)["']/m)?.[1]
-  const runtime = (
-    lang === 'rust' && /^executor\s*=\s*["']embassy["']/m.test(settings)
-      ? 'embassy'
-      : (lang ?? 'rust')
-  ) as Runtime
-  if (!target)
-    throw Error('Open a Chiare or Diretta folder. For a custom board, use the bundled CLI.')
+  const board = await command<BoardInfo>('inspect_project', { id: p.id })
+  // Only the editor template uses this fallback. The native CLI resolves
+  // the real target, runtime and transport, including custom D121 boards.
+  const target: Target = board.target === 'd121' ? 'diretta' : board.target
+  const runtime: Runtime =
+    board.framework === 'rust' && board.executor === 'embassy' ? 'embassy' : board.framework
   return {
     id: p.id,
     name: p.name,
     files: p.files,
     baseline: p.files,
     profile: { target, runtime },
-    native: { root: p.root, trusted: p.trusted },
+    native: { root: p.root, trusted: p.trusted, board, deferred: p.deferred },
     saved: Date.now(),
     revision: 1,
   } satisfies Workspace

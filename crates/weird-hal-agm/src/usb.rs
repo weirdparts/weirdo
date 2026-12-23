@@ -110,11 +110,11 @@ static mut CONTROL: ControlBuffer = ControlBuffer([0; CONTROL_BYTES]);
 static mut RECEIVE: Buffer = Buffer([0; PACKET]);
 static mut TRANSMIT: Buffer = Buffer([0; PACKET]);
 
-/// pid.codes development test identity; allocate an ID before distributing firmware.
+/// Diretta and Diretta Boot share 16d0:1601 and use distinct product names.
 #[rustfmt::skip]
 const DEVICE: [u8; 18] = [
     18, 1, 0x00, 0x02, 2, 0, 0, PACKET as u8,
-    0x09, 0x12, 0x01, 0x00, 0x00, 0x01, 1, 2, 0, 1,
+    0xd0, 0x16, 0x01, 0x16, 0x00, 0x01, 1, 2, 0, 1,
 ];
 #[rustfmt::skip]
 const CONFIGURATION: [u8; 67] = [

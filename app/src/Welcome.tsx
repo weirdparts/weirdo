@@ -3,7 +3,7 @@ import { useNavigate, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, BookOpen, FolderOpen, GitBranch } from 'lucide-react'
 import { boards, available, runtimes, type Target, type Runtime } from './boards'
-import { desktop } from './desktop/bridge'
+import { desktop, command, menuActions } from './desktop/bridge'
 import { changed, create, createStarter, recent, desktopProject } from './workspace'
 import { ColorModeSelect } from './ColorMode'
 
@@ -22,6 +22,10 @@ function starterDescription(target: Target, runtime: Runtime) {
 }
 
 export default function Welcome() {
+  const [custom, setCustom] = useState('chiare')
+  const [customName, nameCustom] = useState('custom-board')
+  const [location, pick] = useState(false)
+  const [notice, note] = useState('')
   const [expanded, setExpanded] = useState(false)
   useEffect(() => {
     document.title = 'Weirdware IDE'
@@ -46,7 +50,19 @@ export default function Welcome() {
       const dir = from === 'folder' ? await window.showDirectoryPicker() : undefined
       const previous = from === 'git' ? projects.data?.[0] : undefined
       const project =
-        previous ?? (dir ? await create(dir.name, dir) : await createStarter(target, runtime))
+        previous ??
+        (desktop && location
+          ? await desktopProject({
+              starter: [
+                target + '-' + (runtime === 'arduino' ? 'blink' : runtime),
+                target,
+                runtime,
+              ],
+              chooseParent: true,
+            })
+          : dir
+            ? await create(dir.name, dir)
+            : await createStarter(target, runtime))
       await navigate({
         to: '/w/$id',
         params: { id: project.id },
@@ -58,6 +74,29 @@ export default function Welcome() {
       setBusy(false)
     }
   }
+  async function utility(action: string) {
+    setBusy(true)
+    setError('')
+    note(action === 'identify_aria' ? 'Hold BOOT while connecting Aria. Checking for CH572…' : '')
+    try {
+      note(await command<string>(action))
+    } catch (e) {
+      setError(String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  useEffect(() => {
+    if (desktop)
+      return menuActions((name) => {
+        if (busy) return
+        if (name === 'open') void start('chiare', 'arduino', 'folder')
+        else if (name === 'install') void utility('install_cli')
+        else if (name === 'new')
+          document.querySelector<HTMLElement>('[aria-label="Chiare Rust"]')?.focus()
+        else note('Open a project first.')
+      })
+  })
   const list = projects.data ?? []
   return (
     <main className="welcome">
@@ -101,6 +140,65 @@ export default function Welcome() {
             </button>
           </div>
         </div>
+        {desktop && (
+          <div className="flex items-center gap-3 flex-wrap my-2">
+            <label>
+              New projects{' '}
+              <select
+                value={location ? 'pick' : 'default'}
+                onChange={(e) => pick(e.target.value === 'pick')}
+              >
+                <option value="default">Default folder</option>
+                <option value="pick">Choose a folder…</option>
+              </select>
+            </label>
+            <button onClick={() => void utility('identify_aria')}>Identify Aria (read only)</button>
+          </div>
+        )}
+        {desktop && (
+          <details className="my-3">
+            <summary>Custom board</summary>
+            <form
+              className="flex items-center gap-3 py-2 flex-wrap"
+              onSubmit={async (e) => {
+                e.preventDefault()
+                setBusy(true)
+                setError('')
+                try {
+                  const ws = await desktopProject({
+                    starter: [customName, custom === 'chiare' ? 'chiare' : 'diretta', 'rust'],
+                    custom,
+                    chooseParent: location,
+                  })
+                  await navigate({ to: '/w/$id', params: { id: ws.id } })
+                } catch (e) {
+                  setError(String(e))
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              <input
+                aria-label="Custom project name"
+                value={customName}
+                onChange={(e) => nameCustom(e.target.value)}
+              />
+              <select
+                aria-label="Base board or chip"
+                value={custom}
+                onChange={(e) => setCustom(e.target.value)}
+              >
+                <option value="chiare">Based on Chiare</option>
+                <option value="diretta">Based on Diretta</option>
+                <option value="d121bav">D121BAV</option>
+                <option value="d121bbv">D121BBV</option>
+              </select>
+              <button disabled={!customName.trim()}>Create Rust project</button>
+            </form>
+            <p>Check boards/custom.toml against your schematic before uploading.</p>
+          </details>
+        )}
+        {notice && <p role="status">{notice}</p>}
         {clone && (
           <form
             className="flex gap-2"
@@ -124,7 +222,10 @@ export default function Welcome() {
               <Link key={ws.id} to="/w/$id" params={{ id: ws.id }}>
                 <b>{ws.name}</b>
                 <span>
-                  {boards[ws.profile.target].name} · {runtimes[ws.profile.runtime].label}
+                  {ws.native?.board && ws.native.board.board !== ws.profile.target
+                    ? ws.native.board.board
+                    : boards[ws.profile.target].name}{' '}
+                  · {runtimes[ws.profile.runtime].label}
                 </span>
                 <span>
                   {changed(ws)

@@ -14,7 +14,13 @@ export type Actions = {
   workspace: Workspace
   update: (changes: Files) => void
   open: (file: string) => void
-  create: (name: string, target: Target, runtime: Runtime, persistent?: boolean) => Promise<void>
+  create: (
+    name: string,
+    target: Target,
+    runtime: Runtime,
+    persistent?: boolean,
+    chooseParent?: boolean,
+  ) => Promise<void>
   build: (io: ConsoleIO, action: 'build' | 'sync' | 'flash', image?: ImageRequest) => Promise<void>
   device: (io: ConsoleIO, operation: DeviceCommand) => Promise<void>
 }

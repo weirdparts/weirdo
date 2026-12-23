@@ -20,6 +20,7 @@ export type DeviceHandle = {
 }
 
 export type DeviceProps = {
+  nativeBoard?: import('./desktop/bridge').BoardInfo
   id?: string
   ready?: () => Promise<void>
   ref: Ref<DeviceHandle>
@@ -102,7 +103,7 @@ export default function Device({
     }
   }
   async function select() {
-    const selected = await choosePort()
+    const selected = await choosePort(target)
     setPort(selected)
     setMessage(
       'Port selected. Open serial or start the loader. Check you chose ' +
@@ -146,7 +147,7 @@ export default function Device({
           const options = operation
           if (options.log && !/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)?$/.test(options.log))
             throw Error('Use a download filename for --log.')
-          const selected = port ?? (await choosePort())
+          const selected = port ?? (await choosePort(target))
           if (io.signal.aborted || !mounted.current) return
           setPort(selected)
           await open(selected, io, options)

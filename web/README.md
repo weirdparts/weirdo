@@ -24,7 +24,9 @@ device API. Import [index.js](index.js) from a bundler that resolves
 `new URL(..., import.meta.url)`, or serve it alongside `chiare.js`, `wch.js`, `transport.js` and
 `weirdo.wasm` as ES modules.
 
-Call `choosePort()` directly from a user click. The browser asks which
+Call `choosePort("diretta")` or `choosePort("chiare")` directly from a user
+click. The picker filters for Diretta and Diretta Boot (`16d0:1601`) or
+Chiare (`16d0:1600`). The WCH ROM has its own USB identity. The browser asks which
 device to share. [Web Serial](https://developer.chrome.com/docs/capabilities/serial)
 is the first choice for CDC ACM ports. With only [WebUSB](https://developer.chrome.com/docs/capabilities/build-for-webusb/)
 available, the OS must let the browser claim the control and data interfaces.
@@ -80,7 +82,7 @@ to use the running sketch's serial port and the WCH loader. A serial port
 alone can control an installed sketch.
 
 - **Running Weirdo sketch.** When Web Serial is available, call
-  `const port = await choosePort()` on **Connect Chiare**. Choose Chiare
+  `const port = await choosePort("chiare")` on **Connect Chiare**. Choose Chiare
   carefully because Diretta shares its USB IDs. Keep the port closed.
   On a second click, **Start loader**, call
   `const session = await chooseChiare({ restartFrom: port })`.

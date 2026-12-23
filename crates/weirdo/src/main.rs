@@ -1,5 +1,6 @@
 mod backends;
 mod deploy;
+mod device_lock;
 mod flash;
 mod foreign;
 mod init;
@@ -27,7 +28,7 @@ fn port(cli: &Cli, project: &Project, board: &project::Board) -> Result<String> 
     if let Some(path) = cli.port.as_ref().or(project.config.upload.port.as_ref()) {
         return Ok(path.clone());
     }
-    // Chiare and Diretta share development USB IDs. Only auto-select the
+    // Older firmware shares development USB IDs. Only auto-select the
     // configured product when the upload hints describe the running firmware.
     // A port or serial override can still select a previous firmware version.
     let product = board
@@ -35,8 +36,21 @@ fn port(cli: &Cli, project: &Project, board: &project::Board) -> Result<String> 
         .as_ref()
         .filter(|usb| Some(usb.vid) == board.upload.vid && Some(usb.pid) == board.upload.pid)
         .and_then(|usb| usb.product.as_deref());
+    let ports = serial::ports()?;
+    if board.id == "chiare" && product == Some("Chiare") {
+        let mut matches = ports.iter().filter(|p| matches!(&p.port_type,
+            serialport::SerialPortType::UsbPort(u) if backends::ch32::application(board,u)
+                && project.config.upload.serial.as_ref().is_none_or(|s|u.serial_number.as_ref()==Some(s))));
+        if let Some(port) = matches.next() {
+            anyhow::ensure!(
+                matches.next().is_none(),
+                "Multiple Chiare boards. Select one with --port PATH"
+            );
+            return Ok(port.port_name.clone());
+        }
+    }
     serial::choose(
-        &serial::ports()?,
+        &ports,
         board.upload.vid.ok_or_else(|| {
             anyhow::anyhow!("board has no USB hints; select --port from `weirdo ports`")
         })?,
@@ -69,6 +83,14 @@ fn aria_info_only(cli: &Cli) -> Result<()> {
 
 fn run() -> Result<()> {
     let cli = Cli::parse();
+    let _station = match &cli.command {
+        Command::Bootloader { install: true } => Some(device_lock::acquire("diretta")?),
+        Command::Provision(_) => Some(device_lock::acquire("wch")?),
+        Command::Info { .. } if cli.board.as_deref() == Some("aria") => {
+            Some(device_lock::acquire("wch")?)
+        }
+        _ => None,
+    };
     match &cli.command {
         Command::Bootloader { install } => {
             ensure!(
@@ -286,6 +308,44 @@ fn run() -> Result<()> {
         }
     }
     let board = &project.resolved.board;
+    let family = if weird_board_config::ch32::is_chip(&board.chip) {
+        "chiare"
+    } else if weird_board_config::ag32::is_chip(&board.chip) {
+        "diretta"
+    } else {
+        "d121"
+    };
+    if matches!(
+        cli.command,
+        Command::Board {
+            command: BoardCommand::Config
+        }
+    ) && std::env::var("WEIRDO_OUTPUT").as_deref() == Ok("json-v1")
+    {
+        println!(
+            "{}",
+            serde_json::json!({"version":1,"event":"project","board":board.id,"chip":board.chip,
+        "target":family,"boot":project.resolved.boot,"framework":project.config.framework,"executor":project.config.runtime,
+        "environment":project.name,"usb":board.usb})
+        );
+        return Ok(());
+    }
+    let _device = match &cli.command {
+        Command::Deploy(_)
+        | Command::Fs(_)
+        | Command::Run { .. }
+        | Command::Flash { .. }
+        | Command::Monitor { .. }
+        | Command::Info { .. }
+        | Command::Erase { .. }
+        | Command::Dump { .. }
+        | Command::OptionBytes { .. } => Some(device_lock::acquire(if family == "chiare" {
+            "wch"
+        } else {
+            family
+        })?),
+        _ => None,
+    };
     if matches!(
         cli.command,
         Command::Flash {
@@ -352,7 +412,7 @@ fn run() -> Result<()> {
                     "{}",
                     serde_json::json!({
                         "version": 1, "event": "artifact", "path": artifact,
-                        "board": project.resolved.board.id, "boot": project.resolved.boot,
+                        "board": project.resolved.board.id, "target":family, "boot": project.resolved.boot,
                         "environment": project.name,
                     })
                 );

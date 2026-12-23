@@ -9,6 +9,14 @@ const hashes = JSON.parse(await readFile(new URL('sha256.json', base)));
 globalThis.fetch = async url => new Response(await readFile(url));
 const asset = name => verifiedAsset(new URL(name, base), hashes[name]);
 
+test('Diretta lessons contain the assigned application USB descriptor', async () => {
+    const descriptor = Buffer.from('1201000202000040d0160116000101020001', 'hex');
+    for (const name of ['1-ram', '2-ram', '1-flash', '2-flash', 'embassy', 'switch', 'micropython']) {
+        const image = Buffer.from(await asset(name + '.bin'));
+        assert.ok(image.includes(descriptor), name);
+    }
+});
+
 // Independently check every byte against the loader wire format. Fragment
 // replies as real serial drivers can do, including inside the CRC.
 function loader(change = () => {}) {

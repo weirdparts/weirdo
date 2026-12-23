@@ -2,16 +2,17 @@ import type { Workspace } from '../workspace'
 import type { Build } from '../build'
 import { task, command } from './bridge'
 export const diagnose = (line: string) => {
-  const match = line.match(
-    /(?:^|[\\/\s])((?:src|boards)[\\/][^:]+|weird\.toml):(\d+):(\d+)(?:: (?:fatal )?error: (.*))?/,
+  const plain = line.replace(/\x1b\[[0-9;]*m/g, '')
+  const match = plain.match(
+    /(?:^|[\\/\s"'])((?:src|boards|libraries|include|examples|fabric)[\\/][^:"'\n]+?|(?:weird|Cargo)\.toml|build\.rs)(?::(\d+)(?::(\d+))?|\((\d+)(?:,(\d+))?\)|", line (\d+))(?::?\s*(.*))?/,
   )
   return match
     ? [
         {
           path: match[1].replaceAll('\\', '/'),
-          line: +match[2],
-          column: +match[3],
-          message: match[4] || line.trim(),
+          line: +(match[2] || match[4] || match[6]),
+          column: +(match[3] || match[5] || 1),
+          message: match[7] || plain.trim(),
         },
       ]
     : []
@@ -34,27 +35,30 @@ export class Compiler {
     try {
       const b = await task<{
         image: number[]
+        extension: string
         elf: number[]
         fabric: number[]
         packed: boolean
-        target: string
+        board: string
+        target: 'chiare' | 'd121' | 'diretta'
         boot: string
       }>(ws.id, 'build', log)
-      if (b.target !== ws.profile.target)
+      if (b.target !== ws.native?.board.target || b.board !== ws.native?.board.board)
         throw Error('Board changed. Reopen the folder before uploading.')
       const image = new Uint8Array(b.image),
         elf = new Uint8Array(b.elf),
         fabric = new Uint8Array(b.fabric)
       const result = {
         image,
+        extension: b.extension,
         elf,
         sha256: await hash(image),
         ms: Math.round(performance.now() - start),
-        ram: b.boot === 'ag32-usb-sram',
+        ram: b.boot === 'ag32-usb-sram' || b.boot === 'd121-rom-sram',
         packed: b.packed,
       }
-      return b.target === 'chiare'
-        ? { ...result, target: 'chiare' }
+      return b.target !== 'diretta'
+        ? { ...result, target: b.target }
         : { ...result, target: 'diretta', fabric, fabricHash: await hash(fabric) }
     } finally {
       this.active = undefined

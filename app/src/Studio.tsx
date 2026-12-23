@@ -1,5 +1,5 @@
-import { desktop, command } from './desktop/bridge'
-import { desktopProject, refreshDesktop } from './workspace'
+import { desktop, command, menuActions, type BoardInfo } from './desktop/bridge'
+import { desktopProject, refreshDesktop, DiskConflict } from './workspace'
 import { request } from './api'
 import { ColorModeSelect, modeNames, useColorMode } from './ColorMode'
 import { colorModes, type ColorMode } from '../colorMode'
@@ -74,6 +74,7 @@ import Device, { canProgram, type DeviceHandle } from './Device'
 import type { Actions, ConsoleIO } from './shell'
 const Git = lazy(() => import('./Git'))
 const Editor = lazy(() => import('./Editor'))
+const Conflict = lazy(() => import('./desktop/Conflict'))
 const Shell = lazy(() => import('./Terminal'))
 type Panel = 'Output' | 'Problems' | 'Terminal' | 'Serial'
 const panels: Panel[] = ['Output', 'Problems', 'Terminal', 'Serial']
@@ -85,7 +86,10 @@ function savedStatus(ws: Workspace) {
 export default function Studio({ initial }: { initial: Workspace }) {
   const navigate = useNavigate()
   const [ws, setWs] = useState(initial)
+  const native = ws.native?.board
+  const custom = native && native.board !== ws.profile.target
   const board = useMemo(() => resolveBoard(ws), [ws.profile])
+  const boardName = custom ? native.board : board.name
   const [config, setConfig] = useState(() => validateConfig(board, initial.files))
   const runtime = runtimes[board.runtime]
   const main = entry(board.runtime, ws.files)
@@ -192,8 +196,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const searchPane = useRef<HTMLDivElement>(null)
   const activeTab = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    document.title = ws.name + ' · ' + board.name + ' · Weirdware'
-  }, [ws.name, board.name])
+    document.title = ws.name + ' · ' + boardName + ' · Weirdware'
+  }, [ws.name, boardName])
   const current = useRef(initial)
   const editors = useEditors(ws, main)
   const { path, tabs, preview } = editors
@@ -225,7 +229,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [lines, setLines] = useState<string[]>([])
   const [result, setResult] = useState<Build>()
   const ram =
-    result?.ram ?? (board.id === 'diretta' && board.runtime === 'rust' && !config.rustFlash)
+    result?.ram ??
+    (native
+      ? ['ag32-usb-sram', 'd121-rom-sram'].includes(native.boot)
+      : board.id === 'diretta' && board.runtime === 'rust' && !config.rustFlash)
   const capacity = ram ? 8 : board.flashKiB
   const compiled = useRef<Workspace['files'] | undefined>(undefined)
   const [running, setRunning] = useState(false)
@@ -267,7 +274,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
       .catch((e) => {
         saveError.current = true
         if (updated.native && updated === current.current) {
-          current.current = { ...updated, recovery: true }
+          current.current = {
+            ...updated,
+            recovery: true,
+            baseline: e instanceof DiskConflict ? e.base : updated.baseline,
+          }
           setWs(current.current)
         }
         setStatus('Unsaved')
@@ -287,11 +298,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
     for (const path of Object.keys(changes)) {
       if (path.endsWith('.v') && board.id !== 'diretta')
         throw Error('Create a Diretta project to edit Verilog.')
-      if (!validFile(board.runtime, path)) throw Error('Unsupported project path: ' + path)
+      if (!desktop && !validFile(board.runtime, path))
+        throw Error('Unsupported project path: ' + path)
     }
     if (
-      Object.keys(files).length > 256 ||
-      Object.keys(files).filter((k) => k.startsWith('src/')).length > 64
+      !desktop &&
+      (Object.keys(files).length > 256 ||
+        Object.keys(files).filter((k) => k.startsWith('src/')).length > 64)
     )
       throw Error('Limit of 64 source files and 256 project files.')
     if (new Set(Object.keys(files).map((k) => k.toLowerCase())).size !== Object.keys(files).length)
@@ -324,6 +337,29 @@ export default function Studio({ initial }: { initial: Workspace }) {
     else editor.current?.focus()
   }
   function open(file: string, asPreview = false) {
+    if (current.current.native && Object.hasOwn(current.current.native.deferred, file)) {
+      void attempt(async () => {
+        const text = await command<string>('source_file', { id: ws.id, name: file })
+        await last.current
+        const w = current.current
+        if (saveError.current || w.recovery || !w.native || !Object.hasOwn(w.native.deferred, file))
+          return
+        const files = { ...w.files, [file]: text }
+        const deferred = { ...w.native.deferred }
+        delete deferred[file]
+        persist({
+          ...w,
+          files,
+          baseline: files,
+          native: { ...w.native, deferred },
+        })
+        editors.select(file, asPreview)
+        setSettingUp(false)
+        setExpanded(false)
+        setFocus('editor')
+      })
+      return
+    }
     if (!Object.hasOwn(current.current.files, file)) return
     setSettingUp(false)
     setExpanded(false)
@@ -402,7 +438,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       if (desktop) await ready()
       if (prepareOnly) {
         await compiler.prepare(snapshot, report)
-        report(board.name + ' browser compiler ready.')
+        report(boardName + ' browser compiler ready.')
         return
       }
       setResult(undefined)
@@ -420,7 +456,29 @@ export default function Studio({ initial }: { initial: Workspace }) {
         report('Source changed during build. Build again.')
         return
       }
-      compiled.current = files
+      let accepted = files
+      if (desktop) {
+        const after = await refreshDesktop(snapshot)
+        if (files !== current.current.files)
+          throw Error('Source changed during build. Rebuild before uploading.')
+        if (after) {
+          const delta = [...new Set([...Object.keys(after.files), ...Object.keys(files)])].filter(
+            (p) => files[p] !== after.files[p],
+          )
+          persist(after)
+          if (
+            JSON.stringify(after.native?.deferred) !== JSON.stringify(snapshot.native?.deferred) ||
+            delta.some((p) => p !== 'Cargo.lock' && p !== 'weird.lock') ||
+            !delta.length
+          )
+            throw Error(
+              'Project changed during build. Rebuild before uploading. ' + delta.join(', '),
+            )
+          report('Updated ' + delta.join(', '))
+          accepted = after.files
+        }
+      }
+      compiled.current = accepted
       setResult(artifact)
       report(
         '✓ Verified ' +
@@ -460,8 +518,17 @@ export default function Studio({ initial }: { initial: Workspace }) {
     await last.current
     if (saveError.current || current.current.recovery)
       throw Error('Resolve pending disk changes first.')
-    if (desktop && (await refreshDesktop(current.current)))
-      throw Error('Files changed on disk. Refresh before building.')
+    if (desktop) {
+      const snapshot = current.current
+      if (await refreshDesktop(snapshot))
+        throw Error('Files changed on disk. Refresh before building.')
+      const board = await command<BoardInfo>('inspect_project', { id: snapshot.id })
+      if (snapshot !== current.current) throw Error('The project changed. Try again.')
+      if (JSON.stringify(board) !== JSON.stringify(snapshot.native?.board))
+        throw Error(
+          'The board configuration changed. Reopen the folder before building or uploading.',
+        )
+    }
   }
   useEffect(() => {
     if (!desktop || ws.recovery) return
@@ -568,9 +635,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
       editors.select(file)
       setTerminalFocus((n) => n + 1)
     },
-    async create(name, target, selection, persistent) {
+    async create(name, target, selection, persistent, chooseParent) {
       if (running || busy) throw Error('Finish the current operation first.')
-      await go(await create(name, undefined, target, selection, persistent))
+      await go(
+        await create(name, undefined, target, selection, persistent, undefined, chooseParent),
+      )
     },
     async build(io, action, external) {
       if (running || busy) throw Error('Finish the current operation first.')
@@ -737,6 +806,32 @@ export default function Studio({ initial }: { initial: Workspace }) {
       disabled: busy || running || settingUp || !result || !live(),
     },
   ]
+  useEffect(() => {
+    if (!desktop) return
+    return menuActions((name) => {
+      if (name === 'palette') return picker('>')
+      if (name === 'reveal')
+        return void attempt(() => command<void>('reveal_project', { id: ws.id }))
+      if (name === 'install')
+        return void attempt(async () => {
+          show('Output')
+          log(await command<string>('install_cli'))
+        })
+      const labels: Record<string, string> = {
+        new: 'File: New Project',
+        open: 'File: Open Folder',
+        save: 'File: Save',
+        build: 'Weirdo: Build Project',
+        cancel: 'Weirdo: Cancel Build',
+        upload: 'Weirdo: Review Upload',
+        serial: 'View: Show Serial',
+        problems: 'View: Show Problems',
+        terminal: 'View: Show Terminal',
+      }
+      const action = commands.find((c) => c.label === labels[name])
+      if (action && !action.disabled) action.run()
+    })
+  })
   const key = useRef<(e: KeyboardEvent) => void>(() => {})
   key.current = (e) => {
     if (e.isComposing) return
@@ -909,7 +1004,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           <QuickOpen
             key={quick}
             initial={quick}
-            files={Object.keys(ws.files)}
+            files={[...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})]}
             current={activeFile}
             commands={commands}
             open={open}
@@ -950,6 +1045,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         )}
         <Device
           id={ws.id}
+          nativeBoard={native}
           ready={ready}
           ref={device}
           target={board.id}
@@ -1232,6 +1328,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           <div className="flex justify-between">
             <h3>Target board</h3>
             <button
+              hidden={!!custom}
               onClick={() => {
                 sidebar(false)
                 setShowPins(!showPins)
@@ -1241,14 +1338,14 @@ export default function Studio({ initial }: { initial: Workspace }) {
             </button>
           </div>
           <div className="flex gap-4 items-center">
-            <img src={board.picture} alt={board.name + ' V1'} />
+            {!custom && <img src={board.picture} alt={boardName + ' V1'} />}
             <div>
-              <strong>{board.name}</strong>
-              <p>{board.chip}</p>
+              <strong>{boardName}</strong>
+              <p>{native?.chip ?? board.chip}</p>
               <button
                 className="runtime-choice"
                 disabled={busy || running}
-                aria-label={'Choose runtime for ' + board.name}
+                aria-label={'Choose runtime for ' + boardName}
                 title="Start a project with another runtime"
                 onClick={() => newProject(board.id, board.runtime)}
               >
@@ -1257,13 +1354,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
               </button>
             </div>
           </div>
-          <div className="flex justify-between text-xs">
+          <div hidden={!!custom} className="flex justify-between text-xs">
             <span>{ram ? 'RAM' : 'Flash'}</span>
             <span>
               {result ? (result.image.length / 1024).toFixed(1) : '—'} / {capacity} KiB
             </span>
           </div>
-          <div className="meter">
+          <div className="meter" hidden={!!custom}>
             <div
               style={{
                 width: ((result?.image.length ?? 0) / (capacity * 1024)) * 100 + '%',
@@ -1271,12 +1368,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
             />
           </div>
           <a
+            hidden={!!custom}
             href={'https://docs.weirdware.net/boards/' + board.id + '/'}
             target="_blank"
             rel="noreferrer"
           >
             <BookOpen size={15} />
-            {board.name} guide
+            {boardName} guide
           </a>
         </section>
       </aside>
@@ -1478,16 +1576,16 @@ export default function Studio({ initial }: { initial: Workspace }) {
         <div className="relative grow min-h-0">
           {panel === 'Output' && (
             <div ref={output} className="output">
-              {!!config.diagnostics.length && (
+              {!desktop && !!config.diagnostics.length && (
                 <button className="failure" onClick={() => show('Problems')}>
                   <CircleAlert size={15} />
                   Configuration needs attention. Show Problems
                 </button>
               )}
-              {!lines.length && !config.diagnostics.length && !result && !running && (
+              {!lines.length && (desktop || !config.diagnostics.length) && !result && !running && (
                 <>
                   <p>
-                    <CircleCheck size={15} /> Ready to build for {board.name}
+                    <CircleCheck size={15} /> Ready to build for {boardName}
                   </p>
                   <span>Edit {main}, then select Build. Building leaves your board unchanged.</span>
                   {desktop ? (
@@ -1515,16 +1613,33 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   )}
                 </>
               )}
-              {lines.map((line, i) => (
-                <div
-                  key={i}
-                  className={
-                    line.startsWith('✓') ? 'success' : line.includes('error:') ? 'failure' : ''
-                  }
-                >
-                  {line}
-                </div>
-              ))}
+              {lines.map((line, i) => {
+                const point = desktop ? diagnose(line)[0] : undefined
+                if (
+                  point &&
+                  (Object.hasOwn(ws.files, point.path) ||
+                    Object.hasOwn(ws.native?.deferred ?? {}, point.path))
+                )
+                  return (
+                    <button
+                      key={i}
+                      className="failure block text-left underline"
+                      onClick={() => jumpTo(point)}
+                    >
+                      {line}
+                    </button>
+                  )
+                return (
+                  <div
+                    key={i}
+                    className={
+                      line.startsWith('✓') ? 'success' : line.includes('error:') ? 'failure' : ''
+                    }
+                  >
+                    {line}
+                  </div>
+                )
+              })}
               {running && <LoaderCircle size={15} className="animate-spin" />}
               <div role="status">
                 {result &&
@@ -1541,7 +1656,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     <Download size={13} />
                     ELF
                   </button>
-                  <button onClick={() => download(ws.name + '.bin', result.image)}>
+                  <button
+                    onClick={() =>
+                      download(ws.name + '.' + (result.extension ?? 'bin'), result.image)
+                    }
+                  >
                     <Download size={13} />
                     Binary
                   </button>
@@ -1634,7 +1753,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           title="Choose board and runtime"
           onClick={() => newProject(board.id, board.runtime)}
         >
-          {board.name} · {runtime.label}
+          {boardName} · {runtime.label}
         </button>
         {activeFile && (
           <>
@@ -1654,25 +1773,26 @@ export default function Studio({ initial }: { initial: Workspace }) {
           </>
         )}
       </footer>
-      {ws.recovery && (
-        <button
-          className="notice"
-          onClick={() =>
-            attempt(async () => {
-              const files = await command<ProjectFiles>('disk_files', { id: ws.id })
+      {ws.recovery && desktop && (
+        <Suspense>
+          <Conflict
+            ws={ws}
+            finish={({ files, deferred }) => {
+              saveError.current = false
+              setError('')
+              setResult(undefined)
+              compiled.current = undefined
               persist({
                 ...ws,
                 recovery: false,
-                baseline: files,
                 files,
+                baseline: files,
+                native: { ...ws.native!, deferred },
                 history: checkpoints(ws, true),
               })
-              setError('Disk copy loaded. Your edits are in Local History.')
-            })
-          }
-        >
-          Unsaved edits recovered. Load disk copy and keep edits in Local History
-        </button>
+            }}
+          />
+        </Suspense>
       )}
       {error && (
         <button className="notice" onClick={() => setError('')}>

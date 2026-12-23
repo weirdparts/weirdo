@@ -50,7 +50,8 @@ export default function Explorer({
   const [closed, setClosed] = useState(['boards', '.cargo', 'libraries'])
   const [error, setError] = useState('')
   const tree = useRef<HTMLDivElement>(null)
-  const paths = Object.keys(ws.files).sort()
+  const all = new Set([...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})])
+  const paths = [...all].sort()
   useEffect(() => {
     if (!path) return
     setClosed((old) => old.filter((d) => !path.startsWith(d + '/')))
@@ -101,8 +102,8 @@ export default function Explorer({
         .filter((p) => p.startsWith(prefix))
         .map((p) => prefix + p.slice(prefix.length).split('/')[0]),
     )
-    const dirs = [...children].filter((p) => !Object.hasOwn(ws.files, p))
-    const files = [...children].filter((p) => Object.hasOwn(ws.files, p))
+    const dirs = [...children].filter((p) => !all.has(p))
+    const files = [...children].filter((p) => all.has(p))
     return (
       <>
         {dirs.map((dir) => {

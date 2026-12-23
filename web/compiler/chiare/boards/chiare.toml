@@ -17,12 +17,12 @@ active_high = true
 pin = "PB12"
 
 [upload]
-pid = 1
+pid = 5632
 reset = "usb-cdc-1200"
-vid = 4617
+vid = 5840
 
 [usb]
-pid = 1
+pid = 5632
 product = "Chiare"
 supply_mv = 3300
-vid = 4617
+vid = 5840

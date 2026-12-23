@@ -115,7 +115,7 @@ class BoardLab extends HTMLElement {
         async function connect(manual = false) {
             if (chiare) {
                 if (!manual && mode === 'idle') {
-                    link = await choosePort();
+                    link = await choosePort('chiare');
                     mode = 'selected';
                     render('Start loader restarts the selected board. Choose the WCH USB device as soon as it appears. You have about ten seconds.');
                     return;
@@ -124,7 +124,7 @@ class BoardLab extends HTMLElement {
                     : 'Starting the loader. Choose the WCH device now. Chrome may call it “Unknown device from QinHeng Electronics”.');
                 link = await chooseChiare({ restartFrom: manual ? undefined : link });
             } else {
-                link = await choosePort();
+                link = await choosePort('diretta');
                 const restart = !reconnect;
                 reconnect = true;
                 render('Waiting for Diretta Boot…');
@@ -226,7 +226,7 @@ class BoardLab extends HTMLElement {
                 render(initial);
                 return;
             }
-            link = await choosePort();
+            link = await choosePort(chiare ? 'chiare' : 'diretta');
             if (link.product === 'Diretta Boot') throw new Error('Choose the running app for serial output.');
             await link.open(115200);
             // Some USB serial drivers already assert DTR on open. Pulsing

@@ -1,5 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod assistant;
+mod desktop;
+#[path = "../../../crates/weirdo/src/device_lock.rs"]
+mod device_lock;
 mod git;
 mod projects;
 mod serial;
@@ -89,6 +92,8 @@ async fn smoke_report(app: AppHandle, message: String) -> Result<(), Error> {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .menu(desktop::menu)
+        .on_menu_event(desktop::on_menu)
         .manage(projects::Projects::default())
         .manage(terminal::Sessions::default())
         .manage(serial::Console::default())
@@ -132,6 +137,11 @@ fn main() {
             assistant::pair_assistant,
             assistant::assistant_reply,
             smoke_report,
+            desktop::install_cli,
+            desktop::identify_aria,
+            projects::inspect_project,
+            projects::source_file,
+            terminal::profiles,
             projects::open_project,
             projects::reveal_project,
             projects::archive::export_project,

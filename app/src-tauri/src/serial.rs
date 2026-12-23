@@ -11,6 +11,7 @@ use std::{
 };
 use tauri::{State, ipc::Channel};
 struct Monitor {
+    _lease: std::fs::File,
     port: Box<dyn SerialPort>,
     stop: Arc<AtomicBool>,
     reader: std::thread::JoinHandle<()>,
@@ -18,14 +19,19 @@ struct Monitor {
 #[derive(Default)]
 pub struct Console(Mutex<Option<Monitor>>);
 #[tauri::command]
-pub async fn ports() -> Result<Vec<(String, String)>, Error> {
+pub async fn ports() -> Result<Vec<(String, String, String, u16, u16)>, Error> {
     Ok(serialport::available_ports()?
         .into_iter()
+        // macOS enumerates both dial-in and callout paths for one device.
+        .filter(|p| !cfg!(target_os = "macos") || !p.port_name.starts_with("/dev/tty."))
         .filter_map(|p| match p.port_type {
             SerialPortType::UsbPort(info) => Some((
                 p.port_name,
                 info.product
                     .unwrap_or_else(|| format!("{:04x}:{:04x}", info.vid, info.pid)),
+                info.serial_number.unwrap_or_default(),
+                info.vid,
+                info.pid,
             )),
             _ => None,
         })
@@ -41,9 +47,16 @@ pub async fn serial_open(
     data: Channel<Vec<u8>>,
 ) -> Result<(), Error> {
     projects.get(&id, true)?;
-    if !ports().await?.iter().any(|(p, _)| *p == path) {
-        return Err(anyhow::anyhow!("Select an available USB port").into());
-    }
+    let (_, product, _, _, _) = ports()
+        .await?
+        .into_iter()
+        .find(|(p, _, _, _, _)| p == &path)
+        .context("Select an available USB port")?;
+    let _lease = crate::device_lock::acquire(match product.as_str() {
+        "Chiare" | "Aria" => "wch",
+        "Diretta" | "Diretta Boot" => "diretta",
+        _ => "d121",
+    })?;
     let mut active = console.0.lock().unwrap();
     if active.is_some() {
         return Err(anyhow::anyhow!("Close the current monitor first").into());
@@ -74,7 +87,12 @@ pub async fn serial_open(
             let _ = data.send(vec![]);
         }
     });
-    *active = Some(Monitor { port, reader, stop });
+    *active = Some(Monitor {
+        port,
+        reader,
+        stop,
+        _lease,
+    });
     Ok(())
 }
 #[tauri::command]

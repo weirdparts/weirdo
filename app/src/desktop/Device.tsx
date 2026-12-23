@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useImperativeHandle } from 'react'
 import { Channel } from '@tauri-apps/api/core'
 import { Cable, Zap } from 'lucide-react'
 import { command, task } from './bridge'
+import { reconnect, validUpload, type Port } from './ports'
 import type { DeviceProps } from '../Device'
 
 export const canProgram = () => true
@@ -9,6 +10,7 @@ export default function Device({
   ref,
   id,
   target,
+  nativeBoard,
   ram,
   build,
   live,
@@ -18,7 +20,15 @@ export default function Device({
   settingUp,
   ready,
 }: DeviceProps) {
-  const [ports, setPorts] = useState<[string, string][]>([])
+  const [ports, setPorts] = useState<Port[]>([])
+  const chosen = useRef<Port | undefined>(undefined)
+  const pick = (p?: Port) => {
+    chosen.current = p
+    select(p?.[0] ?? '')
+  }
+  const generation = useRef(0)
+  const [paused, pause] = useState(false)
+  const [frozen, freeze] = useState('')
   const [port, select] = useState(''),
     [baud, setBaud] = useState(115200)
   const [busy, busyState] = useState(false),
@@ -37,16 +47,21 @@ export default function Device({
     if (end.current) end.current.scrollTop = end.current.scrollHeight
   }, [output])
   function refresh() {
-    return command<[string, string][]>('ports').then((rows) => {
+    return command<Port[]>('ports').then((rows) => {
       setPorts(rows)
       return rows
     })
   }
   useEffect(() => {
-    if (visible) void refresh().catch((e) => report(String(e)))
-  }, [visible])
+    if (!visible || busy) return
+    const update = () => void refresh().catch((e) => report(String(e)))
+    update()
+    const interval = setInterval(update, 1800)
+    return () => clearInterval(interval)
+  }, [visible, busy])
   useEffect(
     () => () => {
+      generation.current++
       if (active.current) void command('serial_close')
     },
     [],
@@ -63,6 +78,7 @@ export default function Device({
     },
   }))
   async function close() {
+    generation.current++
     if (active.current) {
       active.current = false
       opened(false)
@@ -71,11 +87,20 @@ export default function Device({
   }
   async function monitor(path: string) {
     if (!path) throw Error('Select a serial port.')
+    const selected = chosen.current
+    if (
+      !selected ||
+      selected[0] !== path ||
+      !(await refresh()).some((row) => row.every((v, i) => v === selected[i]))
+    )
+      throw Error('The selected device changed. Choose the board again.')
+    const ticket = ++generation.current
     const data = new Channel<number[]>(),
       decoder = new TextDecoder()
     data.onmessage = (bytes) => {
+      if (ticket !== generation.current) return
       if (!bytes.length) {
-        report('Disconnected')
+        report('Disconnected. Reconnect the board and open serial again.')
         void close()
         return
       }
@@ -85,6 +110,10 @@ export default function Device({
       )
     }
     await command('serial_open', { id, path, baud, data })
+    if (ticket !== generation.current) {
+      await command('serial_close')
+      return
+    }
     active.current = true
     opened(true)
   }
@@ -104,20 +133,44 @@ export default function Device({
     if (!build || !live()) throw Error('Rebuild before programming.')
     await ready?.()
     if (!live()) throw Error('The project changed. Rebuild before programming.')
+    const rows = await refresh()
+    const previous = chosen.current
+    if (previous && !rows.some((row) => row.every((v, i) => v === previous[i])))
+      throw Error('The selected device changed. Choose the board again.')
+    const family = nativeBoard?.target ?? target
+    if (previous && !validUpload(previous, family, nativeBoard?.usb))
+      throw Error('That port belongs to another board. Select the project board.')
+    if (!previous && rows.filter((row) => validUpload(row, family, nativeBoard?.usb)).length > 1)
+      throw Error('Multiple matching devices. Choose a port first.')
     const resume = open
     confirm(false)
     await close()
-    await task(id!, ram ? 'run' : 'flash', report, port)
-    report('Transfer completed.')
-    if (resume) {
-      for (let n = 0; n < 12; n++) {
-        await new Promise((r) => setTimeout(r, 400))
-        if ((await refresh()).some(([p]) => p === port)) {
-          await monitor(port)
-          return
+    try {
+      await task(id!, ram ? 'run' : 'flash', report, port)
+      report('Transfer completed.')
+    } finally {
+      if (resume && previous) {
+        let found = false,
+          lastError = ''
+        for (let n = 0; n < 20; n++) {
+          await new Promise((r) => setTimeout(r, 400))
+          const match = reconnect(previous, await refresh())
+          if (!match) continue
+          try {
+            pick(match)
+            await monitor(match[0])
+            found = true
+            report('Serial reconnected.')
+            break
+          } catch (e) {
+            lastError = String(e)
+          }
+        }
+        if (!found) {
+          pick()
+          report(lastError || 'Select the returning board to reconnect.')
         }
       }
-      report('Select the new port to reconnect.')
     }
   }
   return (
@@ -143,9 +196,12 @@ export default function Device({
             aria-label="Serial port"
             disabled={busy || open}
             value={port}
-            onChange={(e) => select(e.target.value)}
+            onChange={(e) => pick(ports.find((p) => p[0] === e.target.value))}
           >
             <option value="">Auto-detect for upload</option>
+            {port && !ports.some((p) => p[0] === port) && (
+              <option value={port}>{port} (disconnected)</option>
+            )}
             {ports.map(([p, name]) => (
               <option key={p} value={p}>
                 {name} · {p}
@@ -186,17 +242,32 @@ export default function Device({
           >
             Save log
           </button>
-          <button onClick={() => setOutput('')}>Clear</button>
+          <button
+            onClick={() => {
+              freeze(output)
+              pause(!paused)
+            }}
+          >
+            {paused ? 'Resume' : 'Pause'}
+          </button>
+          <button
+            onClick={() => {
+              setOutput('')
+              freeze('')
+            }}
+          >
+            Clear
+          </button>
         </div>
         {review && build && (
           <div className="flex gap-2 items-center">
             <span>
-              {target === 'diretta' ? 'Diretta' : 'Chiare'} ·{' '}
+              {nativeBoard?.board ?? target} ·{' '}
               {ram
                 ? 'Run in RAM until reset'
                 : build.packed
                   ? 'Replace program and MicroPython VM in flash'
-                  : target === 'diretta'
+                  : build.target === 'diretta'
                     ? 'Replace program and circuit in flash'
                     : 'Replace program in flash'}
             </span>
@@ -207,7 +278,7 @@ export default function Device({
           </div>
         )}
         <pre ref={end} className="flex-1 min-h-0 overflow-auto whitespace-pre-wrap" role="log">
-          {output}
+          {paused ? frozen : output}
         </pre>
         {open && (
           <form

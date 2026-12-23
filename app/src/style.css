@@ -1333,3 +1333,14 @@ body.dark {
     margin-bottom: 12px;
   }
 }
+
+.disk-review {
+  grid-area: code;
+  z-index: 5;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--tint);
+}
+.disk-review button[aria-pressed=true] { text-decoration: underline; font-weight: 700; }
+.disk-review select { max-width: 40%; }

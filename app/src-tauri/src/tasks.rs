@@ -74,17 +74,24 @@ fn results(root: &Path, reports: &[Value]) -> Result<Value> {
     };
     let report = find("artifact")?;
     let elf = artifact(root, report)?;
-    let bin = elf.with_extension("bin");
+    let (elf, bin) = if elf.extension().is_some_and(|x| x == "wapp") {
+        (elf.with_extension("elf"), elf)
+    } else if elf.extension().is_some_and(|x| x == "aic") {
+        (elf.with_extension(""), elf)
+    } else {
+        let bin = elf.with_extension("bin");
+        (elf, bin)
+    };
     let packed = elf.file_name().is_some_and(|n| n == "micropython");
     let fabric = if packed {
         bytes(&elf.with_file_name("micropython-vm.bin"), root)?
-    } else if report["board"] == "diretta" && reports.iter().any(|v| v["event"] == "fabric") {
+    } else if report["target"] == "diretta" && reports.iter().any(|v| v["event"] == "fabric") {
         bytes(&artifact(root, find("fabric")?)?, root)?
     } else {
         vec![]
     };
     Ok(
-        json!({"elf":bytes(&elf,root)?,"image":bytes(&bin,root)?,"fabric":fabric,"packed":packed,"boot":report["boot"],"target":report["board"]}),
+        json!({"elf":bytes(&elf,root)?,"image":bytes(&bin,root)?,"extension":bin.extension().and_then(|s|s.to_str()),"fabric":fabric,"packed":packed,"boot":report["boot"],"target":report["target"],"board":report["board"]}),
     )
 }
 #[tauri::command]

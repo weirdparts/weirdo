@@ -32,6 +32,9 @@ interrupt. Your application does not need to poll USB or spawn a USB task.
 1200-baud ROM entry keeps working while your code runs, as long as interrupts
 stay enabled.
 
+Chiare appears as `16d0:1600` while your program runs. During an upload,
+the chip's built-in loader appears as `1a86:55e0`.
+
 The device takes its identity from the board definition's `[usb]` section.
 That covers VID, PID, an optional `product` (the board id by default) and an
 optional `manufacturer`. The default manufacturer is "weird.parts".

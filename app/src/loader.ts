@@ -16,7 +16,7 @@ export type Loader = {
   program(progress: (fraction: number) => void): Promise<{ resetAcknowledged: boolean }>
 }
 
-// Both boards can expose the same IDs. Reserve programming for this origin
+// Reserve programming for this origin
 // before requesting a reset, and never queue a stale request behind another tab.
 async function reserveLoader(): Promise<() => void> {
   if (!navigator.locks) throw Error('Programming requires browser support for Web Locks.')
@@ -156,6 +156,7 @@ async function beginSession(build: Build, selected?: Port): Promise<Loader> {
     }
   }
 
+  if (build.target !== 'diretta') throw Error('Use the desktop uploader for this board.')
   const link = await openDiretta(selected)
   return {
     close: () => link.close(),

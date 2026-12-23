@@ -8,8 +8,8 @@ chip = "ch32x035g8u6"
 recovery = "swd"
 
 [board.upload]
-vid = 4617
-pid = 1
+vid = 5840
+pid = 5632
 reset = "usb-cdc-1200"
 
 [board.clocks]
@@ -24,8 +24,8 @@ peripheral = "usb-cdc"
 baud = 115200
 
 [board.usb]
-vid = 4617
-pid = 1
+vid = 5840
+pid = 5632
 supply_mv = 3300
 product = "Chiare"
 

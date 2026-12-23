@@ -22,7 +22,7 @@ test('no chooser on an insecure origin', async t => {
 test('canceling the serial picker never opens a second chooser', async t => {
     browser(t, {
         serial: { requestPort: async options => {
-            assert.deepEqual(options.filters, [{ usbVendorId: 0x1209, usbProductId: 1 }]);
+            assert.deepEqual(options.filters, [{ usbVendorId: 0x16d0, usbProductId: 0x1601 }]);
             throw new DOMException('Cancelled', 'NotFoundError');
         } },
         usb: { requestDevice: assert.fail },
@@ -120,7 +120,7 @@ test('WebUSB finds the CDC interfaces and bulk endpoints without resetting a loa
         },
     };
     browser(t, { usb: { requestDevice: async ({ filters }) => {
-        assert.deepEqual(filters, [{ vendorId: 0x1209, productId: 1 }]);
+        assert.deepEqual(filters, [{ vendorId: 0x16d0, productId: 0x1601 }]);
         return device;
     } } });
     const link = await choosePort();
@@ -131,4 +131,12 @@ test('WebUSB finds the CDC interfaces and bulk endpoints without resetting a loa
     await link.close();
     device.productName = 'Other';
     await assert.rejects(enterLoader(await choosePort()), /Select Diretta/);
+});
+
+test('serial chooser only lists the requested product', async t => {
+    const seen = [];
+    browser(t, { serial: { requestPort: async ({ filters }) => { seen.push(filters); return {}; } } });
+    for (const name of ['chiare', 'diretta', 'aria']) await choosePort(name);
+    assert.deepEqual(seen, [0x1600, 0x1601, 0x1602].map(usbProductId => [{ usbVendorId: 0x16d0, usbProductId }]));
+    await assert.rejects(choosePort('unknown'), /supported board/);
 });

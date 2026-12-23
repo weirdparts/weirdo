@@ -56,15 +56,13 @@ pub fn enter(
     );
     let port = port.context("1200-baud entry requires the application serial port")?;
     let ports = crate::serial::ports()?;
-    let serial = ports
+    let usb = ports
         .iter()
         .find_map(|p| match &p.port_type {
             serialport::SerialPortType::UsbPort(u)
-                if p.port_name == port
-                    && Some(u.vid) == board.upload.vid
-                    && Some(u.pid) == board.upload.pid =>
+                if p.port_name == port && application(board, u) =>
             {
-                Some(u.serial_number.clone())
+                Some(u)
             }
             _ => None,
         })
@@ -76,7 +74,7 @@ pub fn enter(
     // An idle CDC function was once found unresponsive while still enumerated;
     // a host-side bus reset of that exact device restored it. Retry once.
     eprintln!("USB ISP did not appear; resetting the application USB device and retrying once");
-    if reset_application(board, serial.as_deref())? && wait_for_port(port) {
+    if reset_application(usb)? && wait_for_port(port, usb) {
         request_isp(port)?;
         if wait_for_isp(helper)? {
             return Ok(());
@@ -85,6 +83,23 @@ pub fn enter(
     anyhow::bail!(
         "USB ISP did not enumerate; no flash writes attempted. The 1200-baud trigger requires working application firmware; use independent recovery if needed"
     )
+}
+
+// Recognize the preview firmware only for the catalog Chiare. Never
+// treat the shared development VID/PID alone as a board identity.
+pub fn application(board: &weird_board_config::Board, u: &serialport::UsbPortInfo) -> bool {
+    if (Some(u.vid), Some(u.pid)) == (board.upload.vid, board.upload.pid) {
+        return board
+            .usb
+            .as_ref()
+            .filter(|v| (v.vid, v.pid) == (u.vid, u.pid))
+            .and_then(|v| v.product.as_deref())
+            .is_none_or(|name| u.product.as_deref() == Some(name));
+    }
+    board.id == "chiare"
+        && (board.upload.vid, board.upload.pid) == (Some(0x16d0), Some(0x1600))
+        && (u.vid, u.pid) == (0x1209, 1)
+        && u.product.as_deref() == Some("Chiare")
 }
 
 fn request_isp(port: &str) -> Result<()> {
@@ -118,15 +133,13 @@ fn wait_for_isp_for(helper: &Path, limit: Duration) -> Result<bool> {
 
 /// Bus-reset only the application device with this board's VID/PID and the
 /// selected port's USB serial number. Never touches ISP or other devices.
-fn reset_application(board: &weird_board_config::Board, serial: Option<&str>) -> Result<bool> {
+fn reset_application(usb: &serialport::UsbPortInfo) -> Result<bool> {
     use nusb::MaybeFuture;
-    let Some(serial) = serial else {
+    let Some(serial) = usb.serial_number.as_deref().filter(|s| !s.is_empty()) else {
         return Ok(false);
     };
     let mut matches = nusb::list_devices().wait()?.filter(|d| {
-        Some(d.vendor_id()) == board.upload.vid
-            && Some(d.product_id()) == board.upload.pid
-            && d.serial_number() == Some(serial)
+        d.vendor_id() == usb.vid && d.product_id() == usb.pid && d.serial_number() == Some(serial)
     });
     let (Some(device), None) = (matches.next(), matches.next()) else {
         return Ok(false);
@@ -137,11 +150,16 @@ fn reset_application(board: &weird_board_config::Board, serial: Option<&str>) ->
     Ok(device.reset().wait().is_ok())
 }
 
-fn wait_for_port(port: &str) -> bool {
+fn wait_for_port(port: &str, usb: &serialport::UsbPortInfo) -> bool {
     let deadline = Instant::now() + Duration::from_secs(5);
     std::thread::sleep(Duration::from_millis(500));
     while Instant::now() < deadline {
-        if crate::serial::ports().is_ok_and(|ports| ports.iter().any(|p| p.port_name == port)) {
+        if crate::serial::ports().is_ok_and(|ports| {
+            ports.iter().any(|p| {
+                p.port_name == port
+                    && matches!(&p.port_type, serialport::SerialPortType::UsbPort(u) if u==usb)
+            })
+        }) {
             // Let the host CDC driver finish attaching before reopening.
             std::thread::sleep(Duration::from_millis(500));
             return true;

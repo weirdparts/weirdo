@@ -15,6 +15,8 @@ use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
 type Files = BTreeMap<String, String>;
+// Track unopened sources without reading their contents on every refresh.
+type Deferred = BTreeMap<String, (u64, std::time::SystemTime)>;
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Project {
     pub id: String,
@@ -23,6 +25,8 @@ pub struct Project {
     pub trusted: bool,
     #[serde(skip)]
     pub files: Files,
+    #[serde(skip)]
+    pub deferred: Deferred,
 }
 #[derive(Default)]
 pub struct Projects(pub Mutex<BTreeMap<String, Project>>);
@@ -104,6 +108,15 @@ fn path(root: &Path, name: &str) -> Result<PathBuf> {
     Ok(path)
 }
 fn read(root: &Path) -> Result<Files> {
+    Ok(scan(root, &[])?.files)
+}
+#[derive(Serialize)]
+pub struct Scan {
+    files: Files,
+    deferred: Deferred,
+}
+fn scan(root: &Path, loaded: &[String]) -> Result<Scan> {
+    let mut deferred = Deferred::new();
     let mut files = Files::new();
     let mut todo = vec![root.to_path_buf()];
     let mut bytes = 0;
@@ -126,15 +139,29 @@ fn read(root: &Path) -> Result<Files> {
             {
                 todo.push(p);
             } else if kind.is_file() && permitted(&name) {
-                let len = entry.metadata()?.len();
-                if len > 2 * 1024 * 1024 {
+                let metadata = entry.metadata()?;
+                let len = metadata.len();
+                let eager = matches!(
+                    name.as_str(),
+                    "weird.toml"
+                        | "src/main.rs"
+                        | "src/main.cpp"
+                        | "src/main.ino"
+                        | "src/main.py"
+                        | "Cargo.toml"
+                ) || name.starts_with("boards/");
+                if !eager
+                    && !loaded.contains(&name)
+                    && (len > 256 * 1024 || bytes + len > 2 * 1024 * 1024 || files.len() >= 256)
+                {
+                    deferred.insert(name, (len, metadata.modified()?));
                     continue;
                 }
-                bytes += len;
                 ensure!(
-                    bytes <= 16 * 1024 * 1024 && files.len() < 2048,
-                    "Project exceeds the editor limit. Use a smaller project folder."
+                    len <= 16 * 1024 * 1024 && bytes + len <= 64 * 1024 * 1024,
+                    "Open fewer large source files to stay below 64 MiB"
                 );
+                bytes += len;
                 if let Ok(text) = fs::read_to_string(path(root, &name)?) {
                     files.insert(name, text);
                 }
@@ -145,7 +172,35 @@ fn read(root: &Path) -> Result<Files> {
         files.contains_key("weird.toml"),
         "Choose a Weirdo project containing weird.toml"
     );
-    Ok(files)
+    Ok(Scan { files, deferred })
+}
+#[tauri::command]
+pub async fn source_file(
+    id: String,
+    name: String,
+    projects: State<'_, Projects>,
+) -> Result<String, Error> {
+    let root = projects.get(&id, false)?.root;
+    let p = path(&root, &name)?;
+    if !p.is_file() || p.metadata()?.len() > 16 * 1024 * 1024 {
+        return Err(anyhow::anyhow!("Open files up to 16 MiB in the editor").into());
+    }
+    Ok(fs::read_to_string(p)?)
+}
+#[tauri::command]
+pub async fn inspect_project(
+    app: AppHandle,
+    id: String,
+    projects: State<'_, Projects>,
+) -> Result<serde_json::Value, Error> {
+    let p = projects.get(&id, false)?;
+    let out = cli(&app)?
+        .current_dir(&p.root)
+        .args(["board", "config"])
+        .env("WEIRDO_OUTPUT", "json-v1")
+        .output()?;
+    crate::desktop::ensure_ok(&out)?;
+    Ok(serde_json::from_slice(&out.stdout)?)
 }
 fn write(root: &Path, old: &Files, new: &Files) -> Result<()> {
     let mut changes = vec![];
@@ -200,7 +255,7 @@ fn remember(app: &AppHandle, projects: &Projects, root: PathBuf, created: bool) 
         .context("Choose a project folder")?
         .to_string_lossy()
         .into_owned();
-    let files = read(&root)?;
+    let Scan { files, deferred } = scan(&root, &[])?;
     let mut map = projects.0.lock().unwrap();
     let trusted = created || map.get(&id).is_some_and(|p| p.trusted);
     let p = Project {
@@ -209,8 +264,16 @@ fn remember(app: &AppHandle, projects: &Projects, root: PathBuf, created: bool) 
         root,
         trusted,
         files,
+        deferred,
     };
-    map.insert(id, p.clone());
+    map.insert(
+        id,
+        Project {
+            files: Files::new(),
+            deferred: Deferred::new(),
+            ..p.clone()
+        },
+    );
     #[cfg(debug_assertions)]
     if std::env::var_os("WEIRDWARE_SMOKE").is_some() {
         return Ok(p);
@@ -227,6 +290,7 @@ pub struct Snapshot {
     #[serde(flatten)]
     project: Project,
     files: Files,
+    deferred: Deferred,
 }
 #[tauri::command]
 pub async fn open_project(
@@ -236,6 +300,8 @@ pub async fn open_project(
     starter: Option<[String; 3]>,
     clone_url: Option<String>,
     import_zip: Option<bool>,
+    choose_parent: Option<bool>,
+    custom: Option<String>,
 ) -> Result<Snapshot, Error> {
     let (root, created) = if let Some(id) = id {
         (projects.get(&id, false)?.root, false)
@@ -243,7 +309,14 @@ pub async fn open_project(
         (archive::import(&app)?, false)
     } else if let Some([name, board, runtime]) = starter {
         ensure_name(&name)?;
-        let parent = if let Some(path) = std::env::var_os("WEIRDWARE_PROJECTS") {
+        let parent = if choose_parent.unwrap_or(false) {
+            app.dialog()
+                .file()
+                .blocking_pick_folder()
+                .context("No parent folder selected")?
+                .into_path()
+                .context("Choose a local folder")?
+        } else if let Some(path) = std::env::var_os("WEIRDWARE_PROJECTS") {
             let path = PathBuf::from(path);
             if !path.is_absolute() {
                 return Err(anyhow::anyhow!("WEIRDWARE_PROJECTS must be an absolute path").into());
@@ -267,18 +340,21 @@ pub async fn open_project(
         if dest.try_exists()? {
             return Err(anyhow::anyhow!("A project named {name} already exists").into());
         }
-        let out = cli(&app)?
-            .current_dir(&parent)
-            .args([
-                "init",
-                "--board",
-                &board,
-                "--runtime",
-                &runtime,
-                "--",
-                &name,
-            ])
-            .output()?;
+        let mut init = cli(&app)?;
+        init.current_dir(&parent).arg("init");
+        match custom.as_deref() {
+            Some("d121bav" | "d121bbv") => {
+                init.args(["--custom", "--chip", custom.as_deref().unwrap()]);
+            }
+            Some("chiare" | "diretta") => {
+                init.args(["--custom", "--from", custom.as_deref().unwrap()]);
+            }
+            None if matches!(board.as_str(), "chiare" | "diretta") => {
+                init.args(["--board", &board]);
+            }
+            _ => return Err(anyhow::anyhow!("Select a supported board or chip").into()),
+        }
+        let out = init.args(["--runtime", &runtime, "--", &name]).output()?;
         if !out.status.success() {
             return Err(anyhow::anyhow!("{}", String::from_utf8_lossy(&out.stderr)).into());
         }
@@ -307,7 +383,12 @@ pub async fn open_project(
     };
     let mut project = remember(&app, &projects, root, created)?;
     let files = std::mem::take(&mut project.files);
-    Ok(Snapshot { project, files })
+    let deferred = std::mem::take(&mut project.deferred);
+    Ok(Snapshot {
+        project,
+        files,
+        deferred,
+    })
 }
 fn ensure_name(name: &str) -> Result<()> {
     ensure!(
@@ -345,8 +426,15 @@ pub async fn save_project(
     Ok(())
 }
 #[tauri::command]
-pub async fn disk_files(id: String, projects: State<'_, Projects>) -> Result<Files, Error> {
-    Ok(read(&projects.get(&id, false)?.root)?)
+pub async fn disk_files(
+    id: String,
+    loaded: Option<Vec<String>>,
+    projects: State<'_, Projects>,
+) -> Result<Scan, Error> {
+    Ok(scan(
+        &projects.get(&id, false)?.root,
+        &loaded.unwrap_or_default(),
+    )?)
 }
 
 #[cfg(test)]
@@ -366,6 +454,28 @@ mod tests {
         ] {
             assert!(!permitted(bad), "{bad}")
         }
+    }
+    #[test]
+    fn large_source_loads_on_demand_and_survives_other_edits() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let large = "x".repeat(256 * 1024 + 1);
+        fs::write(root.join("weird.toml"), "v1").unwrap();
+        fs::create_dir(root.join("src")).unwrap();
+        fs::write(root.join("src/table.rs"), &large).unwrap();
+        let snap = scan(&root, &[]).unwrap();
+        assert_eq!(snap.deferred.len(), 1);
+        assert!(snap.deferred.contains_key("src/table.rs"));
+        assert!(!snap.files.contains_key("src/table.rs"));
+        let mut next = snap.files.clone();
+        next.insert("weird.toml".into(), "v2".into());
+        write(&root, &snap.files, &next).unwrap();
+        let loaded = snap.deferred.keys().cloned().collect::<Vec<_>>();
+        let full = scan(&root, &loaded).unwrap();
+        assert!(full.deferred.is_empty());
+        assert_eq!(full.files["src/table.rs"], large);
+        fs::write(root.join("src/table.rs"), large + "x").unwrap();
+        assert_ne!(snap.deferred, scan(&root, &[]).unwrap().deferred);
     }
     #[test]
     fn conflict_before_writes() {

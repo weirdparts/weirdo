@@ -1,4 +1,4 @@
-import { desktop, openNative, command, type Folder } from './desktop/bridge'
+import { desktop, openNative, command, type Folder, type Scan } from './desktop/bridge'
 import { openDB } from 'idb'
 import { zipSync, unzipSync, strToU8 } from 'fflate'
 import sdkUrl from '../rust-sdk.zip?url'
@@ -136,21 +136,41 @@ export async function desktopProject(
     }
     await command('save_project', { id: ws.id, files, base: ws.files })
     ws.files = ws.baseline = files
+    ws.native.board = await command<Folder['board']>('inspect_project', { id: ws.id })
   }
   const next = { ...ws, revision: (prev?.revision ?? 0) + 1, history: prev?.history }
   await database.put('projects', next)
   return next
 }
 export async function refreshDesktop(ws: Workspace) {
-  const files = await command<Files>('disk_files', { id: ws.id })
+  const { files, deferred } = await command<Scan>('disk_files', {
+    id: ws.id,
+    loaded: Object.keys(ws.files),
+  })
   if (
+    JSON.stringify(deferred) === JSON.stringify(ws.native?.deferred) &&
     Object.keys(files).length === Object.keys(ws.files).length &&
     Object.entries(files).every(([k, v]) => ws.files[k] === v)
   )
     return
-  return { ...ws, files, baseline: files, revision: ws.revision + 1, saved: Date.now() }
+  return {
+    ...ws,
+    native: { ...ws.native!, deferred },
+    files,
+    baseline: files,
+    revision: ws.revision + 1,
+    saved: Date.now(),
+  }
 }
 
+export class DiskConflict extends Error {
+  constructor(
+    readonly base: Files | undefined,
+    cause: unknown,
+  ) {
+    super(String(cause))
+  }
+}
 export async function store(ws: Workspace) {
   const tx = (await db).transaction('projects', 'readwrite')
   const current: Workspace | undefined = await tx.store.get(ws.id)
@@ -163,7 +183,13 @@ export async function store(ws: Workspace) {
     if (changed) {
       await tx.store.put({ ...ws, baseline: base, recovery: true })
       await tx.done
-      await command('save_project', { id: ws.id, files: ws.files, base })
+      try {
+        await command('save_project', { id: ws.id, files: ws.files, base })
+      } catch (error) {
+        // The queued revision may have been created before earlier writes
+        // finished. Use the exact baseline checked by the native writer.
+        throw new DiskConflict(base, error)
+      }
       await (await db).put('projects', { ...ws, baseline: ws.files, recovery: false })
       return
     }
@@ -355,8 +381,9 @@ export async function create(
   runtime: Runtime = 'arduino',
   persistent = false,
   imported?: { files: Files; git?: Workspace['git'] },
+  chooseParent = false,
 ) {
-  if (desktop) return desktopProject({ starter: [name, target, runtime] }, persistent)
+  if (desktop) return desktopProject({ starter: [name, target, runtime], chooseParent }, persistent)
   let files = imported?.files ?? starter(target, runtime)
   if (persistent && target === 'diretta' && runtime === 'rust')
     files['weird.toml'] = files['weird.toml'].replace(

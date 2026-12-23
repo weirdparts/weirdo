@@ -1,0 +1,136 @@
+use crate::{Error, bundle, cli};
+use anyhow::{Context, ensure};
+use std::{env, fs, io::Write};
+use tauri::{
+    AppHandle, Manager,
+    menu::{Menu, MenuItem, Submenu},
+};
+
+pub fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let menu = Menu::default(app)?;
+    let groups: &[(&str, &[(&str, &str, Option<&str>)])] = &[
+        (
+            "Project",
+            &[
+                ("new", "New Project…", Some("CmdOrCtrl+Shift+N")),
+                ("open", "Open Folder…", Some("CmdOrCtrl+O")),
+                ("save", "Save", Some("CmdOrCtrl+S")),
+                ("reveal", "Show Project Folder", None),
+                ("install", "Install weirdo for My Account…", None),
+            ],
+        ),
+        (
+            "Weirdo",
+            &[
+                ("build", "Build", Some("CmdOrCtrl+Shift+B")),
+                ("cancel", "Cancel Build", None),
+                ("upload", "Review Upload…", Some("CmdOrCtrl+Shift+U")),
+                ("serial", "Serial Monitor", None),
+                ("problems", "Problems", Some("CmdOrCtrl+Shift+M")),
+                ("terminal", "Terminal", Some("Ctrl+`")),
+                ("palette", "Command Palette", Some("CmdOrCtrl+Shift+P")),
+            ],
+        ),
+    ];
+    for (index, (name, items)) in groups.iter().enumerate() {
+        let sub = Submenu::new(app, *name, true)?;
+        for &(id, title, key) in *items {
+            sub.append(&MenuItem::with_id(
+                app,
+                format!("ww-{id}"),
+                title,
+                true,
+                key,
+            )?)?;
+        }
+        menu.insert(&sub, index + usize::from(cfg!(target_os = "macos")))?;
+    }
+    Ok(menu)
+}
+pub fn on_menu(app: &AppHandle, event: tauri::menu::MenuEvent) {
+    if let Some(id) = event.id().as_ref().strip_prefix("ww-")
+        && let Some(view) = app.get_webview_window("main")
+    {
+        let _ = view.eval(format!(
+            "window.dispatchEvent(new CustomEvent('desktop-command',{{detail:{}}}))",
+            serde_json::json!(id)
+        ));
+    }
+}
+
+#[tauri::command]
+pub async fn identify_aria(app: AppHandle) -> Result<String, Error> {
+    let out = cli(&app)?.args(["--board", "aria", "info"]).output()?;
+    ensure_ok(&out)?;
+    Ok(String::from_utf8(out.stdout)?)
+}
+pub fn ensure_ok(out: &std::process::Output) -> anyhow::Result<()> {
+    ensure!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr).trim()
+    );
+    Ok(())
+}
+
+#[tauri::command]
+pub fn install_cli(app: AppHandle) -> Result<String, Error> {
+    let host = env::current_exe()?;
+    let exe = host.with_file_name(format!("weirdo{}", env::consts::EXE_SUFFIX));
+    let tools = bundle(&app)?;
+    #[cfg(unix)]
+    let (dest, script) = {
+        let quote = |p: &std::path::Path| -> anyhow::Result<String> {
+            Ok(format!(
+                "'{}'",
+                p.to_str()
+                    .context("Invalid installation path")?
+                    .replace('\'', "'\"'\"'")
+            ))
+        };
+        (
+            env::home_dir()
+                .context("No home folder")?
+                .join(".local/bin/weirdo"),
+            format!(
+                "#!/bin/sh\nexport WEIRDO_BUNDLE={}\nexec {} \"$@\"\n",
+                quote(&tools)?,
+                quote(&exe)?
+            ),
+        )
+    };
+    #[cfg(windows)]
+    let (dest, script) = {
+        let quote = |p: &std::path::Path| p.display().to_string().replace('%', "%%");
+        (
+            std::path::PathBuf::from(env::var_os("LOCALAPPDATA").context("No local data folder")?)
+                .join("Weirdware/bin/weirdo.cmd"),
+            format!(
+                "@echo off\r\nsetlocal DisableDelayedExpansion\r\nset \"WEIRDO_BUNDLE={}\"\r\n\"{}\" %*\r\n",
+                quote(&tools),
+                quote(&exe)
+            ),
+        )
+    };
+    let dir = dest.parent().unwrap();
+    fs::create_dir_all(dir)?;
+    let mut temp = tempfile::NamedTempFile::new_in(dir)?;
+    temp.write_all(script.as_bytes())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        temp.as_file()
+            .set_permissions(fs::Permissions::from_mode(0o755))?;
+    }
+    temp.persist_noclobber(&dest).with_context(|| {
+        format!(
+            "Could not install {}. Existing launchers are never overwritten.",
+            dest.display()
+        )
+    })?;
+    Ok(format!(
+        "Installed {}. Include {} in PATH to use weirdo outside the IDE.",
+        dest.display(),
+        dir.display()
+    ))
+}

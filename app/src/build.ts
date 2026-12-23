@@ -6,7 +6,9 @@ import CompilerWorker from '../../web/compiler/worker.js?worker'
 import { checkRustSdk, chooseInput, sources, type Workspace, type Files } from './workspace'
 
 export type Build = (
-  { target: 'chiare' } | { target: 'diretta'; fabric: Uint8Array; fabricHash: string }
+  | { target: 'chiare' }
+  | { target: 'd121' }
+  | { target: 'diretta'; fabric: Uint8Array; fabricHash: string }
 ) & {
   image: Uint8Array
   elf: Uint8Array
@@ -14,6 +16,7 @@ export type Build = (
   ms: number
   ram: boolean
   packed: boolean
+  extension?: string
   imported?: string
 }
 export type Diagnostic = { path: string; line: number; column: number; message: string }

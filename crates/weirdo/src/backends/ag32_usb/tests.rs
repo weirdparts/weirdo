@@ -345,10 +345,26 @@ fn only_an_opted_in_diretta_app_can_be_touched() {
 }
 
 #[test]
+fn assigned_pid_is_specific_to_diretta_and_shared_by_both_modes() {
+    for (product, mode) in [
+        ("Diretta", Device::Application),
+        (wire::PRODUCT, Device::Loader),
+    ] {
+        let ports = [
+            port("chiare", product, 0x16d0, 0x1600),
+            port("aria", product, 0x16d0, 0x1602),
+            port("wrong", "Chiare", 0x16d0, 0x1601),
+            port("selected", product, 0x16d0, 0x1601),
+        ];
+        assert_eq!(select_port(&ports, None).unwrap(), Some(("selected", mode)));
+    }
+}
+
+#[test]
 fn multiple_boards_require_an_explicit_choice_before_reset_or_upload() {
     let mut ports = vec![
         port("one", "Diretta", 0x1209, 1),
-        port("two", "Diretta", 0x1209, 1),
+        port("two", "Diretta", 0x16d0, 0x1601),
     ];
     assert!(select_port(&ports, None).is_err());
     ports[1] = port("two", wire::PRODUCT, 0x1209, 1);

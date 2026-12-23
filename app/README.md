@@ -13,7 +13,13 @@ covers the wider design.
 ## Desktop preview
 
 The [Tauri app](../docs/internal/development/desktop-ide.md) uses the same
-workbench. Desktop starters go into **Documents → Weirdware**. To use a
+workbench. Choose a parent folder when creating a project or use the default
+**Documents → Weirdware**. **Project → Show Project Folder** opens it in
+the system file manager. For a custom board, choose a Rust starter and
+check `boards/custom.toml` against your schematic. **Identify Aria** is
+read-only. Aria uploads are unavailable.
+
+To use a
 second drive, launch with `WEIRDWARE_PROJECTS` set to an absolute folder
 for new projects and `WEIRDO_HOME` set to a separate folder for tools.
 **Open folder**
@@ -22,9 +28,21 @@ export into a new folder. Open only projects you trust for builds, Git, the
 terminal and device access. Their build scripts can run programs on your
 computer. Project trust expires when the app closes.
 
-Open **Terminal** for your system shell in the project directory. Try
-`weirdo --version` and `weirdo build`. Use **Serial** for a board's console.
-Review the selected port and RAM or flash destination before programming.
+Open **Terminal** and choose a shell for new tabs. Try `weirdo --version`
+and `weirdo build`. Use **Find** to search the terminal history. To use the
+bundled CLI in another terminal, choose **Project → Install weirdo for My
+Account**. Add the displayed directory to your PATH if needed. The launcher
+points to the app's current location and leaves existing files alone.
+
+Open **Problems** to jump to an error. Larger files load when opened.
+If another program edits the same file, compare the two copies, choose
+which one to keep for each file and apply the choices before building.
+
+Use **Serial** for the board's console. Review the selected port and RAM or
+flash destination before programming. The monitor pauses for an upload and
+tries to reconnect. If the board can't be identified, select it again.
+Close other Weirdo monitors for that device family before uploading.
+
 Source Control uses the Git installation and credentials on your computer.
 
 In **Assistant**, select the permissions and choose **Pair assistant**. Paste

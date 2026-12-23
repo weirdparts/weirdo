@@ -459,7 +459,7 @@ test('terminal monitor uses one serial reader and releases it on interrupt', asy
     window.events = []
     const serial = new EventTarget()
     const port = new EventTarget()
-    port.getInfo = () => ({ usbVendorId: 0x1209, usbProductId: 1 })
+    port.getInfo = () => ({ usbVendorId: 0x16d0, usbProductId: 0x1600 })
     port.open = async ({ baudRate }) => {
       window.events.push(baudRate)
       let reader
@@ -484,7 +484,7 @@ test('terminal monitor uses one serial reader and releases it on interrupt', asy
   })
   await terminal(p)
   await enter(p, 'weirdo ports')
-  await terminalOutput(p, '1209:0001')
+  await terminalOutput(p, '16d0:1600')
   const log = p.waitForEvent('download')
   await enter(p, 'weirdo monitor --log capture.txt')
   await terminalOutput(p, 'Connected at 115200')
@@ -1118,7 +1118,7 @@ test('editable TOML validates offline, protects uploads, survives broken drafts 
   const original = await readFile('../web/compiler/chiare/boards/chiare.toml', 'utf8')
   const profile =
     '# bench setup\n' + project.replaceAll('prototype', 'lab').replace('features = []', '')
-  const board = '# matches the hardware\n' + original.replaceAll('4617', '0x1209')
+  const board = '# matches the hardware\n' + original.replaceAll('5840', '0x16d0')
   const tree = p.locator('.tree')
   await tree.getByText('weird.toml').click()
   await source(p, profile)

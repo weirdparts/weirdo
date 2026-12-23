@@ -6,8 +6,8 @@ chip = "ch32x035g8u6"
 recovery = "swd"
 
 [upload]
-vid = 0x1209
-pid = 0x0001
+vid = 0x16d0
+pid = 0x1600
 reset = "usb-cdc-1200"
 
 [console]
@@ -15,8 +15,8 @@ peripheral = "usb-cdc"
 baud = 115200
 
 [usb]
-vid = 0x1209
-pid = 0x0001
+vid = 0x16d0
+pid = 0x1600
 product = "Chiare"
 supply_mv = 3300
 

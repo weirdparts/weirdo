@@ -1,7 +1,6 @@
-// Both boards currently use a shared development ID. This narrows the
-// chooser, but only a checked DUB1 handshake identifies a Diretta loader.
-const vendorId = 0x1209;
-const productId = 0x0001;
+// Application firmware only. WCH's immutable ROM has its own filter.
+const vendorId = 0x16d0;
+const productIds = new Map([['chiare', 0x1600], ['diretta', 0x1601], ['aria', 0x1602]]);
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export function capabilities() {
@@ -112,7 +111,9 @@ class UsbPort {
 
 // Call directly from a click. Never enumerate or silently switch to
 // another previously authorized board across a USB reset.
-export async function choosePort() {
+export async function choosePort(board = 'diretta') {
+    const productId = productIds.get(board);
+    if (productId === undefined) throw new Error('Select a supported board.');
     const { serial, usb } = capabilities();
     if (serial) {
         return new SerialPort(await navigator.serial.requestPort({
