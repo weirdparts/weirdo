@@ -12,10 +12,14 @@ jobs:
     timeout-minutes: 60
     environment: macos-signing
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Refuse debug logging
+        if: runner.debug == '1'
+        run: exit 1
       - name: Verify Developer ID and Notary API access
+        if: runner.debug != '1'
         env:
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
