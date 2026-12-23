@@ -115,9 +115,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/ci-fabric.sh
-      - name: Stage the pinned Linux Zig archive
+      - name: Stage pinned Zig and GNU Make archives
         if: steps.pack.outputs.cache-hit != 'true'
-        run: python3 scripts/ci-zig.py
+        run: python3 scripts/ci-build-tools.py
       - name: Build the browser compiler pack
         if: steps.pack.outputs.cache-hit != 'true'
         run: pnpm --dir app prepare:compiler
