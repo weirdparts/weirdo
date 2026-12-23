@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Ghostty, Terminal, FitAddon } from 'ghostty-web'
 import wasm from 'ghostty-web/ghostty-vt.wasm?url'
 import { loadCli } from './cli'
@@ -375,7 +375,6 @@ export default function Shell({
 }) {
   const host = useRef<HTMLDivElement>(null)
   const log = useRef<HTMLDivElement>(null)
-  const termRef = useRef<Terminal | null>(null)
   const active = useRef(actions)
   active.current = actions
   const [error, setError] = useState('')
@@ -409,10 +408,9 @@ export default function Shell({
       const fit = new FitAddon()
       term.loadAddon(fit)
       term.open(element)
-      termRef.current = term
       if (element.clientWidth) {
         fit.fit()
-        term.focus()
+        element.focus()
       }
       const shell = session(
         term,
@@ -434,7 +432,6 @@ export default function Shell({
         element.removeEventListener('paste', paste, true)
         shell.close()
         resize.disconnect()
-        termRef.current = null
         term.dispose()
       }
     }
@@ -444,8 +441,9 @@ export default function Shell({
       cleanup?.()
     }
   }, [id])
-  useEffect(() => {
-    if (visible) termRef.current?.focus()
+  useLayoutEffect(() => {
+    // Ghostty's focus() also schedules a second focus that can dismiss Quick Open.
+    if (visible) host.current?.focus()
   }, [visible, focus])
   return (
     <div className="terminal-host h-full px-4 py-2" hidden={!visible}>

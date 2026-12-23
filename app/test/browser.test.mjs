@@ -71,7 +71,7 @@ async function source(p, code) {
   await p.keyboard.press('ControlOrMeta+a')
   await p.keyboard.insertText(code)
   await p.waitForFunction((rev) => document.querySelector('footer').dataset.revision !== rev, rev)
-  await p.getByText('Saved in browser', { exact: false }).first().waitFor()
+  await p.locator('footer').getByText('Saved in browser', { exact: true }).waitFor()
 }
 async function build(p) {
   await button(p, 'Build').click()
@@ -820,7 +820,8 @@ test('offline Diretta MicroPython builds changed source and imported modules int
       stdio: ['pipe', 'inherit', 'inherit'],
     })
   }
-  await source(p, '#' + 'x'.repeat(37000))
+  // Exercise the flash limit without relying on Monaco's handling of a single huge line.
+  await source(p, ('#' + 'x'.repeat(98) + '\n').repeat(370))
   assert.match(await build(p), /exceed the application slot/)
   assert.ok(await button(p, 'Flash…').isDisabled())
   assert.deepEqual(await p.evaluate(() => window.commands), [])
@@ -1036,6 +1037,7 @@ test('workbench file and command pickers, project search and terminal restore fo
   await press('Control+Backquote')
   await p.locator('.terminal-host').waitFor()
   await terminalOutput(p, '❯ pwd\n/')
+  await p.locator('.terminal-host :focus').waitFor()
   await press('F1')
   await quick.fill('>toggle side')
   await press('Enter')

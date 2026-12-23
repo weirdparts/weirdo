@@ -105,7 +105,7 @@ jobs:
         run: |
           key=$(git ls-tree HEAD -- Cargo.toml Cargo.lock rust-toolchain.toml board-definitions boards crates devices runtimes sdk src toolchains web scripts/package-ag32-fabric.sh | sha256sum | cut -d' ' -f1)
           echo "pack=$key" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         id: pack
         with:
           path: web/compiler/pack
@@ -121,6 +121,11 @@ jobs:
       - name: Build the browser compiler pack
         if: steps.pack.outputs.cache-hit != 'true'
         run: pnpm --dir app prepare:compiler
+      - uses: actions/cache/save@v4
+        if: steps.pack.outputs.cache-hit != 'true'
+        with:
+          path: web/compiler/pack
+          key: ${{ steps.pack.outputs.cache-primary-key }}
       - name: Build and test the IDE and Worker
         working-directory: app
         run: |
