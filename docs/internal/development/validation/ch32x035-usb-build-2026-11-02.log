@@ -1,0 +1,4 @@
+   Compiling weird-hal v0.1.0 (/workspace/weird-hal)
+   Compiling splitflap-bringup v0.1.0 (/workspace/project/firmware/weirdo)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.44s
+Checked 18324 flash bytes for splitflap-module-ch32x035: /workspace/project/firmware/weirdo/target/weirdo/module/riscv32imc-unknown-none-elf/release/splitflap-bringup

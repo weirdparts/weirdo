@@ -1,0 +1,18 @@
+[graph]
+all-features = false
+[advisories]
+# Used only to parse the vendored, compile-time device tables. No USB or user
+# input is parsed as YAML. Remove when upstream replaces serde_yaml.
+ignore = ["RUSTSEC-2024-0449"]
+[licenses]
+allow = ["MIT", "Apache-2.0", "BSD-3-Clause", "Unicode-3.0", "GPL-2.0-only", "GPL-2.0", "ISC"]
+unused-allowed-license = "allow"
+exceptions = [{ crate = "serialport@4.10.1", allow = ["MPL-2.0"] }]
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]

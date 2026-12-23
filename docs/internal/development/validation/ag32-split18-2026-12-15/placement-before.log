@@ -1,0 +1,139 @@
+[build] routing-aware tile compaction enabled; uncompacted placement remains a fallback
+[build] clock enables: register data logic (--no-native-clock-enable)
+[build] clock: emitted processor PLL = 10 MHz, external PIN21 core limit = 6000000 Hz
+[build] synth: yosys -q -c synth_pads.tcl top.v
+[build] pcf-bind: pcf_bind_json top.json {"PIN_14": "PIN_14", "PIN_21": "PIN_21"} chipdb
+[build] qin: qin_pack top.json
+[build] pad-isolate: pad_isolate top.json
+[build] pad_isolate: 1 output pad(s), inserted 1 dedicated identity LUT driver(s)
+[build] bram-pin-buffer: bram_pin_buffer top.json
+[build] bram_pin_buffer: 1 split-presentation BRAM pin(s), inserted 1 identity LUT driver(s)
+[build] split18: RAM Clk1 on 10 MHz system clock, Clk0 on PIN21
+[build] device database devdb_strict_pcf: emitting
+[build] placer: placer_heap first for MCU-boundary/dense design
+[build] place&route (placer_heap, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] place&route (cap=2, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] place&route (cap=4, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] place&route (cap=8, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=16): fanout_split top.json 16
+[build] place&route (placer_heap, seed=1, fanout maxfo=16): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=16): fanout_split top.json 16
+[build] place&route (cap=8, seed=1, fanout maxfo=16): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=8): fanout_split top.json 8
+[build] place&route (placer_heap, seed=1, fanout maxfo=8): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=8): fanout_split top.json 8
+[build] place&route (cap=8, seed=1, fanout maxfo=8): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=4): fanout_split top.json 4
+[build] place&route (placer_heap, seed=1, fanout maxfo=4): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=4): fanout_split top.json 4
+[build] place&route (cap=8, seed=1, fanout maxfo=4): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=2): fanout_split top.json 2
+[build] place&route (placer_heap, seed=1, fanout maxfo=2): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=2): fanout_split top.json 2
+[build] place&route (cap=8, seed=1, fanout maxfo=2): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-d9cd07521f3e97e2 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build] compact placement/routing ladder exhausted; retrying without tile compaction
+[build] compact diagnostics retained at ./good-free/seed-1/tmp/agrv2k_build_1
+[build] clock enables: register data logic (--no-native-clock-enable)
+[build] clock: emitted processor PLL = 10 MHz, external PIN21 core limit = 6000000 Hz
+[build] synth: yosys -q -c synth_pads.tcl top.v
+[build] pcf-bind: pcf_bind_json top.json {"PIN_14": "PIN_14", "PIN_21": "PIN_21"} chipdb
+[build] qin: qin_pack top.json
+[build] pad-isolate: pad_isolate top.json
+[build] pad_isolate: 1 output pad(s), inserted 1 dedicated identity LUT driver(s)
+[build] bram-pin-buffer: bram_pin_buffer top.json
+[build] bram_pin_buffer: 1 split-presentation BRAM pin(s), inserted 1 identity LUT driver(s)
+[build] split18: RAM Clk1 on 10 MHz system clock, Clk0 on PIN21
+[build] device database devdb_strict_pcf: emitting
+[build] placer: placer_heap first for MCU-boundary/dense design
+[build] place&route (placer_heap, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] place&route (cap=2, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] place&route (cap=4, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] place&route (cap=8, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=16): fanout_split top.json 16
+[build] place&route (placer_heap, seed=1, fanout maxfo=16): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=16): fanout_split top.json 16
+[build] place&route (cap=8, seed=1, fanout maxfo=16): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=8): fanout_split top.json 8
+[build] place&route (placer_heap, seed=1, fanout maxfo=8): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=8): fanout_split top.json 8
+[build] place&route (cap=8, seed=1, fanout maxfo=8): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=4): fanout_split top.json 4
+[build] place&route (placer_heap, seed=1, fanout maxfo=4): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=4): fanout_split top.json 4
+[build] place&route (cap=8, seed=1, fanout maxfo=4): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=2): fanout_split top.json 2
+[build] place&route (placer_heap, seed=1, fanout maxfo=2): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=2): fanout_split top.json 2
+[build] place&route (cap=8, seed=1, fanout maxfo=2): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-047cf96a54301fb1 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+67$blif$767$19_LC' at X14Y4_SLICE3 requires net 'clk' (cores' line)
+Info: agrv2k validity: registered slice '$abc$768$blif$768$25_LC' at X14Y4_SLICE9 requires shared CLOCK net 'clk', but tile occupant '$abc$767$blif$767$19_LC' at X14Y4_SLICE3 requires net 'clk' (cores' line)
+Info: agrv2k validity: registered slice '$abc$767$blif$767$10_LC' at X14Y4_SLICE10 requires shared CLOCK net 'clk' (cores' line), but tile occupant '$abc$768$blif$768$30_LC' at X14Y4_SLICE4 requires net 'clk'
+Info: agrv2k validity: registered slice '$abc$767$blif$767$6_LC' at X14Y4_SLICE11 requires shared CLOCK net 'clk' (cores' line), but tile occupant '$abc$768$blif$768$30_LC' at X14Y4_SLICE4 requires net 'clk'
+Info: agrv2k validity: registered slice '$abc$768$blif$768$29_LC' at X14Y4_SLICE13 requires shared CLOCK net 'clk', but tile occupant '$abc$767$blif$767$19_LC' at X14Y4_SLICE3 requires net 'clk' (cores' line)
+Info: agrv2k validity: registered slice '$abc$767$blif$767$0_LC' at X14Y4_SLICE14 requires shared CLOCK net 'clk' (cores' line), but tile occupant '$abc$768$blif$768$30_LC' at X14Y4_SLICE4 requires net 'clk'
+Info: agrv2k validity: registered slice '$abc$767$blif$767$25_LC' at X14Y4_SLICE15 requires shared CLOCK net 'clk' (cores' line), but tile occupant '$abc$768$blif$768$30_LC' at X14Y4_SLICE4 requires net 'clk'
+Info: agrv2k validity: registered slice '$abc$768$blif$768$27_LC' at X14Y10_SLICE0 requires shared CLOCK net 'clk', but tile occupant '$abc$767$blif$767$17_LC' at X14Y10_SLICE4 requires net 'clk' (cores' line)
+Info: agrv2k validity: registered slice '$abc$767$blif$767$17_LC' at X14Y10_SLICE4 requires shared CLOCK net 'clk' (cores' line), but tile occupant '$abc$768$blif$768$27_LC' at X14Y10_SLICE0 requires net 'clk'
+Info: agrv2k validity: registered slice '$abc$768$blif$768$28_LC' at X14Y10_SLICE8 requires shared CLOCK net 'clk', but tile occupant '$abc$767$blif$767$17_LC' at X14Y10_SLICE4 requires net 'clk' (cores' line)
+Info: agrv2k validity: registered slice '$abc$767$blif$767$12_LC' at X14Y10_SLICE15 requires shared CLOCK net 'clk' (cores' line), but tile occupant '$abc$768$blif$768$27_LC' at X14Y10_SLICE0 requires net 'clk'
+Warning: post-placement validity check failed for Bel 'X14Y3_SLICE2' (cell '$abc$767$blif$767$24_LC')
+Warning: post-placement validity check failed for Bel 'X14Y3_SLICE7' (cell '$abc$768$blif$768$1_LC')
+Warning: post-placement validity check failed for Bel 'X14Y4_SLICE3' (cell '$abc$767$blif$767$19_LC')
+Warning: post-placement validity check failed for Bel 'X14Y4_SLICE4' (cell '$abc$768$blif$768$30_LC')
+Warning: post-placement validity check failed for Bel 'X14Y4_SLICE6' (cell '$abc$767$blif$767$21_LC')
+Warning: post-placement validity check failed for Bel 'X14Y4_SLICE7' (cell '$abc$767$blif$767$23_LC')
+Warning: post-placement validity check failed for Bel 'X14Y4_SLICE8' (cell '$abc$768$blif$768$26_LC')
+Warning: post-placement validity check failed for Bel 'X14Y4_SLICE9' (cell '$abc$768$blif$768$25_LC')
+Warning: post-placement validity check failed for Bel 'X14Y4_SLICE10' (cell '$abc$767$blif$767$10_LC')
+Warning: post-placement validity check failed for Bel 'X14Y4_SLICE11' (cell '$abc$767$blif$767$6_LC')
+Warning: post-placement validity check failed for Bel 'X14Y4_SLICE13' (cell '$abc$768$blif$768$29_LC')
+Warning: post-placement validity check failed for Bel 'X14Y4_SLICE14' (cell '$abc$767$blif$767$0_LC')
+Warning: post-placement validity check failed for Bel 'X14Y4_SLICE15' (cell '$abc$767$blif$767$25_LC')
+Warning: post-placement validity check failed for Bel 'X14Y10_SLICE0' (cell '$abc$768$blif$768$27_LC')
+Warning: post-placement validity check failed for Bel 'X14Y10_SLICE4' (cell '$abc$767$blif$767$17_LC')
+Warning: post-placement validity check failed for Bel 'X14Y10_SLICE8' (cell '$abc$768$blif$768$28_LC')
+Warning: post-placement validity check failed for Bel 'X14Y10_SLICE15' (cell '$abc$767$blif$767$12_LC')
+Info: agrv2k: post-place atomically bound 47 typed GCLK0 tree PIP(s)
+ERROR: Placing design failed.
+
+[build] escalation ladder: 12 attempts, 0 routed to completion
+[build] terminal failure signatures (most common first):
+    12x  placement failed before routing; inspect placement legality diagnostics  (attempts 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+[build] most representative failure (recurs 12/12 failing attempts): placement failed before routing; inspect placement legality diagnostics, attempt 12 (cap=8 seed=1 fanout=2)
+[build] per-attempt logs: ./good-free/seed-1/tmp/agrv2k_build_2/attempts
+error: placement failed in every cap/fanout attempt; no routing conclusion can be drawn
+hint: the default admission routes only through edges with a silicon witness at their exact position. `--tiered` also admits encoding-certain but unwitnessed edges; it may route this design, but such images have read 0 Hz on the board (2026-09-18). See docs/ROUTING_ADMISSION.md.
+[build] time: front 0.6 s, validate 0.3 s, pnr 18.5 s
+error: placement failed in every cap/fanout attempt; no routing conclusion can be drawn

@@ -1,0 +1,1 @@
+These captures used a compound Tcl reset/load command without a verifiable image transfer. They do not qualify the intended image. The accepted captures use the separately verified standard SRAM loader and are outside this directory. The input-only mirror wiring check remains valid because its image was loaded through the normal CLI.

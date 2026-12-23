@@ -1,0 +1,7 @@
+{
+  "returncode": 0,
+  "routing_options": {
+    "NPR_FORCED_MAX_CRIT": "1.01"
+  },
+  "fabric_sha256": "2af2c4ec4bbf5c12b11959fb54232a4c1e42a612c7470a76c57ed787208c803b"
+}

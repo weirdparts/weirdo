@@ -1,0 +1,97 @@
+name: AG32 fabric toolchain
+
+# Pushing a tag ag32-fabric-<date> publishes that release for every host.
+# The date must equal weird_agrv2k::VERSION. A toolchain release manifest then
+# pins the published archives by SHA-256. Pull requests that touch the engine
+# build the archives without publishing them.
+on:
+  push:
+    tags: ["ag32-fabric-*"]
+  pull_request:
+    paths:
+      - "crates/weird-agrv2k/**"
+      - "scripts/package-ag32-fabric.sh"
+      - "scripts/check-ag32-fabric-archive.py"
+      - "toolchains/yosys/**"
+      - ".github/workflows/ag32-fabric.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: macos-15, target: aarch64-apple-darwin }
+          - { os: macos-15, target: x86_64-apple-darwin }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, glibc: "2.28" }
+          - { os: ubuntu-24.04, target: aarch64-unknown-linux-gnu, glibc: "2.28" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          rustup show
+          rustup target add ${{ matrix.target }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install zig
+        if: matrix.glibc
+        run: |
+          pip install ziglang==0.17.1 cargo-zigbuild==0.24.1
+          mkdir -p "$HOME/.local/bin"
+          printf '#!/bin/sh\nexec python3 -m ziglang "$@"\n' > "$HOME/.local/bin/zig"
+          chmod +x "$HOME/.local/bin/zig"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install the Yosys build tools (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          brew install bison flex m4 cmake
+          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix m4)/bin" >> "$GITHUB_PATH"
+      - name: Install the Yosys build tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y bison flex m4 cmake
+      - name: Check the version matches the tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(sed -n 's/^pub const VERSION: &str = "\(.*\)";$/\1/p' crates/weird-agrv2k/src/lib.rs)
+          test "ag32-fabric-$version" = "${GITHUB_REF_NAME}"
+      - run: sh scripts/package-ag32-fabric.sh ${{ matrix.target }} dist
+        env:
+          GLIBC: ${{ matrix.glibc }}
+      - name: Check the glibc floor
+        if: matrix.glibc
+        run: |
+          newest=$(objdump -T target/${{ matrix.target }}/release/ag32-fabric | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1)
+          echo "newest glibc symbol: $newest"
+          test "$(printf '%s\n%s\n' "$newest" "${{ matrix.glibc }}" | sort -V | tail -1)" = "${{ matrix.glibc }}"
+      - name: Run it
+        if: matrix.target != 'aarch64-unknown-linux-gnu'
+        run: target/${{ matrix.target }}/release/ag32-fabric --version
+      - name: Build masked, write-first and no-change RAM with the packaged engine
+        if: matrix.target != 'aarch64-unknown-linux-gnu'
+        run: python3 scripts/check-ag32-fabric-archive.py dist/ag32-fabric-*.tar.xz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "AG32 fabric toolchain $GITHUB_REF_NAME"

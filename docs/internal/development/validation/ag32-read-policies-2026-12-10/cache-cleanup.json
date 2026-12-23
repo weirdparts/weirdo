@@ -1,0 +1,87 @@
+[
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/fabric-cache",
+    "bytes": 39300255,
+    "reason": "completed regenerable engine-test device cache; preserves firmware, images and qualification records"
+  },
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/parity_agrv2k_a",
+    "bytes": 188790625,
+    "reason": "completed regenerable engine-test device cache; preserves firmware, images and qualification records"
+  },
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/parity-agrv2k_b-devdb",
+    "bytes": 239389663,
+    "reason": "completed regenerable engine-test device cache; preserves firmware, images and qualification records"
+  },
+  {
+    "path": "/build/user/.cache/weird-agrv2k/devdb/devdb_strict_pcf-8c23033c8d8f5de1",
+    "bytes": 38130910,
+    "reason": "older generated device-cache view; exclusive lease acquired, two recent views retained"
+  },
+  {
+    "path": "/build/user/.cache/weird-agrv2k/devdb/devdb_strict_pcf-595981d182286867",
+    "bytes": 38130818,
+    "reason": "older generated device-cache view; exclusive lease acquired, two recent views retained"
+  },
+  {
+    "path": "/build/user/.cache/weird-agrv2k/devdb/devdb_strict_pcf-553386e9e7e24f3c",
+    "bytes": 38130934,
+    "reason": "older generated device-cache view; exclusive lease acquired, two recent views retained"
+  },
+  {
+    "path": "/build/user/.cache/weird-agrv2k/devdb/devdb_strict_pcf-d40e20c09d241c90",
+    "bytes": 38130850,
+    "reason": "older generated device-cache view; exclusive lease acquired, two recent views retained"
+  },
+  {
+    "path": "/build/user/.cache/weird-agrv2k/devdb/devdb_strict_pcf-5f1a5c21b1d7ff11",
+    "bytes": 38130818,
+    "reason": "older generated device-cache view; exclusive lease acquired, two recent views retained"
+  },
+  {
+    "path": "/build/user/.cache/weird-agrv2k/devdb/devdb_strict_pcf-23885f676f34d532",
+    "bytes": 38130818,
+    "reason": "older generated device-cache view; exclusive lease acquired, two recent views retained"
+  },
+  {
+    "completed_parity_cache": [
+      {
+        "path": "/tmp/ag32-auto-place/target/tmp/parity_agrv2k_a",
+        "bytes": 188790625
+      },
+      {
+        "path": "/tmp/ag32-auto-place/target/tmp/parity-agrv2k_b-devdb",
+        "bytes": 239389663
+      },
+      {
+        "path": "/tmp/ag32-auto-place/target/tmp/parity-logic-io-logic",
+        "bytes": 26329835
+      }
+    ]
+  },
+  {
+    "path": "/tmp/ag32-ram-policy/project/target/weirdo/prototype/release",
+    "bytes": 204141708
+  },
+  {
+    "path": "/workspace/.tools/weirdo-place/target/aarch64-apple-darwin",
+    "bytes": 241132701
+  },
+  {
+    "completed_final_parity_cache": [
+      {
+        "path": "/tmp/ag32-auto-place/target/tmp/parity_agrv2k_a",
+        "bytes": 188790625
+      },
+      {
+        "path": "/tmp/ag32-auto-place/target/tmp/parity-agrv2k_b-devdb",
+        "bytes": 239389663
+      },
+      {
+        "path": "/tmp/ag32-auto-place/target/tmp/parity-logic-io-logic",
+        "bytes": 26329835
+      }
+    ]
+  }
+]

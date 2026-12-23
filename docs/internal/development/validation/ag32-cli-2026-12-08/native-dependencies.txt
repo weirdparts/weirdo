@@ -1,0 +1,4 @@
+/tmp/ag32-next/r1-native/ag32-fabric-2026.12.08-r1-aarch64-apple-darwin/bin/ag32-fabric:
+	/usr/lib/libc++.1.dylib (compatibility version 1.0.0, current version 2100.43.0)
+	/usr/lib/libSystem.B.dylib (compatibility version 1.0.0, current version 1356.0.0)
+	/usr/lib/libiconv.2.dylib (compatibility version 7.0.0, current version 7.0.0)

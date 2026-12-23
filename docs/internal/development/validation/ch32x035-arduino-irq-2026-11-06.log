@@ -1,0 +1,10 @@
+[     512 ms] sent "t"
+[     513 ms] 9 ok 0
+[     534 ms] 10 ok 20
+[     555 ms] 11 ok 10
+[     576 ms] 12 ok 0
+[     576 ms] 13 ok 8
+[     577 ms] 14 ok 0
+[    1792 ms] 15 FAIL 34
+[    1792 ms] 16 ok 0
+[    1793 ms] FAILED 1

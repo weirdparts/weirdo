@@ -1,0 +1,18 @@
+{
+  "override_prefixes_removed": [
+    "AGRV2K_",
+    "AG32_FABRIC_",
+    "NPR_",
+    "NEXTPNR_",
+    "WEIRDO_AG32_"
+  ],
+  "overrides_removed": [
+    "WEIRDO_SDK",
+    "YOSYS",
+    "YOSYS_DIR",
+    "WEIRD_AGRV2K_YOSYS",
+    "CARGO_TARGET_DIR"
+  ],
+  "probe_cfg": "ag32/agrv2k-tigard.cfg",
+  "cli_sha256": "8d993771ae8a7c2cba642e7abb3bbed2e977b0c8ddd83b6f322bf9d5eaff4e2c"
+}

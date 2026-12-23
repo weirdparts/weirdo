@@ -1,0 +1,15 @@
+PSRAM ENTRY OK
+PSRAM RUNTIME OK
+PSRAM ADOPT OK
+TIME API OK
+PERF clear_us 437409
+PERF draw_us fingers 1 samples 32 total 232636
+PERF draw_us fingers 5 samples 32 total 1073853
+PERF poll_us samples 32 total 54501
+PERF present_us samples 32 total 1059384
+PERF DONE; starting multitouch demo
+Traceback (most recent call last):
+  File "main.py", in <module>
+ImportError: module not found
+MicroPython v1.29.0 on 2026-10-28; JC4827Q343 experimental RAM runtime with D121BAV
+>>> 

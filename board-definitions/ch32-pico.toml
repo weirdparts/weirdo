@@ -1,0 +1,58 @@
+# Left Shift Logical ch32-pico, rev A: CH32X035C8T6 (LQFP48) on the Raspberry
+# Pi Pico footprint. Source: https://github.com/fcjr/ch32-pico, hardware/design.py
+# and hardware/circuit.py. The MCU runs from a fixed 3.3 V buck.
+#
+# Reserved by the board: PC16/PC17 USB, PC14/PC15 USB-C CC (5.1 kOhm Rd),
+# PC18/PC19 SDIO/SDCK pads, PA21 RST (header pin 30, RESET button).
+# BOOT (SW2) pulls D+ up through 4.7 kOhm. Held at power-up, the ROM enters USB
+# ISP even with broken firmware; held through RESET, the firmware enters it.
+schema = 1
+id = "ch32-pico"
+chip = "ch32x035c8t6"
+recovery = "swd"
+
+[upload]
+vid = 0x1209
+pid = 0x0001
+reset = "usb-cdc-1200"
+
+[console]
+peripheral = "usb-cdc"
+baud = 115200
+
+# pid.codes development test identity; allocate an ID before distributing firmware.
+[usb]
+vid = 0x1209
+pid = 0x0001
+manufacturer = "Left Shift Logical"
+supply_mv = 3300
+
+# Header pin 40 is unswitched USB VBUS. Raise this only if everything attached
+# to pin 40 tolerates the higher voltage; requests never exceed it.
+[usb_pd]
+max_mv = 5000
+
+[clocks]
+cpu_hz = 48000000
+
+# SW2 pulls D+ up. The ROM sees it only at power-up; declaring it makes
+# board::init() also enter ROM ISP when BOOT is held through RESET.
+[boot_button]
+pin = "PC17"
+active_high = true
+
+# Header pins 6 (SDA) and 7 (SCL). Fit external pull-ups.
+[buses.i2c1]
+scl = "PA10"
+sda = "PA11"
+frequency_hz = 100000
+
+# Red status LED through 1 kOhm to ground.
+[pins.status_led]
+pin = "PB3"
+active_high = true
+
+# VBUS / 11 through R1/R2, ADC channel 8. Measurement only.
+[pins.vbus_sense]
+pin = "PB0"
+active_high = true

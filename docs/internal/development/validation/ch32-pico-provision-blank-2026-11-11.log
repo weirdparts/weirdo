@@ -1,0 +1,13 @@
+    Blocking waiting for file lock on package cache
+    Finished `release` profile [optimized] target(s) in 0.05s
+Found the running application on /dev/cu.usbmodem101; requesting USB ISP
+Requesting USB ISP through /dev/cu.usbmodem101 at 1200 baud
+CH32X035C8T6[0x5123] UID a1b2c3d400000004: erase all 62 KiB of code flash
+{"chip":"CH32X035C8T6","erased_bytes":63488,"reset_acknowledged":true,"uid":"a1b2c3d400000004"}
+Erased. The board is now blank and silent on USB. At each power-up the ROM loader appears for about 10 seconds: start `weirdo flash` (or `weirdo provision`), then plug the board in
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.18s
+Checked 31448 flash bytes for ch32-pico: /workspace/worktrees/ch32-pico/examples/ch32-pico/target/weirdo/welcome/riscv32imc-unknown-none-elf/release/welcome
+    Finished `release` profile [optimized] target(s) in 0.08s
+Provisioning ch32-pico (CH32X035C8T6): image 31448 bytes, SHA-256 43698b90950cb1f5efb3e81b61c16388d99ab15a1810dc6060bfd8c7b5e435f8; log boards.csv
+Waiting up to 60s: plug in a blank board, or connect one running Weirdo firmware
+Error: no board appeared; nothing was written. A board with other firmware needs BOOT held while plugging it in

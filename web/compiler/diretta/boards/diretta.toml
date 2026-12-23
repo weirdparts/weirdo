@@ -1,0 +1,16 @@
+# Local board snapshot; SDK updates do not change this definition.
+chip = "ag32vf303kcu6"
+id = "diretta"
+recovery = "swd"
+schema = 1
+
+[console]
+baud = 115200
+peripheral = "none"
+
+[pins.status_led]
+active_high = true
+pin = "IO18"
+
+[upload]
+reset = "swd"

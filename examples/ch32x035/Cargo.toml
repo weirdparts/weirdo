@@ -1,0 +1,53 @@
+[package]
+license = "MIT OR Apache-2.0"
+name = "weird-hal-ch32x035-examples"
+version = "0.1.0"
+edition = "2024"
+publish = false
+autobins = false
+
+[workspace]
+
+[features]
+default = ["ch32x035g8u6"]
+ch32x035g8u6 = ["weird-hal/ch32x035g8u6"]
+board-io = ["weird-hal/async-exti"]
+crash = ["weird-hal/panic-handler"]
+
+[[bin]]
+name = "usb-echo"
+path = "src/bin/usb_echo.rs"
+
+[[bin]]
+name = "board-io"
+path = "src/bin/board_io.rs"
+required-features = ["board-io"]
+
+[[bin]]
+name = "storage"
+path = "src/bin/storage.rs"
+
+[[bin]]
+name = "watchdog"
+path = "src/bin/watchdog.rs"
+
+[[bin]]
+name = "crash"
+path = "src/bin/crash.rs"
+required-features = ["crash"]
+
+[dependencies]
+weird-hal = { path = "../..", default-features = false, features = ["embassy-time-driver", "usb"] }
+embassy-executor = { version = "0.10.0", features = ["platform-spin", "executor-thread"] }
+embassy-futures = "0.1"
+panic-halt = "1.0"
+critical-section = "1.2"
+
+[build-dependencies]
+weird-board-config = { path = "../../crates/weird-board-config" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 2

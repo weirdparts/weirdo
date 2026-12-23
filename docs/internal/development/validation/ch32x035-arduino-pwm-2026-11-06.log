@@ -1,0 +1,5 @@
+[     511 ms] sent "t"
+[     511 ms] 3 ok 0
+[     534 ms] 4 ok 25
+[     578 ms] 6 ok 100000
+[     579 ms] PASSED 0

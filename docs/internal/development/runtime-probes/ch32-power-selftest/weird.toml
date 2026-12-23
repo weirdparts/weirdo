@@ -1,0 +1,23 @@
+schema = 1
+default_env = "prototype"
+
+[toolchain]
+version = "2026.11.02"
+
+# The catalog ch32-pico at 48 MHz with the USB console.
+[env.prototype]
+board = "ch32-pico"
+framework = "arduino"
+experimental = true
+executor = "none"
+boot = "ch32-internal-flash"
+source_dir = "src"
+features = []
+
+[env.prototype.flash.application]
+offset = 0
+size = 61440
+
+[env.prototype.flash.filesystem]
+offset = 61440
+size = 2048

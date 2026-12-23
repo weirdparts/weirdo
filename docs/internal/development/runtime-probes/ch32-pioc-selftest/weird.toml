@@ -1,0 +1,19 @@
+schema = 1
+default_env = "prototype"
+
+[toolchain]
+version = "2026.11.02"
+
+# No-wiring PIOC self-test; see probe.asm and the runtime probe README.
+[env.prototype]
+board = "boards/ch32-pico-pioc.toml"
+framework = "arduino"
+experimental = true
+executor = "none"
+boot = "ch32-internal-flash"
+source_dir = "src"
+features = []
+
+[env.prototype.flash.application]
+offset = 0
+size = 61440

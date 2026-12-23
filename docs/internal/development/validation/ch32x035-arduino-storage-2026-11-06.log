@@ -1,0 +1,15 @@
+[     512 ms] sent "t"
+[     512 ms] 35 ok 0
+[     513 ms] 36 ok 256
+[     513 ms] 37 ok 4
+[     514 ms] 38 ok 255
+[     518 ms] 39 ok 0
+[     518 ms] 40 ok 255
+[     524 ms] 41 ok 0
+[     525 ms] 42 ok 119
+[     530 ms] 43 ok 0
+[     531 ms] 44 ok 0
+[     532 ms] 45 ok 0
+[     532 ms] 46 ok 101
+[     541 ms] 47 ok 1
+[     542 ms] PASSED 0

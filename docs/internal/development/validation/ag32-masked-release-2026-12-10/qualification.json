@@ -1,0 +1,102 @@
+{
+  "aarch64-apple-darwin": {
+    "archive": "ag32-fabric-2026.12.10-r1-aarch64-apple-darwin.tar.xz",
+    "archive_sha256": "6d768676e08665e32e356711052f29bd9a56f9f993338f784fbde1c12b7035d2",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true,
+    "capabilities": {
+      "format": 1,
+      "pin_clock": {
+        "device": "AGRV2KQ32",
+        "pin": 21,
+        "max_hz": 500000,
+        "registered_enable_pin": 5
+      }
+    },
+    "images": {
+      "scope": "adfc283ca644d6a98ef1f38cf1e1504a5068a8ee0f4d75acbf06aae9b0c999ec",
+      "pin-clock": "8c12c39d093f38c96493135e0a6a9cc6bb018086d5911febde77785b8e252691",
+      "pin-gate": "6e357c31cd021d91e654cfd8712b49f50f6f741f9cd5a6c91b906f65ac5613c3",
+      "masked-ram": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7",
+      "native-full-word": "dd08cd5e89ae7c1b5348208a32873c3226b89934f1a9720f63003a3a4bf87358"
+    },
+    "binary_sha256": "436eb091a7c269e00ca86c37e56337ca0fa95ca6f99a7877fadb5f7e181b7d40",
+    "previous_archive_sha256": "96a3a8837e1b07cb8a818658011937dd8a829ec6b6cc2c128a03ad50dc527827",
+    "data_only_correction": "synth/ag32_brams.txt: masked read-register initialization constrained to zero; all Rust/Yosys inputs and binary bytes unchanged"
+  },
+  "x86_64-apple-darwin": {
+    "archive": "ag32-fabric-2026.12.10-r1-x86_64-apple-darwin.tar.xz",
+    "archive_sha256": "67627d7c4e6ca92f6f85f1a0e39af023f019edd7c7ad2383e4eca92901812af5",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true,
+    "capabilities": {
+      "format": 1,
+      "pin_clock": {
+        "device": "AGRV2KQ32",
+        "pin": 21,
+        "max_hz": 500000,
+        "registered_enable_pin": 5
+      }
+    },
+    "images": {
+      "scope": "adfc283ca644d6a98ef1f38cf1e1504a5068a8ee0f4d75acbf06aae9b0c999ec",
+      "pin-clock": "8c12c39d093f38c96493135e0a6a9cc6bb018086d5911febde77785b8e252691",
+      "pin-gate": "6e357c31cd021d91e654cfd8712b49f50f6f741f9cd5a6c91b906f65ac5613c3",
+      "masked-ram": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7",
+      "native-full-word": "dd08cd5e89ae7c1b5348208a32873c3226b89934f1a9720f63003a3a4bf87358"
+    },
+    "binary_sha256": "0fd8d683ec2e3d91ffbd9652a71bac2ecdc9d371dde53d8578c710b692a4230e",
+    "previous_archive_sha256": "75ed66df51d3afabc14520ade7d2e9d6b05a786d99e760227e691c178b2b7726",
+    "data_only_correction": "synth/ag32_brams.txt: masked read-register initialization constrained to zero; all Rust/Yosys inputs and binary bytes unchanged"
+  },
+  "x86_64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-r1-x86_64-unknown-linux-gnu.tar.xz",
+    "archive_sha256": "e9061a6deddbdda6befc9b89f660d554d54256ce5efe5c701b4d5a48ec2f0326",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true,
+    "capabilities": {
+      "format": 1,
+      "pin_clock": {
+        "device": "AGRV2KQ32",
+        "pin": 21,
+        "max_hz": 500000,
+        "registered_enable_pin": 5
+      }
+    },
+    "images": {
+      "scope": "adfc283ca644d6a98ef1f38cf1e1504a5068a8ee0f4d75acbf06aae9b0c999ec",
+      "pin-clock": "8c12c39d093f38c96493135e0a6a9cc6bb018086d5911febde77785b8e252691",
+      "pin-gate": "6e357c31cd021d91e654cfd8712b49f50f6f741f9cd5a6c91b906f65ac5613c3",
+      "masked-ram": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7",
+      "native-full-word": "dd08cd5e89ae7c1b5348208a32873c3226b89934f1a9720f63003a3a4bf87358"
+    },
+    "binary_sha256": "fed22fcb69af48e1ca664426fe48626f238292db35e207ab3ac772ae00093796",
+    "previous_archive_sha256": "cfd0c3b612e3a5495505c591a20a3fd022a40a283de73c7ba759b2f27fbbad52",
+    "data_only_correction": "synth/ag32_brams.txt: masked read-register initialization constrained to zero; all Rust/Yosys inputs and binary bytes unchanged"
+  },
+  "aarch64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-r1-aarch64-unknown-linux-gnu.tar.xz",
+    "archive_sha256": "fb45dbabccb7908c9d1c9deae285d8bed2f491a051fed912ed08c8c00786be93",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true,
+    "capabilities": {
+      "format": 1,
+      "pin_clock": {
+        "device": "AGRV2KQ32",
+        "pin": 21,
+        "max_hz": 500000,
+        "registered_enable_pin": 5
+      }
+    },
+    "images": {
+      "scope": "adfc283ca644d6a98ef1f38cf1e1504a5068a8ee0f4d75acbf06aae9b0c999ec",
+      "pin-clock": "8c12c39d093f38c96493135e0a6a9cc6bb018086d5911febde77785b8e252691",
+      "pin-gate": "6e357c31cd021d91e654cfd8712b49f50f6f741f9cd5a6c91b906f65ac5613c3",
+      "masked-ram": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7",
+      "native-full-word": "dd08cd5e89ae7c1b5348208a32873c3226b89934f1a9720f63003a3a4bf87358"
+    },
+    "binary_sha256": "390fd237e186771da0e7dd4a66e6bc277a119e65f54c15ddf4d7194261eac7fb",
+    "previous_archive_sha256": "20d06f7e9c8569fa631fb5258c40944aeaecbb88233c061d5480eb1086b743e3",
+    "data_only_correction": "synth/ag32_brams.txt: masked read-register initialization constrained to zero; all Rust/Yosys inputs and binary bytes unchanged"
+  }
+}

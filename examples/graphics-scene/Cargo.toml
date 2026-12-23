@@ -1,0 +1,14 @@
+[package]
+license.workspace = true
+name = "weird-hal-graphics-scene"
+description = "Shared no_std drawing example for a framebuffer or desktop simulator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+embedded-graphics = { version = "0.8.2", default-features = false }
+
+[lints]
+workspace = true

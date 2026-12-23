@@ -1,0 +1,7 @@
+module top(output wire p1);
+    wire clk;
+    (* keep *) MCU_BUS_CLOCK bus_clock(.CLK(clk));
+    reg [3:0] count = 0;
+    always @(posedge clk) count <= count + 1'b1;
+    assign p1 = count[1];
+endmodule

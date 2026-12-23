@@ -1,0 +1,173 @@
+---
+import { boards } from './pinouts';
+interface Props { board: keyof typeof boards }
+const { board } = Astro.props;
+const { revision, chip, width, height, signals, bottom } = boards[board];
+const image = `/pinouts/${board}-v1.webp`;
+const rows = [
+	{ pad: 'P', pins: ['3V3', 'VBUS'] },
+	{ pad: 'G', pins: ['GND', 'GND'] },
+	...signals.map((pins, index) => ({ pad: String(index), pins })),
+];
+if (board !== 'aria') rows.splice(8, 0, rows[1]);
+
+function kind(signal: string) {
+	if (signal === '3V3' || signal === 'VBUS') return 'power';
+	if (signal === 'GND') return 'ground';
+	if (signal === '—') return 'unused';
+	return /^(P[ABC]|IO)\d+$/.test(signal) ? 'io' : 'interface';
+}
+---
+
+<figure class="pinout not-content" aria-label={`${revision} pinout`}>
+	<figcaption>
+		<strong>{revision}</strong>
+		<span>{chip}</span>
+		<a href={image} aria-label={`Full-size render of ${revision}`}>
+			Full render
+			<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+				<path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4" fill="none" stroke="currentColor" stroke-width="1.6" />
+			</svg>
+		</a>
+	</figcaption>
+	<div class="drawing">
+		<div class="edges" style={`--rows: ${rows.length}`}>
+			<img src={image} width={width} height={height} alt={`${revision}, component side with USB-C at the top`} />
+			{['L', 'R'].map((side, i) => (
+				<ul class="edge" aria-label={i === 0 ? 'Left edge from top' : 'Right edge from top'}>
+					{rows.map(({ pad, pins }) => (
+						<li class={kind(pins[i])}>
+							<span class="pad">{side}{pad}</span>
+							<b>{pins[i]}</b>
+							<span class="lead"></span>
+						</li>
+					))}
+				</ul>
+			))}
+		</div>
+		<ol class="bottom" aria-label="Bottom pads from left">
+			{bottom.map((signal, i) => (
+				<li class={kind(signal)}>
+					{/* The board spans four columns. The pad pitch is one quarter of a column. */}
+					<svg viewBox="0 0 100 80" aria-hidden="true">
+						<path d={`M${50 + (3.5 - i) * 75} 0 v9 L50 68 v12`} />
+					</svg>
+					<span class="pad">{i + 1}</span>
+					<b aria-label={signal === '—' ? 'Unconnected' : undefined}>{signal}</b>
+				</li>
+			))}
+		</ol>
+	</div>
+</figure>
+
+<style>
+	.pinout {
+		--power: #ffaca5;
+		--interface: #a6cffc;
+		--ground: var(--sl-color-gray-2);
+		container-type: inline-size;
+		margin: 1rem 0;
+		border: 1px solid var(--weird-rule);
+		font-family: var(--sl-font-mono);
+		letter-spacing: 0;
+	}
+	:global([data-theme='light']) .pinout {
+		--power: #ac302b;
+		--interface: #1c589a;
+	}
+	figcaption {
+		display: flex;
+		align-items: center;
+		gap: 1em;
+		padding: .8em 4%;
+		border-bottom: 1px solid var(--weird-rule);
+		color: var(--weird-muted);
+		font-size: clamp(.6875rem, 3.1cqi, .875rem);
+	}
+	strong { color: var(--weird-ink); }
+	a {
+		display: inline-flex;
+		align-items: center;
+		gap: .4em;
+		margin-left: auto;
+		color: var(--weird-link-text);
+		font-family: var(--sl-font);
+	}
+	.drawing {
+		/* The board is half the width of the drawing, centered over pads 3–6. */
+		padding: 5% 6% 4%;
+		background-color: color-mix(in srgb, var(--weird-rule) 17%, var(--weird-paper));
+		background-image: radial-gradient(color-mix(in srgb, var(--weird-muted) 18%, transparent) .75px, transparent 1px);
+		background-size: 14px 14px;
+		background-position: center;
+		line-height: 1.2;
+		font-size: clamp(.71875rem, 3.65cqi, 1.0625rem);
+	}
+	.edges {
+		display: grid;
+		grid-template-columns: 1fr 2fr 1fr;
+		align-items: start;
+	}
+	img {
+		grid-area: 1 / 2;
+		display: block;
+		width: 100%;
+		height: auto;
+		filter: drop-shadow(0 4px 5px rgb(0 0 0 / .22));
+	}
+	ul, ol { margin: 0; padding: 0; list-style: none; }
+	.edge {
+		display: grid;
+		grid-template-rows: repeat(var(--rows), 1fr);
+		/* A board is eight pitches wide. Aria extends below the last row. */
+		aspect-ratio: 4 / var(--rows);
+		width: 100%;
+	}
+	.edge li { display: flex; align-items: center; gap: .38em; }
+	.edge:first-of-type li { flex-direction: row-reverse; }
+	.lead {
+		order: -1;
+		flex: 1;
+		border-top: 1px solid currentColor;
+		opacity: .8;
+	}
+	.pad { color: var(--sl-color-gray-3); font-size: .86em; }
+	.edge .pad { order: 1; min-width: 3ch; }
+	.edge:last-of-type .pad { text-align: right; }
+	.power { color: var(--power); }
+	.ground { color: var(--ground); }
+	.interface { color: var(--interface); }
+	.io { color: var(--weird-link-text); }
+	.unused { color: var(--weird-muted); }
+	b {
+		user-select: all;
+		padding: .13em .32em;
+		background: color-mix(in srgb, currentColor 11%, var(--weird-paper));
+	}
+	.bottom {
+		display: grid;
+		grid-template-columns: repeat(8, 1fr);
+		font-size: .95em;
+	}
+	.bottom li { display: grid; justify-items: center; grid-template-columns: 100%; }
+	.bottom svg { width: 100%; overflow: visible; }
+	.bottom path {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1;
+		vector-effect: non-scaling-stroke;
+		opacity: .8;
+	}
+	.bottom .pad { margin: .25em 0; }
+	.unused b { background: none; }
+	@container (max-width: 28rem) {
+		.drawing { padding-inline: 2%; }
+		.edge li { gap: .25em; }
+		.edge .pad { min-width: 2ch; }
+		b { padding: .04em .14em; }
+		figcaption { padding-inline: 2%; gap: .6em; }
+	}
+	@media print {
+		.pinout { break-inside: avoid; }
+	}
+</style>

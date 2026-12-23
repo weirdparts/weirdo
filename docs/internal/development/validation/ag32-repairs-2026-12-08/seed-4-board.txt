@@ -1,0 +1,13 @@
+Validated frozen input, normalized helper module name only. Seed 4, fabric SHA-256 56388dbb7d54bae172e5fd9a157d83e81872a09cfe7e8a412fa2d9329d934b31
+run (9s):     Finished `release` profile [optimized + debuginfo] target(s) in 0.03s | Checked 4236 SRAM bytes for diretta: /workspace/.tools/projects/wbig10n/target/weirdo/prototype/riscv32imac-unknown-none-elf/release/app | Fabric image: /workspace/.tools/projects/wbig10n/target/weirdo/prototype/fabric-96e2f1a5405096eb/fabric.bin
+boot: b'\x00big up\r\n'
+r round 00000001 000003e8 70401043 70401043 00000000
+r round 00000002 000003e8 b57f7f1d b57f7f1d 00000000
+r round 00000003 000003e8 0647c9b4 0647c9b4 00000000
+r round 00000004 000003e8 da9fb0cd da9fb0cd 00000000
+r round 00000005 000003e8 00291b25 00291b25 00000000
+r round 00000006 000003e8 c3aca6c8 c3aca6c8 00000000
+r round 00000007 000003e8 b881e124 b881e124 00000000
+r round 00000008 000003e8 883be4e1 883be4e1 00000000
+r round 00000009 000003e8 a3216428 a3216428 00000000
+r round 0000000a 000003e8 11ae4543 11ae4543 00000000

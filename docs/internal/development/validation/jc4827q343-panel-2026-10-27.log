@@ -1,0 +1,16 @@
+
+weird-hal Q343 physical panel diagnostic
+PSRAM PASS
+FLIP 0 color=001f crc=71cccd08
+FLIP 1 color=f800 crc=8f83380f
+FLIP 2 color=001f crc=71cccd08
+FLIP 3 color=f800 crc=8f83380f
+FLIP 4 color=001f crc=71cccd08
+FLIP 5 color=f800 crc=8f83380f
+FLIP 6 color=001f crc=71cccd08
+FLIP 7 color=f800 crc=8f83380f
+FLIP 8 color=001f crc=71cccd08
+FLIP 9 color=f800 crc=8f83380f
+FLIP 10 color=001f crc=71cccd08
+FLIP 11 color=f800 crc=8f83380f
+PANEL SCANOUT PASS; check eight color bars and white border

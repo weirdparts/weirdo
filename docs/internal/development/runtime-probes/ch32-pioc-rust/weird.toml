@@ -1,0 +1,22 @@
+schema = 1
+default_env = "rust"
+
+[toolchain]
+version = "2026.11.02"
+
+# #[pioc::program] Rust-subset programs on the PIOC, checked from the host:
+# arithmetic, shared variables, pin control and clock-exact delays measured
+# against SysTick. Needs no wiring: PC7 stays unconnected while SJ1 is open.
+[env.rust]
+board = "boards/ch32-pico-pioc.toml"
+framework = "rust"
+experimental = true
+executor = "embassy"
+boot = "ch32-internal-flash"
+manifest_path = "Cargo.toml"
+bin = "pioc-rust"
+features = ["pioc"]
+
+[env.rust.flash.application]
+offset = 0
+size = 61440

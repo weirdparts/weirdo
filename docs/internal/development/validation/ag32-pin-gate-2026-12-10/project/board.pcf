@@ -1,0 +1,4 @@
+set_io pin_clock PIN_21
+set_io pin_clock_enable PIN_5
+set_io counter_hi PIN_7
+set_io counter_lo PIN_14

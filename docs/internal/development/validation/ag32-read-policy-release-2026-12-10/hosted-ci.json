@@ -1,0 +1,100 @@
+[
+  {
+    "job": {
+      "id": 149637826697,
+      "run_id": 48682818224,
+      "workflow_name": "Check",
+      "head_branch": "ag32-diretta-bench",
+      "run_url": "https://api.github.com/repos/weirdparts/weirdo/actions/runs/48682818224",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVYopVs8AAAAi1xwIiQ",
+      "head_sha": "932b72e7d7629d60a17d2dfb98a277b44013ea33",
+      "url": "https://api.github.com/repos/weirdparts/weirdo/actions/jobs/149637826697",
+      "html_url": "https://github.com/weirdparts/weirdo/actions/runs/48682818224/job/149637826697",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-11T00:34:50Z",
+      "started_at": "2026-12-11T00:34:50Z",
+      "completed_at": "2026-12-11T00:34:52Z",
+      "name": "check",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/weirdparts/weirdo/check-runs/149637826697",
+      "labels": [
+        "ubuntu-latest"
+      ],
+      "runner_id": 0,
+      "runner_name": "",
+      "runner_group_id": 0,
+      "runner_group_name": ""
+    },
+    "annotations": [
+      {
+        "path": ".github",
+        "blob_href": "https://github.com/weirdparts/weirdo/blob/932b72e7d7629d60a17d2dfb98a277b44013ea33/.github",
+        "start_line": 1,
+        "start_column": null,
+        "end_line": 1,
+        "end_column": null,
+        "annotation_level": "failure",
+        "title": "",
+        "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+        "raw_details": ""
+      }
+    ]
+  },
+  {
+    "job": {
+      "id": 149637826642,
+      "run_id": 48682818230,
+      "workflow_name": "AG32 fabric toolchain",
+      "head_branch": "ag32-diretta-bench",
+      "run_url": "https://api.github.com/repos/weirdparts/weirdo/actions/runs/48682818230",
+      "run_attempt": 1,
+      "node_id": "CR_kwDOVYopVs8AAAAi1xwIUg",
+      "head_sha": "932b72e7d7629d60a17d2dfb98a277b44013ea33",
+      "url": "https://api.github.com/repos/weirdparts/weirdo/actions/jobs/149637826642",
+      "html_url": "https://github.com/weirdparts/weirdo/actions/runs/48682818230/job/149637826642",
+      "status": "completed",
+      "conclusion": "failure",
+      "created_at": "2026-12-11T00:34:50Z",
+      "started_at": "2026-12-11T00:34:50Z",
+      "completed_at": "2026-12-11T00:34:52Z",
+      "name": "build (macos-15, aarch64-apple-darwin)",
+      "steps": [],
+      "check_run_url": "https://api.github.com/repos/weirdparts/weirdo/check-runs/149637826642",
+      "labels": [
+        "macos-15"
+      ],
+      "runner_id": 0,
+      "runner_name": "",
+      "runner_group_id": 0,
+      "runner_group_name": ""
+    },
+    "annotations": [
+      {
+        "path": ".github",
+        "blob_href": "https://github.com/weirdparts/weirdo/blob/932b72e7d7629d60a17d2dfb98a277b44013ea33/.github",
+        "start_line": 1,
+        "start_column": null,
+        "end_line": 1,
+        "end_column": null,
+        "annotation_level": "failure",
+        "title": "",
+        "message": "The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings",
+        "raw_details": ""
+      },
+      {
+        "path": ".github",
+        "blob_href": "https://github.com/weirdparts/weirdo/blob/932b72e7d7629d60a17d2dfb98a277b44013ea33/.github",
+        "start_line": 1,
+        "start_column": null,
+        "end_line": 1,
+        "end_column": null,
+        "annotation_level": "notice",
+        "title": "",
+        "message": "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.",
+        "raw_details": ""
+      }
+    ]
+  }
+]

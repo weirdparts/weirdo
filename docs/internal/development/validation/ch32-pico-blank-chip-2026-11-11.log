@@ -1,0 +1,11 @@
+CH32X035C8T6[0x5123] UID a1b2c3d400000004: erase all 62 KiB of code flash
+{"chip":"CH32X035C8T6","erased_bytes":63488,"reset_acknowledged":true,"uid":"a1b2c3d400000004"}
+t=0s isp=0 app=0
+end t=186s isp=0 app=0
+--- power-up watch (user: replug without BOOT, then replug with BOOT)
+10:51:18 isp=0 app=0
+10:54:21 isp=1 app=0
+10:54:31 isp=0 app=0
+--- restore: waiting flash, user replugs without BOOT
+10:54:56 CH32X035C8T6[0x5123] UID a1b2c3d400000004: erase 26624 bytes, program/verify 25928 bytes
+10:54:56 {"chip":"CH32X035C8T6","reset_acknowledged":true,"uid":"a1b2c3d400000004","verified":true}

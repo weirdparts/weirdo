@@ -1,0 +1,30 @@
+[package]
+name = "weird-app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+exclude = ["vendor/weird-hal"]
+
+[[bin]]
+name = "app"
+path = "src/main.rs"
+
+[features]
+default = ["{chip}"]
+d121bav = ["weird-hal/d121bav"]
+d121bbv = ["weird-hal/d121bbv"]
+
+[dependencies]
+weird-hal = {{ path = "vendor/weird-hal", default-features = false, features = ["{hal_feature}"] }}
+{executor_dependency}
+[build-dependencies]
+weird-board-config = {{ path = "vendor/weird-hal/crates/weird-board-config" }}
+
+[profile.release]
+debug = 1
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"

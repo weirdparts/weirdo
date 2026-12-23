@@ -1,0 +1,158 @@
+import wasm from '../weirdo-core.wasm?url'
+import type { Profile, Pack, Target, Runtime } from './boards'
+import type { Diagnostic } from './build'
+import type { Files } from './workspace'
+
+type Api = {
+  memory: WebAssembly.Memory
+  input: (size: number) => number
+  execute: () => number
+  output: () => number
+}
+
+export type MonitorOptions = { baud: number; seconds?: number; noInput: boolean; log?: string }
+export type ImageRequest = { action: 'image'; file: string; ram: boolean }
+export type Plan =
+  | ImageRequest
+  | { action: 'read'; file: string; path: string; binary: boolean }
+  | { text: string }
+  | { action: 'boards' | 'ports' | 'prune' | 'build' | 'flash' | 'run' | 'sync' }
+  | { action: 'init'; target: Target; name: string; runtime: Runtime }
+  | {
+      action: 'info'
+      target: Target | 'aria'
+      initiate?: boolean
+      layout?: string
+      options?: boolean
+    }
+  | { action: 'erase'; target: 'diretta'; packet: number[]; initiate?: false }
+  | { action: 'erase'; target: 'chiare'; sectors: number; initiate?: boolean }
+  | ({ action: 'monitor'; target: Target } & MonitorOptions)
+  | { action: 'write'; path: string; bytes: number[]; binary: boolean }
+  | { action: 'packages'; changes: Files; message: string; sync: boolean }
+  | { action: 'inputs'; roots: string[] }
+  | {
+      action: 'fetch'
+      name: string
+      version?: string
+      url?: string
+      offline: boolean
+      folder: string
+    }
+
+type Catalog = { commands: Record<string, Catalog>; flags: string[] }
+let api: Api
+let loading: Promise<void> | undefined
+let root: Catalog
+
+export function loadCli() {
+  return (loading ??= (async () => {
+    const response = await fetch(wasm)
+    if (!response.ok) throw Error('Missing Weirdo CLI. Reload the IDE.')
+    const result = await WebAssembly.instantiate(await response.arrayBuffer())
+    api = result.instance.exports as unknown as Api
+    root = invoke<Catalog>({ catalog: true })
+  })().catch((e) => {
+    loading = undefined
+    throw e
+  }))
+}
+
+// The call is synchronous after loading. USB pickers must still run in the
+// keyboard activation that submitted the command.
+function invoke<T>(request: unknown): T {
+  const input = new TextEncoder().encode(JSON.stringify(request))
+  const ptr = api.input(input.length)
+  if (!ptr) throw Error('CLI snapshot exceeds 16 MiB.')
+  new Uint8Array(api.memory.buffer, ptr, input.length).set(input)
+  const size = api.execute()
+  const result = JSON.parse(
+    new TextDecoder().decode(new Uint8Array(api.memory.buffer, api.output(), size)),
+  )
+  if (result.error) throw Error(result.error)
+  return result
+}
+
+export function inspectProject(text: string) {
+  return invoke<Profile & { environment: string }>({ inspect: true, files: { 'weird.toml': text } })
+}
+
+function configurationFiles(files: Files) {
+  return Object.fromEntries(
+    Object.entries(files).filter(
+      ([path]) =>
+        path === 'weird.toml' ||
+        path.startsWith('boards/') ||
+        path === 'weird.lock' ||
+        path.endsWith('/library.properties'),
+    ),
+  )
+}
+type Report = {
+  rustFlash?: boolean
+  diagnostics: Diagnostic[]
+  environment?: string
+  wrongBoard?: boolean
+}
+export function validateConfig(board: Pack, files: Files): Report {
+  try {
+    return invoke<Report>({
+      validate: true,
+      base: board.project,
+      target: board.id,
+      files: configurationFiles(files),
+    })
+  } catch (error) {
+    return {
+      diagnostics: [{ path: 'weird.toml', line: 1, column: 1, message: (error as Error).message }],
+    }
+  }
+}
+
+export function plan(
+  args: string[],
+  cwd: string,
+  board: Pack,
+  files: Files,
+  binary?: Record<string, number[]>,
+  inputs = false,
+  imported: string[] = [],
+) {
+  const snapshot = Object.fromEntries(
+    Object.entries(files).filter(
+      ([path]) =>
+        path.endsWith('.toml') ||
+        path === 'weird.lock' ||
+        path.endsWith('/library.properties') ||
+        args.includes('pioc'),
+    ),
+  )
+  return invoke<Plan>({
+    args,
+    cwd,
+    target: board.id,
+    files: snapshot,
+    binary,
+    inputs,
+    imported,
+    base: board.project,
+  })
+}
+export function completions(tokens: string[]) {
+  let node = root
+  for (let i = 0; i < tokens.length; i++) {
+    const word = tokens[i]
+    if (['--board', '--env', '--port', '--device'].includes(word)) {
+      i++
+      continue
+    }
+    if (word === 'help') continue
+    if (Object.hasOwn(node.commands, word)) node = node.commands[word]
+  }
+  return [...Object.keys(node.commands), ...node.flags]
+}
+
+export type DeviceCommand = Extract<Plan, { action: 'info' | 'erase' | 'monitor' }>
+export function eraseReply(bytes: Uint8Array) {
+  return invoke<{ text: string }>({ erase_response: Array.from(bytes) }).text
+}

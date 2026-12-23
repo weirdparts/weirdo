@@ -1,0 +1,3 @@
+*.uart -text -whitespace
+*.log -text -whitespace
+*.bin binary

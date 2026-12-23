@@ -1,0 +1,84 @@
+[package]
+name = "weird-hal-d121-diagnostics"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+autobins = false
+
+[workspace]
+
+[features]
+default = ["d121bav"]
+d121bav = ["weird-hal/d121bav"]
+d121bbv = ["weird-hal/d121bbv"]
+embassy-runtime = ["weird-hal/embassy-time-driver", "dep:embassy-executor"]
+console-diagnostic = ["embassy-runtime", "dep:embassy-futures"]
+psram-diagnostic = ["weird-hal/embedded-graphics"]
+psram-exec = []
+psram-app = []
+scanout-diagnostic = ["weird-hal/embedded-graphics"]
+panel-diagnostic = ["scanout-diagnostic"]
+flash-inspect = []
+embassy-panel = ["embassy-runtime", "dep:embassy-futures", "weird-hal/embedded-graphics"]
+touch-diagnostic = ["embassy-runtime", "dep:gt911"]
+
+[[bin]]
+name = "d121bav-touch"
+path = "src/bin/touch.rs"
+required-features = ["touch-diagnostic"]
+
+[[bin]]
+name = "d121bav-embassy-panel"
+path = "src/bin/embassy-panel.rs"
+required-features = ["embassy-panel"]
+
+[[bin]]
+name = "d121bav-flash-inspect"
+path = "src/bin/flash-inspect.rs"
+required-features = ["flash-inspect"]
+
+[[bin]]
+name = "d121bav-scanout"
+path = "src/bin/scanout.rs"
+required-features = ["scanout-diagnostic"]
+
+[[bin]]
+name = "d121bav-psram-app"
+path = "src/bin/psram-app.rs"
+required-features = ["psram-app"]
+
+[[bin]]
+name = "d121bav-psram-exec"
+path = "src/bin/psram-exec.rs"
+required-features = ["psram-exec"]
+
+[[bin]]
+name = "d121bav-psram"
+path = "src/bin/psram.rs"
+required-features = ["psram-diagnostic"]
+
+[[bin]]
+name = "d121bav-console-diagnostic"
+path = "src/bin/console.rs"
+required-features = ["console-diagnostic"]
+
+[dependencies]
+weird-hal = { path = "../../../../..", default-features = false, features = ["rt"] }
+embassy-executor = { version = "0.10.0", features = ["platform-riscv32", "executor-thread"], optional = true }
+embassy-futures = { version = "0.1.2", optional = true }
+gt911 = { version = "=0.3.0", optional = true }
+
+[build-dependencies]
+toml = "1.1"
+weird-board-config = { path = "../../../../../crates/weird-board-config" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+debug = 2
+panic = "abort"
+
+[profile.dev]
+panic = "abort"

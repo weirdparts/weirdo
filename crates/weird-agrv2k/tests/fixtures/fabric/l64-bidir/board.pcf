@@ -1,0 +1,4 @@
+set_io q56 PIN_56
+set_io d PIN_30
+set_io e PIN_31
+set_io r PIN_29

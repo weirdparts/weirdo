@@ -1,0 +1,12 @@
+run (9s):     Finished `release` profile [optimized + debuginfo] target(s) in 0.12s | Checked 4236 SRAM bytes for diretta: /workspace/.tools/projects/wbig12/target/weirdo/prototype/riscv32imac-unknown-none-elf/release/app | Fabric image: /workspace/.tools/projects/wbig12/target/weirdo/prototype/fabric-cc72c82044b6a454/fabric.bin
+boot: b'\x00big up\r\n'
+r round 00000001 000003e8 1cfb226b 1cfb226b 00000000
+r round 00000002 000003e8 75a79108 75a79108 00000000
+r round 00000003 000003e8 0139646a 0139646a 00000000
+r round 00000004 000003e8 22be14d4 22be14d4 00000000
+r round 00000005 000003e8 c3aca6c8 c3aca6c8 00000000
+r round 00000006 000003e8 4c45338b 4c45338b 00000000
+r round 00000007 000003e8 0c4af4fd 0c4af4fd 00000000
+r round 00000008 000003e8 27e4665c 27e4665c 00000000
+r round 00000009 000003e8 adc221f5 adc221f5 00000000
+r round 0000000a 000003e8 d828b24a d828b24a 00000000

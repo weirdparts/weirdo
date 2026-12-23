@@ -1,0 +1,25 @@
+   Compiling weirdo v0.1.0 (/workspace/weird-hal/crates/weirdo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.28s
+     Running unittests src/lib.rs (target/debug/deps/weirdo-070b2ea57136a7b7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/weirdo-145a8e934b0cc00c)
+
+running 1 test
+SESSION_PRESERVED 1
+SESSION_PRESERVED 2
+SESSION_PRESERVED 3
+SESSION_PRESERVED 4
+SESSION_PRESERVED 5
+SESSION_PRESERVED 6
+SESSION_PRESERVED 7
+SESSION_PRESERVED 8
+SESSION_PRESERVED 9
+SESSION_PRESERVED 10
+test deploy::tests::hardware_serial_session_preserved ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 81 filtered out; finished in 3.41s
+

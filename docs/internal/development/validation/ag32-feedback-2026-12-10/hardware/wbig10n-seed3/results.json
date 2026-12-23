@@ -1,0 +1,8 @@
+{
+  "design": "wbig10n-seed3",
+  "rounds": 10,
+  "parallel_steps": 10000,
+  "bad": 0,
+  "fabric_sha256": "3c857de726b1d7457348f20fbf9ce78c7cb7c7d97d48ea603229c77944c47f45",
+  "firmware_sha256": "c6cdf341295b5f8f1e306102406d3b312ca7f3e0118a48c2e7e3efd3c7bda968"
+}

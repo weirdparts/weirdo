@@ -1,0 +1,252 @@
+{
+  "v3_completed": [
+    {
+      "clocks": {
+        "bus_port.HCLK": {
+          "mhz": 43.9,
+          "status": "PASS",
+          "target": 10.0
+        },
+        "clk (processor lanes)": {
+          "mhz": 18.18,
+          "status": "PASS",
+          "target": 10.0
+        }
+      },
+      "cone_fallback": false,
+      "design": "wbig10n-seed3",
+      "engine": "baseline",
+      "engine_sha256": "a32fb171ded4b8096d267203b91ebcdbed29a8fab6d518ccb5dc831b2193d4f5",
+      "image_sha256": "76afde4f5b1ceba0c43889efdb449f3afa4af2086466781a0d0278a124c08e7a",
+      "inputs_sha256": {
+        "board.pcf": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43",
+        "request.json": "2da42b19f7f15600391894cdaa36901e65fcdddab7e72e7d4a71d56841fde12e",
+        "top.v": "23d15e3d6d65adff5a87081610c79793861a17af53a1fe0d55786e3d357d1a5a"
+      },
+      "returncode": 0,
+      "seconds": 1234.235,
+      "seed": 3
+    },
+    {
+      "clocks": {
+        "bus_port.HCLK": {
+          "mhz": 44.04,
+          "status": "PASS",
+          "target": 10.0
+        },
+        "clk (processor lanes)": {
+          "mhz": 17.73,
+          "status": "PASS",
+          "target": 10.0
+        }
+      },
+      "cone_fallback": false,
+      "design": "wbig10n-seed3",
+      "engine": "candidate",
+      "engine_sha256": "29d289f23e0c893f8ca944c4db0aaa57a8a81364d6e1fe705941ba9594f55d3d",
+      "image_sha256": "3c857de726b1d7457348f20fbf9ce78c7cb7c7d97d48ea603229c77944c47f45",
+      "inputs_sha256": {
+        "board.pcf": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43",
+        "request.json": "2da42b19f7f15600391894cdaa36901e65fcdddab7e72e7d4a71d56841fde12e",
+        "top.v": "23d15e3d6d65adff5a87081610c79793861a17af53a1fe0d55786e3d357d1a5a"
+      },
+      "returncode": 0,
+      "seconds": 257.042,
+      "seed": 3
+    },
+    {
+      "clocks": {
+        "bus_port.HCLK": {
+          "mhz": 45.49,
+          "status": "PASS",
+          "target": 10.0
+        },
+        "clk (processor lanes)": {
+          "mhz": 18.35,
+          "status": "PASS",
+          "target": 10.0
+        }
+      },
+      "cone_fallback": false,
+      "design": "wbig10n-seed4",
+      "engine": "candidate",
+      "engine_sha256": "29d289f23e0c893f8ca944c4db0aaa57a8a81364d6e1fe705941ba9594f55d3d",
+      "image_sha256": "c37a51b29ecb963ad3d911ceb58040781dc61a98227802b0094d4e58af3d05ab",
+      "inputs_sha256": {
+        "board.pcf": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43",
+        "request.json": "3d11aff06992cf09b00c4f8ad5eac29d2f5f6a158a2611620acdf4a58cd31fd1",
+        "top.v": "23d15e3d6d65adff5a87081610c79793861a17af53a1fe0d55786e3d357d1a5a"
+      },
+      "returncode": 0,
+      "seconds": 264.707,
+      "seed": 4
+    },
+    {
+      "clocks": {
+        "bus_port.HCLK": {
+          "mhz": 46.71,
+          "status": "PASS",
+          "target": 10.0
+        },
+        "clk (processor lanes)": {
+          "mhz": 16.85,
+          "status": "PASS",
+          "target": 10.0
+        }
+      },
+      "cone_fallback": false,
+      "design": "wbig10n-seed4",
+      "engine": "baseline",
+      "engine_sha256": "a32fb171ded4b8096d267203b91ebcdbed29a8fab6d518ccb5dc831b2193d4f5",
+      "image_sha256": "56388dbb7d54bae172e5fd9a157d83e81872a09cfe7e8a412fa2d9329d934b31",
+      "inputs_sha256": {
+        "board.pcf": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43",
+        "request.json": "3d11aff06992cf09b00c4f8ad5eac29d2f5f6a158a2611620acdf4a58cd31fd1",
+        "top.v": "23d15e3d6d65adff5a87081610c79793861a17af53a1fe0d55786e3d357d1a5a"
+      },
+      "returncode": 0,
+      "seconds": 1052.118,
+      "seed": 4
+    },
+    {
+      "clocks": {
+        "bus_port.HCLK": {
+          "mhz": 45.89,
+          "status": "PASS",
+          "target": 10.0
+        },
+        "clk (processor lanes)": {
+          "mhz": 17.91,
+          "status": "PASS",
+          "target": 10.0
+        }
+      },
+      "cone_fallback": false,
+      "design": "wbig10n-seed7",
+      "engine": "baseline",
+      "engine_sha256": "a32fb171ded4b8096d267203b91ebcdbed29a8fab6d518ccb5dc831b2193d4f5",
+      "image_sha256": "099403c4d9c56c4ab011dfada6721390290c07da1327690aae6ae0dd57a73e56",
+      "inputs_sha256": {
+        "board.pcf": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43",
+        "request.json": "a829d43ae8216131064bb2cb86a2fbf17300c445ab87a1e549f06ab506c3f0a3",
+        "top.v": "23d15e3d6d65adff5a87081610c79793861a17af53a1fe0d55786e3d357d1a5a"
+      },
+      "returncode": 0,
+      "seconds": 440.298,
+      "seed": 7
+    },
+    {
+      "clocks": {
+        "bus_port.HCLK": {
+          "mhz": 41.87,
+          "status": "PASS",
+          "target": 10.0
+        },
+        "clk (processor lanes)": {
+          "mhz": 15.97,
+          "status": "PASS",
+          "target": 10.0
+        }
+      },
+      "cone_fallback": false,
+      "design": "wbig10n-seed7",
+      "engine": "candidate",
+      "engine_sha256": "29d289f23e0c893f8ca944c4db0aaa57a8a81364d6e1fe705941ba9594f55d3d",
+      "image_sha256": "3713d7f41fb26e4c74f455a52d2bcd3132fb7f9640e9d315c1f258b9e8a703e8",
+      "inputs_sha256": {
+        "board.pcf": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43",
+        "request.json": "a829d43ae8216131064bb2cb86a2fbf17300c445ab87a1e549f06ab506c3f0a3",
+        "top.v": "23d15e3d6d65adff5a87081610c79793861a17af53a1fe0d55786e3d357d1a5a"
+      },
+      "returncode": 0,
+      "seconds": 670.857,
+      "seed": 7
+    }
+  ],
+  "v4_completed": [
+    {
+      "clocks": {
+        "bus_port.HCLK": {
+          "mhz": 44.04,
+          "status": "PASS",
+          "target": 10.0
+        },
+        "clk (processor lanes)": {
+          "mhz": 17.73,
+          "status": "PASS",
+          "target": 10.0
+        }
+      },
+      "cone_fallback": false,
+      "design": "wbig10n-seed3",
+      "engine": "candidate",
+      "engine_sha256": "37bbcfa345111c3dc6f60f6e6c16df85efa1d25fc0fd0bdc0e19a87e1e61b267",
+      "image_sha256": "3c857de726b1d7457348f20fbf9ce78c7cb7c7d97d48ea603229c77944c47f45",
+      "inputs_sha256": {
+        "board.pcf": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43",
+        "request.json": "2da42b19f7f15600391894cdaa36901e65fcdddab7e72e7d4a71d56841fde12e",
+        "top.v": "23d15e3d6d65adff5a87081610c79793861a17af53a1fe0d55786e3d357d1a5a"
+      },
+      "returncode": 0,
+      "seconds": 259.39,
+      "seed": 3
+    }
+  ],
+  "v5_completed": [
+    {
+      "clocks": {
+        "bus_port.HCLK": {
+          "mhz": 44.04,
+          "status": "PASS",
+          "target": 10.0
+        },
+        "clk (processor lanes)": {
+          "mhz": 17.73,
+          "status": "PASS",
+          "target": 10.0
+        }
+      },
+      "cone_fallback": false,
+      "design": "wbig10n-seed3",
+      "engine": "candidate",
+      "engine_sha256": "e8560d5d564c83b03082a0f48b15a3b900fb1240d9b599b8dc511af0788b5e11",
+      "image_sha256": "3c857de726b1d7457348f20fbf9ce78c7cb7c7d97d48ea603229c77944c47f45",
+      "inputs_sha256": {
+        "board.pcf": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43",
+        "request.json": "2da42b19f7f15600391894cdaa36901e65fcdddab7e72e7d4a71d56841fde12e",
+        "top.v": "23d15e3d6d65adff5a87081610c79793861a17af53a1fe0d55786e3d357d1a5a"
+      },
+      "returncode": 0,
+      "seconds": 263.506,
+      "seed": 3
+    },
+    {
+      "clocks": {
+        "bus_port.HCLK": {
+          "mhz": 45.49,
+          "status": "PASS",
+          "target": 10.0
+        },
+        "clk (processor lanes)": {
+          "mhz": 18.35,
+          "status": "PASS",
+          "target": 10.0
+        }
+      },
+      "cone_fallback": false,
+      "design": "wbig10n-seed4",
+      "engine": "candidate",
+      "engine_sha256": "e8560d5d564c83b03082a0f48b15a3b900fb1240d9b599b8dc511af0788b5e11",
+      "image_sha256": "c37a51b29ecb963ad3d911ceb58040781dc61a98227802b0094d4e58af3d05ab",
+      "inputs_sha256": {
+        "board.pcf": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43",
+        "request.json": "3d11aff06992cf09b00c4f8ad5eac29d2f5f6a158a2611620acdf4a58cd31fd1",
+        "top.v": "23d15e3d6d65adff5a87081610c79793861a17af53a1fe0d55786e3d357d1a5a"
+      },
+      "returncode": 0,
+      "seconds": 270.1,
+      "seed": 4
+    }
+  ],
+  "note": "V4 seed4 and V5 seed7 were interrupted exploratory trials, not failed routes and not completed time comparisons."
+}

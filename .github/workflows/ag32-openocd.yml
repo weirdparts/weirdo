@@ -1,0 +1,75 @@
+name: AG32 OpenOCD
+
+# Pushing a tag ag32-openocd-<date> publishes that release for every host,
+# with the exact source built. The date must equal toolchains/ag32-openocd/VERSION.
+# A toolchain release manifest then pins the published archives by SHA-256.
+on:
+  push:
+    tags: ["ag32-openocd-*"]
+  pull_request:
+    paths:
+      - "toolchains/ag32-openocd/**"
+      - ".github/workflows/ag32-openocd.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: macos-15, target: aarch64-apple-darwin }
+          - { os: macos-15, target: x86_64-apple-darwin }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, glibc: "2.28", source: true }
+          - { os: ubuntu-24.04, target: aarch64-unknown-linux-gnu, glibc: "2.28" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: matrix.glibc
+        with:
+          python-version: "3.12"
+      - name: Install build tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install autoconf automake libtool pkgconf texinfo
+      - name: Install build tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y autoconf automake libtool pkg-config texinfo
+          pip install ziglang==0.17.1
+          mkdir -p "$HOME/.local/bin"
+          printf '#!/bin/sh\nexec python3 -m ziglang "$@"\n' > "$HOME/.local/bin/zig"
+          chmod +x "$HOME/.local/bin/zig"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Check the version matches the tag
+        if: startsWith(github.ref, 'refs/tags/')
+        run: test "ag32-openocd-$(cat toolchains/ag32-openocd/VERSION)" = "${GITHUB_REF_NAME}"
+      - run: sh toolchains/ag32-openocd/build.sh ${{ matrix.target }} dist
+        env:
+          GLIBC: ${{ matrix.glibc }}
+      - name: Keep one copy of the source
+        if: ${{ !matrix.source }}
+        run: rm dist/*-source.tar.xz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "OpenOCD for the AG32, from toolchains/ag32-openocd. GPL-2.0; the exact source is attached."

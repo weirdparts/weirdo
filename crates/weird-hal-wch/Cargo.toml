@@ -1,0 +1,74 @@
+[package]
+name = "weird-hal-wch"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+# Select exactly one part. `x035` is the shared backend and is not selected directly.
+x035 = []
+ch32x035g8u6 = ["x035", "ch32-hal/ch32x035g8u6", "ch32-hal/rt"]
+ch32x035c8t6 = ["x035", "ch32-hal/ch32x035c8t6", "ch32-hal/rt"]
+usb = []
+# Crash-recording panic handler; replaces panic-halt in applications.
+panic-handler = ["usb"]
+# Callback EXTI lines 0-15; defines EXTI7_0/EXTI15_8, excluding upstream `exti`.
+exti = []
+# Interrupt-buffered USART1-4; defines their interrupt handlers.
+uart = []
+# I2C1 interrupt handlers: target mode, and with `embassy` the async master.
+i2c-irq = []
+# `embedded-hal-async` SPI (DMA) and, with `embassy`, timeouts for async I2C.
+async = ["dep:embedded-hal-async"]
+embassy = ["async", "dep:embassy-time"]
+# USB-PD sink transport for the `usbpd` policy engine; needs an Embassy time driver.
+usbpd = ["dep:usbpd-traits", "dep:embassy-time"]
+# Compact interrupt-driven USB-PD sink (fixed PDOs); needs an Embassy time
+# driver for its clock. Conflicts with `usbpd`.
+pd-sink = ["dep:embassy-time"]
+# Composite USB: a HID interface (keyboard, mouse, consumer, gamepad reports)
+# and/or a USB-MIDI function beside the CDC console. Adds endpoints EP5-EP7.
+# Composite configuration descriptors exceed usb-device's 128-byte default buffer.
+usb-hid = ["usb", "dep:usbd-hid", "usb-device/control-buffer-256"]
+usb-midi = ["usb", "dep:usbd-midi", "usb-device/control-buffer-256"]
+# Set by weird-hal's `time-driver-tim2`: TIM2 runs the time driver, so it is never driven here.
+tim2-time-driver = []
+# PIOC co-processor: driver, pioc! assembly and ready-made programs. Defines
+# the PIOC interrupt handler; the linker must leave the top 4 KiB of SRAM free.
+pioc = ["dep:weird-pioc", "dep:weird-pioc-macros", "dep:weird-pioc-programs", "dep:smart-leds-trait"]
+
+[dependencies]
+embedded-storage = "0.3.2"
+embedded-hal = "1.0.0"
+weird-pioc = { path = "../weird-pioc", optional = true }
+weird-pioc-macros = { path = "../weird-pioc-macros", optional = true }
+weird-pioc-programs = { path = "../weird-pioc-programs", optional = true }
+smart-leds-trait = { version = "0.3.2", optional = true }
+usb-device = "0.3.2"
+usbd-hid = { version = "0.10.2", optional = true }
+usbd-midi = { version = "0.5.1", optional = true, default-features = false }
+
+[target.'cfg(target_arch = "riscv32")'.dependencies]
+ch32-hal = { git = "https://github.com/ch32-rs/ch32-hal", rev = "e1943152807529a810cae4c4a46aaf79700a4ef1", default-features = false }
+critical-section = "1.2"
+qingke = "0.8.3"
+usbd-serial = "0.2.2"
+static_cell = "2.1"
+portable-atomic = { version = "1", features = ["critical-section"] }
+embassy-sync = "0.8"
+embedded-io = "0.7.1"
+embedded-io-async = "0.7"
+usbpd-traits = { version = "2.0.0", optional = true }
+embassy-time = { version = "0.5.1", optional = true }
+embedded-hal-async = { version = "1.0.0", optional = true }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+ch32-metapac = { version = "0.1.2", features = ["ch32x035g8u6"] }
+critical-section = { version = "1.2", features = ["std"] }
+usbd-serial = "0.2.2"

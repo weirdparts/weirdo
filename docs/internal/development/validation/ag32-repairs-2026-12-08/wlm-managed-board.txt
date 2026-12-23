@@ -1,0 +1,21 @@
+Managed toolchain 2026.12.08. Source engine, external Yosys and OpenOCD overrides unset.
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.06s
+Checked 4188 SRAM bytes for diretta: /workspace/.tools/projects/wlm/target/weirdo/prototype/riscv32imac-unknown-none-elf/release/app
+Downloading https://github.com/weirdparts/weirdo/releases/download/ag32-fabric-2026.12.08/ag32-fabric-2026.12.08-aarch64-apple-darwin.tar.xz
+Building fabric (3 cores)
+Building fabric (placement seeds 1, 2, 3, 4, 5, 6, 7, 8, 4 at a time)
+Fabric built with placement seed 1
+Fabric image: /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-d017b0ce502aae13/fabric.bin
+AG32 RISC-V running: device 0x40200001, misa 0x40801125, PC 0x2000012a
+Fabric configured, clocked from its PLL
+boot: b'\x00lm up\r\n'
+g 1 b'00000040 \r\n'
+g 2 b'00000040 \r\n'
+g 3 b'00000040 \r\n'
+g 4 b'00000040 \r\n'
+g 5 b'00000040 \r\n'
+g 6 b'00000040 \r\n'
+g 7 b'00000040 \r\n'
+g 8 b'00000040 \r\n'
+g 9 b'00000040 \r\n'
+g 10 b'00000040 \r\n'

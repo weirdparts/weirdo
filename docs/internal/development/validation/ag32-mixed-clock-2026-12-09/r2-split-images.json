@@ -1,0 +1,7 @@
+{
+  "image_sha256": "1d9a9c7cacc2ac3d825fd4f94e96e562f36675972dac68de33b1f36bf6bc6720",
+  "image": "/private/tmp/ag32-parity-1209/managed-r2/wsplit/target/weirdo/prototype/fabric-1420be0a945be2c4/fabric.bin",
+  "system_mhz": 200,
+  "core_mhz": 100,
+  "rounds_per_command": 10
+}

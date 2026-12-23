@@ -1,0 +1,98 @@
+{
+  "aarch64-apple-darwin": {
+    "archive": "ag32-fabric-2026.12.10-r2-aarch64-apple-darwin.tar.xz",
+    "archive_sha256": "db9239732736c7af4dc9049dc88e9a88edcb6f3e0daeaf5a5878d815654b5d22",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true,
+    "capabilities": {
+      "format": 1,
+      "pin_clock": {
+        "device": "AGRV2KQ32",
+        "pin": 21,
+        "max_hz": 500000,
+        "registered_enable_pin": 5
+      }
+    },
+    "images": {
+      "scope": "1f2e77fb347acb8ad29309edaffe55724471f1c80cd89a3210b75ad7729e8d77",
+      "pin-clock": "8c12c39d093f38c96493135e0a6a9cc6bb018086d5911febde77785b8e252691",
+      "pin-gate": "6e357c31cd021d91e654cfd8712b49f50f6f741f9cd5a6c91b906f65ac5613c3",
+      "masked-ram": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7",
+      "native-full-word": "592744e6186f3791af2355d40ab1b6693d0c913e5cec56307faad6879bc09554",
+      "write-first": "6010aa39c74bd173ea9b524597fd9c598b862a8349887aa62e84026af559fd8f",
+      "no-change": "4e604a0ab1a88feb14d5c6b7a7a769e9f64b87d494030c26001411f3d0a8faeb"
+    }
+  },
+  "x86_64-apple-darwin": {
+    "archive": "ag32-fabric-2026.12.10-r2-x86_64-apple-darwin.tar.xz",
+    "archive_sha256": "0e678a27fe1ca705a1b8ab93146a78ab5acc55da40258aabb5165c7eac591b03",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true,
+    "capabilities": {
+      "format": 1,
+      "pin_clock": {
+        "device": "AGRV2KQ32",
+        "pin": 21,
+        "max_hz": 500000,
+        "registered_enable_pin": 5
+      }
+    },
+    "images": {
+      "scope": "1f2e77fb347acb8ad29309edaffe55724471f1c80cd89a3210b75ad7729e8d77",
+      "pin-clock": "8c12c39d093f38c96493135e0a6a9cc6bb018086d5911febde77785b8e252691",
+      "pin-gate": "6e357c31cd021d91e654cfd8712b49f50f6f741f9cd5a6c91b906f65ac5613c3",
+      "masked-ram": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7",
+      "native-full-word": "592744e6186f3791af2355d40ab1b6693d0c913e5cec56307faad6879bc09554",
+      "write-first": "6010aa39c74bd173ea9b524597fd9c598b862a8349887aa62e84026af559fd8f",
+      "no-change": "4e604a0ab1a88feb14d5c6b7a7a769e9f64b87d494030c26001411f3d0a8faeb"
+    }
+  },
+  "x86_64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-r2-x86_64-unknown-linux-gnu.tar.xz",
+    "archive_sha256": "38ef11563ced2f18d744936f2afc50dbca4dd1f4b48ef0848934558494e4ee9f",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true,
+    "capabilities": {
+      "format": 1,
+      "pin_clock": {
+        "device": "AGRV2KQ32",
+        "pin": 21,
+        "max_hz": 500000,
+        "registered_enable_pin": 5
+      }
+    },
+    "images": {
+      "scope": "1f2e77fb347acb8ad29309edaffe55724471f1c80cd89a3210b75ad7729e8d77",
+      "pin-clock": "8c12c39d093f38c96493135e0a6a9cc6bb018086d5911febde77785b8e252691",
+      "pin-gate": "6e357c31cd021d91e654cfd8712b49f50f6f741f9cd5a6c91b906f65ac5613c3",
+      "masked-ram": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7",
+      "native-full-word": "592744e6186f3791af2355d40ab1b6693d0c913e5cec56307faad6879bc09554",
+      "write-first": "6010aa39c74bd173ea9b524597fd9c598b862a8349887aa62e84026af559fd8f",
+      "no-change": "4e604a0ab1a88feb14d5c6b7a7a769e9f64b87d494030c26001411f3d0a8faeb"
+    }
+  },
+  "aarch64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-r2-aarch64-unknown-linux-gnu.tar.xz",
+    "archive_sha256": "9cf2b8ef9616e94b0ea76cad603ff5a626a717eccc6e35a547522a83a4d44ecd",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true,
+    "capabilities": {
+      "format": 1,
+      "pin_clock": {
+        "device": "AGRV2KQ32",
+        "pin": 21,
+        "max_hz": 500000,
+        "registered_enable_pin": 5
+      }
+    },
+    "images": {
+      "scope": "1f2e77fb347acb8ad29309edaffe55724471f1c80cd89a3210b75ad7729e8d77",
+      "pin-clock": "8c12c39d093f38c96493135e0a6a9cc6bb018086d5911febde77785b8e252691",
+      "pin-gate": "6e357c31cd021d91e654cfd8712b49f50f6f741f9cd5a6c91b906f65ac5613c3",
+      "masked-ram": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7",
+      "native-full-word": "592744e6186f3791af2355d40ab1b6693d0c913e5cec56307faad6879bc09554",
+      "write-first": "6010aa39c74bd173ea9b524597fd9c598b862a8349887aa62e84026af559fd8f",
+      "no-change": "4e604a0ab1a88feb14d5c6b7a7a769e9f64b87d494030c26001411f3d0a8faeb"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+CH32X035C8T6[0x5123] UID a1b2c3d400000004, ROM BTVER 00020600
+option bytes a55a07f8 00ff00ff ffffffff
+  read protection   off (RDPR a5, nRDPR 5a)
+  write protection  off (WRPR ffffffff)
+  USER 07 (nUSER f8)
+    reset pin       RST input, 128 us filter
+    IWDG            software start
+    entering STOP   no reset
+    entering STANDBY no reset
+  DATA0 00, DATA1 00

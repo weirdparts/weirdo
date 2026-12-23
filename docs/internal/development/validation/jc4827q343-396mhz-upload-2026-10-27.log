@@ -1,0 +1,26 @@
+   Compiling weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+   Compiling weird-board-config v0.1.0 (/workspace/weird-hal/crates/weird-board-config)
+   Compiling weird-hal v0.1.0 (/workspace/weird-hal)
+   Compiling d121bav-bringup v0.1.0 (/workspace/weird-hal/firmware/d121bav)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.27s
+Packed 15376 bytes for guition-jc4827q343 / q343-396mhz: /workspace/weird-hal/target/weirdo/q343-396mhz/riscv32imac-unknown-none-elf/release/weird-hal-d121bav-embassy-panel.aic
+guition-jc4827q343 on /dev/cu.usbserial-110. Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+Verified 1024/15376 SRAM bytesVerified 2048/15376 SRAM bytesVerified 3072/15376 SRAM bytesVerified 4096/15376 SRAM bytesVerified 5120/15376 SRAM bytesVerified 6144/15376 SRAM bytesVerified 7168/15376 SRAM bytesVerified 8192/15376 SRAM bytesVerified 9216/15376 SRAM bytesVerified 10240/15376 SRAM bytesVerified 11264/15376 SRAM bytesVerified 12288/15376 SRAM bytesVerified 13312/15376 SRAM bytesVerified 14336/15376 SRAM bytesVerified 15360/15376 SRAM bytesVerified 15376/15376 SRAM bytes; executing.
+Serial terminal. Receive-only; Ctrl-C exits.
+
+weird-hal Embassy panel; initializing PSRAM
+EMBASSY PANEL READY; UART echo at 115200
+PANEL TEST frames=00000003 heartbeat=00000067 cancelled=00000004 error=00000000
+PANEL TEST frames=00000006 heartbeat=000000c8 cancelled=00000007 error=00000000
+PANEL TEST frames=0000000a heartbeat=0000012c cancelled=0000000a error=00000000
+PANEL PASS frames=0000000e heartbeat=00000190 cancelled=0000000e error=00000000
+PANEL PASS frames=00000019 heartbeat=000001f4 cancelled=0000001a error=00000000
+PANEL PASS frames=00000025 heartbeat=00000258 cancelled=00000026 error=00000000
+PANEL PASS frames=00000031 heartbeat=000002bc cancelled=00000032 error=00000000
+PANEL PASS frames=0000003d heartbeat=00000320 cancelled=0000003e error=00000000
+PANEL PASS frames=00000049 heartbeat=00000384 cancelled=0000004a error=00000000
+PANEL PASS frames=00000055 heartbeat=000003e8 cancelled=00000056 error=00000000
+PANEL PASS frames=00000061 heartbeat=0000044c cancelled=00000062 error=00000000
+PANEL PASS frames=0000006d heartbeat=000004b0 cancelled=0000006e error=00000000
+PANEL PASS frames=00000079 heartbeat=00000514 cancelled=0000007a error=00000000
+PANEL PASS frames=00000085 heartbeat=00000578 cancelled=00000086 error=00000000

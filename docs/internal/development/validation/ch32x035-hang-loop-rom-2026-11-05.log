@@ -1,0 +1,8 @@
+[     307 ms] sent "H"
+[  3.09 s] USB ISP 1a86:55e0;
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.05s
+Checked 23352 flash bytes for splitflap-module-ch32x035: /workspace/weird-hal/examples/ch32x035/target/weirdo/crash/riscv32imc-unknown-none-elf/release/crash
+    Finished `release` profile [optimized] target(s) in 0.03s
+CH32X035G8U6[0x5623] UID a1b2c3d400000001: erase 23552 bytes, program/verify 23352 bytes
+{"chip":"CH32X035G8U6","reset_acknowledged":true,"uid":"a1b2c3d400000001","verified":true}
+[     273 ms] WATCHDOG reset crashes=3

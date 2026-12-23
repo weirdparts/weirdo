@@ -1,0 +1,50 @@
+---
+title: Install weirdo
+description: Install weirdo on macOS or Linux and check that it’s ready for your first project.
+---
+
+Install weirdo to build and upload projects from a **terminal**, the app
+where you type commands. You only need to do this once.
+
+{import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true' && <p>Just getting started with Chiare or Diretta? You can skip installation and <a href="https://app.weirdware.net/">edit a starter in the browser</a>. You can build it before plugging in your board.</p>}
+
+## Before you start
+
+Use a Mac with macOS 13 or later (Intel or Apple silicon), or a 64-bit
+Linux computer with glibc (x86-64 or ARM64). The terminal tools don't support Windows yet.
+
+Install [Git](https://git-scm.com/downloads) to download the project
+and [Rust with rustup](https://rustup.rs/) to build weirdo. You'll need
+Rust even if you plan to write an Arduino sketch. Weirdo takes care of
+the Arduino tools.
+
+## Install
+
+Open a new terminal. On a Mac, open **Terminal** from Applications →
+Utilities. Run each line in order and wait for the prompt to come back
+before entering the next one.
+
+```sh
+git clone https://github.com/weirdparts/weirdo.git
+cd weirdo
+cargo install --path crates/weirdo --locked
+cd ..
+```
+
+The first line downloads weirdo. The `cargo install` step can take a few
+minutes. The last line returns you to the folder you started in.
+
+## Check your installation
+
+```sh
+weirdo --version
+```
+
+If you see a version number, you're ready. Stay online for your first
+build so weirdo can download the tools for your board.
+
+- [Chiare](/boards/chiare/) — blink a light with an Arduino sketch.
+- [Diretta](/boards/diretta/) — make a circuit that blinks a light.
+- [Custom board](/boards/custom-boards/) — build a project for your own wiring.
+
+You can use [Aria's hardware guide](/boards/aria/) without installing anything.

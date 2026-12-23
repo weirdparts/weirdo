@@ -1,0 +1,26 @@
+[
+  {
+    "name": "missing-omux",
+    "file": "missing-omux.csv",
+    "image": "missing-omux.bin",
+    "observed": 0,
+    "sha256": "2f7577c50888ead08305294ece29755351201bcd9a4d178a05ec5fba7dab1f9a",
+    "image_sha256": "b3c4e300af611804b486a1e964bfed9473f2d1acd6fc3297ac71eccbf4f7e382"
+  },
+  {
+    "name": "hse-clear",
+    "file": "hse-clear.csv",
+    "image": "source-hse.bin",
+    "observed": 0,
+    "sha256": "441dfd3084175f19c52a9e4b44696cd18ed092e077b84a8fa29a1544e8190366",
+    "image_sha256": "a31d8396495fbd5effae20d02d9a1b421ede3b4d83dc50d3c8dbd7c96d0a04f2"
+  },
+  {
+    "name": "omux-enable",
+    "file": "omux-enable.csv",
+    "image": "source-omux.bin",
+    "observed": 1600,
+    "sha256": "8b3177db03e382ba96f01c8d4bd8d07391f9af343b776530dc42edddebd74f57",
+    "image_sha256": "0b188d0bf3f2668614575e54230fd819530743ca302dda86bbf0a7f7074c28b3"
+  }
+]

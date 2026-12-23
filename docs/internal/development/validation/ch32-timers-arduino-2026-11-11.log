@@ -1,0 +1,23 @@
+[10:32:57 open]
+
+[send 't']
+20 ok 100027
+21 ok 100
+24 info 7
+22 ok 516
+23 ok 0
+1 ok 0
+2 ok 25
+3 ok 75
+4 ok 100
+5 ok 3
+6 ok 50
+7 ok 100000
+8 ok 0
+9 ok 25
+10 ok 3
+11 ok 25
+12 ok 75
+13 ok 50
+14 ok 0
+PASSED 0

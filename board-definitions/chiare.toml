@@ -1,0 +1,29 @@
+# Chiare, including the first boards marked LOGICA V1 (CH32X035G8U6, QFN28).
+# D1 is active high. BOOT pulls USB D+ high for ROM entry at power-up.
+schema = 1
+id = "chiare"
+chip = "ch32x035g8u6"
+recovery = "swd"
+
+[upload]
+vid = 0x1209
+pid = 0x0001
+reset = "usb-cdc-1200"
+
+[console]
+peripheral = "usb-cdc"
+baud = 115200
+
+[usb]
+vid = 0x1209
+pid = 0x0001
+product = "Chiare"
+supply_mv = 3300
+
+[boot_button]
+pin = "PC17"
+active_high = true
+
+[pins.status_led]
+pin = "PB12"
+active_high = true

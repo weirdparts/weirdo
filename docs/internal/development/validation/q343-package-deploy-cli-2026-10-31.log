@@ -1,0 +1,5 @@
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV')
+Firmware needs /lib on sys.path; installing a managed boot.py (existing user files are refused).
+Deployed and verified 1 changed files; obsolete managed files removed.
+MicroPython soft reset requested; use weirdo monitor for application output.

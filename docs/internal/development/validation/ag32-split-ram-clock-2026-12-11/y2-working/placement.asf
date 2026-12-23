@@ -1,0 +1,1 @@
+set_instance_assignment -extension -name FIXED_COORD -to {words.0.0|inst|ram_inst} {13 2 0}

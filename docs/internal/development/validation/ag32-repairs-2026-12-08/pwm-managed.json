@@ -1,0 +1,17 @@
+{
+  "capture_id": 646,
+  "channel": 4,
+  "pin": "IO14",
+  "sample_hz": 250000000,
+  "periods": 27737,
+  "mean_period_ticks": 2399.9495305188016,
+  "mean_high_ticks": 599.9633023289346,
+  "period_sample_bins": {
+    "2419": 19306,
+    "2420": 8431
+  },
+  "high_sample_bins": {
+    "604": 5500,
+    "605": 22238
+  }
+}

@@ -1,0 +1,110 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s
+     Running unittests src/lib.rs (target/debug/deps/weird_hal_ffi-57ce3b939d347394)
+
+running 3 tests
+test devices::tests::bounded_registration_and_independent_claims ... ok
+test handles::tests::stale_unknown_full_and_exhausted_slots ... ok
+test exports::tests::reentry_does_not_alias_or_wait ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests weird_hal_ffi
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.07s
+    Finished `release` profile [optimized] target(s) in 0.07s
+    Finished `release` profile [optimized] target(s) in 0.06s
+   Compiling weirdo v0.1.0 (/workspace/weird-hal/crates/weirdo)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.03s
+   Compiling weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+   Compiling weird-hal v0.1.0 (/workspace/weird-hal)
+   Compiling weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+   Compiling weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.64s
+    Checking weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+    Checking weird-hal v0.1.0 (/workspace/weird-hal)
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.35s
+   text	   data	    bss	    dec	    hex	filename
+  14604	    252	     20	  14876	   3a1c	/workspace/weird-hal/target/ffi-proof/q343/probe-c.elf
+guition-jc4827q343 on /workspace/weird-hal/target/ffi-proof. Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+   text	   data	    bss	    dec	    hex	filename
+  13532	   1392	     24	  14948	   3a64	/workspace/weird-hal/target/ffi-proof/q343/probe-cpp.elf
+guition-jc4827q343 on /workspace/weird-hal/target/ffi-proof. Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+   Compiling weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+   Compiling weird-hal v0.1.0 (/workspace/weird-hal)
+   Compiling weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+   Compiling weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.57s
+    Checking weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+    Checking weird-hal v0.1.0 (/workspace/weird-hal)
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.32s
+   text	   data	    bss	    dec	    hex	filename
+  15040	    252	     20	  15312	   3bd0	/workspace/weird-hal/target/ffi-proof/q343_flash/probe-c.elf
+guition-jc4827q343 on /workspace/weird-hal/target/ffi-proof. Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+   text	   data	    bss	    dec	    hex	filename
+  13936	   1424	     24	  15384	   3c18	/workspace/weird-hal/target/ffi-proof/q343_flash/probe-cpp.elf
+guition-jc4827q343 on /workspace/weird-hal/target/ffi-proof. Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+   Compiling weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+   Compiling weird-hal v0.1.0 (/workspace/weird-hal)
+   Compiling weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+   Compiling weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.49s
+    Checking weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+    Checking weird-hal v0.1.0 (/workspace/weird-hal)
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.30s
+   text	   data	    bss	    dec	    hex	filename
+  14604	    252	     20	  14876	   3a1c	/workspace/weird-hal/target/ffi-proof/bbv/probe-c.elf
+guition-jc4827q343 on /workspace/weird-hal/target/ffi-proof. Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+   text	   data	    bss	    dec	    hex	filename
+  13532	   1392	     24	  14948	   3a64	/workspace/weird-hal/target/ffi-proof/bbv/probe-cpp.elf
+guition-jc4827q343 on /workspace/weird-hal/target/ffi-proof. Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+    Checking weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+    Checking weird-hal v0.1.0 (/workspace/weird-hal)
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.27s
+    Checking weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+    Checking weird-hal v0.1.0 (/workspace/weird-hal)
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.26s
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.12s
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.12s
+    Checking weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+    Checking weird-hal v0.1.0 (/workspace/weird-hal)
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.25s
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.11s
+    Checking weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+    Checking weird-hal v0.1.0 (/workspace/weird-hal)
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.25s
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.12s
+    Checking weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+    Checking weird-hal v0.1.0 (/workspace/weird-hal)
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.31s
+    Checking weird-hal-ffi v0.1.0 (/workspace/weird-hal/crates/weird-hal-ffi)
+    Checking weird-ffi-proof v0.1.0 (/workspace/weird-hal/docs/internal/development/ffi)
+    Finished `release` profile [optimized] target(s) in 0.15s
+PASS: generated C ABI, C/C++ host conformance, RV32IMAC/ILP32 links and image validation

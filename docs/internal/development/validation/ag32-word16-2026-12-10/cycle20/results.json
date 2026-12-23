@@ -1,0 +1,18 @@
+{
+  "rounds": [
+    {
+      "comparisons": 10000000,
+      "bad": 0
+    },
+    {
+      "comparisons": 10000000,
+      "bad": 0
+    },
+    {
+      "comparisons": 10000000,
+      "bad": 0
+    }
+  ],
+  "fabric_sha256": "01e2223824fcad70ffd6d034c7093945ad13fe4366c9f449b2a78b27c27c5778",
+  "firmware_sha256": "46ba2b6503d02cc0f8f64ec409f19f0d5894f42f56da94430f33cddeabfe646a"
+}

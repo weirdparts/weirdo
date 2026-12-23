@@ -1,0 +1,3 @@
+set_io q0 PIN_52
+set_io q1 PIN_53
+set_io q2 PIN_54

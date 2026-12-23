@@ -1,0 +1,41 @@
+---
+title: Which language should I use?
+description: Choose a project after Blink based on your board and what you want to learn.
+---
+
+Choose something you want to make. You can come back and try another
+language with the same USB cable and LED.
+
+| I want to… | Start with | Board |
+| --- | --- | --- |
+| Switch a light by typing a key | [Arduino](/programming/arduino/) | Chiare or Diretta |
+| Try a line of code and see the result immediately | [MicroPython](/programming/micropython/) | Diretta |
+| Use a timer or read a voltage | [Rust](/programming/rust/) | Chiare or Diretta |
+| Keep blinking while waiting for a message | [Rust with Embassy](/programming/embassy/) | Chiare or Diretta |
+| Change brightness with a circuit | [FPGA](/programming/fpga/) | Diretta |
+
+**New to programming?** Start with Arduino on Chiare or MicroPython on
+Diretta. If you already know Rust, start with the regular Rust project.
+Embassy adds a way to run several tasks in the same program.
+
+## How to try a project
+
+**Try a lesson.** In Chrome or Edge on a computer, use the controls in the lesson to send a prebuilt example to your board.
+
+{import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true' && <p><strong>Edit a starter.</strong> Open the <a href="https://app.weirdware.net/">browser IDE</a> to try Arduino, Rust or Embassy on either board, or MicroPython on Diretta. You can build without a board. The Rust starters support a limited set of libraries.</p>}
+
+**Follow the full project.** [Install weirdo](/start/install/) to use the terminal instructions, add Rust dependencies or build a custom FPGA circuit.
+
+Keep each project in its own folder. **Installing a lesson or running
+`weirdo flash` replaces the board's saved program.** To go back, open
+your earlier folder and flash that project again. On Diretta the Rust and
+FPGA lessons also offer a temporary run that ends at reset.
+
+Using a [custom board](/boards/custom-boards/)? Start with its own wiring
+and chip settings. The browser installers here are for the named boards.
+
+## Try the same project two ways
+
+- [Control a light from your keyboard](/programming/switch/) with Arduino, MicroPython or Rust.
+- [Build a light meter](/programming/light-meter/) on Chiare with Arduino or Rust.
+- [Send a double flash](/programming/beacon/) with a loop, a Python function or an async task.

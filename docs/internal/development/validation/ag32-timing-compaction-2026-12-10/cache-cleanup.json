@@ -1,0 +1,22 @@
+[
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/fabric-cache",
+    "bytes": 39300255,
+    "reason": "completed regenerable engine-test device cache; preserves firmware, images and prior evidence"
+  },
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/parity_agrv2k_a",
+    "bytes": 188790625,
+    "reason": "completed regenerable engine-test device cache; preserves firmware, images and prior evidence"
+  },
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/parity-agrv2k_b-devdb",
+    "bytes": 239389663,
+    "reason": "completed regenerable engine-test device cache; preserves firmware, images and prior evidence"
+  },
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/fabric-cache",
+    "bytes": 190654804,
+    "reason": "seven golden builds finished; free regenerable device cache before separate parity suite"
+  }
+]

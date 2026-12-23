@@ -1,0 +1,119 @@
+[workspace]
+members = [".", "crates/weird-hal-wch", "crates/weird-hal-macros", "crates/weird-pioc", "crates/weird-pioc-macros", "crates/weird-pioc-compiler", "crates/weird-pioc-programs", "crates/weird-chip-config", "crates/weird-gt911", "crates/weird-hal-artinchip", "crates/weird-hal-agm", "crates/weird-hal-ffi", "crates/weird-nor", "crates/weird-flash-protocol", "crates/weird-app-image", "examples/portable", "examples/graphics-scene", "crates/weird-board-config", "crates/weirdo", "crates/weirdo-core", "crates/weird-agrv2k"]
+default-members = ["."]
+exclude = ["examples/embassy-host", "examples/graphics-simulator", "examples/d121", "examples/ch32x035", "examples/ch32-pico", "factory/ch32-pico", "boards/guition-jc4827q343", "crates/weirdo/firmware/d121", "docs/internal/development/firmware/d121", "docs/internal/development/firmware/ch32x035", "docs/internal/development/ffi", "docs/internal/development/loader", "crates/weirdo/helpers/wch"]
+resolver = "3"
+
+[workspace.package]
+license = "MIT OR Apache-2.0"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+repository = "https://github.com/weirdparts/weirdo"
+# Keep unpublished while hardware APIs and release packaging are under development.
+publish = false
+
+[workspace.dependencies]
+embedded-hal = "1.0.0"
+embedded-hal-async = "1.0.0"
+embassy-time = { version = "0.5.1", default-features = false }
+weird-hal = { path = ".", default-features = false }
+weird-hal-artinchip = { path = "crates/weird-hal-artinchip", default-features = false }
+weird-hal-agm = { path = "crates/weird-hal-agm", default-features = false }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "warn"
+
+[package]
+license.workspace = true
+name = "weird-hal"
+description = "Hardware abstraction for the obscure chips used by weird.parts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+nor = ["dep:weird-nor", "weird-hal-artinchip?/nor"]
+embedded-graphics = ["dep:embedded-graphics-core"]
+# Select at most one exact part. Add future chip conflicts in src/lib.rs.
+d121bav = ["dep:weird-hal-artinchip", "weird-hal-artinchip/d121bav"]
+d121bbv = ["dep:weird-hal-artinchip", "weird-hal-artinchip/d121bbv"]
+# AG32VF303KCU6: SRAM and flash applications.
+ag32vf303kcu6 = ["dep:weird-hal-agm", "weird-hal-agm/ag32vf303kcu6"]
+# CH32X035: QFN28 G8U6 or LQFP48 C8T6. `x035` is the shared backend, not a selection.
+x035 = ["dep:ch32-hal", "dep:weird-hal-wch"]
+ch32x035g8u6 = ["x035", "ch32-hal/ch32x035g8u6", "weird-hal-wch/ch32x035g8u6"]
+ch32x035c8t6 = ["x035", "ch32-hal/ch32x035c8t6", "weird-hal-wch/ch32x035c8t6"]
+usb = ["weird-hal-wch?/usb", "rt"]
+# CH32X035: composite USB with a HID interface or a USB-MIDI function beside the console.
+usb-hid = ["usb", "weird-hal-wch?/usb-hid"]
+usb-midi = ["usb", "weird-hal-wch?/usb-midi"]
+# CH32: record panics, reset, and enter ROM ISP after repeated crashes.
+panic-handler = ["usb", "weird-hal-wch?/panic-handler"]
+async = ["dep:embedded-hal-async", "dep:embedded-io-async", "weird-hal-artinchip?/async", "weird-hal-wch?/async"]
+embassy = ["async", "dep:embassy-time", "weird-hal-wch?/embassy"]
+rt = ["dep:weird-hal-macros", "weird-hal-artinchip?/rt", "ch32-hal?/rt", "weird-hal-agm?/rt"]
+# On CH32: callback EXTI lines from weird-hal-wch, defining the EXTI handlers.
+gpio-irq = ["rt", "weird-hal-artinchip?/gpio-irq", "weird-hal-wch?/exti"]
+# CH32X035: USB-PD sink transport (PC14/PC15) for the `usbpd` policy engine.
+# Upstream's PHY reset busy-waits on SysTick, so this keeps time on TIM2.
+usbpd = ["time-driver-tim2", "weird-hal-wch?/usbpd"]
+# CH32X035: compact interrupt-driven USB-PD sink. Conflicts with `usbpd`.
+pd-sink = ["embassy-time-driver", "weird-hal-wch?/pd-sink"]
+# CH32: upstream's async `ExtiInput`. Conflicts with `gpio-irq`.
+async-exti = ["rt", "ch32-hal?/exti"]
+# CH32X035: I2C1 target mode and, with `embassy`, the async master; defines
+# the I2C1_EV/I2C1_ER handlers, so upstream's async I2C cannot bind them.
+i2c-irq = ["weird-hal-wch?/i2c-irq"]
+# CH32: interrupt-buffered USART1-4 with runtime routes, defining their handlers.
+buffered-uart = ["rt", "weird-hal-wch?/uart"]
+# CH32X035: the PIOC co-processor (`weird_hal::pioc`), defining its interrupt
+# handler. Needs a board `[pioc]` section, which reserves its 4 KiB of SRAM.
+pioc = ["rt", "weird-hal-wch?/pioc"]
+i2c-probe = ["weird-hal-artinchip?/i2c-probe"]
+# Experimental second-stage startup; requires the internal checked PSRAM loader.
+rt-psram = ["rt", "weird-hal-artinchip?/rt-psram"]
+# On CH32X035 upstream's SysTick driver, leaving TIM2 to applications.
+embassy-time-driver = ["embassy", "rt", "weird-hal-artinchip?/embassy-time-driver", "ch32-hal?/embassy", "weird-hal-agm?/embassy-time-driver"]
+# CH32X035: upstream's TIM2 time driver instead of SysTick. TIM2 PWM is then refused.
+time-driver-tim2 = ["embassy-time-driver", "ch32-hal?/time-driver-tim2", "weird-hal-wch?/tim2-time-driver"]
+
+[dependencies]
+weird-hal-wch = { path = "crates/weird-hal-wch", optional = true }
+ch32-hal = { git = "https://github.com/ch32-rs/ch32-hal", rev = "e1943152807529a810cae4c4a46aaf79700a4ef1", default-features = false, optional = true }
+weird-hal-macros = { path = "crates/weird-hal-macros", optional = true }
+weird-nor = { path = "crates/weird-nor", optional = true }
+embedded-graphics-core = { version = "0.4.1", optional = true }
+embedded-hal.workspace = true
+embedded-io = "0.7.1"
+embedded-io-async = { version = "0.7.0", optional = true }
+embedded-hal-async = { workspace = true, optional = true }
+embassy-time = { workspace = true, optional = true }
+weird-hal-artinchip = { workspace = true, optional = true }
+weird-hal-agm = { workspace = true, optional = true }
+
+[lints]
+workspace = true
+
+[package.metadata.docs.rs]
+features = ["d121bav", "embassy", "embedded-graphics"]
+default-target = "riscv32imac-unknown-none-elf"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+debug = 2
+
+# The AG32 fabric toolchain is slow unoptimised; keep it optimised in every profile.
+[profile.dev.package.weird-agrv2k]
+opt-level = 3
+debug = false
+
+[profile.release.package.weird-agrv2k]
+opt-level = 3
+debug = false

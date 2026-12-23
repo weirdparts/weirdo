@@ -1,0 +1,84 @@
+# ch32-pioc-rust probe on ch32-pico UID a1b2c3d400000003 (CH32X035C8T6), SJ1 open, USB 5.29 V.
+# Three console sessions after one flash; raw receive logs, CR stripped.
+
+[session 1]
+pioc-rust: 196 words, 9 commands
+1 ok 48879
+2 ok 0
+3 ok 0
+4 ok 1
+5 ok 0
+6 ok 100052
+7 ok 20052
+8 ok 9980000
+9 ok 251
+10 ok 78
+PASSED
+
+[session 2]
+pioc-rust: 196 words, 9 commands
+1 ok 48879
+2 ok 0
+3 ok 0
+4 ok 1
+5 ok 0
+6 ok 100053
+7 ok 20024
+8 ok 9980000
+9 ok 251
+10 ok 78
+PASSED
+
+[session 3]
+pioc-rust: 196 words, 9 commands
+1 ok 48879
+2 ok 0
+3 ok 0
+4 ok 1
+5 ok 0
+6 ok 100024
+7 ok 20053
+8 ok 9980000
+9 ok 251
+10 ok 78
+PASSED
+
+[examples/ch32-pico pioc-rust, same board, SJ1 open]
+half_us=1000 periods=18872 ping=5 pong=6 round_trip_us=1017
+half_us=500 periods=19372 ping=6 pong=7 round_trip_us=506
+half_us=250 periods=20371 ping=7 pong=8 round_trip_us=484
+half_us=100 periods=22366 ping=8 pong=9 round_trip_us=188
+half_us=50 periods=27341 ping=9 pong=10 round_trip_us=59
+half_us=1000 periods=37244 ping=10 pong=11 round_trip_us=57
+# Each line reports the second spent at the previous half period:
+# 500, 999, 1995, 4975 and 9903 periods per second.
+
+[session 4, after adding check 11 (IO0.set through BP1F)]
+pioc-rust: 206 words, 10 commands
+1 ok 48879
+2 ok 0
+3 ok 0
+4 ok 1
+5 ok 0
+6 ok 100025
+7 ok 20052
+8 ok 9980000
+9 ok 251
+10 ok 78
+11 ok 0
+PASSED
+
+[session 5, after the NEC port and variable-count loops]
+pioc-rust: 206 words, 10 commands
+1 ok 48879
+2 ok 0
+3 ok 0
+4 ok 1
+5 ok 0
+6 ok 100025
+7 ok 20052
+8 ok 9980000
+9 ok 251
+10 ok 78
+11 ok 0
+PASSED

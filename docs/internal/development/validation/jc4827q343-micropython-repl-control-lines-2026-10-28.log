@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "main.py", in <module>
+KeyboardInterrupt: 
+MicroPython v1.29.0 on 2026-10-28; JC4827Q343 with D121BAV
+>>> print('REPL' + '_OK', 6 * 7)
+REPL_OK 42
+>>> import gc; x = [bytearray(256) for _ in range(48)]; gc.collect(); print('GC' + '_OK', len(x)); del x; gc.collect()
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<stdin>", in <listcomp>
+NameError: name not defined
+>>> 

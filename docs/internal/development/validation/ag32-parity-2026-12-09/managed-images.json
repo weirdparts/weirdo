@@ -1,0 +1,26 @@
+{
+  "clk177": {
+    "path": "managed/clk177/target/weirdo/prototype/fabric-5758e24f35325631/fabric.bin",
+    "sha256": "5165bfa1ebad826ce68780f92e152cf7e8b2114606f067711911da36f7a73cb8"
+  },
+  "clk199": {
+    "path": "managed/clk199/target/weirdo/prototype/fabric-dfe40761cbadce5a/fabric.bin",
+    "sha256": "a012fcfa631c9f24735d1bf21e15ec280362f87c1268366e53253b46f5651349"
+  },
+  "ram512": {
+    "path": "managed/ram512/target/weirdo/prototype/fabric-c53e14ba4fd1d7e2/fabric.bin",
+    "sha256": "f7192ed488ead0905a3a4a12bb8f9c4e9f9d26612d114eb00c572b6a1a19876a"
+  },
+  "sdp512": {
+    "path": "managed/sdp512/target/weirdo/prototype/fabric-c91871971871348c/fabric.bin",
+    "sha256": "8da81a71063eea3b34786e0e7ff450651b3cb038f51a6ae3d1801c830acd6463"
+  },
+  "ram1024": {
+    "path": "managed/ram1024/target/weirdo/prototype/fabric-edf30b84b8c69f51/fabric.bin",
+    "sha256": "fbbe4bf6fba5aa44e2bf7d335a27cdeff11a7544691e22dac8e43b509154dce9"
+  },
+  "ram-cycle": {
+    "path": "managed/ram-cycle/target/weirdo/prototype/fabric-141e22f7683ea9bb/fabric.bin",
+    "sha256": "87ba3d9362c49cbaf2450f9e350bf7734ba216c177f8622474ad107ca2a54f90"
+  }
+}

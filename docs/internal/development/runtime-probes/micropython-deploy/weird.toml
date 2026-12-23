@@ -1,0 +1,15 @@
+schema = 1
+default_env = "test"
+[toolchain]
+version = "2026.10.31"
+[env.test]
+board = "guition-jc4827q343"
+framework = "micropython"
+experimental = true
+executor = "none"
+source_dir = "src"
+[env.test.libraries]
+Probe = { path = "lib/Probe" }
+[env.empty]
+extends = "test"
+remove = ['libraries."Probe"']

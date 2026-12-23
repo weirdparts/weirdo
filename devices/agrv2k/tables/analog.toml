@@ -1,0 +1,15 @@
+[[csv]]
+header = "signal,logical_bit,step,src_wire,dst_wire,evidence"
+files = [
+    "chipdb/analog_adc0_db0_path.csv",
+    "chipdb/analog_adc0_db1_path.csv",
+    "chipdb/analog_adc0_eoc_path.csv",
+]
+
+[[csv]]
+header = "src_wire,dst_wire,cell_table,x,y,cfg_group,clear_selectors,set_selectors,evidence"
+files = [
+    "chipdb/analog_adc0_db0_pip_cfg.csv",
+    "chipdb/analog_adc0_db1_pip_cfg.csv",
+    "chipdb/analog_adc0_eoc_pip_cfg.csv",
+]

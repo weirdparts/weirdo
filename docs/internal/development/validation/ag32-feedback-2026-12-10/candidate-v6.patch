@@ -1,0 +1,527 @@
+diff --git a/crates/weird-agrv2k/src/bin/agrv2k-pnr.rs b/crates/weird-agrv2k/src/bin/agrv2k-pnr.rs
+index 648f6ae..341c28f 100644
+--- a/crates/weird-agrv2k/src/bin/agrv2k-pnr.rs
++++ b/crates/weird-agrv2k/src/bin/agrv2k-pnr.rs
+@@ -13,13 +13,58 @@
+ //! pointing at the `<attempt>.json` beside it and no `--write` unless given;
+ //! `AGRV2K_*`, `NPR_*` and `NEXTPNR_*` variables of the process override the
+ //! recorded ones. `ag32-fabric` records attempts when `AG32_FABRIC_REPLAY_DIR`
+-//! names a directory.
++//! names a directory. Captured routing feedback is restored as a read-only
++//! temporary input, so a replay never changes its original snapshot.
+ 
+ use anyhow::{Context, Result, bail};
++use std::collections::BTreeMap;
++use std::io::Write;
+ use std::path::PathBuf;
+ use weird_agrv2k::env::Env;
+ use weird_agrv2k::pnr::{PnrOptions, run};
+ 
++struct FeedbackInput(PathBuf);
++
++impl Drop for FeedbackInput {
++    fn drop(&mut self) {
++        let _ = std::fs::remove_file(&self.0);
++    }
++}
++
++fn replay_environment(
++    meta: &serde_json::Value,
++) -> Result<(BTreeMap<String, String>, Option<FeedbackInput>)> {
++    let mut vars: BTreeMap<_, _> = meta["environment"]
++        .as_object()
++        .context("meta has no environment")?
++        .iter()
++        .map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_string()))
++        .collect();
++    let Some(feedback) = meta.get("routing_feedback").filter(|v| !v.is_null()) else {
++        return Ok((vars, None));
++    };
++    let bytes = serde_json::to_vec(feedback)?;
++    let stamp = std::time::SystemTime::now()
++        .duration_since(std::time::UNIX_EPOCH)?
++        .as_nanos();
++    let path = std::env::temp_dir().join(format!(
++        "agrv2k-replay-feedback-{}-{stamp}.json",
++        std::process::id()
++    ));
++    let mut file = std::fs::OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .open(&path)?;
++    let input = FeedbackInput(path);
++    file.write_all(&bytes)?;
++    vars.insert(
++        "AGRV2K_ROUTING_HEAT".into(),
++        input.0.to_string_lossy().into_owned(),
++    );
++    vars.insert("AGRV2K_ROUTING_HEAT_READ_ONLY".into(), "1".into());
++    Ok((vars, Some(input)))
++}
++
+ fn parse(args: &[String], opts: &mut PnrOptions) -> Result<()> {
+     let mut it = args.iter();
+     while let Some(a) = it.next() {
+@@ -80,6 +125,7 @@ fn main() -> Result<()> {
+         echo: true,
+         ..PnrOptions::default()
+     };
++    let mut feedback_input = None;
+     let (env, rest) = if args.first().map(String::as_str) == Some("--meta") {
+         let path = args.get(1).context("--meta needs a file")?;
+         let meta: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path)?)?;
+@@ -98,20 +144,19 @@ fn main() -> Result<()> {
+                 .to_string()
+                 + ".json",
+         );
+-        let vars = meta["environment"]
+-            .as_object()
+-            .context("meta has no environment")?
+-            .iter()
+-            .map(|(k, v)| (k.clone(), v.as_str().unwrap_or_default().to_string()))
+-            .chain(std::env::vars().filter(|(k, _)| {
+-                k.starts_with("NPR_") || k.starts_with("NEXTPNR_") || k.starts_with("AGRV2K_")
+-            }));
++        let (vars, input) = replay_environment(&meta)?;
++        feedback_input = input;
++        let vars = vars.into_iter().chain(std::env::vars().filter(|(k, _)| {
++            k.starts_with("NPR_") || k.starts_with("NEXTPNR_") || k.starts_with("AGRV2K_")
++        }));
+         (Env::from_vars(vars), &args[2..])
+     } else {
+         (Env::from_process(), &args[..])
+     };
+     parse(rest, &mut opts)?;
+-    let (arch, report) = match run(&opts, env) {
++    let result = run(&opts, env);
++    drop(feedback_input);
++    let (arch, report) = match result {
+         Ok(r) => r,
+         Err(e) => {
+             eprintln!("ERROR: {e:#}");
+@@ -131,3 +176,33 @@ fn main() -> Result<()> {
+     }
+     Ok(())
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn embedded_feedback_is_restored_read_only_and_removed_after_use() {
++        let meta = serde_json::json!({
++            "environment": {"AGRV2K_ROUTING_HEAT":"/removed/scratch", "NPR_EXAMPLE":"kept"},
++            "routing_feedback": {"schema":2,"nets":[["hot",2.0]]}
++        });
++        let before = meta.clone();
++        let (vars, input) = replay_environment(&meta).unwrap();
++        let path = PathBuf::from(&vars["AGRV2K_ROUTING_HEAT"]);
++        assert_ne!(path, PathBuf::from("/removed/scratch"));
++        assert_eq!(vars["AGRV2K_ROUTING_HEAT_READ_ONLY"], "1");
++        assert_eq!(vars["NPR_EXAMPLE"], "kept");
++        let contents: serde_json::Value =
++            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
++        assert_eq!(contents, meta["routing_feedback"]);
++        assert_eq!(meta, before);
++        drop(input);
++        assert!(!path.exists());
++
++        let (vars, input) =
++            replay_environment(&serde_json::json!({"environment":{"NPR_EXAMPLE":"cold"}})).unwrap();
++        assert!(input.is_none());
++        assert!(!vars.contains_key("AGRV2K_ROUTING_HEAT"));
++    }
++}
+diff --git a/crates/weird-agrv2k/src/build/mod.rs b/crates/weird-agrv2k/src/build/mod.rs
+index 70c124e..f85b301 100644
+--- a/crates/weird-agrv2k/src/build/mod.rs
++++ b/crates/weird-agrv2k/src/build/mod.rs
+@@ -1315,10 +1315,24 @@ impl Builder<'_> {
+                         attempt_no + 1
+                     ))
+                 });
+-                if let Some(stem) = &replay {
+-                    write_replay(stem, &cmd, &devdb_s, &env, &synth_json);
++                let mut attempt_env = env.clone();
++                if generic_place
++                    && env.get("AGRV2K_ROUTING_FEEDBACK").map(String::as_str) != Some("0")
++                {
++                    attempt_env.insert(
++                        "AGRV2K_ROUTING_HEAT".into(),
++                        tmp.join("route-heat.json").to_string_lossy().into_owned(),
++                    );
+                 }
+-                let run = run_attempt(&popts, Env::from_vars(env.clone()));
++                if let Some(stem) = &replay
++                    && let Err(error) =
++                        write_replay(stem, &cmd, &devdb_s, &attempt_env, &synth_json)
++                {
++                    self.print(format!(
++                        "[build] could not capture attempt replay: {error:#}"
++                    ));
++                }
++                let run = run_attempt(&popts, Env::from_vars(attempt_env));
+                 let pnr_secs = t_pnr.elapsed();
+                 if let Some(stem) = &replay {
+                     let mut text = run.log.clone();
+@@ -1862,16 +1876,38 @@ fn run_attempt(opts: &PnrOptions, env: Env) -> PnrRun {
+ 
+ /// With `AG32_FABRIC_REPLAY_DIR` set, keep each attempt's netlist and a meta
+ /// file `agrv2k-pnr --meta` replays.
+-fn write_replay(stem: &Path, cmd: &[String], devdb: &str, env: &Env0, netlist: &Path) {
++fn write_replay(
++    stem: &Path,
++    cmd: &[String],
++    devdb: &str,
++    env: &Env0,
++    netlist: &Path,
++) -> Result<()> {
+     let mut command: Vec<String> = cmd.to_vec();
+     command.push("--place-timing-check".into());
+     if let Some(i) = command.iter().position(|a| a == "-o") {
+         command[i + 1] = format!("chipdb={devdb}");
+     }
+-    let meta = serde_json::json!({"command": command, "environment": env});
+-    let _ = std::fs::create_dir_all(stem.parent().unwrap_or(stem));
+-    let _ = std::fs::write(stem.with_extension("meta.json"), meta.to_string());
+-    let _ = std::fs::copy(netlist, stem.with_extension("json"));
++    // Scratch is removed when the CLI finishes. The adaptive input belongs
++    // in the replay itself, rather than pointing at that transient file.
++    let mut replay_env = env.clone();
++    let feedback = if let Some(path) = replay_env.remove("AGRV2K_ROUTING_HEAT") {
++        match std::fs::read(&path) {
++            Ok(bytes) => Some(serde_json::from_slice::<Value>(&bytes)?),
++            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
++            Err(error) => return Err(error.into()),
++        }
++    } else {
++        None
++    };
++    let mut meta = serde_json::json!({"command": command, "environment": replay_env});
++    if let Some(feedback) = feedback {
++        meta["routing_feedback"] = feedback;
++    }
++    std::fs::create_dir_all(stem.parent().unwrap_or(stem))?;
++    std::fs::copy(netlist, stem.with_extension("json"))?;
++    std::fs::write(stem.with_extension("meta.json"), meta.to_string())?;
++    Ok(())
+ }
+ 
+ /// `_default_carry_fallback_allowed`.
+@@ -2130,6 +2166,70 @@ pub fn read_env_file(path: &Path) -> Result<BTreeMap<String, String>> {
+         .collect())
+ }
+ 
++#[cfg(test)]
++mod replay_tests {
++    use super::*;
++
++    #[test]
++    fn replay_keeps_the_actual_feedback_after_scratch_cleanup() {
++        struct Temp(PathBuf);
++        impl Drop for Temp {
++            fn drop(&mut self) {
++                let _ = std::fs::remove_dir_all(&self.0);
++            }
++        }
++        let stamp = std::time::SystemTime::now()
++            .duration_since(std::time::UNIX_EPOCH)
++            .unwrap()
++            .as_nanos();
++        let root = Temp(std::env::temp_dir().join(format!(
++            "agrv2k-feedback-capture-{}-{stamp}",
++            std::process::id()
++        )));
++        let scratch = root.0.join("scratch");
++        std::fs::create_dir_all(&scratch).unwrap();
++        let input = scratch.join("feedback.json");
++        let netlist = scratch.join("top.json");
++        std::fs::write(&netlist, "{\"modules\":{}}").unwrap();
++        let original = serde_json::json!({"schema":2,"nets":[["hot",2.0]]});
++        std::fs::write(&input, original.to_string()).unwrap();
++        let env = Env0::from([
++            (
++                "AGRV2K_ROUTING_HEAT".into(),
++                input.to_string_lossy().into_owned(),
++            ),
++            ("NPR_EXAMPLE".into(), "preserved".into()),
++        ]);
++        let command = vec!["agrv2k-pnr".into(), "-o".into(), "old".into()];
++        let stem = root.0.join("replay/attempt");
++        write_replay(&stem, &command, "/db", &env, &netlist).unwrap();
++        // Later router history and CLI cleanup must not change the replay.
++        std::fs::write(&input, "{}").unwrap();
++        std::fs::remove_dir_all(&scratch).unwrap();
++        let meta: Value =
++            serde_json::from_slice(&std::fs::read(stem.with_extension("meta.json")).unwrap())
++                .unwrap();
++        assert_eq!(meta["routing_feedback"], original);
++        assert!(meta["environment"].get("AGRV2K_ROUTING_HEAT").is_none());
++        assert_eq!(meta["environment"]["NPR_EXAMPLE"], "preserved");
++        assert_eq!(meta["command"][2], "chipdb=/db");
++        assert_eq!(
++            std::fs::read_to_string(stem.with_extension("json")).unwrap(),
++            "{\"modules\":{}}"
++        );
++
++        let cold_netlist = root.0.join("cold.json");
++        std::fs::write(&cold_netlist, "{}").unwrap();
++        let cold = root.0.join("replay/cold");
++        write_replay(&cold, &command, "/db", &env, &cold_netlist).unwrap();
++        let meta: Value =
++            serde_json::from_slice(&std::fs::read(cold.with_extension("meta.json")).unwrap())
++                .unwrap();
++        assert!(meta.get("routing_feedback").is_none());
++        assert!(meta["environment"].get("AGRV2K_ROUTING_HEAT").is_none());
++    }
++}
++
+ #[cfg(test)]
+ mod cache_tests {
+     use super::*;
+diff --git a/crates/weird-agrv2k/src/lib.rs b/crates/weird-agrv2k/src/lib.rs
+index 5af13b6..67205de 100644
+--- a/crates/weird-agrv2k/src/lib.rs
++++ b/crates/weird-agrv2k/src/lib.rs
+@@ -18,7 +18,7 @@
+ )]
+ 
+ /// The release of this toolchain and its data, a date.
+-pub const VERSION: &str = "2026.12.09-r3-dev";
++pub const VERSION: &str = "2026.12.10";
+ 
+ pub mod agrv2k;
+ pub mod bram_multisite;
+diff --git a/crates/weird-agrv2k/src/place/heap.rs b/crates/weird-agrv2k/src/place/heap.rs
+index 73e62e0..88ebcb8 100644
+--- a/crates/weird-agrv2k/src/place/heap.rs
++++ b/crates/weird-agrv2k/src/place/heap.rs
+@@ -117,6 +117,7 @@ struct AxisInput<'a> {
+     offset: &'a [Loc],
+     crit: &'a [Vec<f32>],
+     region_bounds: &'a [BoundingBox],
++    routing_heat: &'a super::congestion::RoutingHeat,
+     max: i32,
+ }
+ 
+@@ -219,6 +220,7 @@ impl AxisInput<'_> {
+                     let o_pos = cpos(other);
+                     let mut weight =
+                         1.0 / (nusers * 1f64.max(scale * (o_pos - this_pos).abs() as f64));
++                    weight *= self.routing_heat.net_factor(ctx.net_name(n));
+                     if let Some(ui) = user_idx {
+                         let crit = self
+                             .crit
+@@ -273,6 +275,7 @@ struct Heap<'a, A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> {
+     offset: Vec<Loc>,
+     bucket: Vec<Id>,
+     crit: Vec<Vec<f32>>,
++    routing_heat: super::congestion::RoutingHeat,
+     solve_time: f64,
+     cl_time: f64,
+     sl_time: f64,
+@@ -300,6 +303,7 @@ pub fn place_heap<A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized>(
+         }
+     }
+     update_timing(arch, tmg);
++    let routing_heat = super::congestion::RoutingHeat::load(arch.ctx())?;
+     let mut p = Heap {
+         arch,
+         tmg,
+@@ -317,6 +321,7 @@ pub fn place_heap<A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized>(
+         offset,
+         bucket,
+         crit: Vec::new(),
++        routing_heat,
+         solve_time: 0.0,
+         cl_time: 0.0,
+         sl_time: 0.0,
+@@ -724,6 +729,7 @@ impl<A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> Heap<'_, A, T> {
+             offset: &self.offset,
+             crit: &self.crit,
+             region_bounds: &self.region_bounds,
++            routing_heat: &self.routing_heat,
+             max: 0,
+         };
+         let xin = AxisInput {
+diff --git a/crates/weird-agrv2k/src/place/mod.rs b/crates/weird-agrv2k/src/place/mod.rs
+index e929c8d..447a6b5 100644
+--- a/crates/weird-agrv2k/src/place/mod.rs
++++ b/crates/weird-agrv2k/src/place/mod.rs
+@@ -6,6 +6,7 @@
+ //! as [`RouteArch`]); legality checks take `&self`.
+ 
+ pub mod common;
++pub mod congestion;
+ pub mod fast_bels;
+ pub mod heap;
+ pub mod sa;
+diff --git a/crates/weird-agrv2k/src/route/router2.rs b/crates/weird-agrv2k/src/route/router2.rs
+index d6c079b..bdc8a11 100644
+--- a/crates/weird-agrv2k/src/route/router2.rs
++++ b/crates/weird-agrv2k/src/route/router2.rs
+@@ -1595,6 +1595,50 @@ impl<'r, A: RouteArch + ?Sized> Router2<'r, A> {
+         }
+     }
+ 
++    fn save_placement_heat(&self) {
++        if self.arch.ctx().env.get("AGRV2K_ROUTING_HEAT_READ_ONLY") == Some("1") {
++            return;
++        }
++        let Some(path) = self.arch.ctx().env.get("AGRV2K_ROUTING_HEAT") else {
++            return;
++        };
++        let usage: Vec<_> = self
++            .curr_cong
++            .iter()
++            .map(|count| count.load(Relaxed))
++            .collect();
++        let mut nets = BTreeMap::new();
++        let mut unfinished = 0;
++        for net in &self.nets {
++            let data = net.lock().unwrap();
++            let conflicts: f64 = data
++                .wires
++                .keys()
++                .map(|w| f64::from((usage[w.index()] - 1).max(0)))
++                .sum();
++            if conflicts > 0.0 {
++                nets.insert(self.arch.ctx().net_name(data.net).to_string(), conflicts);
++            }
++            unfinished += data
++                .arcs
++                .iter()
++                .flatten()
++                .filter(|a| a.sink_wire.is_some() && !a.routed)
++                .count() as u64;
++        }
++        if let Err(error) = crate::place::congestion::RoutingHeat::write(
++            self.arch.ctx(),
++            std::path::Path::new(path),
++            &usage,
++            &nets,
++            unfinished,
++        ) {
++            self.arch.log_info(&format!(
++                "Warning: could not save placement congestion feedback: {error}\n"
++            ));
++        }
++    }
++
+     /// Each overused wire and the nets using it.
+     fn overuse_report(&mut self) -> String {
+         let ctx = self.arch.ctx();
+@@ -1741,7 +1785,10 @@ impl<'r, A: RouteArch + ?Sized> Router2<'r, A> {
+         let mut best_overuse = i64::MAX;
+         let mut best_iter = 0;
+         loop {
+-            self.arch.ctx().check_deadline()?;
++            if let Err(error) = self.arch.ctx().check_deadline() {
++                self.save_placement_heat();
++                return Err(error);
++            }
+             rng.sorted_shuffle(&mut self.route_queue);
+             if self.timing_driven && self.route_queue.len() >= 30 {
+                 for &n in &self.route_queue {
+@@ -1760,7 +1807,10 @@ impl<'r, A: RouteArch + ?Sized> Router2<'r, A> {
+                 self.route_queue
+                     .sort_by(|&a, &b| crit[b].partial_cmp(&crit[a]).unwrap_or(Ordering::Equal));
+             }
+-            self.do_route(rng)?;
++            if let Err(error) = self.do_route(rng) {
++                self.save_placement_heat();
++                return Err(error);
++            }
+             self.update_route_delays();
+             self.route_queue.clear();
+             self.update_congestion();
+@@ -1829,12 +1879,14 @@ impl<'r, A: RouteArch + ?Sized> Router2<'r, A> {
+             if let Some(stall) = self.cfg.stall_iterations
+                 && iter - best_iter >= stall
+             {
++                self.save_placement_heat();
+                 bail!(
+                     "router2 stalled: overuse {best_overuse} has not improved for {stall} iterations, so this placement is probably unroutable (try another seed); overused:{}",
+                     self.overuse_report()
+                 );
+             }
+             if self.cfg.max_iterations.is_some_and(|m| iter > m) {
++                self.save_placement_heat();
+                 bail!(
+                     "router2 gave up after {} iterations with {} nets failing; overused:{}",
+                     iter - 1,
+diff --git a/docs/internal/development/firmware/ag32-toolchain/roadmap.md b/docs/internal/development/firmware/ag32-toolchain/roadmap.md
+index ee6620e..d795ee2 100644
+--- a/docs/internal/development/firmware/ag32-toolchain/roadmap.md
++++ b/docs/internal/development/firmware/ag32-toolchain/roadmap.md
+@@ -21,25 +21,23 @@ margin to 272 MHz: its counters split into a 4-bit part that steps every clock
+ and a 20-bit part with two clocks to settle, the driver computes the reload
+ values, and the build gives the core's write-only registers two clocks.
+ 
+-Left:
+-
+-- Clocks from pins. AGM Supra takes a clock from any pin through fabric routing
+-  into a global clock buffer (`ALTA_GCLK`), then the tiles' line selectors
+-  (`CFG_SEAMMUX`, 24 bits a tile) and clock enables. The buffer's input routing,
+-  its line and the selector codes need decoding from Supra builds, then routing
+-  and board checks.
+-- Gated clocks and further clock domains, which use the same buffers and lines.
+-
+-A vendor pin-clock counter has now passed 8,840 expected transitions on this
+-Diretta Q32, driven through the existing Tigard UART wire. The [clock witness](../../validation/ag32-clock-oracles-2026-12-09/README.md)
+-retains its route, raw captures and loader. A bounded source-generated PIN21/buffer-0 counter now passes the same 8840
+-transition checks. A separate single-bit mode witness qualifies functional
+-registered gating on gate 0. General pin routing, gated/multiple-domain source
+-flows remain incomplete. The [normal source CLI path](../../validation/ag32-pin-clock-cli-2026-12-09/README.md)
+-also passes all seven patterns and stopped-clock processor startup. Managed
+-release packaging is in progress. No L48/L64/L100 board or fast scope is
+-available for package or electrical qualification.
+-
++A bounded source and normal CLI path now accepts PIN21 through buffer 0 at up
++to 500 kHz, with ordinary flip-flops at X19Y12 and no processor or BRAM
++connections. The [normal source CLI record](../../validation/ag32-pin-clock-cli-2026-12-09/README.md)
++passes 8840 expected transitions and stopped-clock processor startup. An optional
++IO5 enable now adds falling-edge-registered gating through the same normal CLI
++flow. The [gate record](../../validation/ag32-pin-gate-2026-12-10/README.md)
++retains two generated images, 8840 matching transitions for each, disabled-clock
++checks, high-clock enable checks and independent processor startup. Managed
++release packaging is pending.
++
++Left: general pin routing, clock reach beyond the bounded tile, gated modes and
++routes beyond this registered IO5 profile, and additional independent domains.
++The [clock witnesses](../../validation/ag32-clock-oracles-2026-12-09/README.md)
++and [buffer record](../../validation/ag32-clock-buffers-2026-12-09/README.md)
++retain vendor routes and the separately tested selector/mode fields.
++No L48/L64/L100 board or fast scope is available for package or electrical
++qualification.
+ 
+ ## Timing constraints and model
+ 
+@@ -147,15 +145,14 @@ the development machine and were not run as written.
+ 2. Clocks from pins, gated clocks and further clock domains.
+ 3. Packages: the largest job, and it needs boards.
+ 
+-## Clock implementation in progress
+-
+-Five constrained pin-clock buffers now pass on the Q32, with 8000 matched
+-transitions total. A separate single-bit witness distinguishes registered
+-from combinational gating on gate 0 across fourteen captures and 13260
+-transitions. The source has typed selector-bank and gate-mode encoders with
+-exclusive tile-input assignment checks. See the [clock buffer record](../../validation/ag32-clock-buffers-2026-12-09/README.md).
+-The separate prototype catalog now admits one exact PIN21/buffer-0 corridor,
+-with input ownership, all 81 selector fields and an explicit input rate capped
+-at 500 kHz. Its source-generated counter passes 8840 transitions. Normal CLI
+-integration, gated and additional clock domains remain open. Placement work
+-and the unavailable package/electrical qualification remain open.
++## Bounded clock profiles
++
++Five constrained vendor pin-clock buffers pass 8000 matched transitions total.
++A separate mode-bit witness distinguishes registered and combinational gate 0.
++The source has typed selector banks with exclusive tile-input assignments.
++The admitted PIN21/buffer-0 route owns its pad and all 81 selector fields, with
++an explicit maximum rate capped at 500 kHz. The registered IO5 extension adds a
++separately owned pad and five-hop corridor with 31 selector bits. Both source
++and normal CLI hardware paths pass, including processor initialization while
++the external clock is stopped. Managed release packaging remains open, as do
++the broader clock, placement, package and electrical work above.

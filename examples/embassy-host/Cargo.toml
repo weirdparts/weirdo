@@ -1,0 +1,17 @@
+# Separate workspace: host-only std/platform features must not unify into firmware.
+[workspace]
+resolver = "3"
+
+[package]
+license = "MIT OR Apache-2.0"
+name = "weird-hal-embassy-host"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[dependencies]
+weird-hal = { path = "../..", default-features = false, features = ["embassy"] }
+weird-hal-portable-example = { path = "../portable" }
+embassy-executor = { version = "0.10.0", features = ["platform-std", "executor-thread"] }
+embassy-time = { version = "0.5.1", features = ["std"] }

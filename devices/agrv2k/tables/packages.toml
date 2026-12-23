@@ -1,0 +1,131 @@
+[[csv]]
+header = "pin,x,y,z,edge"
+files = [
+    "chipdb/bondmap_L100.csv",
+    "chipdb/bondmap_L48.csv",
+    "chipdb/bondmap_L64.csv",
+    "chipdb/bondmap_Q32.csv",
+]
+
+[[csv]]
+header = "pin,x,y,z,field,raw_byte,bit,witness"
+files = [
+    "chipdb/io_pad_electrical_L48.csv",
+]
+
+[[csv]]
+header = "x,y,iomux,rmux,feedable"
+files = [
+    "chipdb/io_pads.csv",
+]
+
+[[csv]]
+header = "x,y,iomux,rmux,feedable,packages,confirmed_bonded"
+files = [
+    "chipdb/io_pads_AGRV2KL48.csv",
+]
+
+[[csv]]
+header = "pad_x,pad_y,z,feeder_R,ncfg_tile_x,ncfg_tile_y,src_res,src_x,src_y,set_cells,clear_cells,note"
+files = [
+    "chipdb/iomux_hop_vendor.csv",
+]
+
+[[csv]]
+header = "src_x,src_y,src_res,dst_x,dst_y,dst_res"
+files = [
+    "chipdb/iomux_term_vendor.csv",
+]
+
+[[csv]]
+header = "cfg_x,cfg_y,src_res,src_x,src_y,dst_pad_x,dst_pad_y,dst_rmux,cfg_group,sel_lo,sel_hi,evidence"
+files = [
+    "chipdb/pad_feed_hop_codewords_L48.csv",
+]
+
+[[csv]]
+header = "pad_x,pad_y,inputmux,dst_x,dst_y,dst_rmux,cfg,enable_byte,enable_mask,verified_pin,set_cells,clear_cells,target_pin"
+files = [
+    "chipdb/pad_input_L48.csv",
+]
+
+[[csv]]
+header = "link,pin,target_bel,target_pin,src_wire,dst_wire,cell_table,x,y,cfg_group,clear_selectors,set_selectors,evidence"
+files = [
+    "chipdb/pad_input_L48_left_corridors.csv",
+]
+
+[[csv]]
+header = "src_x,src_y,src_res,dst_x,dst_y,dst_res,verified_pin,note"
+files = [
+    "chipdb/pad_input_route_L48.csv",
+]
+
+[[csv]]
+header = "pad_x,pad_y,cfg_x,cfg_y,active_z,iomux_indices,feeders,set_bits,clear_bits,evidence"
+files = [
+    "chipdb/pad_iomux_slotset_L48.csv",
+]
+
+[[csv]]
+header = "link,pin,source_bel,src_wire,dst_wire,cell_table,x,y,cfg_group,clear_selectors,set_selectors,evidence"
+files = [
+    "chipdb/pad_oe_L48_left_corridors.csv",
+]
+
+[[csv]]
+header = "feed_res,feed_x,feed_y,approach_res,approach_x,approach_y,cfg,evidence"
+files = [
+    "chipdb/pad_output_approaches_L48.csv",
+]
+
+[[csv]]
+header = "pad_x,pad_y,z,pin,feeder_rmux,src_res,src_x,src_y,approach_res,approach_x,approach_y,vendor_out_slice,pico_gp,evidence"
+files = [
+    "chipdb/pad_output_qualified_L48.csv",
+]
+
+[[csv]]
+header = "padtile_x,padtile_y,iomux_z,padfeed_rmux,cfg_group,src_res,src_x,src_y,dy,codeword_sels,codeword_bytes,codeword_masks,companion_cfg,companion_sels"
+files = [
+    "chipdb/padfeed_L48_left.csv",
+]
+
+[[csv]]
+header = "padtile_x,padtile_y,iomux_z,padfeed_rmux,cfg_group,src_res,src_x,src_y,dy,codeword_sels,codeword_bytes,codeword_masks"
+files = [
+    "chipdb/padfeed_L48_top.csv",
+]
+
+[[csv]]
+header = "iomux_z,src_wire,dst_wire"
+files = [
+    "chipdb/padout_L48_left_corridors.csv",
+]
+
+[[csv]]
+header = "pin,x,y,z,data_iomux,data_rmux,oe_iomux,oe_rmux,cfg_x,cfg_y,oe_cfg,oe_sels,clear_scope,companion_sets,companion_clears,qualification"
+files = [
+    "chipdb/physical_i2c1_oe_L48.csv",
+    "chipdb/physical_oepad_L48.csv",
+    "chipdb/physical_uart1_oe_L48.csv",
+    "chipdb/physical_uart2_oe_L48.csv",
+]
+
+[[csv]]
+header = "pin,x,y,z,inputmux,data_iomux,oe_iomux,oe_rmux,cfg_x,cfg_y,oe_cfg,oe_sels,clear_scope,companion_sets,companion_clears,qualification"
+files = [
+    "chipdb/physical_iob_L48.csv",
+]
+
+[[csv]]
+header = "src_tile,src_x,src_y,src_res,dst_tile,dst_x,dst_y,dst_res,cfg,source,tier"
+files = [
+    "chipdb/physical_iob_edges_L48.csv",
+]
+
+[[csv]]
+header = "schema,device,package,profile,class,version,lane,pin,source_bel,source_port,sink_bel,sink_port,step,src_wire,dst_wire,evidence"
+files = [
+    "chipdb/special_routes_l48_left_output.csv",
+]

@@ -1,0 +1,625 @@
+Info: agrv2k: loaded 2649 congestion-marginal pip(s) for router avoidance (congestion_marginal_edges.csv)
+Info: agrv2k: loaded 117 silicon-witnessed wide-native-carry site(s) (carry_qualified_sites.csv)
+Info: agrv2k: flat family pip delays active (AGRV2K_TIMING_FAMILY_NS=RMUX=0.33,IMUX=0.22,OMUX=0.035)
+Info: agrv2k: silicon timing calibration active (AGRV2K_TIMING_CAL=RMUX=0.855,IMUX=0.66,LUT=0.69,OMUX=0.65)
+Info: agrv2k: loaded chipdb '../cache/weird-agrv2k/devdb/devdb_strict_pcf-2cf0ec5ad34e6d70' — lutk=4 wires=54277 bels=2826 belpins=20267 pips=483486
+Info: agrv2k: witnessed interconnect timing active for 483486 pips over 3010 lookahead nodes
+Info: agrv2k: 0/2649 congestion-marginal pip(s) matched this graph and were router-penalised at 0.000 ns
+Info: agrv2k: loaded one typed HWDATA25 endpoint at X10Y5_MCU_DIN69 with mandatory X13Y9_BufMUX07 -> X13Y9_InputMUX06
+Info: agrv2k: loaded typed GCLK0 authority (3 sources, 46 entries, 2112 slice leaves, 1+2 BRAM tree; cd2c1d39710f.../57c7c819bf1c...)
+Info: agrv2k: typed L48 left-output authority disabled for non-physical profile (36 PIPs/40 wires, digest c900368abe07...)
+Info: agrv2k: loaded witnessed wide-MCU placement envelope X14..20 Y6..12 from 16 decoded builds
+Info: agrv2k: loaded witnessed soft-ripple placement envelope X14..19 Y8..11 from 4 decoded builds
+Info: agrv2k: loaded 1404 conducting inter-tile RMUX->RMUX edges (master_conduction.csv)
+
+Info: Packing constants..
+Info: agrv2k: read-only BRAM port(s) -> disconnected 18 don't-care DataIn pin(s)
+Info: Packing IOs..
+Info: PIN_14 feeds GENERIC_IOB $iopadmap$top.PIN_14, removing $nextpnr_obuf PIN_14.
+Info: PIN_21 feeds GENERIC_IOB $iopadmap$top.PIN_21, removing $nextpnr_ibuf PIN_21.
+Info: Packing LUT-FFs..
+Info: Packing non-LUT FFs..
+Warning: agrv2k: BRAM pin 'WeB' is tied to a constant 1 (an unconditional write-enable), admitted because this x18 BRAM's own read side is real (DataOutA or DataOutB reaches a live consumer): routing it as a real per-pin driven constant instead of the ROM control-blob default. Board-proven shape: AG32-Docs tools/vendor_witness/designs_open/bmd_rdw18_wt0.v / bmd_rdw18_wt1.v (2026-09-25).
+Info: agrv2k: hard-defaulted 18 and localized 1 BRAM constant input(s)
+Info: agrv2k: BRAM output DataOutA[12] egress reaches few slice pins; bridged 2 consumer(s) through identity LUT 'core_probe.words.0.0_DataOutA_12_OUTBRIDGE' at X14Y4_SLICE0.I[1]
+Info: agrv2k: BRAM-pin packed WeB driver '$BRAM_CONST_0'.F (FF_USED=0) -> X12Y4_SLICE14
+Info: agrv2k: BRAM-pin packed DataInB[17] driver '$abc$696$blif$696$55_LC'.F (FF_USED=0) -> X12Y4_SLICE13
+Info: agrv2k: BRAM-pin packed DataInB[16] driver '$abc$696$blif$696$72_LC'.F (FF_USED=0) -> X14Y4_SLICE12
+Info: agrv2k: BRAM-pin packed DataInB[15] driver '$abc$696$blif$696$25_LC'.F (FF_USED=0) -> X12Y4_SLICE12
+Info: agrv2k: BRAM-pin packed DataInB[14] driver '$abc$696$blif$696$70_LC'.F (FF_USED=0) -> X12Y4_SLICE11
+Info: agrv2k: BRAM-pin packed DataInB[13] driver '$abc$696$blif$696$69_LC'.F (FF_USED=0) -> X12Y4_SLICE10
+Info: agrv2k: BRAM-pin packed DataInB[12] driver '$abc$696$blif$696$22_LC'.F (FF_USED=0) -> X12Y4_SLICE9
+Info: agrv2k: BRAM-pin packed DataInB[11] driver '$abc$696$blif$696$21_LC'.F (FF_USED=0) -> X12Y4_SLICE8
+Info: agrv2k: BRAM-pin packed DataInB[10] driver '$abc$696$blif$696$19_LC'.F (FF_USED=0) -> X12Y4_SLICE7
+Info: agrv2k: BRAM-pin packed DataInB[9] driver '$abc$696$blif$696$17_LC'.F (FF_USED=0) -> X12Y4_SLICE6
+Info: agrv2k: BRAM-pin packed DataInB[8] driver '$abc$696$blif$696$64_LC'.F (FF_USED=0) -> X14Y4_SLICE5
+Info: agrv2k: BRAM-pin packed DataInB[7] driver '$abc$696$blif$696$63_LC'.F (FF_USED=0) -> X12Y4_SLICE5
+Info: agrv2k: BRAM-pin packed DataInB[6] driver '$abc$696$blif$696$10_LC'.F (FF_USED=0) -> X12Y4_SLICE4
+Info: agrv2k: BRAM-pin packed DataInB[5] driver '$abc$696$blif$696$61_LC'.F (FF_USED=0) -> X12Y4_SLICE3
+Info: agrv2k: BRAM-pin packed DataInB[4] driver '$abc$696$blif$696$7_LC'.F (FF_USED=0) -> X14Y4_SLICE2
+Info: agrv2k: BRAM-pin packed DataInB[3] driver '$abc$696$blif$696$59_LC'.F (FF_USED=0) -> X12Y4_SLICE2
+Info: agrv2k: BRAM-pin packed DataInB[2] driver '$abc$696$blif$696$58_LC'.F (FF_USED=0) -> X14Y4_SLICE1
+Info: agrv2k: BRAM-pin packed DataInB[1] driver '$abc$696$blif$696$57_LC'.F (FF_USED=0) -> X12Y4_SLICE1
+Info: agrv2k: BRAM-pin packed DataInB[0] driver '$abc$696$blif$696$2_LC'.F (FF_USED=0) -> X12Y4_SLICE0
+Info: agrv2k: BRAM-pin packed AddressB[12] driver '$abc$696$blif$696$36_LC'.Q (FF_USED=1) -> X14Y4_SLICE15
+Info: agrv2k: BRAM-pin packed AddressB[11] driver '$abc$696$blif$696$34_LC'.Q (FF_USED=1) -> X14Y4_SLICE14
+Info: agrv2k: BRAM-pin packed AddressB[10] driver '$agrv2k$bram_terminal_buffer$5_LC'.F (FF_USED=0) -> X14Y4_SLICE11
+Info: agrv2k: BRAM-pin packed AddressB[9] driver '$agrv2k$bram_terminal_buffer$2_LC'.F (FF_USED=0) -> X14Y4_SLICE10
+Info: agrv2k: BRAM-pin packed AddressB[8] driver '$agrv2k$bram_terminal_buffer$4_LC'.F (FF_USED=0) -> X14Y10_SLICE15
+Info: agrv2k: BRAM-pin packed AddressB[7] driver '$agrv2k$bram_terminal_buffer$0_LC'.F (FF_USED=0) -> X14Y10_SLICE4
+Info: agrv2k: BRAM-pin packed AddressB[6] driver '$agrv2k$bram_terminal_buffer$6_LC'.F (FF_USED=0) -> X14Y4_SLICE3
+Info: agrv2k: BRAM-pin packed AddressB[5] driver '$agrv2k$bram_terminal_buffer$3_LC'.F (FF_USED=0) -> X14Y4_SLICE6
+Info: agrv2k: BRAM-pin packed AddressB[4] driver '$agrv2k$bram_terminal_buffer$1_LC'.F (FF_USED=0) -> X14Y4_SLICE7
+Info: agrv2k: BRAM-pin packed AddressA[10] driver '$abc$696$blif$696$33_LC'.Q (FF_USED=1) -> X14Y4_SLICE4
+Info: agrv2k: BRAM-pin packed AddressA[9] driver '$abc$696$blif$696$32_LC'.Q (FF_USED=1) -> X14Y4_SLICE13
+Info: agrv2k: BRAM-pin packed AddressA[8] driver '$abc$696$blif$696$30_LC'.Q (FF_USED=1) -> X14Y10_SLICE8
+Info: agrv2k: BRAM-pin packed AddressA[7] driver '$abc$696$blif$696$29_LC'.Q (FF_USED=1) -> X14Y10_SLICE0
+Info: agrv2k: BRAM-pin packed AddressA[6] driver '$abc$696$blif$696$28_LC'.Q (FF_USED=1) -> X14Y4_SLICE8
+Info: agrv2k: BRAM-pin packed AddressA[5] driver '$abc$696$blif$696$27_LC'.Q (FF_USED=1) -> X14Y4_SLICE9
+Warning: agrv2k: no simultaneous BEL assignment for dynamic BRAM pin AddressA[4]
+Info: agrv2k: BRAM-pin packed 34 dynamic input driver(s)
+Info: agrv2k: native IOB_OUTPUT endpoint records driver '$pad_buf$1_LC' for pad '$iopadmap$top.PIN_14' for ordinary-placement legality
+Info: agrv2k: output endpoints retained 0 exact left-pad driver(s) and deferred 1 native driver(s)
+Info: agrv2k: allocated HWDATA sources before consumers (X13Y10 0/18, X13Y9 0/14)
+Info: agrv2k: allocated each fixed address/control root before consumers (X13Y12 0/20, X13Y11 0/20, X13Y10 0/2)
+Info: agrv2k: input endpoints retained 0 exact consumer(s) and deferred 0 native consumer(s)
+Info: agrv2k: end-pack deferred typed GCLK0 leaf closure for unplaced relative cluster(s)
+Info: agrv2k: bound 12 mandatory BRAM output-prefix pip(s) for ordinary routing
+Info: agrv2k: pre-routed AddressB[4] over 2 exact vendor Port-B pip(s)
+Info: agrv2k: pre-routed AddressB[5] over 2 exact vendor Port-B pip(s)
+Info: agrv2k: pre-routed AddressB[6] over 2 exact vendor Port-B pip(s)
+Info: agrv2k: pre-routed AddressB[9] over 2 exact vendor Port-B pip(s)
+Info: agrv2k: pre-routed AddressB[10] over 2 exact vendor Port-B pip(s)
+Info: agrv2k: pre-routed AddressB[11] over 2 exact vendor Port-B pip(s)
+Info: agrv2k: pre-routed AddressB[12] over 2 exact vendor Port-B pip(s)
+Info: agrv2k: pre-routed 14 mixed-source Port-B corridor pip(s)
+Info: agrv2k: MCU input scan: 0 din, 0 no-net, 0 no-src, 0 users, 0 non-slice/unplaced, 0 no-pin-wire, 0 arcs
+Info: agrv2k: removed unused constant driver $PACKER_GND
+Info: agrv2k: removed unused constant driver $PACKER_VCC
+Info: agrv2k: registered conservative cell timing for 103 slices (34 FF, 0 carry)
+
+Info: Device utilisation:
+Info: 	       GENERIC_SLICE:     103/   2112     4%
+Info: 	         ALTA_BRAM9K:       1/      4    25%
+Info: 	         GENERIC_IOB:       2/    161     1%
+Info: 	      MCU_AHB_HREADY:       0/      1     0%
+Info: 	   MCU_AHB_HREADYOUT:       0/      1     0%
+Info: 	       MCU_AHB_HRESP:       0/      1     0%
+Info: 	             MCU_DIN:       0/     66     0%
+Info: 	            MCU_DOUT:       0/     96     0%
+Info: 	MCU_SLAVE_AHB_HBURST0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HBURST1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HBURST2:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HREADY:       0/      1     0%
+Info: 	  MCU_SLAVE_AHB_HSEL:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HSIZE0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HSIZE1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HSIZE2:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HTRANS0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HTRANS1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWRITE:       0/      1     0%
+Info: 	       MCU_SYS_CLOCK:       0/      1     0%
+Info: 	       MCU_BUS_CLOCK:       0/      1     0%
+Info: 	    AG32_PIN_CLKBUF0:       1/      1   100%
+Info: 	     AGRV2K_ADC0_DB0:       0/      1     0%
+Info: 	     AGRV2K_ADC0_EOC:       0/      1     0%
+Info: 	     AGRV2K_ADC0_DB1:       0/      1     0%
+Info: 	                 MCU:       0/      4     0%
+Info: 	     MCU_AHB_HTRANS0:       0/      1     0%
+Info: 	      MCU_AHB_HSIZE0:       0/      1     0%
+Info: 	      MCU_AHB_HSIZE1:       0/      1     0%
+Info: 	      MCU_AHB_HSIZE2:       0/      1     0%
+Info: 	     MCU_AHB_HBURST0:       0/      1     0%
+Info: 	     MCU_AHB_HBURST1:       0/      1     0%
+Info: 	     MCU_AHB_HBURST2:       0/      1     0%
+Info: 	          MCU_RESETN:       0/      1     0%
+Info: 	      MCU_LOCAL_INT0:       0/      1     0%
+Info: 	      MCU_LOCAL_INT1:       0/      1     0%
+Info: 	      MCU_LOCAL_INT2:       0/      1     0%
+Info: 	      MCU_LOCAL_INT3:       0/      1     0%
+Info: 	            MCU_STOP:       0/      1     0%
+Info: 	 MCU_GPIO5_OUT_DATA1:       0/      1     0%
+Info: 	   MCU_GPIO5_OUT_EN1:       0/      1     0%
+Info: 	       MCU_GPIO5_IN2:       0/      1     0%
+Info: 	       MCU_UART0_TXD:       0/      1     0%
+Info: 	       MCU_UART0_RXD:       0/      1     0%
+Info: 	        MCU_SPI0_SCK:       0/      1     0%
+Info: 	        MCU_SPI0_CSN:       0/      1     0%
+Info: 	       MCU_SPI0_MOSI:       0/      1     0%
+Info: 	       MCU_SPI0_MISO:       0/      1     0%
+Info: 	    MCU_I2C0_SCL_OUT:       0/      1     0%
+Info: 	     MCU_I2C0_SCL_OE:       0/      1     0%
+Info: 	     MCU_I2C0_SCL_IN:       0/      1     0%
+Info: 	    MCU_I2C0_SDA_OUT:       0/      1     0%
+Info: 	     MCU_I2C0_SDA_OE:       0/      1     0%
+Info: 	     MCU_I2C0_SDA_IN:       0/      1     0%
+Info: 	            MCU_IRQ0:       0/      1     0%
+Info: 	            MCU_IRQ1:       0/      1     0%
+Info: 	            MCU_IRQ2:       0/      1     0%
+Info: 	            MCU_IRQ3:       0/      1     0%
+Info: 	       MCU_UART1_TXD:       0/      1     0%
+Info: 	       MCU_UART1_RXD:       0/      1     0%
+Info: 	       MCU_UART2_TXD:       0/      1     0%
+Info: 	       MCU_UART2_RXD:       0/      1     0%
+Info: 	       MCU_UART3_TXD:       0/      1     0%
+Info: 	       MCU_UART3_RXD:       0/      1     0%
+Info: 	       MCU_UART4_TXD:       0/      1     0%
+Info: 	       MCU_UART4_RXD:       0/      1     0%
+Info: 	         MCU_CAN0_TX:       0/      1     0%
+Info: 	         MCU_CAN0_RX:       0/      1     0%
+Info: 	        MCU_SPI1_SCK:       0/      1     0%
+Info: 	        MCU_SPI1_CSN:       0/      1     0%
+Info: 	       MCU_SPI1_MOSI:       0/      1     0%
+Info: 	       MCU_SPI1_MISO:       0/      1     0%
+Info: 	    MCU_I2C1_SCL_OUT:       0/      1     0%
+Info: 	     MCU_I2C1_SCL_OE:       0/      1     0%
+Info: 	     MCU_I2C1_SCL_IN:       0/      1     0%
+Info: 	    MCU_I2C1_SDA_OUT:       0/      1     0%
+Info: 	     MCU_I2C1_SDA_OE:       0/      1     0%
+Info: 	     MCU_I2C1_SDA_IN:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT0:       0/      1     0%
+Info: 	       MCU_GPIO1_IN0:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT1:       0/      1     0%
+Info: 	       MCU_GPIO1_IN1:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT2:       0/      1     0%
+Info: 	       MCU_GPIO1_IN2:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT3:       0/      1     0%
+Info: 	       MCU_GPIO1_IN3:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT4:       0/      1     0%
+Info: 	       MCU_GPIO1_IN4:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT5:       0/      1     0%
+Info: 	       MCU_GPIO1_IN5:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT6:       0/      1     0%
+Info: 	       MCU_GPIO1_IN6:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT7:       0/      1     0%
+Info: 	       MCU_GPIO1_IN7:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT0:       0/      1     0%
+Info: 	       MCU_GPIO2_IN0:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT1:       0/      1     0%
+Info: 	       MCU_GPIO2_IN1:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT2:       0/      1     0%
+Info: 	       MCU_GPIO2_IN2:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT3:       0/      1     0%
+Info: 	       MCU_GPIO2_IN3:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT4:       0/      1     0%
+Info: 	       MCU_GPIO2_IN4:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT5:       0/      1     0%
+Info: 	       MCU_GPIO2_IN5:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT6:       0/      1     0%
+Info: 	       MCU_GPIO2_IN6:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT7:       0/      1     0%
+Info: 	       MCU_GPIO2_IN7:       0/      1     0%
+Info: 	      MCU_GPIO3_OUT0:       0/      1     0%
+Info: 	       MCU_GPIO3_IN0:       0/      1     0%
+Info: 	      MCU_GPIO3_OUT1:       0/      1     0%
+Info: 	       MCU_GPIO3_IN1:       0/      1     0%
+Info: 	      MCU_GPIO3_OUT2:       0/      1     0%
+Info: 	       MCU_GPIO3_IN2:       0/      1     0%
+Info: 	      MCU_GPIO3_OUT3:       0/      1     0%
+Info: 	       MCU_GPIO3_IN3:       0/      1     0%
+Info: 	        MCU_DAC0_ENB:       0/      1     0%
+Info: 	     MCU_DAC0_BUFENB:       0/      1     0%
+Info: 	       MCU_DAC0_DIN0:       0/      1     0%
+Info: 	       MCU_DAC0_DIN1:       0/      1     0%
+Info: 	       MCU_DAC0_DIN2:       0/      1     0%
+Info: 	       MCU_DAC0_DIN3:       0/      1     0%
+Info: 	       MCU_DAC0_DIN4:       0/      1     0%
+Info: 	       MCU_DAC0_DIN5:       0/      1     0%
+Info: 	       MCU_DAC0_DIN6:       0/      1     0%
+Info: 	       MCU_DAC0_DIN7:       0/      1     0%
+Info: 	       MCU_DAC0_DIN8:       0/      1     0%
+Info: 	       MCU_DAC0_DIN9:       0/      1     0%
+Info: 	       MCU_DAC0_STOP:       0/      1     0%
+Info: 	        MCU_ADC0_ENB:       0/      1     0%
+Info: 	       MCU_ADC0_SCLK:       0/      1     0%
+Info: 	     MCU_ADC0_INSEL0:       0/      1     0%
+Info: 	     MCU_ADC0_INSEL1:       0/      1     0%
+Info: 	     MCU_ADC0_INSEL2:       0/      1     0%
+Info: 	     MCU_ADC0_INSEL3:       0/      1     0%
+Info: 	     MCU_ADC0_INSEL4:       0/      1     0%
+Info: 	       MCU_ADC0_STOP:       0/      1     0%
+Info: 	        MCU_ADC0_DB0:       0/      1     0%
+Info: 	        MCU_ADC0_DB1:       0/      1     0%
+Info: 	        MCU_ADC0_DB2:       0/      1     0%
+Info: 	        MCU_ADC0_DB3:       0/      1     0%
+Info: 	        MCU_ADC0_DB4:       0/      1     0%
+Info: 	        MCU_ADC0_DB5:       0/      1     0%
+Info: 	        MCU_ADC0_DB6:       0/      1     0%
+Info: 	        MCU_ADC0_DB7:       0/      1     0%
+Info: 	        MCU_ADC0_DB8:       0/      1     0%
+Info: 	        MCU_ADC0_DB9:       0/      1     0%
+Info: 	       MCU_ADC0_DB10:       0/      1     0%
+Info: 	       MCU_ADC0_DB11:       0/      1     0%
+Info: 	        MCU_ADC0_EOC:       0/      1     0%
+Info: 	        MCU_DAC1_ENB:       0/      1     0%
+Info: 	     MCU_DAC1_BUFENB:       0/      1     0%
+Info: 	       MCU_DAC1_DIN0:       0/      1     0%
+Info: 	       MCU_DAC1_DIN1:       0/      1     0%
+Info: 	       MCU_DAC1_DIN2:       0/      1     0%
+Info: 	       MCU_DAC1_DIN3:       0/      1     0%
+Info: 	       MCU_DAC1_DIN4:       0/      1     0%
+Info: 	       MCU_DAC1_DIN5:       0/      1     0%
+Info: 	       MCU_DAC1_DIN6:       0/      1     0%
+Info: 	       MCU_DAC1_DIN7:       0/      1     0%
+Info: 	       MCU_DAC1_DIN8:       0/      1     0%
+Info: 	       MCU_DAC1_DIN9:       0/      1     0%
+Info: 	       MCU_DAC1_STOP:       0/      1     0%
+Info: 	       MCU_CMP0_ENB1:       0/      1     0%
+Info: 	       MCU_CMP0_ENB2:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL1_0:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL1_1:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL1_2:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL2_0:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL2_1:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL2_2:       0/      1     0%
+Info: 	   MCU_CMP0_IPSEL1_0:       0/      1     0%
+Info: 	   MCU_CMP0_IPSEL1_1:       0/      1     0%
+Info: 	   MCU_CMP0_IPSEL2_0:       0/      1     0%
+Info: 	   MCU_CMP0_IPSEL2_1:       0/      1     0%
+Info: 	      MCU_CMP0_HYST1:       0/      1     0%
+Info: 	      MCU_CMP0_HYST2:       0/      1     0%
+Info: 	      MCU_CMP0_MODE1:       0/      1     0%
+Info: 	      MCU_CMP0_MODE2:       0/      1     0%
+Info: 	       MCU_CMP0_STOP:       0/      1     0%
+Info: 	       MCU_CMP0_OUT1:       0/      1     0%
+Info: 	       MCU_CMP0_OUT2:       0/      1     0%
+Info: 	        MCU_ADC1_ENB:       0/      1     0%
+Info: 	       MCU_ADC1_SCLK:       0/      1     0%
+Info: 	     MCU_ADC1_INSEL0:       0/      1     0%
+Info: 	     MCU_ADC1_INSEL1:       0/      1     0%
+Info: 	     MCU_ADC1_INSEL2:       0/      1     0%
+Info: 	     MCU_ADC1_INSEL3:       0/      1     0%
+Info: 	     MCU_ADC1_INSEL4:       0/      1     0%
+Info: 	       MCU_ADC1_STOP:       0/      1     0%
+Info: 	        MCU_ADC1_DB0:       0/      1     0%
+Info: 	        MCU_ADC1_DB1:       0/      1     0%
+Info: 	        MCU_ADC1_DB2:       0/      1     0%
+Info: 	        MCU_ADC1_DB3:       0/      1     0%
+Info: 	        MCU_ADC1_DB4:       0/      1     0%
+Info: 	        MCU_ADC1_DB5:       0/      1     0%
+Info: 	        MCU_ADC1_DB6:       0/      1     0%
+Info: 	        MCU_ADC1_DB7:       0/      1     0%
+Info: 	        MCU_ADC1_DB8:       0/      1     0%
+Info: 	        MCU_ADC1_DB9:       0/      1     0%
+Info: 	       MCU_ADC1_DB10:       0/      1     0%
+Info: 	       MCU_ADC1_DB11:       0/      1     0%
+Info: 	        MCU_ADC1_EOC:       0/      1     0%
+Info: 	        MCU_ADC2_ENB:       0/      1     0%
+Info: 	       MCU_ADC2_SCLK:       0/      1     0%
+Info: 	     MCU_ADC2_INSEL0:       0/      1     0%
+Info: 	     MCU_ADC2_INSEL1:       0/      1     0%
+Info: 	     MCU_ADC2_INSEL2:       0/      1     0%
+Info: 	     MCU_ADC2_INSEL3:       0/      1     0%
+Info: 	     MCU_ADC2_INSEL4:       0/      1     0%
+Info: 	       MCU_ADC2_STOP:       0/      1     0%
+Info: 	        MCU_ADC2_DB0:       0/      1     0%
+Info: 	        MCU_ADC2_DB1:       0/      1     0%
+Info: 	        MCU_ADC2_DB2:       0/      1     0%
+Info: 	        MCU_ADC2_DB3:       0/      1     0%
+Info: 	        MCU_ADC2_DB4:       0/      1     0%
+Info: 	        MCU_ADC2_DB5:       0/      1     0%
+Info: 	        MCU_ADC2_DB6:       0/      1     0%
+Info: 	        MCU_ADC2_DB7:       0/      1     0%
+Info: 	        MCU_ADC2_DB8:       0/      1     0%
+Info: 	        MCU_ADC2_DB9:       0/      1     0%
+Info: 	       MCU_ADC2_DB10:       0/      1     0%
+Info: 	       MCU_ADC2_DB11:       0/      1     0%
+Info: 	        MCU_ADC2_EOC:       0/      1     0%
+Info: 	       MCU_UART0_CTS:       0/      1     0%
+Info: 	       MCU_UART0_RTS:       0/      1     0%
+Info: 	       MCU_UART1_CTS:       0/      1     0%
+Info: 	       MCU_UART1_RTS:       0/      1     0%
+Info: 	       MCU_UART2_CTS:       0/      1     0%
+Info: 	       MCU_UART2_RTS:       0/      1     0%
+Info: 	       MCU_UART3_CTS:       0/      1     0%
+Info: 	       MCU_UART3_RTS:       0/      1     0%
+Info: 	       MCU_UART4_CTS:       0/      1     0%
+Info: 	       MCU_UART4_RTS:       0/      1     0%
+Info: 	        MCU_EXT_INT0:       0/      1     0%
+Info: 	        MCU_EXT_INT1:       0/      1     0%
+Info: 	        MCU_EXT_INT2:       0/      1     0%
+Info: 	        MCU_EXT_INT3:       0/      1     0%
+Info: 	        MCU_EXT_INT4:       0/      1     0%
+Info: 	        MCU_EXT_INT5:       0/      1     0%
+Info: 	        MCU_EXT_INT6:       0/      1     0%
+Info: 	        MCU_EXT_INT7:       0/      1     0%
+Info: 	       MCU_DMA_BREQ0:       0/      1     0%
+Info: 	       MCU_DMA_BREQ1:       0/      1     0%
+Info: 	       MCU_DMA_BREQ2:       0/      1     0%
+Info: 	       MCU_DMA_BREQ3:       0/      1     0%
+Info: 	      MCU_DMA_LBREQ0:       0/      1     0%
+Info: 	      MCU_DMA_LBREQ1:       0/      1     0%
+Info: 	      MCU_DMA_LBREQ2:       0/      1     0%
+Info: 	      MCU_DMA_LBREQ3:       0/      1     0%
+Info: 	      MCU_DMA_LSREQ0:       0/      1     0%
+Info: 	      MCU_DMA_LSREQ1:       0/      1     0%
+Info: 	      MCU_DMA_LSREQ2:       0/      1     0%
+Info: 	      MCU_DMA_LSREQ3:       0/      1     0%
+Info: 	       MCU_DMA_SREQ0:       0/      1     0%
+Info: 	       MCU_DMA_SREQ1:       0/      1     0%
+Info: 	       MCU_DMA_SREQ2:       0/      1     0%
+Info: 	       MCU_DMA_SREQ3:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR2:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR3:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR4:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR5:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR6:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR7:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR8:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR9:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR10:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR11:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR12:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR13:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR14:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR15:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR16:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR17:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR18:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR19:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR20:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR21:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR22:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR23:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR24:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR25:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR26:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR27:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR28:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR29:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR30:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR31:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA2:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA3:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA4:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA5:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA6:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA7:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA8:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA9:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA10:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA11:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA12:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA13:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA14:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA15:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA16:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA17:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA18:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA19:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA20:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA21:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA22:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA23:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA24:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA25:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA26:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA27:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA28:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA29:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA30:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA31:       0/      1     0%
+Info: 	     MCU_SPI0_IO0_IN:       0/      1     0%
+Info: 	     MCU_SPI0_IO2_IN:       0/      1     0%
+Info: 	     MCU_SPI0_IO3_IN:       0/      1     0%
+Info: 	     MCU_MAC0_TX_CLK:       0/      1     0%
+Info: 	     MCU_MAC0_RX_CLK:       0/      1     0%
+Info: 	       MCU_MAC0_RXD0:       0/      1     0%
+Info: 	       MCU_MAC0_RXD1:       0/      1     0%
+Info: 	      MCU_MAC0_RX_ER:       0/      1     0%
+Info: 	        MCU_MAC0_CRS:       0/      1     0%
+Info: 	    MCU_MAC0_MDIO_IN:       0/      1     0%
+Info: 	        MCU_DMA_CLR0:       0/      1     0%
+Info: 	        MCU_DMA_CLR1:       0/      1     0%
+Info: 	        MCU_DMA_CLR2:       0/      1     0%
+Info: 	        MCU_DMA_CLR3:       0/      1     0%
+Info: 	         MCU_DMA_TC0:       0/      1     0%
+Info: 	         MCU_DMA_TC1:       0/      1     0%
+Info: 	         MCU_DMA_TC2:       0/      1     0%
+Info: 	         MCU_DMA_TC3:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA2:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA3:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA4:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA5:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA6:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA7:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA8:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA9:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA10:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA11:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA12:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA13:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA14:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA15:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA16:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA17:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA18:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA19:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA20:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA21:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA22:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA23:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA24:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA25:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA26:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA27:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA28:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA29:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA30:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA31:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HREADYOUT:       0/      1     0%
+Info: 	 MCU_SLAVE_AHB_HRESP:       0/      1     0%
+Info: 	     MCU_SPI0_IO0_OE:       0/      1     0%
+Info: 	     MCU_SPI0_IO1_OE:       0/      1     0%
+Info: 	    MCU_SPI0_IO1_OUT:       0/      1     0%
+Info: 	     MCU_SPI0_IO2_OE:       0/      1     0%
+Info: 	    MCU_SPI0_IO2_OUT:       0/      1     0%
+Info: 	     MCU_SPI0_IO3_OE:       0/      1     0%
+Info: 	    MCU_SPI0_IO3_OUT:       0/      1     0%
+Info: 	        MCU_MAC0_MDC:       0/      1     0%
+Info: 	    MCU_MAC0_MDIO_OE:       0/      1     0%
+Info: 	   MCU_MAC0_MDIO_OUT:       0/      1     0%
+Info: 	       MCU_MAC0_TXD0:       0/      1     0%
+Info: 	       MCU_MAC0_TXD1:       0/      1     0%
+Info: 	      MCU_MAC0_TX_EN:       0/      1     0%
+
+Info: agrv2k: source-typed crossbar output model enabled by default
+Info: agrv2k: prepared 0 shared hard-input first-hop checks
+Info: HeAP: weighting 2 nets involved in remaining routing conflicts
+Info: Placed 1 cells based on constraints.
+Info: Creating initial analytic placement for 68 cells, random placement wirelen = 1305.
+Info:     at initial placer iter 0, wirelen = 184
+Info:     at initial placer iter 1, wirelen = 185
+Info:     at initial placer iter 2, wirelen = 184
+Info:     at initial placer iter 3, wirelen = 185
+Info: Running main analytical placer, max placement attempts per cell = 10000.
+Info:     at iteration #1, type GENERIC_SLICE: wirelen solved = 184, spread = 400, legal = 429; time = 0.02s
+Info:     at iteration #2, type GENERIC_SLICE: wirelen solved = 185, spread = 337, legal = 350; time = 0.01s
+Info:     at iteration #3, type GENERIC_SLICE: wirelen solved = 183, spread = 356, legal = 401; time = 0.00s
+Info:     at iteration #4, type GENERIC_SLICE: wirelen solved = 221, spread = 378, legal = 391; time = 0.00s
+Info:     at iteration #5, type GENERIC_SLICE: wirelen solved = 228, spread = 361, legal = 394; time = 0.00s
+Info:     at iteration #6, type GENERIC_SLICE: wirelen solved = 223, spread = 343, legal = 384; time = 0.00s
+Info:     at iteration #7, type GENERIC_SLICE: wirelen solved = 235, spread = 400, legal = 400; time = 0.00s
+Info: HeAP Placer Time: 0.08s
+Info:   of which solving equations: 0.00s
+Info:   of which spreading cells: 0.00s
+Info:   of which strict legalisation: 0.04s
+Info: Running simulated annealing placer for refinement.
+Info:   at iteration #1: temp = 0.000000, timing cost = 163, wirelen = 350
+Info:   at iteration #5: temp = 0.000000, timing cost = 140, wirelen = 301
+Info:   at iteration #10: temp = 0.000000, timing cost = 130, wirelen = 294
+Info:   at iteration #10: temp = 0.000000, timing cost = 130, wirelen = 294
+Info: SA placement time 0.21s
+
+Info: Max frequency for clock 'clk': 163.12 MHz (PASS at 6.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [160536, 160787) |* 
+Info: [160787, 161038) |* 
+Info: [161038, 161289) | 
+Info: [161289, 161540) |** 
+Info: [161540, 161791) |****** 
+Info: [161791, 162042) |*** 
+Info: [162042, 162293) |*** 
+Info: [162293, 162544) |*** 
+Info: [162544, 162795) |** 
+Info: [162795, 163046) |** 
+Info: [163046, 163297) |** 
+Info: [163297, 163548) |**** 
+Info: [163548, 163799) | 
+Info: [163799, 164050) |* 
+Info: [164050, 164301) |**** 
+Info: [164301, 164552) |*** 
+Info: [164552, 164803) |**** 
+Info: [164803, 165054) |* 
+Info: [165054, 165305) |******************* 
+Info: [165305, 165556) |*** 
+Info: agrv2k: tile compaction 11 -> 7 tiles, 16 accepted cluster moves, 15792 trials, 1 passes; placement only
+Info: agrv2k: post-place atomically bound 37 typed GCLK0 tree PIP(s)
+Info: placement predicts 163.12 MHz for clock 'clk' (target 6.00 MHz)
+Info: agrv2k: pre-route DRC verified 34 active shared CLOCK requirement(s) across 6 tile(s)
+Info: agrv2k: pre-route DRC verified 34 typed register-input requirement(s)
+Info: agrv2k: pre-route DRC verified 1 typed native endpoint(s)
+Info: agrv2k: LUT pin swap ON: 50 swappable slice(s), 423 pseudo pip(s), move bias 0.050 ns
+Info: agrv2k: LUT pin swap froze 1 slice(s): fixed/typed attribute AGRV2K_BRAM_OUTPUT_BRIDGE
+Info: agrv2k: LUT pin swap froze 34 slice(s): fixed/typed attribute AGRV2K_BRAM_PINPACKED
+Info: agrv2k: LUT pin swap froze 6 slice(s): fixed/typed attribute agrv2k_local_qin_feedback
+Info: agrv2k: LUT pin swap froze 11 slice(s): register input mode LUT_FEEDTHROUGH_I0
+Info: agrv2k: LUT pin swap froze 1 slice(s): typed native endpoint
+Info: agrv2k: LUT pin swap froze 21 input pin(s): hard-block driver ALTA_BRAM9K
+Info: agrv2k: LUT pin swap froze 9 input pin(s): pre-routed net
+Info: Running router2...
+Info: Setting up routing resources...
+Info: Running main router loop...
+Info:     iter=1 wires=1069 overused=52 overuse=55 archfail=NA
+Info:     iter=2 wires=1065 overused=21 overuse=21 archfail=NA
+Info:     iter=3 wires=1072 overused=16 overuse=16 archfail=NA
+Info:     iter=4 wires=1070 overused=12 overuse=12 archfail=NA
+Info:     iter=5 wires=1068 overused=5 overuse=5 archfail=NA
+Info:     iter=6 wires=1076 overused=3 overuse=3 archfail=NA
+Info:     iter=7 wires=1079 overused=2 overuse=2 archfail=NA
+Info:     iter=8 wires=1078 overused=2 overuse=2 archfail=NA
+Info:     iter=9 wires=1078 overused=2 overuse=2 archfail=NA
+Info:     iter=10 wires=1076 overused=2 overuse=2 archfail=NA
+Info:     iter=11 wires=1078 overused=2 overuse=2 archfail=NA
+Info:     iter=12 wires=1077 overused=2 overuse=2 archfail=NA
+Info:     iter=13 wires=1076 overused=2 overuse=2 archfail=NA
+Info:     iter=14 wires=1078 overused=2 overuse=2 archfail=NA
+Info:     iter=15 wires=1078 overused=2 overuse=2 archfail=NA
+Info:     iter=16 wires=1072 overused=2 overuse=2 archfail=NA
+Info:     iter=17 wires=1072 overused=2 overuse=2 archfail=NA
+Info:     iter=18 wires=1072 overused=2 overuse=2 archfail=NA
+Info:     iter=19 wires=1079 overused=0 overuse=0 archfail=0
+Info: Router2 time 0.03s
+Info: Running router1 to check that route is legal...
+
+Info: Routing..
+Info: Setting up routing queue.
+Info: Routing 0 arcs.
+Info:            |   (re-)routed arcs  |   delta    | remaining|       time spent     |
+Info:    IterCnt |  w/ripup   wo/ripup |  w/r  wo/r |      arcs| batch(sec) total(sec)|
+Info:          0 |        0          0 |    0     0 |         0|       0.00       0.00|
+Info: Routing complete.
+Info: Router1 time 0.00s
+
+Info: Critical path report for clock 'clk' (posedge -> posedge):
+Info:       type curr  total name
+Info:   clk-to-q  0.31  0.31 Source $abc$696$blif$696$30_LC.Q
+Info:    routing  2.20  2.51 Net core_probe.address[4] (14,10) -> (14,3)
+Info:                          Sink $abc$696$blif$696$15_LC.I[0]
+Info:                          Defined in:
+Info:                               ./always-free/seed-1/top.v:12.16-12.20
+Info:      logic  0.42  2.93 Source $abc$696$blif$696$15_LC.F
+Info:    routing  1.21  4.14 Net $abc$696$new_n120 (14,3) -> (11,4)
+Info:                          Sink $abc$696$blif$696$14_LC.I[0]
+Info:      logic  0.42  4.56 Source $abc$696$blif$696$14_LC.F
+Info:    routing  0.31  4.87 Net $abc$696$new_n119 (11,4) -> (11,4)
+Info:                          Sink $abc$696$blif$696$13_LC.I[0]
+Info:      logic  0.42  5.29 Source $abc$696$blif$696$13_LC.F
+Info:    routing  0.92  6.20 Net $techmap806$abc$696$blif$696$63.A (11,4) -> (12,3)
+Info:                          Sink $auto$ff.cc:337:slice$243_DFFLC.I[0]
+Info:                          Defined in:
+Info:                               repo/crates/weird-agrv2k/data/synth/cells_map.v:4.20-4.21
+Info:      setup -65.63 -59.43 Source $auto$ff.cc:337:slice$243_DFFLC.I[0]
+Info: -64.06 ns logic, 4.63 ns routing
+
+Info: Max frequency for clock 'clk': 138.11 MHz (PASS at 6.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: * represents 1 endpoint(s)
+Info:          + represents [1,1) endpoint(s)
+Info: [159426, 159731) |* 
+Info: [159731, 160036) |** 
+Info: [160036, 160341) |***** 
+Info: [160341, 160646) |**** 
+Info: [160646, 160951) |**** 
+Info: [160951, 161256) |* 
+Info: [161256, 161561) |** 
+Info: [161561, 161866) |***** 
+Info: [161866, 162171) |**** 
+Info: [162171, 162476) |* 
+Info: [162476, 162781) | 
+Info: [162781, 163086) | 
+Info: [163086, 163391) |* 
+Info: [163391, 163696) |** 
+Info: [163696, 164001) |*** 
+Info: [164001, 164306) |*** 
+Info: [164306, 164611) |**** 
+Info: [164611, 164916) |* 
+Info: [164916, 165221) |**** 
+Info: [165221, 165526) |***************** 
+Info: agrv2k: LUT pin swap rewrote 12 slice(s), moved 22 input(s) (of 50 swappable slice(s))
+phase   init:     0.33s
+phase   load:     0.00s
+phase   pack:     0.19s
+phase  place:     0.31s
+phase  route:     0.06s
+phase  write:     0.00s

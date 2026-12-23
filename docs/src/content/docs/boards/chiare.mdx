@@ -1,0 +1,84 @@
+---
+title: Chiare
+description: Blink Chiare’s LED with an Arduino sketch, then change one number to make it blink twice as fast.
+---
+
+import OpenInIde from '../../../components/OpenInIde.astro';
+import BoardLab from '../../../components/BoardLab.astro';
+
+Make **D1**, the little light near the bottom right, blink once a second.
+Then make it blink twice as fast. If your board says **LOGICA V1**, you're
+in the right place.
+
+You can try the buttons below or [start in the terminal](#1-create-the-project).
+[See where D1 and BOOT are on Chiare](/reference/pinouts/#chiare).
+
+## Try it in your browser
+
+<BoardLab board="chiare" />
+
+{import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true' && <>
+  <OpenInIde board="chiare" runtime="arduino" />
+  <p>In the browser starter, open <code>src/main.cpp</code> and change <code>interval</code> from <code>500</code> to <code>250</code>. Build again, then select <strong>Flash…</strong> to review the upload.</p>
+</>}
+
+## 1. Create the project
+
+[Install weirdo](/start/install/) and open a terminal in your projects
+folder. The terminal version uses a simpler Arduino sketch. It blinks at
+a fixed speed and echoes what you type.
+
+```sh
+weirdo init chiare-led --board chiare --runtime arduino
+cd chiare-led
+```
+
+Open `src/main.cpp` in your editor. In this sketch, `LED_BUILTIN` means D1,
+the little light on Chiare. Weirdo also sets up the USB connection for you.
+
+## 2. Build the sketch
+
+```sh
+weirdo build
+```
+
+The first build downloads the tools it needs. When you see
+`Checked … flash bytes for chiare`, the program is ready to upload.
+
+## 3. Upload over USB
+
+:::caution
+Uploading replaces the program on Chiare. USB can't back it up. If you
+need to keep the current program, make a backup first.
+:::
+
+Connect Chiare with a USB-C data cable and run the following command.
+
+```sh
+weirdo flash
+```
+
+A running Weirdo sketch normally switches to the loader automatically.
+If weirdo is waiting for USB ISP, unplug Chiare, hold **BOOT** and plug
+it back in. Release **BOOT** and leave the cable connected until the upload
+finishes. With USB-C at the top, **BOOT** is the left button.
+
+Watch **D1**, the light near the bottom right. It should stay on for
+half a second and off for half a second.
+
+## 4. Make it blink twice as fast
+
+Open `src/main.cpp` and find `millis() - last >= 500`. The sketch waits
+500 milliseconds before switching the LED on or off. A complete blink
+takes two switches.
+
+Change `500` to `250` and save. Leave the board plugged in and run
+`weirdo flash` again. This time you should see **two blinks per second**.
+
+## What would you like to build next?
+
+- [Arduino](/programming/arduino/) — control D1 from your keyboard.
+- [Rust](/programming/rust/) — control an output, then [build a light meter](/programming/light-meter/).
+- [Rust with Embassy](/programming/embassy/) — blink while answering USB messages.
+
+[Help me choose a language](/programming/)

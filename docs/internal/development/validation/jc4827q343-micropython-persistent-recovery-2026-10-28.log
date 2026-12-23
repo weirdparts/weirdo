@@ -1,0 +1,4 @@
+guition-jc4827q343 on /dev/cu.usbserial-110. Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+ArtInChip D12x ROM protocol; exact package/board comes from the selected profile
+Boot stage: 0
+Profile: guition-jc4827q343 / d121bav

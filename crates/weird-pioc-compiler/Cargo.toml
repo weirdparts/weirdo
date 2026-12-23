@@ -1,0 +1,21 @@
+[package]
+name = "weird-pioc-compiler"
+description = "Compiles a Rust subset to CH32X035 PIOC (RISC8B) programs; the engine behind #[pioc::program]"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+proc-macro2 = { version = "1", features = ["span-locations"] }
+quote = "1"
+syn = { version = "2", features = ["full", "visit"] }
+weird-pioc = { path = "../weird-pioc", features = ["std"] }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+weird-pioc = { path = "../weird-pioc", features = ["std"] }

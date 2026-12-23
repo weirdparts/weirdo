@@ -1,0 +1,103 @@
+[build] routing-aware tile compaction enabled; uncompacted placement remains a fallback
+[build] clock enables: register data logic (--no-native-clock-enable)
+[build] clock: timing target and emitted PLL = 100 MHz
+[build] synth: yosys -q -c synth_pads.tcl top.v
+[build] pcf-bind: pcf_bind_json top.json {"console_rx": "PIN_21", "console_tx": "PIN_20", "port_o0": "PIN_11", "port_o1": "PIN_12"} chipdb
+[build] qin: qin_pack top.json
+[build] pad-isolate: pad_isolate top.json
+[build] pad_isolate: 3 output pad(s), inserted 3 dedicated identity LUT driver(s)
+[build] bram-pin-buffer: bram_pin_buffer top.json
+[build] placer: placer_heap first for MCU-boundary/dense design
+[build] place&route (placer_heap, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-84d7670c648ca5b5 --json top.json --write top_routed.json --router router2 --top top --freq 100 --placer heap --seed 1
+[timing] Info: Max frequency for clock 'clk': 122.75 MHz (PASS at 100.00 MHz)
+[timing] Info: Critical path report for clock 'clk' (posedge -> posedge):
+[timing] Info:       type curr  total name
+[timing] Info:   clk-to-q  0.31  0.31 Source $abc$2737$blif$2737$265_LC.Q
+[timing] Info:    routing  0.59  0.90 Net core_stream.done[0] (8,3) -> (9,3)
+[timing] Info:                          Sink $auto$alumacc.cc:578:replace_alu$481.fa[0].slice_CARRY.I[1]
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:87.14-87.18
+[timing] Info:      logic  0.55  1.45 Source $auto$alumacc.cc:578:replace_alu$481.fa[0].slice_CARRY.COUT
+[timing] Info:    routing  0.05  1.50 Net $auto$alumacc.cc:578:replace_alu$481.carry[1] (9,3) -> (9,3)
+[timing] Info:                          Sink $auto$alumacc.cc:578:replace_alu$481.fa[1].slice_CARRY.CIN
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114.19-114.30
+[timing] Info:                               /private/tmp/ag32-next/unpacked5/ag32-fabric-2026.12.08-aarch64-apple-darwin/data/synth/ag32_carry_map.v:26.22-26.27
+[timing] Info:      logic  0.15  1.65 Source $auto$alumacc.cc:578:replace_alu$481.fa[1].slice_CARRY.COUT
+[timing] Info:    routing  0.05  1.70 Net $auto$alumacc.cc:578:replace_alu$481.carry[2] (9,3) -> (9,3)
+[timing] Info:                          Sink $auto$alumacc.cc:578:replace_alu$481.fa[2].slice_CARRY.CIN
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114.19-114.30
+[timing] Info:                               /private/tmp/ag32-next/unpacked5/ag32-fabric-2026.12.08-aarch64-apple-darwin/data/synth/ag32_carry_map.v:26.22-26.27
+[timing] Info:      logic  0.15  1.85 Source $auto$alumacc.cc:578:replace_alu$481.fa[2].slice_CARRY.COUT
+[timing] Info:    routing  0.05  1.90 Net $auto$alumacc.cc:578:replace_alu$481.carry[3] (9,3) -> (9,3)
+[timing] Info:                          Sink $auto$alumacc.cc:578:replace_alu$481.fa[3].slice_CARRY.CIN
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114.19-114.30
+[timing] Info:                               /private/tmp/ag32-next/unpacked5/ag32-fabric-2026.12.08-aarch64-apple-darwin/data/synth/ag32_carry_map.v:26.22-26.27
+[timing] Info:      logic  0.15  2.06 Source $auto$alumacc.cc:578:replace_alu$481.fa[3].slice_CARRY.COUT
+[timing] Info:    routing  0.05  2.11 Net $auto$alumacc.cc:578:replace_alu$481.carry[4] (9,3) -> (9,3)
+[timing] Info:                          Sink $auto$alumacc.cc:578:replace_alu$481.fa[4].slice_CARRY.CIN
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114.19-114.30
+[timing] Info:                               /private/tmp/ag32-next/unpacked5/ag32-fabric-2026.12.08-aarch64-apple-darwin/data/synth/ag32_carry_map.v:26.22-26.27
+[timing] Info:      logic  0.15  2.26 Source $auto$alumacc.cc:578:replace_alu$481.fa[4].slice_CARRY.COUT
+[timing] Info:    routing  0.05  2.31 Net $auto$alumacc.cc:578:replace_alu$481.carry[5] (9,3) -> (9,3)
+[timing] Info:                          Sink $auto$alumacc.cc:578:replace_alu$481.fa[5].slice_CARRY.CIN
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114.19-114.30
+[timing] Info:                               /private/tmp/ag32-next/unpacked5/ag32-fabric-2026.12.08-aarch64-apple-darwin/data/synth/ag32_carry_map.v:26.22-26.27
+[timing] Info:      logic  0.15  2.46 Source $auto$alumacc.cc:578:replace_alu$481.fa[5].slice_CARRY.COUT
+[timing] Info:    routing  0.05  2.51 Net $auto$alumacc.cc:578:replace_alu$481.carry[6] (9,3) -> (9,3)
+[timing] Info:                          Sink $auto$alumacc.cc:578:replace_alu$481.fa[6].slice_CARRY.CIN
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114.19-114.30
+[timing] Info:                               /private/tmp/ag32-next/unpacked5/ag32-fabric-2026.12.08-aarch64-apple-darwin/data/synth/ag32_carry_map.v:26.22-26.27
+[timing] Info:      logic  0.15  2.67 Source $auto$alumacc.cc:578:replace_alu$481.fa[6].slice_CARRY.COUT
+[timing] Info:    routing  0.05  2.72 Net $auto$alumacc.cc:578:replace_alu$481.carry[7] (9,3) -> (9,3)
+[timing] Info:                          Sink $auto$alumacc.cc:578:replace_alu$481.fa[7].slice_CARRY.CIN
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114.19-114.30
+[timing] Info:                               /private/tmp/ag32-next/unpacked5/ag32-fabric-2026.12.08-aarch64-apple-darwin/data/synth/ag32_carry_map.v:26.22-26.27
+[timing] Info:      logic  0.15  2.87 Source $auto$alumacc.cc:578:replace_alu$481.fa[7].slice_CARRY.COUT
+[timing] Info:    routing  0.05  2.92 Net $auto$alumacc.cc:578:replace_alu$481.carry[8] (9,3) -> (9,3)
+[timing] Info:                          Sink $auto$alumacc.cc:578:replace_alu$481.fa[8].slice_CARRY.CIN
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114.19-114.30
+[timing] Info:                               /private/tmp/ag32-next/unpacked5/ag32-fabric-2026.12.08-aarch64-apple-darwin/data/synth/ag32_carry_map.v:26.22-26.27
+[timing] Info:      logic  0.15  3.07 Source $auto$alumacc.cc:578:replace_alu$481.fa[8].slice_CARRY.COUT
+[timing] Info:    routing  0.05  3.12 Net $auto$alumacc.cc:578:replace_alu$481.carry[9] (9,3) -> (9,3)
+[timing] Info:                          Sink $auto$alumacc.cc:578:replace_alu$481.fa[9].slice_CARRY.CIN
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114.19-114.30
+[timing] Info:                               /private/tmp/ag32-next/unpacked5/ag32-fabric-2026.12.08-aarch64-apple-darwin/data/synth/ag32_carry_map.v:26.22-26.27
+[timing] Info:      logic  0.15  3.28 Source $auto$alumacc.cc:578:replace_alu$481.fa[9].slice_CARRY.COUT
+[timing] Info:    routing  0.05  3.33 Net $auto$alumacc.cc:578:replace_alu$481.carry[10] (9,3) -> (9,3)
+[timing] Info:                          Sink $auto$alumacc.cc:578:replace_alu$481.fa[10].slice_CARRY.CIN
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114.19-114.30
+[timing] Info:                               /private/tmp/ag32-next/unpacked5/ag32-fabric-2026.12.08-aarch64-apple-darwin/data/synth/ag32_carry_map.v:26.22-26.27
+[timing] Info:      logic  0.63  3.96 Source $auto$alumacc.cc:578:replace_alu$481.fa[10].slice_CARRY.F
+[timing] Info:    routing  1.25  5.20 Net $abc$2737$flatten\core_stream.$/workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114$add$74_Y[10] (9,3) -> (8,3)
+[timing] Info:                          Sink $abc$2737$blif$2737$514_LC.I[1]
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v:114.19-114.30
+[timing] Info:      logic  0.39  5.59 Source $abc$2737$blif$2737$514_LC.F
+[timing] Info:    routing  0.63  6.22 Net $abc$2737$new_n1473 (8,3) -> (8,3)
+[timing] Info:                          Sink $abc$2737$blif$2737$510_LC.I[3]
+[timing] Info:      logic  0.10  6.32 Source $abc$2737$blif$2737$510_LC.F
+[timing] Info:    routing  1.21  7.53 Net $abc$2737$new_n1469 (8,3) -> (10,3)
+[timing] Info:                          Sink $abc$2737$blif$2737$509_LC.I[2]
+[timing] Info:      logic  0.33  7.86 Source $abc$2737$blif$2737$509_LC.F
+[timing] Info:    routing  0.92  8.78 Net $abc$2737$new_n1468 (10,3) -> (15,3)
+[timing] Info:                          Sink $abc$2737$blif$2737$495_LC.I[3]
+[timing] Info:      setup  0.58  9.36 Source $abc$2737$blif$2737$495_LC.I[3]
+[timing] Info: 4.27 ns logic, 5.09 ns routing
+[timing] Info: Max frequency for clock 'clk': 106.86 MHz (PASS at 100.00 MHz)
+[timing] Info: Max frequency for clock 'clk (processor lanes)': 185.32 MHz (PASS at 100.00 MHz); in 5.520 ns bus_port.mcu_hwrite -> bus_lane_buffer[9].buffer_LC.I[0]; out 4.604 ns bus_rdata[3] -> bus_port.mcu_h3
+[build] bitgen: to_bin top.validated-routed.json build.bin
+        data pips: 5146 total, 5018 mapped (0 groups exact, 2814 block-clean, 84 relative-clean, 0 legacy-abs, 0 predicted), 0 unmapped -> 9360 bits
+        wrote /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/build.bin.comp (15984 B); re-decodes to 99936 B raw
+        wrote /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/build.bin (99944 B uncompressed) + /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/build.bin.comp (15984 B compressed)
+built /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/top.v -> /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/seed-1/build.bin
+[build] time: front 0.7 s, validate 0.1 s, pnr 15.0 s, bitgen 0.8 s

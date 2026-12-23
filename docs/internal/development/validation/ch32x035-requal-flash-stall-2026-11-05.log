@@ -1,0 +1,4 @@
+    Finished `release` profile [optimized] target(s) in 0.04s
+Requesting USB ISP through /dev/cu.usbmodem1101 at 1200 baud
+CH32X035G8U6[0x5623] UID a1b2c3d400000001: erase 17408 bytes, program/verify 16608 bytes
+{"chip":"CH32X035G8U6","reset_acknowledged":true,"uid":"a1b2c3d400000001","verified":true}

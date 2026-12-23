@@ -1,0 +1,14 @@
+schema = 1
+default_env = "prototype"
+
+[toolchain]
+version = "2026.10.31"
+
+[env.prototype]
+board = "{board_path}"
+framework = "{framework}"
+experimental = true
+executor = "none"
+boot = "d121-rom-sram"
+source_dir = "src"
+features = []

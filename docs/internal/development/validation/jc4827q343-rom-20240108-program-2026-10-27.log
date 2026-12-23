@@ -1,0 +1,7 @@
+Querying flash agent
+Detected NOR [85, 20, 18]
+Verified sector 0x001000
+Verified sector 0x002000
+Verified sector 0x003000
+Verified sector 0x000000
+Flash verified. Tap RESET without BOOT to boot it.

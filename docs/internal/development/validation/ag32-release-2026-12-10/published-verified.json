@@ -1,0 +1,50 @@
+[
+  {
+    "name": "ag32-fabric-2026.12.10-aarch64-apple-darwin.tar.xz",
+    "bytes": 34742708,
+    "github_digest": "sha256:fa6d92476f87140631c845fde016a7bdc459a4e1f5c230f4b1872ac5baef5910",
+    "local_sha256": "fa6d92476f87140631c845fde016a7bdc459a4e1f5c230f4b1872ac5baef5910"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-aarch64-apple-darwin.tar.xz.sha256",
+    "bytes": 117,
+    "github_digest": "sha256:726987e00e4eea30f414c74fbbe0f55b67db8f412e373f41947d0e436c45d224",
+    "local_sha256": "726987e00e4eea30f414c74fbbe0f55b67db8f412e373f41947d0e436c45d224"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-aarch64-unknown-linux-gnu.tar.xz",
+    "bytes": 32833272,
+    "github_digest": "sha256:0edcc5f3b8de40eb00e6a52422c04639c7ab36a4bb42c988d11989fd4b6ec139",
+    "local_sha256": "0edcc5f3b8de40eb00e6a52422c04639c7ab36a4bb42c988d11989fd4b6ec139"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-aarch64-unknown-linux-gnu.tar.xz.sha256",
+    "bytes": 122,
+    "github_digest": "sha256:a2f39a605291c623d8d915165c27938398f71b32523efc077081eb65cd9b50e0",
+    "local_sha256": "a2f39a605291c623d8d915165c27938398f71b32523efc077081eb65cd9b50e0"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-x86_64-apple-darwin.tar.xz",
+    "bytes": 37230240,
+    "github_digest": "sha256:86562166ab84a7f2d798c0b54eca9c2d4f3ba0dcf386e9946a46956dcaec5c4a",
+    "local_sha256": "86562166ab84a7f2d798c0b54eca9c2d4f3ba0dcf386e9946a46956dcaec5c4a"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-x86_64-apple-darwin.tar.xz.sha256",
+    "bytes": 116,
+    "github_digest": "sha256:ab4bb646c3de98d549f1b191400acdcbb30bb443c1868b4a02f8165f3c22e5e8",
+    "local_sha256": "ab4bb646c3de98d549f1b191400acdcbb30bb443c1868b4a02f8165f3c22e5e8"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-x86_64-unknown-linux-gnu.tar.xz",
+    "bytes": 35072588,
+    "github_digest": "sha256:d4c150407d20084eecbeb3e2e921cd09ec06175a2be182f63a1a31a2ffecf81e",
+    "local_sha256": "d4c150407d20084eecbeb3e2e921cd09ec06175a2be182f63a1a31a2ffecf81e"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-x86_64-unknown-linux-gnu.tar.xz.sha256",
+    "bytes": 121,
+    "github_digest": "sha256:23615fca19bd283465648113f555a5f628187034b7c7acb75d6fef6eb1010c93",
+    "local_sha256": "23615fca19bd283465648113f555a5f628187034b7c7acb75d6fef6eb1010c93"
+  }
+]

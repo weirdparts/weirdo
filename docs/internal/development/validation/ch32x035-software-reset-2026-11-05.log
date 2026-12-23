@@ -1,0 +1,7 @@
+[     694 ms] t_ms=5065 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off
+[    1628 ms] t_ms=6000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off
+[    2239 ms] sent "r"
+[    2509 ms] disconnected 270 ms after the last send
+[    2827 ms] reopened after 318 ms
+[    3306 ms] t_ms=1065 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off
+[    4240 ms] t_ms=2000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off

@@ -1,0 +1,13 @@
+[       3 ms] sent "t"
+[     270 ms] disconnected 267 ms after the last send
+[     580 ms] reopened after 310 ms
+splitflap-module-ch32x035 on /dev/cu.usbmodem1101 at 115200 baud
+Symbols: target/weirdo/crash/riscv32imc-unknown-none-elf/release/crash. This ELF must match the running application.
+Serial terminal. Receive-only; Ctrl-C exits.
+TRAP mcause=0x00000002 mepc=0x00001e6e mtval=0x00000000 crashes=1
+
+  0x00001e6e: crash::illegal_instruction at /workspace/weird-hal/examples/ch32x035/src/bin/crash.rs:35:14
+
+  0x00001e6e: crash::____embassy_main_task::____embassy_main_task_inner_function::{{closure}} at /workspace/weird-hal/examples/ch32x035/src/bin/crash.rs:71:25
+
+  0x00001e6e: embassy_executor::raw::TaskStorage<F>::poll at /workspace/weird-hal/examples/ch32x035/.weirdo/toolchains/2026.11.02/aarch64-apple-darwin/cargo-home/registry/src/index.crates.io-1949cf8c6b5b557f/embassy-executor-0.10.0/src/raw/mod.rs:253:22

@@ -1,0 +1,3 @@
+{
+  "reason": "Command used nonexistent shorthand wbig12 after all three dense cases completed. No wbig12 build had begun. Resume uses exact existing corpus name wbig12-qualified-seed3 with unchanged candidate, baseline, data and completed result records."
+}

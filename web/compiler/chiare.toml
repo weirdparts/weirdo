@@ -1,0 +1,52 @@
+boot = "ch32-internal-flash"
+executor = "none"
+
+[board]
+schema = 1
+id = "chiare"
+chip = "ch32x035g8u6"
+recovery = "swd"
+
+[board.upload]
+vid = 4617
+pid = 1
+reset = "usb-cdc-1200"
+
+[board.clocks]
+
+[board.psram]
+max_clock_hz = 100000000
+
+[board.psram.regions]
+
+[board.console]
+peripheral = "usb-cdc"
+baud = 115200
+
+[board.usb]
+vid = 4617
+pid = 1
+supply_mv = 3300
+product = "Chiare"
+
+[board.boot_button]
+pin = "PC17"
+active_high = true
+
+[board.buses]
+
+[board.pins.status_led]
+pin = "PB12"
+active_high = true
+
+[memory]
+stack_size = 4096
+heap_size = 0
+
+[flash.application]
+offset = 0
+size = 61440
+
+[flash.filesystem]
+offset = 61440
+size = 2048

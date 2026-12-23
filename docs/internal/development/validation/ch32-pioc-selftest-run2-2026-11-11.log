@@ -1,0 +1,43 @@
+[10:56:03 open]
+
+[send 't']
+1 ok 71
+2 ok 0
+3 ok 105
+4 ok 0
+5 info 1
+5 dump sys=5 rd=1 wr=1 exch=0 ia=53 tcnt=0 tctl=0 tini=0 bcyc=0 ia2=0 dir=1 io=91 pc7=1
+5 FAIL 31
+6 info 10236
+6 info 225
+7 ok 11
+8 ok 21
+9 ok 0
+10 ok 0
+11 ok 3220
+12 ok 1023
+13 ok 102245
+14 ok 49
+15 ok 8
+16 ok 25
+17 ok 293
+18 ok 9
+19 ok 92
+20 ok 100
+21 ok 9
+22 ok 32768
+23 ok 65008
+24 ok 81
+25 info 5
+26 info 5
+26 dump sys=5 rd=32 wr=31 exch=0 ia=0 tcnt=0 tctl=0 tini=0 bcyc=0 ia2=0 dir=1 io=0 pc7=0
+30 ok 98
+31 ok 500
+32 ok 0
+33 info 5600
+34 ok 5600
+40 ok 0
+41 ok 0
+42 info 10392
+43 ok 0
+FAILED 1

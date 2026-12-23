@@ -1,0 +1,37 @@
+{
+  "scope": {
+    "source": "/tmp/ag32-release-1210/corpus/scope",
+    "seed": 3,
+    "sha256": "1f2e77fb347acb8ad29309edaffe55724471f1c80cd89a3210b75ad7729e8d77"
+  },
+  "pin-clock": {
+    "source": "/tmp/ag32-release-1210/corpus/pin-clock",
+    "seed": 1,
+    "sha256": "8c12c39d093f38c96493135e0a6a9cc6bb018086d5911febde77785b8e252691"
+  },
+  "pin-gate": {
+    "source": "/tmp/ag32-release-1210/corpus/pin-gate",
+    "seed": 1,
+    "sha256": "6e357c31cd021d91e654cfd8712b49f50f6f741f9cd5a6c91b906f65ac5613c3"
+  },
+  "masked-ram": {
+    "source": "/tmp/ag32-mask-fix/inferred/target/weirdo/prototype/fabric-087592cfdc0218a5",
+    "seed": 1,
+    "sha256": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7"
+  },
+  "native-full-word": {
+    "source": "/workspace/weirdo/docs/internal/development/validation/ag32-native18-2026-12-10/shared",
+    "seed": 4,
+    "sha256": "592744e6186f3791af2355d40ab1b6693d0c913e5cec56307faad6879bc09554"
+  },
+  "write-first": {
+    "source": "/tmp/ag32-ram-policy/cases/fixed-new",
+    "seed": 4,
+    "sha256": "6010aa39c74bd173ea9b524597fd9c598b862a8349887aa62e84026af559fd8f"
+  },
+  "no-change": {
+    "source": "/tmp/ag32-ram-policy/cases/fixed-hold",
+    "seed": 2,
+    "sha256": "4e604a0ab1a88feb14d5c6b7a7a769e9f64b87d494030c26001411f3d0a8faeb"
+  }
+}

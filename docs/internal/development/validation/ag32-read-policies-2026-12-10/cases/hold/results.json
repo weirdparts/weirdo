@@ -1,0 +1,13 @@
+{
+  "rounds": [
+    {
+      "policy": 2,
+      "comparisons": 55296,
+      "initial_bad": 0,
+      "before_bad": 0,
+      "snapshot_bad": 13824,
+      "stored_bad": 0
+    }
+  ],
+  "passed": false
+}

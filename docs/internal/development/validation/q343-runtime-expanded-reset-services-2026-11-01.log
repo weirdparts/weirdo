@@ -1,0 +1,30 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/weirdo-070b2ea57136a7b7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/weirdo-145a8e934b0cc00c)
+
+running 1 test
+RESET_FLAGS_BEFORE 1281
+
+OKWEIRDO NOR BOOT V1
+NOR VERIFIED; EXEC
+PSRAM RUNTIME OK
+PSRAM ADOPT OK
+
+HARD_RESET_PASS 1281
+VM_RESET_WITH_WDT_PASS
+WEIRDO NOR BOOT V1
+NOR VERIFIED; EXEC
+PSRAM RUNTIME OK
+PSRAM ADOPT OK
+
+WDT_RESET_FLAGS 1281
+RESET_SERVICES_PASS: explicit reset, watchdog across VM reset, reset flags and saved files
+test deploy::tests::hardware_reset_services ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 84 filtered out; finished in 45.09s
+

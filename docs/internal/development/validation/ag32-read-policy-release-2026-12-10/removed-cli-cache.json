@@ -1,0 +1,5 @@
+{
+  "path": "/workspace/.tools/weirdo-place/target/release",
+  "bytes": 459494587,
+  "reason": "Completed CLI unit, command, board, build and Clippy cache; tested executable preserved separately."
+}

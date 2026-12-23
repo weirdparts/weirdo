@@ -1,0 +1,8 @@
+{
+  "image_sha256": "81ef1cfd553c2c4a86453812b77753eddd4fce7ba5ca82f1bb790f5b62465728",
+  "image": "/private/tmp/ag32-parity-1209/managed-r2/wpwf/target/weirdo/prototype/fabric-f3e627610d918cd3/fabric.bin",
+  "system_mhz": 124,
+  "core_mhz": 248,
+  "period_ticks": 2400,
+  "high_ticks": 600
+}

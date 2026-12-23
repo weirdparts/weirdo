@@ -1,0 +1,67 @@
+---
+title: Rust
+description: Learn how Rust gives you control of a pin, then use a timer or analog input to decide when an LED turns on.
+---
+
+import OpenInIde from '../../../components/OpenInIde.astro';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Imagine a light that turns on when a sensor reading crosses a threshold.
+You need to read a number, make a decision and switch an output.
+Start by taking control of the output.
+
+<OpenInIde runtime="rust" />
+
+## Get a handle on the LED
+
+Weirdo's **hardware abstraction layer** (HAL) gives you a Rust value for
+each device. You use that value, called a *handle*, to operate the device.
+You can move a handle into a function and let Rust keep track of who owns it.
+
+<Tabs syncKey="board">
+<TabItem label="Chiare">
+
+Follow [Drive an output](/hal/chiare/#create-a-rust-project) to create
+your project and run the complete program. Look for these two lines.
+
+```rust
+let p = board::init();
+let mut led = Output::new(board::pin!(p, status_led), Level::Low, Default::default());
+```
+
+The board file ties `status_led` to PB12. Once `led` owns the pin,
+`led.set_high()` turns D1 on. Change the two delays to `250` and `750`.
+Is D1 lit for a quarter of each second or three quarters?
+
+</TabItem>
+<TabItem label="Diretta">
+
+Follow [Connect the pin](/hal/diretta/#connect-the-pin) to build the
+complete timer project. Find these lines in the program.
+
+```rust
+let board = board::init();
+let mut lights = board.fabric.lights;
+let mut timer = board.chip.countdown0;
+```
+
+`lights` controls a group of pins in the FPGA. Bit zero goes to D2.
+`timer` belongs to the processor. Change the timer interval from
+`board::FABRIC_CLOCK_HZ / 2` to `board::FABRIC_CLOCK_HZ / 4`.
+Try it with `weirdo run`. How many times does D2 blink each second?
+
+</TabItem>
+</Tabs>
+
+## Let an input decide
+
+On Chiare, [read an analog signal](/hal/chiare/#use-the-led-as-a-level-indicator)
+and compare it with half the input range. Try moving the threshold up or
+down. With a [light sensor](/programming/light-meter/), that threshold determines when the light comes on.
+
+On Diretta, [use your keyboard as the input](/programming/switch/).
+Now the LED changes when a byte arrives over USB. For a sensor, see the
+[AG32 I²C example](/hal/ag32/#read-a-sensor-over-i2c).
+
+Want to keep a timer running while you wait for that byte?
+[Run two tasks with Embassy](/programming/embassy/).

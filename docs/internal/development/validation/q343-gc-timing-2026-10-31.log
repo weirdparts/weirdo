@@ -1,0 +1,19 @@
+   Compiling weirdo v0.1.0 (/workspace/weird-hal/crates/weirdo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.92s
+     Running unittests src/lib.rs (target/debug/deps/weirdo-070b2ea57136a7b7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/weirdo-145a8e934b0cc00c)
+
+running 1 test
+batches=1 host_ms=1033 GC_MS 131 31136
+batches=4 host_ms=1794 GC_MS 862 30608
+batches=16 host_ms=5450 GC_MS 4536 28496
+batches=64 host_ms=20822 GC_MS 20054 28496
+test deploy::tests::hardware_gc_timing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 77 filtered out; finished in 29.61s
+

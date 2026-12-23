@@ -1,0 +1,20 @@
+schema = 1
+default_env = "welcome"
+
+[toolchain]
+version = "2026.11.02"
+
+# Factory image that `weirdo provision` installs on every ch32-pico: LED
+# heartbeat, a banner on terminal connect and a `?` self-test line.
+[env.welcome]
+board = "ch32-pico"
+framework = "rust"
+experimental = true
+executor = "embassy"
+boot = "ch32-internal-flash"
+manifest_path = "Cargo.toml"
+bin = "welcome"
+# The application layout of `weirdo init --board ch32-pico` projects.
+[env.welcome.flash.application]
+offset = 0
+size = 61440

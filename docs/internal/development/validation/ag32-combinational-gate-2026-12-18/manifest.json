@@ -1,0 +1,14 @@
+{
+  "archive.sha256": "04a99038e1a2b77bbb7134f4c0a2bfef1420f2d7fe55fb4c0ad3a1f92564251f",
+  "captures/bank.bin.gz": "396435532c0d703ffe3a74703a6c0d012e805651190677468aba8f52bb498e14",
+  "captures/direct.bin.gz": "331df79c5ed52dfc1f177de2e7d41c41c8b31acebea8de51351c93353c6ad214",
+  "captures/matched.bin.gz": "555e043663c7bf6d7acb78fc6a65f9ea0370b9087c2794dc4675859f48281721",
+  "captures/negative.bin.gz": "8e97740ac8cd0ba77d452a7a0d52c7b8d56eaa8c9c9cdb5138e7c7a1b1a48764",
+  "captures/registered.bin.gz": "4b17787c0325e53633ee9dbc014c2fbb7e57f12051c8f0499b7c297e1882af74",
+  "captures/split.bin.gz": "f160fca36e44698b3bd11458015892a3a0608705f99e6b033df0b3d9981c36c4",
+  "main.rs": "d5a9f294c914fb74e53b88291dba0e4d4b8b31c962706c69414868f858044c2e",
+  "package.log": "c91fb00145ec4b7a5ef89e571f03ff8d0baac2ef2ccbf49805831a152c0d5eb4",
+  "projects.zip": "8910283ab4688e55861e5ded6ff2f3183847c95434434d3806a3a5a915b8ae6f",
+  "rounds.txt": "96c0f248e5e0d43b29680435ac645e0bd21ad5627a6b0fee651389e2cc59787d",
+  "stimulus.py": "47d3ee9c220b8823addae11e4c317e0f9698b0805d38775ccaf5a3b0eafc8a06"
+}

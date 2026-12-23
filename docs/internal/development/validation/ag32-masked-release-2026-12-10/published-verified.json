@@ -1,0 +1,50 @@
+[
+  {
+    "name": "ag32-fabric-2026.12.10-r1-aarch64-apple-darwin.tar.xz",
+    "bytes": 34734840,
+    "sha256": "6d768676e08665e32e356711052f29bd9a56f9f993338f784fbde1c12b7035d2",
+    "github_digest": "sha256:6d768676e08665e32e356711052f29bd9a56f9f993338f784fbde1c12b7035d2"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-r1-aarch64-apple-darwin.tar.xz.sha256",
+    "bytes": 120,
+    "sha256": "438d4b74992e13cfad12f2f776991e174c567bd3157a5d7e0f52b8ef66dacab9",
+    "github_digest": "sha256:438d4b74992e13cfad12f2f776991e174c567bd3157a5d7e0f52b8ef66dacab9"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-r1-aarch64-unknown-linux-gnu.tar.xz",
+    "bytes": 32820152,
+    "sha256": "fb45dbabccb7908c9d1c9deae285d8bed2f491a051fed912ed08c8c00786be93",
+    "github_digest": "sha256:fb45dbabccb7908c9d1c9deae285d8bed2f491a051fed912ed08c8c00786be93"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-r1-aarch64-unknown-linux-gnu.tar.xz.sha256",
+    "bytes": 125,
+    "sha256": "3ce22143f3a33296042076bafba26718910e72ec3853719f1ea501b3cad5cbde",
+    "github_digest": "sha256:3ce22143f3a33296042076bafba26718910e72ec3853719f1ea501b3cad5cbde"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-r1-x86_64-apple-darwin.tar.xz",
+    "bytes": 37234360,
+    "sha256": "67627d7c4e6ca92f6f85f1a0e39af023f019edd7c7ad2383e4eca92901812af5",
+    "github_digest": "sha256:67627d7c4e6ca92f6f85f1a0e39af023f019edd7c7ad2383e4eca92901812af5"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-r1-x86_64-apple-darwin.tar.xz.sha256",
+    "bytes": 119,
+    "sha256": "f61b401dfbbfe953317bee9f656ce55f8f422fa6ea28c7a5150e60c1128eeb32",
+    "github_digest": "sha256:f61b401dfbbfe953317bee9f656ce55f8f422fa6ea28c7a5150e60c1128eeb32"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-r1-x86_64-unknown-linux-gnu.tar.xz",
+    "bytes": 35072812,
+    "sha256": "e9061a6deddbdda6befc9b89f660d554d54256ce5efe5c701b4d5a48ec2f0326",
+    "github_digest": "sha256:e9061a6deddbdda6befc9b89f660d554d54256ce5efe5c701b4d5a48ec2f0326"
+  },
+  {
+    "name": "ag32-fabric-2026.12.10-r1-x86_64-unknown-linux-gnu.tar.xz.sha256",
+    "bytes": 124,
+    "sha256": "d6121bbc5fb9ee3ce1d3bbb306e659a76b6201db78aad433b1965b390eed2a68",
+    "github_digest": "sha256:d6121bbc5fb9ee3ce1d3bbb306e659a76b6201db78aad433b1965b390eed2a68"
+  }
+]

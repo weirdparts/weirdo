@@ -1,0 +1,9 @@
+{
+  "buffer": 2,
+  "stimulus_bytes": 320,
+  "stimulus_byte": 85,
+  "baud": 115200,
+  "transitions": 1600,
+  "csv_sha256": "cbc09cedaaaee524edf60ea541c7758c7f33c6f7398f509c91ee9e1e3b05ffcc",
+  "image_sha256": "01e816fba6448dcf49de71b5c8e30c56037881104304524e63688fc30cc6e559"
+}

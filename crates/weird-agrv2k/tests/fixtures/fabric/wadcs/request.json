@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "sources": [
+    "top.v"
+  ],
+  "top": "top",
+  "constraints": "board.pcf",
+  "device": "AGRV2KQ32",
+  "hse_mhz": 8,
+  "sysclk_mhz": 168,
+  "timing_mhz": 84,
+  "core_instances": [
+    "core_adc",
+    "core_console",
+    "core_dac0",
+    "core_dac1",
+    "weird_bus_cdc"
+  ],
+  "pull_ups": [],
+  "mcu_cone_depth": 4,
+  "dense": false,
+  "native_clock_enable": false,
+  "hard_carry": true,
+  "seed_waves": [
+    [
+      1
+    ]
+  ],
+  "attempt_timeout": 120.0
+}

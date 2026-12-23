@@ -1,0 +1,22 @@
+[package]
+license = "MIT OR Apache-2.0"
+name = "weird-agrv2k"
+description = "Place, route and bitstream generation for the AGM AGRV2K fabric"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[dependencies]
+anyhow = "1.0.103"
+indexmap = "2"
+libm = "0.2"
+regex = "1.12"
+rustc-hash = "2"
+serde_json = { version = "1.0", features = ["preserve_order"] }
+sha2 = "0.11"
+
+[features]
+# Link Yosys in (built by toolchains/yosys/build.sh; set WEIRD_AGRV2K_YOSYS to
+# its output). Without it, synthesis runs the `yosys` on PATH.
+yosys = []

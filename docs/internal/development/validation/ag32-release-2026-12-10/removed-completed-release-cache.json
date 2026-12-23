@@ -1,0 +1,27 @@
+{
+  "directory": "/workspace/.tools/weirdo-place/target/release",
+  "bytes": 836797011,
+  "reason": "All compile/test processes complete. Preserved linked development binaries before removing only this task-owned derived cache. Archives, libraries in staticYosys source trees, firmware and evidence untouched.",
+  "preserved": [
+    {
+      "name": "ag32-fabric",
+      "sha256": "db93dced3977dea4bf87adf458f01dd35cdae35f57f11034ed16d05435971221"
+    },
+    {
+      "name": "agrv2k-pnr",
+      "sha256": "675a9a0685d5d348fb8a5189b1aa35233719d4a05ac66b3d02272357fc2cc23b"
+    },
+    {
+      "name": "agrv2k-bitgen",
+      "sha256": "c39c37bf4e4f718766cbc50f3075b0d9d2235b608e0da3eeb1ee5884d9510882"
+    },
+    {
+      "name": "agrv2k-emit",
+      "sha256": "4fb4e0b0c46131cba07ab54a9792970d5efddc80b0e77c52c149d247df37b64f"
+    },
+    {
+      "name": "weirdo",
+      "sha256": "ef21a0523c17c4f7035d1f553329683e592877ed026e513545977684346e1ac0"
+    }
+  ]
+}

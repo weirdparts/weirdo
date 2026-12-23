@@ -1,0 +1,15 @@
+[09:50:38 open]
+
+[send 't']
+0 info 268435456
+1 ok 0
+2 ok 6
+3 ok 300
+PASSED 0
+
+[send 't']
+0 info 268435456
+1 ok 0
+2 ok 7
+3 ok 300
+PASSED 0

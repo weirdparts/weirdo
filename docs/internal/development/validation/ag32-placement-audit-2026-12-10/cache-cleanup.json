@@ -1,0 +1,27 @@
+[
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/fabric-cache",
+    "bytes": 229955059,
+    "reason": "completed regenerable golden-test device cache; no firmware or evidence"
+  },
+  {
+    "path": "/tmp/ag32-gated-cli/target/weirdo/prototype/release",
+    "bytes": 204136293,
+    "reason": "completed regenerable host build cache; preserves fabric and RISC-V firmware directories"
+  },
+  {
+    "path": "/tmp/ag32-gate-enable-probe/target/weirdo/prototype/release",
+    "bytes": 101025395,
+    "reason": "completed regenerable host build cache; preserves fabric and RISC-V firmware directories"
+  },
+  {
+    "path": "/tmp/ag32-ram16-shared/target/weirdo/prototype/release",
+    "bytes": 101023838,
+    "reason": "completed regenerable host build cache; preserves fabric and RISC-V firmware directories"
+  },
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/fabric-cache",
+    "bytes": 190654804,
+    "reason": "golden tests finished; completed regenerable device cache, preserving generated images and logs"
+  }
+]

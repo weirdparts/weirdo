@@ -1,0 +1,103 @@
+---
+title: Arduino
+description: Write a sketch that turns the onboard LED on and off over USB on either Chiare or Diretta.
+---
+
+import OpenInIde from '../../../components/OpenInIde.astro';
+import { Tabs, TabItem, Code } from '@astrojs/starlight/components';
+import BoardLab from '../../../components/BoardLab.astro';
+import sketch from '../../../../../web/tutorial/switch.cpp?raw';
+
+Make the LED stay on until you tell it to turn off. You'll use one
+output pin and the USB connection you already have.
+
+<OpenInIde runtime="arduino" />
+
+## Try the switch
+
+<Tabs syncKey="board">
+<TabItem label="Chiare">
+
+Install the blink lesson or open serial if it's already running.
+Press **Turn on**, then **Turn off**. Watch D1. The speed buttons
+are an extra feature of the browser version.
+
+<BoardLab board="chiare" />
+
+</TabItem>
+<TabItem label="Diretta">
+
+Install the switch sketch. Select **Open serial**, choose **Diretta**
+and try the two buttons. Watch D2. The sketch doesn't send a reply.
+
+<BoardLab board="diretta" lesson="switch" />
+
+</TabItem>
+</Tabs>
+
+## Make a project
+
+<Tabs syncKey="board">
+<TabItem label="Chiare">
+
+Reuse your [Chiare Blink project](/boards/chiare/#1-create-the-project).
+Use `LED_BUILTIN` for D1 on Chiare.
+
+</TabItem>
+<TabItem label="Diretta">
+
+```sh
+weirdo init diretta-switch --board diretta --runtime arduino
+cd diretta-switch
+```
+
+Weirdo sets up D2 on IO18 and USB serial. Leave both circuits in
+`weird.toml`. You can use `LED_BUILTIN` for D2 on Diretta.
+
+</TabItem>
+</Tabs>
+
+## Read a character
+
+Replace `src/main.cpp` with this sketch. Both boards use the same code.
+
+<Code code={sketch} lang="cpp" title="src/main.cpp" />
+
+- `setup()` runs once. It opens the serial port and sets the LED pin to
+  `OUTPUT` so the board can drive it high or low.
+- `loop()` runs repeatedly. `Serial.available()` tells you whether there's
+  a character waiting. `Serial.read()` takes one character from the queue.
+- The quotes in `'1'` matter. A keyboard sends the character for the digit
+  one. Its numeric value is 49.
+
+Close the browser's serial connection. In your project folder, run
+
+```sh
+weirdo flash
+weirdo monitor
+```
+
+Type `1`, then `0`. Watch the light. Press **Ctrl+]** to close the monitor.
+For a first upload on Chiare, follow the [BOOT steps](/boards/chiare/#3-upload-over-usb).
+
+## Make it answer
+
+Add `Serial.println("on");` after the first `digitalWrite` inside `loop`.
+Put both calls inside braces so they run together.
+
+```cpp
+if (key == '1') {
+    digitalWrite(LED_BUILTIN, HIGH);
+    Serial.println("on");
+}
+```
+
+Can you get a reply for `0` too? Try sending `x`. The LED should stay
+as it was. Next, [compare the switch in three languages](/programming/switch/)
+or [make a double flash](/programming/beacon/).
+
+Have a Chiare and a photoresistor? [Build a light meter](/programming/light-meter/) with `analogRead`.
+
+Diretta's experimental Arduino core covers digital pins, timing and USB
+serial. Check the [Arduino library guide](https://github.com/weirdparts/weirdo/blob/main/docs/reference/arduino/libraries.md)
+before choosing a library that needs other hardware.

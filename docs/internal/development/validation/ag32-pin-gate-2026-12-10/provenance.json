@@ -1,0 +1,10 @@
+{
+  "cli_sha256": "ef21a0523c17c4f7035d1f553329683e592877ed026e513545977684346e1ac0",
+  "engine_sha256": "cebcd157b09fc0aa19d5dac9def31c43ae74a671be46b9c56dbe322c547b9faa",
+  "source_profile": "PIN21 buffer0 at max500000Hz, registered PIN5 enable, X19Y12 FFs only",
+  "accepted_source_transitions": 8840,
+  "accepted_cli_transitions": 8840,
+  "native_mode_parameter_differential": false,
+  "explicit_source_prototype_option": "AGRV2K_PIN_ENABLE5=1",
+  "normal_cli_config": "external_clock = {pin=\"U0_RX\", max_hz=500000, enable=\"IO5\"}"
+}

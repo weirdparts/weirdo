@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "directory": ".",
+  "sources": [
+    "top.v"
+  ],
+  "top": "top",
+  "device": "AGRV2KL64",
+  "hse_mhz": 8,
+  "sysclk_mhz": 10,
+  "seed_waves": [
+    [
+      1
+    ]
+  ],
+  "native_clock_enable": false,
+  "hard_carry": false,
+  "attempt_timeout": 90,
+  "timing_mhz": 20,
+  "core_instances": [
+    "count_core"
+  ]
+}

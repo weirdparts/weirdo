@@ -1,0 +1,281 @@
+[10:03:33 open]
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4079
+602 info 33
+603 info 132
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4079
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 38
+603 info 152
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4079
+602 info 38
+603 info 152
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4079
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 22
+603 info 88
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4079
+602 info 39
+603 info 156
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4079
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 34
+603 info 136
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 23
+603 info 92
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 39
+603 info 156
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4079
+602 info 38
+603 info 152
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4079
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 16
+603 info 64
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 22
+603 info 88
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4079
+602 info 38
+603 info 152
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4079
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 23
+603 info 92
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 27
+603 info 108
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 37
+603 info 148
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 36
+603 info 144
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 34
+603 info 136
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 38
+603 info 152
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 35
+603 info 140
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2
+
+[send 'k']
+600 ok 0
+touch: keep header pin 31 (PA0) untouched
+601 info 4080
+602 info 40
+603 info 160
+touch: TOUCH and hold header pin 31 (PA0) now
+604 info 0
+605 info -4080
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2

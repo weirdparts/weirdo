@@ -1,0 +1,5 @@
+# Keep the original bytes of instrument captures and programmer logs.
+*.uart -text -whitespace
+*.csv -text -whitespace
+*.log -text -whitespace
+*.bin binary

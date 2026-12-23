@@ -1,0 +1,18 @@
+schema = 1
+default_env = "q343"
+
+[toolchain]
+version = "2026.10.31"
+
+[env.q343]
+board = "guition-jc4827q343"
+executor = "none"
+
+[env.q343_flash]
+extends = "q343"
+boot = "d121-spi-nor"
+
+[env.bbv]
+extends = "q343"
+[env.bbv.board_overrides]
+chip = "d121bbv"

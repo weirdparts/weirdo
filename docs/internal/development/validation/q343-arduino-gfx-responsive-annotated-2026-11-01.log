@@ -1,0 +1,37 @@
+   Compiling weirdo-d121-payloads v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/4bee58c517450f53e3a79d0f82c3d4743341346ee9a84be2cd4e58f3c4f43a21/crates/weirdo/firmware/d121)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.31s
+Packed 15120 bytes for guition-jc4827q343 / q343: /workspace/weird-hal/docs/internal/development/runtime-probes/arduino-libraries/target/weirdo/q343/riscv32imac-unknown-none-elf/release/d121bav-ram-loader.aic
+guition-jc4827q343 on /dev/cu.usbserial-110. Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+Verified 1024/15120 SRAM bytesVerified 2048/15120 SRAM bytesVerified 3072/15120 SRAM bytesVerified 4096/15120 SRAM bytesVerified 5120/15120 SRAM bytesVerified 6144/15120 SRAM bytesVerified 7168/15120 SRAM bytesVerified 8192/15120 SRAM bytesVerified 9216/15120 SRAM bytesVerified 10240/15120 SRAM bytesVerified 11264/15120 SRAM bytesVerified 12288/15120 SRAM bytesVerified 13312/15120 SRAM bytesVerified 14336/15120 SRAM bytesVerified 15120/15120 SRAM bytes; executing.
+Verified and handed off 61312 PSRAM application bytes
+Symbols: target/weirdo/q343/application.elf. This ELF must match the running application.
+Serial terminal. Receive-only; Ctrl-C exits.
+PSRAM RUNTIME OK
+PSRAM ADOPT OK
+FULL_CLEAR_US 226405
+LIBRARIES_DRAW_PASS: touch the screen
+GFX_TOUCH 1 0 DRAW_US 35 TOTAL_US 27728
+GFX_TOUCH 3 1 DRAW_US 4470 TOTAL_US 21936
+GFX_TOUCH 32 1 DRAW_US 4470 TOTAL_US 26008
+GFX_TOUCH 52 3 DRAW_US 16092 TOTAL_US 38651
+GFX_TOUCH 68 3 DRAW_US 13253 TOTAL_US 39904
+GFX_TOUCH 88 3 DRAW_US 16095 TOTAL_US 38672
+GFX_TOUCH 105 4 DRAW_US 21382 TOTAL_US 54181
+GFX_TOUCH 122 3 DRAW_US 16094 TOTAL_US 39683
+GFX_TOUCH 139 4 DRAW_US 21382 TOTAL_US 54175
+GFX_TOUCH 144 1 DRAW_US 4470 TOTAL_US 26031
+GFX_TOUCH 164 2 DRAW_US 10709 TOTAL_US 40443
+GFX_TOUCH 184 3 DRAW_US 16091 TOTAL_US 38668
+GFX_TOUCH 204 3 DRAW_US 16091 TOTAL_US 39687
+GFX_TOUCH 218 1 DRAW_US 4415 TOTAL_US 38221
+GFX_TOUCH 238 2 DRAW_US 10710 TOTAL_US 40447
+GFX_TOUCH 258 2 DRAW_US 10710 TOTAL_US 39416
+GFX_TOUCH 278 2 DRAW_US 10710 TOTAL_US 40448
+INTENTIONAL_TRAP_AFTER_GFX: watchdog will reset the chip
+PSRAM TRAP cause=38000002 pc=4001013e value=00000000
+
+  0x4001013e: fault_site() at /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-qKQg8z/sketch/main.cpp:18:47
+WEIRDO NOR BOOT V1
+NOR VERIFIED; EXEC
+PSRAM RUNTIME OK
+PSRAM ADOPT OK

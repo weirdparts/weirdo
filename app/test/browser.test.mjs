@@ -1,0 +1,1620 @@
+import { crc32 } from 'node:zlib'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+import { createHash } from 'node:crypto'
+
+async function start(t) {
+  const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+
+  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
+  t.after(async () => {
+    await browser.close()
+    await server.close()
+  })
+  const p = await (await browser.newContext()).newPage()
+  const errors = []
+  p.on('pageerror', (e) => errors.push(e.message))
+  t.after(() => assert.deepEqual(errors, []))
+  p.setDefaultTimeout(12000)
+  // Synthetic Chiare ROM. Never request a real device, even if one is attached.
+  await p.addInitScript(() => {
+    const calls = (window.commands = [])
+    const usb = new EventTarget()
+    usb.requestDevice = async () => ({
+      vendorId: 0x1a86,
+      productId: 0x55e0,
+      configuration: { configurationValue: 1 },
+      async open() {},
+      async close() {},
+      async claimInterface() {},
+      async transferOut(_, bytes) {
+        calls.push(bytes[0])
+        return { status: 'ok', bytesWritten: bytes.length }
+      },
+      async transferIn() {
+        const op = calls.at(-1)
+        const answer = {
+          0xa1: [0x56, 0x23],
+          0xa3: [182, 0],
+          0xa7: [
+            31, 0, 165, 90, 231, 24, 0, 255, 0, 255, 255, 255, 255, 255, 0, 2, 9, 0, 1, 0, 2, 0, 3,
+            0, 6, 0,
+          ],
+        }[op] ?? [0, 0]
+        return {
+          status: 'ok',
+          data: new DataView(Uint8Array.of(op, 0, answer.length, 0, ...answer).buffer),
+        }
+      },
+    })
+    Object.defineProperty(navigator, 'usb', { value: usb, configurable: true })
+  })
+  await p.goto(server.resolvedUrls.local[0])
+  await button(p, 'Chiare Arduino').click()
+  await p.waitForSelector('.view-lines')
+  await p.waitForFunction(() => navigator.serviceWorker.controller !== null)
+  await button(p, 'Download offline tools').click()
+  await p.getByText('Offline ready', { exact: true }).waitFor({ timeout: 60000 })
+  await p.context().setOffline(true)
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  return p
+}
+
+const button = (p, name) => p.getByRole('button', { name, exact: true })
+async function source(p, code) {
+  const rev = await p.locator('footer').getAttribute('data-revision')
+  await p.locator('.monaco-editor [role=textbox]').first().focus()
+  await p.keyboard.press('ControlOrMeta+a')
+  await p.keyboard.insertText(code)
+  await p.waitForFunction((rev) => document.querySelector('footer').dataset.revision !== rev, rev)
+  await p.getByText('Saved in browser', { exact: false }).first().waitFor()
+}
+async function build(p) {
+  await button(p, 'Build').click()
+  await p
+    .locator('.output')
+    .getByText(/Verified |Build stopped/)
+    .first()
+    .waitFor()
+  const log = await p.locator('.output').innerText()
+  return log
+}
+async function artifact(p, label) {
+  const wait = p.waitForEvent('download')
+  await button(p, label).click()
+  return readFile(await (await wait).path())
+}
+
+test('production IDE builds edited RISC-V firmware offline and guards USB writes', async (t) => {
+  const p = await start(t)
+  const starter = await readFile('../web/tutorial/chiare.cpp', 'utf8')
+  const flash = button(p, 'Flash…')
+  assert.ok(await flash.isDisabled())
+  const first = await build(p)
+  assert.match(first, /Verified /)
+  const original = await artifact(p, 'Binary')
+  const code = starter.replace('D1 on', 'POC42')
+  await source(p, code)
+  assert.ok(await flash.isDisabled())
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  const next = await build(p)
+  assert.match(next, /Verified /)
+  const elf = await artifact(p, 'ELF')
+  assert.equal(elf.subarray(0, 5).toString('hex'), '7f454c4601')
+  assert.equal(elf.readUInt16LE(18), 243)
+  assert.equal(elf.readUInt32LE(24), 0)
+  const edited = await artifact(p, 'Binary')
+  assert.ok(edited.length <= 61440 && edited.includes('POC42'))
+  assert.ok(!original.includes('POC42'))
+  t.diagnostic(
+    'Edited image ' +
+      edited.length +
+      ' bytes, SHA-256 ' +
+      createHash('sha256').update(edited).digest('hex'),
+  )
+  await flash.click()
+  await button(p, 'Use BOOT').click()
+  const replace = button(p, 'Replace program on Chiare')
+  await replace.waitFor()
+  assert.deepEqual(await p.evaluate(() => window.commands), [0xa1, 0xa7])
+  await button(p, 'Cancel').click()
+  assert.deepEqual(await p.evaluate(() => window.commands), [0xa1, 0xa7])
+  await button(p, 'Use BOOT').click()
+  await replace.click()
+  await p.getByText(/Verified. Reconnect/).waitFor()
+  const ops = await p.evaluate(() => window.commands)
+  assert.equal(ops.filter((c) => c === 0xa4).length, 1)
+  assert.ok(ops.includes(0xa5) && ops.includes(0xa6) && ops.at(-1) === 0xa2)
+  // Cross the old custom-board limit with data in flash, leaving SRAM free.
+  const tableSketch = (bytes) => `const unsigned char table[${bytes}] = {1};
+    void setup() { asm volatile("" : : "r"(table)); } void loop() {}`
+  await source(p, tableSketch(32000))
+  assert.match(await build(p), /Verified /)
+  const large = await artifact(p, 'Binary')
+  assert.ok(large.length > 28672 && large.length <= 61440)
+  await source(p, tableSketch(62000))
+  assert.match(await build(p), /Build stopped/)
+  assert.ok(await flash.isDisabled())
+  await source(p, 'void setup() { broken; }\nvoid loop() {}')
+  assert.match(await build(p), /error:.*broken/)
+  assert.ok(await flash.isDisabled())
+  await p.getByTitle('Maximize panel').click()
+  await p.keyboard.press('F8')
+  await p.locator('.panels .selected').filter({ hasText: 'Problems' }).waitFor()
+  await p.locator('.position').filter({ hasText: 'Ln 1, Col 16' }).waitFor()
+  await p.locator('.console .failure').first().click()
+  await source(p, 'void setup() { analogRead(1); }\nvoid loop() {}')
+  assert.match(await build(p), /unavailable in the Chiare browser SDK/)
+  assert.ok(await flash.isDisabled())
+  await button(p, 'Terminal').click()
+  await p.waitForSelector('.console canvas')
+  await p.keyboard.type('weirdo build')
+  await p.keyboard.press('Enter')
+  await terminalOutput(p, 'Build stopped')
+  assert.match(await p.getByRole('log').textContent(), /unavailable in the Chiare browser SDK/)
+  assert.equal(await p.locator('.panels .selected').innerText(), 'Terminal')
+})
+
+test('folder saves retain external edits, with offline draft and ZIP recovery', async (t) => {
+  const p = await start(t)
+  // A real browser filesystem behind a deterministic test picker.
+  await p.evaluate(async () => {
+    const root = await navigator.storage.getDirectory()
+    const folder = await root.getDirectoryHandle('sketch', { create: true })
+    window.showDirectoryPicker = async () => folder
+    window.disk = async () => (await folder.getDirectoryHandle('src')).getFileHandle('main.cpp')
+  })
+  await p.locator('.name').click()
+  await button(p, 'Save in new folder').click()
+  await p
+    .getByText(/Saved to sketch/)
+    .first()
+    .waitFor()
+  assert.ok(
+    (await p.evaluate(async () => (await (await window.disk()).getFile()).text())).includes(
+      'void setup',
+    ),
+  )
+  await p.evaluate(async () => {
+    const writer = await (await window.disk()).createWritable()
+    await writer.write('external change')
+    await writer.close()
+  })
+  await source(p, 'void setup() {}\nvoid loop() {}')
+  await button(p, 'Save to folder').click()
+  await p.getByText(/changed on disk/).waitFor()
+  assert.equal(
+    await p.evaluate(async () => (await (await window.disk()).getFile()).text()),
+    'external change',
+  )
+  await p.locator('.name').click()
+  const zip = await artifact(p, 'Export ZIP')
+  const { unzipSync, strFromU8 } = await import('fflate')
+  assert.match(strFromU8(unzipSync(zip)['src/main.cpp']), /void setup\(\) \{\}/)
+})
+
+test('additional C++ file links and survives switching projects', async (t) => {
+  const p = await start(t)
+  await source(p, 'extern int led(); void setup() { pinMode(led(), OUTPUT); } void loop() {}')
+  await p.locator('[title="New source file"]').click()
+  await p.getByLabel('Filename').fill('pins.cpp')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tabs .active').filter({ hasText: 'pins.cpp' }).waitFor()
+  await source(p, 'int led() { return WEIRD_PIN_STATUS_LED; }')
+  const log = await build(p)
+  assert.match(log, /Compiling src\/pins.cpp/)
+  assert.match(log, /Verified /)
+  await p.locator('.name').click()
+  await button(p, 'New Chiare project').click()
+  await p.getByLabel('Project name').fill('test-next')
+  await button(p, 'Create').click()
+  await p.locator('.name').filter({ hasText: 'test-next' }).waitFor()
+  assert.equal(await p.locator('.tree').getByText('pins.cpp').count(), 0)
+  await p.locator('.name').click()
+  await p.locator('.menu button').filter({ hasText: 'chiare-blink' }).click()
+  await p.locator('.tree').getByText('pins.cpp').waitFor()
+})
+
+test('Diretta builds offline and flashes the confirmed program and FPGA pair over serial', async (t) => {
+  const p = await start(t)
+  await p.locator('.name').click()
+  await button(p, 'New Diretta project').click()
+  await button(p, 'Create').click()
+  await p.getByText('Ready to build for Diretta').waitFor()
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  assert.match(await build(p), /Linking Diretta · RV32IMAC/)
+  const original = await artifact(p, 'Binary')
+  const circuit = await artifact(p, 'FPGA circuit')
+  assert.equal(circuit.length, 99944)
+  const starter = await readFile('../web/compiler/diretta/src/main.cpp', 'utf8')
+  const edited = starter.replace('Hello from Diretta', 'Diretta offline 42')
+  await source(p, edited)
+  assert.match(await build(p), /Verified /)
+  const image = await artifact(p, 'Binary')
+  const elf = await artifact(p, 'ELF')
+  assert.equal(elf.readUInt16LE(18), 243)
+  assert.equal(elf.readUInt32LE(24), 0x8001d000)
+  assert.ok(image.length <= 36 * 1024 && image.includes('Diretta offline 42'))
+  assert.ok(!original.equals(image))
+  assert.deepEqual(await artifact(p, 'FPGA circuit'), circuit)
+  const { packets, correctChip } = await mockDiretta(p)
+  const flash = button(p, 'Flash…')
+  const replace = button(p, 'Replace program and FPGA circuit on Diretta')
+  const boot = button(p, 'Select Diretta Boot')
+  await flash.click()
+  await button(p, 'Select Diretta').click()
+  await button(p, 'Start loader').click()
+  await p.getByText(/Invalid response/).waitFor()
+  assert.equal(await replace.count(), 0)
+  assert.deepEqual(await p.evaluate(() => window.rates), [1200, 115200])
+  correctChip()
+  await boot.click()
+  await replace.waitFor()
+  await button(p, 'Cancel').click()
+  await boot.click()
+  await replace.waitFor()
+  await source(p, edited + '\n')
+  assert.ok(await flash.isDisabled())
+  assert.equal(await replace.count(), 0)
+  assert.deepEqual(
+    packets.map((p) => p.op),
+    [0, 0, 0],
+  )
+  await source(p, edited)
+  assert.match(await build(p), /Verified /)
+  await flash.click()
+  await boot.click()
+  await replace.click()
+  await p.getByText(/Verified. Reconnect Diretta/).waitFor()
+  assert.deepEqual(
+    packets.slice(0, 6).map((p) => p.op),
+    [0, 0, 0, 0, 0, 2],
+  )
+  assert.deepEqual(
+    Buffer.concat(packets.filter((p) => p.op === 3).map((p) => p.data)),
+    Buffer.concat([image, circuit]),
+  )
+  assert.equal(packets.at(-1).op, 4)
+  await source(
+    p,
+    'volatile unsigned char large[40000] = {1}; void setup(){large[0]++;} void loop(){}',
+  )
+  assert.match(await build(p), /Build stopped/)
+  assert.ok(await flash.isDisabled())
+})
+
+test('opening a local Diretta folder checks both profile files before switching boards', async (t) => {
+  const p = await start(t)
+  await p.evaluate(async () => {
+    const root = await navigator.storage.getDirectory()
+    const folder = await root.getDirectoryHandle('my-diretta', { create: true })
+    window.showDirectoryPicker = async () => folder
+    window.writeConfig = async (text) => {
+      const boards = await folder.getDirectoryHandle('boards')
+      const file = await boards.getFileHandle('diretta.toml')
+      const writer = await file.createWritable()
+      await writer.write(text)
+      await writer.close()
+    }
+  })
+  await p.locator('.name').click()
+  await button(p, 'New Diretta project').click()
+  await button(p, 'Create').click()
+  await p.getByText('Ready to build for Diretta').waitFor()
+  await p.locator('.name').click()
+  await button(p, 'Save in new folder').click()
+  await p.locator('footer').filter({ hasText: 'Saved to my-diretta' }).waitFor()
+  await p.locator('.name').click()
+  await p.locator('.menu button').filter({ hasText: 'chiare-blink' }).click()
+  await p.getByText('Ready to build for Chiare').waitFor()
+  const open = async () => {
+    await p.locator('.name').click()
+    await button(p, 'Open folder').click()
+  }
+  await p.evaluate(
+    (text) => window.writeConfig(text),
+    await readFile('../web/compiler/chiare/boards/chiare.toml', 'utf8'),
+  )
+  await open()
+  await p.getByText(/configuration must match the Diretta starter/).waitFor()
+  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.evaluate(
+    (text) => window.writeConfig(text),
+    await readFile('../web/compiler/diretta/boards/diretta.toml', 'utf8'),
+  )
+  await open()
+  await p.getByText('Ready to build for Diretta').waitFor()
+  assert.match(await build(p), /Linking Diretta · RV32IMAC/)
+  assert.equal((await artifact(p, 'FPGA circuit')).length, 99944)
+})
+
+async function terminal(p) {
+  await button(p, 'Terminal').click()
+  await p.waitForSelector('.console canvas')
+  await terminalOutput(p, 'Type weirdo')
+}
+async function terminalOutput(p, text) {
+  const output = p.getByRole('log', { name: 'Terminal output' })
+  await output
+    .filter({ hasText: text })
+    .waitFor({ state: 'attached' })
+    .catch(async (e) => {
+      throw Error(e.message + '\n' + (await output.textContent()))
+    })
+  return output.textContent()
+}
+async function enter(p, text = '') {
+  if (text) await p.keyboard.type(text)
+  await p.keyboard.press('Enter')
+}
+test('Ghostty edits, searches and completes commands and remembers history per project', async (t) => {
+  const p = await start(t)
+  const press = (key) => p.keyboard.press(key)
+  await terminal(p)
+  await enter(p, 'weirdo')
+  await terminalOutput(p, 'Usage: weirdo')
+  await press('ArrowUp')
+  await enter(p, ' --version')
+  await terminalOutput(p, /weirdo [0-9.]+ \(browser\)/)
+  await p.keyboard.type('weirdo board lis')
+  await press('ArrowUp')
+  await press('ArrowDown')
+  await enter(p, 't')
+  await terminalOutput(p, 'diretta  AG32VF303KCU6')
+  await p.keyboard.type('cd sr')
+  await press('Tab')
+  await enter(p)
+  await p.keyboard.type('cat ma')
+  await press('Tab')
+  await enter(p)
+  await terminalOutput(p, 'void setup()')
+  await p.keyboard.type('xpen main.cp')
+  await press('Home')
+  await press('Delete')
+  await p.keyboard.type('o')
+  await press('End')
+  await enter(p, 'p')
+  await terminalOutput(p, '~/src ❯ open main.cpp')
+  await p.keyboard.type('pd')
+  await press('ArrowLeft')
+  await enter(p, 'w')
+  await terminalOutput(p, '❯ pwd\n/src')
+  await enter(p, 'open ../weird.toml')
+  await p.locator('.tabs .active').filter({ hasText: 'weird.toml' }).waitFor()
+  await enter(p, 'ls')
+  await terminalOutput(p, '❯ ls\nmain.cpp')
+  await button(p, 'Output').click()
+  await button(p, 'Terminal').click()
+  await press('Control+l')
+  await p.keyboard.type('weirdo boa')
+  await press('ArrowRight')
+  await enter(p)
+  await terminalOutput(p, '❯ weirdo board list')
+  await press('Control+r')
+  await enter(p, 'version')
+  await terminalOutput(p, /weirdo [0-9.]+ \(browser\)/)
+  await p.keyboard.type('discard')
+  await press('Control+c')
+  await p.evaluate(() => {
+    const clipboardData = new DataTransfer()
+    clipboardData.setData('text/plain', 'weirdo\ninfo\n')
+    document.activeElement.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    )
+  })
+  await press('Control+c')
+  await enter(p, 'weirdo erase')
+  await terminalOutput(p, 'requires --yes')
+  assert.deepEqual(await p.evaluate(() => window.commands), [])
+  await p.reload()
+  await terminal(p)
+  await press('ArrowUp')
+  await enter(p)
+  await terminalOutput(p, 'weirdo erase requires')
+  await enter(p, 'weirdo init "My new sketch" --board diretta --runtime arduino')
+  await p.getByText('Ready to build for Diretta').waitFor()
+  await terminal(p)
+  await enter(p, 'history')
+  assert.doesNotMatch(await terminalOutput(p, '1  history'), /erase|version/)
+  await enter(p, 'weirdo board check boards/diretta.toml')
+  await terminalOutput(p, 'Valid: diretta')
+})
+
+test('terminal sync, cancellation, build, review and identification use the offline IDE', async (t) => {
+  const p = await start(t)
+  await terminal(p)
+  await enter(p, 'weirdo info --help')
+  await terminalOutput(p, 'Usage: weirdo info')
+  await enter(p, 'weirdo --board diretta flash')
+  await terminalOutput(p, 'This project targets Chiare')
+  assert.deepEqual(await p.evaluate(() => window.commands), [])
+  await enter(p, 'weirdo info')
+  await terminalOutput(p, 'CH32X035G8U6 verified.')
+  assert.deepEqual(await p.evaluate(() => window.commands), [0xa1, 0xa7])
+  await enter(p, 'weirdo sync')
+  await terminalOutput(p, 'browser compiler ready.')
+  await p.keyboard.type('weirdo bu')
+  await p.keyboard.press('Tab')
+  await enter(p)
+  await p.keyboard.press('Control+c')
+  await terminalOutput(p, 'Build canceled')
+  assert.ok(await button(p, 'Flash…').isDisabled())
+  await enter(p, 'weirdo --env prototype build')
+  await terminalOutput(p, '✓ Verified')
+  assert.equal(await p.locator('.panels .selected').innerText(), 'Terminal')
+  await enter(p, 'weirdo flash')
+  await button(p, 'Use BOOT').waitFor()
+  assert.deepEqual(await p.evaluate(() => window.commands), [0xa1, 0xa7])
+})
+
+test('terminal monitor uses one serial reader and releases it on interrupt', async (t) => {
+  const p = await start(t)
+  await p.evaluate(() => {
+    window.events = []
+    const serial = new EventTarget()
+    const port = new EventTarget()
+    port.getInfo = () => ({ usbVendorId: 0x1209, usbProductId: 1 })
+    port.open = async ({ baudRate }) => {
+      window.events.push(baudRate)
+      let reader
+      port.readable = new ReadableStream({
+        start(c) {
+          reader = c
+        },
+      })
+      port.writable = new WritableStream({
+        write(data) {
+          reader.enqueue(data)
+        },
+      })
+    }
+    port.setSignals = async () => {}
+    port.close = async () => {
+      window.events.push('closed')
+    }
+    serial.getPorts = async () => [port]
+    serial.requestPort = async () => port
+    Object.defineProperty(navigator, 'serial', { value: serial })
+  })
+  await terminal(p)
+  await enter(p, 'weirdo ports')
+  await terminalOutput(p, '1209:0001')
+  const log = p.waitForEvent('download')
+  await enter(p, 'weirdo monitor --log capture.txt')
+  await terminalOutput(p, 'Connected at 115200')
+  await p.keyboard.type('loopback')
+  await terminalOutput(p, 'loopback')
+  await p.keyboard.press('Control+c')
+  await terminalOutput(p, 'Serial closed.')
+  assert.equal((await readFile(await (await log).path())).toString(), 'loopback')
+  assert.deepEqual(await p.evaluate(() => window.events), [115200, 'closed'])
+  await p.keyboard.press('Control+l')
+  await enter(p, 'history')
+  assert.doesNotMatch(await terminalOutput(p, '3  history'), /loopback/)
+  await enter(p, 'weirdo monitor --baud=1200')
+  await terminalOutput(p, '1200 baud restarts')
+  await enter(p, 'weirdo monitor --baud 9600 --seconds 1 --no-input')
+  await terminalOutput(p, 'Receive only.')
+  await p.keyboard.type('suppressed')
+  assert.doesNotMatch(await terminalOutput(p, 'Serial closed.'), /suppressed/)
+  assert.deepEqual(await p.evaluate(() => window.events), [115200, 'closed', 9600, 'closed'])
+})
+
+test('offline add, lock, tree and remove control which library sources are linked', async (t) => {
+  const p = await start(t)
+  const { zipSync, strToU8 } = await import('fflate')
+  const { gzipSync } = await import('node:zlib')
+  const archive = zipSync({
+    'Blink-1.0.0/library.properties': strToU8('name=Blink\nversion=1.0.0\n'),
+    'Blink-1.0.0/src/Blink.h': strToU8('void blink();'),
+    'Blink-1.0.0/src/Blink.cpp': strToU8('#include "Blink.h"\nvoid blink(){delay(100);}'),
+  })
+  const url = 'https://downloads.arduino.cc/libraries/Blink.zip'
+  const index = gzipSync(
+    JSON.stringify({
+      libraries: [
+        {
+          name: 'Blink',
+          version: '1.0.0',
+          url,
+          checksum: 'SHA-256:' + createHash('sha256').update(archive).digest('hex'),
+        },
+      ],
+    }),
+  )
+  await p.evaluate(
+    async ({ index, url, archive }) => {
+      const cache = await caches.open('weirdo-arduino-archives-v1')
+      await cache.put(
+        'https://downloads.arduino.cc/libraries/library_index.json.gz',
+        new Response(new Uint8Array(index)),
+      )
+      await cache.put(url, new Response(new Uint8Array(archive)))
+    },
+    { index: [...index], url, archive: [...archive] },
+  )
+  await source(p, '#include <Blink.h>\nvoid setup(){} void loop(){blink();}')
+  await terminal(p)
+  await p.locator('.tree').getByText('weird.toml').click()
+  await source(
+    p,
+    '# keep my project notes\n' + (await readFile('../web/compiler/chiare/weird.toml', 'utf8')),
+  )
+  await button(p, 'Terminal').click()
+  await enter(p, 'weirdo add Blink@1.0.0 --offline')
+  await terminalOutput(p, '1 Arduino librar')
+  await enter(p, 'cat weird.toml')
+  await terminalOutput(p, '# keep my project notes')
+  await terminalOutput(p, 'libraries/Blink')
+  await enter(p, 'weirdo tree --locked')
+  await terminalOutput(p, 'Blink 1.0.0 (editable path)')
+  await enter(p, 'weirdo cache prune')
+  await terminalOutput(p, 'Removed cached library downloads')
+  await p.reload()
+  await terminal(p)
+  await enter(p, 'weirdo build')
+  await terminalOutput(p, 'Compiling libraries/Blink/src/Blink.cpp')
+  await terminalOutput(p, '✓ Verified')
+  await enter(p, 'weirdo remove Blink')
+  await terminalOutput(p, '0 Arduino libraries')
+  assert.ok(await button(p, 'Flash…').isDisabled())
+  await enter(p, 'weirdo build')
+  await terminalOutput(p, 'Build stopped')
+  await terminalOutput(p, 'Blink.h: No such file')
+})
+
+test('browser PIOC assembly creates a real header and binary for disassembly', async (t) => {
+  const p = await start(t)
+  await p.getByTitle('New source file').click()
+  await p.getByLabel('Filename').fill('led.asm')
+  await p.getByLabel('Filename').press('Enter')
+  await source(p, 'loop: BS SFR_PORT_IO, 0\n JMP loop\n')
+  await terminal(p)
+  await enter(p, 'weirdo pioc asm src/led.asm -o src/led.h')
+  await terminalOutput(p, 'Wrote src/led.h')
+  await enter(p, 'cat src/led.h')
+  await terminalOutput(p, '#define LED_LOOP 0x1')
+  const pending = p.waitForEvent('download')
+  await enter(p, 'weirdo pioc asm src/led.asm --format bin -o led.bin')
+  const binary = await readFile(await (await pending).path())
+  assert.equal(binary.toString('hex'), '00000b480160')
+  await enter(p, 'weirdo pioc disasm led.bin')
+  await terminalOutput(p, '001  480B')
+  await selectFile(p, binary, 'read.bin')
+  await enter(p, 'weirdo pioc disasm read.bin')
+  await terminalOutput(p, /Select read.bin to inspect it[\s\S]*002  6001  JMP/)
+  await selectFile(p, await readFile('../web/compiler/diretta/boards/diretta.toml'), 'custom.toml')
+  await enter(p, 'weirdo board check custom.toml')
+  await terminalOutput(p, 'Valid: diretta / ag32vf303kcu6')
+  await enter(p, 'weirdo pioc asm src/led.asm -o weird.toml')
+  await terminalOutput(p, 'weird.toml already exists')
+})
+
+test('terminal checks the loader, keeps inspection read-only and requires erase confirmation', async (t) => {
+  const p = await start(t)
+  await terminal(p)
+  const ops = () => p.evaluate(() => window.commands)
+  await enter(p, 'weirdo erase')
+  await terminalOutput(p, 'requires --yes')
+  await enter(p, 'weirdo erase --yes --all')
+  await terminalOutput(p, 'Full SWD erase')
+  await enter(p, 'weirdo option-bytes --reset-pin gpio --write')
+  await terminalOutput(p, 'read-only inspection')
+  assert.deepEqual(await ops(), [])
+  await enter(p, 'weirdo info flash')
+  await terminalOutput(p, 'Application: 61440 bytes. Data: 2048 bytes.')
+  await enter(p, 'weirdo option-bytes')
+  await terminalOutput(p, 'a5 5a e7 18')
+  assert.deepEqual(await ops(), [0xa1, 0xa7, 0xa1, 0xa7])
+  p.once('dialog', (d) => d.dismiss())
+  await enter(p, 'weirdo erase --yes')
+  await terminalOutput(p, 'Erase canceled')
+  assert.equal((await ops()).includes(0xa4), false)
+  p.once('dialog', (d) => d.accept())
+  await enter(p, 'weirdo erase --yes')
+  await terminalOutput(p, 'Chiare erased.')
+  assert.deepEqual((await ops()).slice(-6), [0xa1, 0xa7, 0xa1, 0xa7, 0xa4, 0xa2])
+})
+
+async function mockDiretta(p) {
+  const packets = []
+  let wrongChip = true
+  await p.exposeFunction('acknowledge', (bytes) => {
+    const packet = Buffer.from(bytes)
+    assert.equal(packet.toString('ascii', 0, 4), 'DUB1')
+    assert.equal(packet.readUInt32LE(packet.length - 4), crc32(packet.subarray(0, -4)))
+    packets.push({ op: packet[14], data: packet.subarray(16, -4) })
+    const ack = Buffer.alloc(20)
+    ack.write('DUR1')
+    ack.writeUInt32LE(packet.readUInt32LE(4), 4)
+    ack.writeUInt32LE(wrongChip ? 1 : 0x40200001, 8)
+    ack.writeUInt32LE(crc32(ack.subarray(0, 16)), 16)
+    return Array.from(ack)
+  })
+  await p.evaluate(() => {
+    window.rates = []
+    let reply
+    const port = Object.assign(new EventTarget(), {
+      async open({ baudRate }) {
+        window.rates.push(baudRate)
+      },
+      async setSignals() {},
+      async close() {},
+      readable: {
+        getReader: () => ({
+          async read() {
+            return { value: new Uint8Array(reply), done: false }
+          },
+          cancel() {},
+          releaseLock() {},
+        }),
+      },
+      writable: {
+        getWriter: () => ({
+          async write(bytes) {
+            reply = await window.acknowledge(Array.from(bytes))
+          },
+          abort() {},
+          releaseLock() {},
+        }),
+      },
+    })
+    Object.defineProperty(navigator, 'serial', { value: { requestPort: async () => port } })
+    Object.defineProperty(navigator, 'usb', { value: undefined })
+  })
+  return {
+    packets,
+    correctChip() {
+      wrongChip = false
+    },
+  }
+}
+
+async function selectFile(p, bytes, name = 'test.elf') {
+  await p.evaluate(
+    ({ data, name }) => {
+      window.showOpenFilePicker = async () => [
+        { getFile: async () => new File([Uint8Array.from(data)], name) },
+      ]
+    },
+    { data: Array.from(bytes), name },
+  )
+}
+
+test('offline flash checks a selected ELF before offering a loader and clears stale builds', async (t) => {
+  const p = await start(t)
+  assert.match(await build(p), /Verified/)
+  const elf = await artifact(p, 'ELF')
+  await selectFile(p, elf)
+  await terminal(p)
+  await enter(p, 'weirdo flash test.elf')
+  await p.getByText('test.elf · Flash', { exact: true }).waitFor()
+  assert.deepEqual(await p.evaluate(() => window.commands), [])
+  await selectFile(p, [0, 1, 2, 3])
+  await terminal(p)
+  await enter(p, 'weirdo flash test.elf')
+  await terminalOutput(p, 'Build stopped')
+  assert.ok(await button(p, 'Flash…').isDisabled())
+  assert.deepEqual(await p.evaluate(() => window.commands), [])
+})
+
+for (const packed of [false, true]) {
+  const path = packed ? process.env.WEIRDO_TEST_PYTHON_ELF : process.env.WEIRDO_TEST_RAM_ELF
+  test(
+    packed
+      ? 'Diretta flash sends both native Python slots and skips the loader record'
+      : 'Diretta run uses RAM and the exact desktop program with the bundled fabric',
+    { skip: !path },
+    async (t) => {
+      const p = await start(t)
+      await p.locator('.name').click()
+      await button(p, 'New Diretta project').click()
+      await button(p, 'Create').click()
+      await p.getByText('Ready to build for Diretta').waitFor()
+      await p.reload()
+      await p.waitForSelector('.view-lines')
+      const { packets, correctChip } = await mockDiretta(p)
+      correctChip()
+      await selectFile(p, await readFile(path))
+      await terminal(p)
+      await enter(p, packed ? 'weirdo run test.elf' : 'weirdo flash test.elf')
+      await terminalOutput(p, 'Build stopped')
+      await enter(p, packed ? 'weirdo flash test.elf' : 'weirdo run test.elf')
+      await p.getByText(packed ? /test.elf · Flash · MicroPython/ : /test.elf · RAM/).waitFor()
+      assert.deepEqual(packets, [])
+      await button(p, 'Select Diretta Boot').click()
+      await button(p, packed ? 'Install MicroPython on Diretta' : 'Run in RAM on Diretta').click()
+      await p.getByText(/Verified. Reconnect Diretta/).waitFor()
+      assert.deepEqual(
+        packets.slice(0, 3).map((p) => p.op),
+        [0, 0, packed ? 2 : 1],
+      )
+      const pack = JSON.parse(await readFile('../web/compiler/pack/diretta.json', 'utf8'))
+      assert.deepEqual(
+        Buffer.concat(packets.filter((p) => p.op === 3).map((p) => p.data)),
+        Buffer.concat([
+          await readFile(path + '.bin'),
+          packed ? await readFile(path + '-vm.bin') : Buffer.from(pack['fabric.bin'], 'base64'),
+        ]),
+      )
+      assert.equal(packets.at(-1).op, 4)
+    },
+  )
+}
+
+test('Diretta erase needs a known chip and confirmation on the same connection', async (t) => {
+  const p = await start(t)
+  await p.locator('.name').click()
+  await button(p, 'New Diretta project').click()
+  await button(p, 'Create').click()
+  await p.getByText('Ready to build for Diretta').waitFor()
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  const { packets, correctChip } = await mockDiretta(p)
+  await terminal(p)
+  await enter(p, 'weirdo erase --yes')
+  await terminalOutput(p, 'Invalid response')
+  correctChip()
+  p.once('dialog', (d) => d.dismiss())
+  await enter(p, 'weirdo erase --yes')
+  await terminalOutput(p, 'Erase canceled')
+  assert.deepEqual(
+    packets.map((p) => p.op),
+    [0, 0],
+  )
+  p.once('dialog', (d) => d.accept())
+  await enter(p, 'weirdo erase --yes')
+  await terminalOutput(p, 'Erased the saved program and circuit')
+  assert.deepEqual(
+    packets.map((p) => p.op),
+    [0, 0, 0, 5],
+  )
+})
+
+test('offline Diretta MicroPython builds changed source and imported modules into both flash slots', async (t) => {
+  const p = await start(t)
+  await terminal(p)
+  await enter(p, 'weirdo init nope --board chiare --runtime micropython')
+  await terminalOutput(p, 'MicroPython on Diretta')
+  await enter(p, 'weirdo init py --board diretta --runtime micropython')
+  await p.getByText('Ready to build for Diretta').waitFor()
+  await p.waitForSelector('.view-lines')
+  assert.match(await build(p), /Checked both MicroPython slots/)
+  const starter = await artifact(p, 'Binary')
+  assert.ok(starter.includes('from machine import Pin'))
+  await source(p, 'import helper\nprint("hello from python")\n')
+  await p.getByTitle('New source file').click()
+  await p.getByLabel('Filename').fill('helper.py')
+  await p.getByLabel('Filename').press('Enter')
+  await source(p, 'print(42)\n')
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  await terminal(p)
+  await enter(p, 'weirdo sync --locked --offline')
+  await terminalOutput(p, 'browser compiler ready.')
+  await enter(p, 'weirdo build')
+  await terminalOutput(p, '✓ Verified')
+  await button(p, 'Output').click()
+  const binary = await artifact(p, 'Binary')
+  const vm = await artifact(p, 'MicroPython VM')
+  assert.equal(binary.length, 36864)
+  assert.equal(vm.length, 99944)
+  assert.ok(binary.includes('helper.py\0main.py\0\0'))
+  assert.ok(binary.includes('print(42)\n\0import helper\nprint("hello from python")\n\0'))
+  assert.ok(!binary.includes('from machine import Pin'))
+  const elf = await artifact(p, 'ELF')
+  if (process.env.WEIRDO_TEST_PYTHON_VM) {
+    const { execFileSync } = await import('node:child_process')
+    execFileSync(process.env.WEIRDO_TEST_PYTHON_VM, ['../web/compiler/test_vm.py'], {
+      input: elf,
+      stdio: ['pipe', 'inherit', 'inherit'],
+    })
+  }
+  await source(p, '#' + 'x'.repeat(37000))
+  assert.match(await build(p), /exceed the application slot/)
+  assert.ok(await button(p, 'Flash…').isDisabled())
+  assert.deepEqual(await p.evaluate(() => window.commands), [])
+})
+
+test('runtime picker keeps the original draft and exports editable Rust starters offline', async (t) => {
+  const { unzipSync, strFromU8 } = await import('fflate')
+  const p = await start(t)
+  await source(p, '// original Arduino sketch\nvoid setup() {} void loop() {}')
+  await button(p, 'Choose runtime for Chiare').click()
+  const radio = (name) => p.getByRole('radio', { name, exact: true })
+  assert.equal(await radio('Arduino').isChecked(), true)
+  assert.equal(await radio('MicroPython').count(), 0)
+  await p.getByLabel('Project name').fill('my-async-app')
+  await radio('Embassy').check()
+  await button(p, 'Create').click()
+  await p.getByText('Ready to build for Chiare').waitFor()
+  assert.equal(await button(p, 'Build').count(), 1)
+  await source(p, '// my async application')
+  await p.reload()
+  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.locator('.name').click()
+  const files = unzipSync(await artifact(p, 'Export ZIP'))
+  assert.equal(strFromU8(files['src/main.rs']), '// my async application')
+  assert.match(strFromU8(files['weird.toml']), /executor = "embassy"/)
+  for (const path of [
+    'Cargo.toml',
+    'vendor/weird-hal/Cargo.toml',
+    'boards/chiare.toml',
+    'build.rs',
+    '.cargo/config.toml',
+  ])
+    assert.ok(files[path]?.length, path)
+  await terminal(p)
+  await enter(p, 'weirdo build')
+  await terminalOutput(p, 'Missing main entry')
+  await p.locator('.name').click()
+  await button(p, 'New Diretta project').click()
+  await radio('MicroPython').waitFor()
+  await radio('Rust').check()
+  await button(p, 'Create').click()
+  await p.getByText('Ready to build for Diretta').waitFor()
+  await p.locator('.name').click()
+  const rust = unzipSync(await artifact(p, 'Export ZIP'))
+  assert.match(strFromU8(rust['weird.toml']), /executor = "none"/)
+  assert.ok(rust['src/main.rs'].length)
+  await button(p, 'Choose runtime for Diretta').click()
+  assert.ok(await radio('Rust').isChecked())
+  await radio('MicroPython').check()
+  await button(p, 'Create').click()
+  await p.getByText('Ready to build for Diretta').waitFor()
+  await p.locator('.tabs .active').filter({ hasText: 'main.py' }).waitFor()
+  await p.locator('.name').click()
+  await p.locator('.menu button').filter({ hasText: 'chiare-blink' }).click()
+  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.locator('.name').click()
+  const original = unzipSync(await artifact(p, 'Export ZIP'))
+  assert.match(strFromU8(original['src/main.cpp']), /original Arduino sketch/)
+})
+
+test('terminal Rust projects save and reopen with their SDK and extra modules', async (t) => {
+  const p = await start(t)
+  await terminal(p)
+  await enter(p, 'weirdo init clock --board chiare --runtime rust')
+  await p.locator('.tabs .active').filter({ hasText: 'main.rs' }).waitFor()
+  await p.locator('[title="New source file"]').click()
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tabs .active').filter({ hasText: 'helpers.rs' }).waitFor()
+  await source(p, 'pub const PERIOD: u32 = 250;')
+  await p.evaluate(async () => {
+    const root = await navigator.storage.getDirectory()
+    const dir = await root.getDirectoryHandle('clock', { create: true })
+    window.showDirectoryPicker = async () => dir
+  })
+  await p.locator('.name').click()
+  await button(p, 'Save in new folder').click()
+  await p
+    .getByText(/Saved to clock/)
+    .first()
+    .waitFor({ timeout: 30000 })
+  await p.locator('.name').click()
+  await button(p, 'New Chiare project').click()
+  await button(p, 'Create').click()
+  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.locator('.name').click()
+  await button(p, 'Open folder').click()
+  await p.getByText('Ready to build for Chiare').waitFor({ timeout: 30000 })
+  await p.locator('.tree').getByText('helpers.rs').click()
+  await p.locator('.tabs .active').filter({ hasText: 'helpers.rs' }).waitFor()
+  await p
+    .locator('.view-lines')
+    .getByText(/PERIOD/)
+    .first()
+    .waitFor()
+  await button(p, 'Build').click()
+  await button(p, 'Cancel').click()
+  await p
+    .locator('.output')
+    .getByText(/Build canceled/)
+    .waitFor()
+  assert.ok(await button(p, 'Flash…').isDisabled())
+  assert.match(await build(p), /Verified /)
+
+  // A local build script must never run in the browser or be silently ignored.
+  await p.evaluate(async () => {
+    const folder = await window.showDirectoryPicker()
+    const script = await folder.getFileHandle('build.rs')
+    const file = await script.createWritable()
+    await file.write('fn main() { panic!("local build script"); }')
+    await file.close()
+  })
+  await p.locator('.name').click()
+  await button(p, 'New Chiare project').click()
+  await button(p, 'Create').click()
+  await p.locator('.tabs .active').filter({ hasText: 'main.cpp' }).waitFor()
+  await p.locator('.name').click()
+  await button(p, 'Open folder').click()
+  await p
+    .locator('.output')
+    .getByText(/Experimental browser SDK/)
+    .waitFor({ timeout: 30000 })
+  assert.match(await build(p), /build.rs differs from the browser SDK/)
+  assert.ok(await button(p, 'Flash…').isDisabled())
+  assert.deepEqual(await p.evaluate(() => window.commands), [])
+})
+
+test('workbench creates files inline, reuses previews and keeps unfinished project setup', async (t) => {
+  const p = await start(t)
+  const tree = p.locator('.tree')
+  const tabs = p.locator('.tabs')
+  const input = p.getByRole('textbox', { name: 'Filename' })
+  await p.getByTitle('New source file', { exact: true }).click()
+  assert.equal(await p.getByRole('dialog').count(), 0)
+  await input.fill('main.cpp')
+  await input.press('Enter')
+  await tree.getByRole('alert').waitFor()
+  await input.press('Escape')
+  assert.equal(await input.count(), 0)
+  await p.getByTitle('New source file', { exact: true }).click()
+  await input.fill('other.cpp')
+  await input.press('Enter')
+  await tabs.locator('.active').filter({ hasText: 'other.cpp' }).waitFor()
+  await p.getByTitle('Close src/other.cpp').click()
+  await tree.getByText('weird.toml').click()
+  await tabs.locator('.preview').filter({ hasText: 'weird.toml' }).waitFor()
+  await tree.getByText('other.cpp').click()
+  assert.equal(await tabs.getByText('weird.toml').count(), 0)
+  await source(p, '// keep this file')
+  assert.equal(await tabs.locator('.preview').count(), 0)
+  await tree.getByText('weird.toml').dblclick()
+  assert.equal(await tabs.locator('.preview').count(), 0)
+  await button(p, 'Choose runtime for Chiare').click()
+  await p.getByLabel('Project name').fill('save-my-setup')
+  await p.locator('.board-options label').filter({ hasText: 'Diretta' }).click()
+  await p.getByRole('radio', { name: 'MicroPython' }).check()
+  assert.equal(await p.getByRole('dialog').count(), 0)
+  await tabs.getByText('other.cpp').click()
+  await p.locator('.view-lines').getByText(/keep/).first().waitFor()
+  await tabs.getByText('New project').click()
+  assert.equal(await p.getByLabel('Project name').inputValue(), 'save-my-setup')
+  assert.ok(await p.getByRole('radio', { name: 'MicroPython' }).isChecked())
+  await button(p, 'Cancel').click()
+  await tabs.locator('.active').filter({ hasText: 'other.cpp' }).waitFor()
+  await p.getByText('Ready to build for Chiare').waitFor()
+  await tabs.getByText('other.cpp').dragTo(tabs.getByText('main.cpp'))
+  await p.reload()
+  await tabs.locator('.active').filter({ hasText: 'other.cpp' }).waitFor()
+  assert.equal(await tabs.locator('div button:first-child').first().innerText(), 'other.cpp')
+  await p.getByTitle('Close src/other.cpp').click()
+  await p.keyboard.press('F1')
+  await p.getByRole('combobox').fill('>reopen')
+  await p.keyboard.press('Enter')
+  await tabs.locator('.active').filter({ hasText: 'other.cpp' }).waitFor()
+})
+
+test('workbench file and command pickers, project search and terminal restore focus', async (t) => {
+  const p = await start(t)
+  const press = (key) => p.keyboard.press(key)
+  const quick = p.getByRole('combobox')
+  await press('ControlOrMeta+p')
+  await quick.fill('mncpp:8:4')
+  await press('Enter')
+  await p.locator('.position').filter({ hasText: 'Ln 8, Col 4' }).waitFor()
+  await press('Control+g')
+  await quick.fill(':10')
+  await press('Enter')
+  await p.locator('.position').filter({ hasText: 'Ln 10, Col 1' }).waitFor()
+  await press('ControlOrMeta+Shift+f')
+  const input = p.getByLabel('Search project')
+  assert.ok(await input.evaluate((el) => document.activeElement === el))
+  await p.keyboard.type('led_builtin')
+  await p.locator('.search-pane mark').first().waitFor()
+  await p.getByTitle('Match case').click()
+  await p
+    .locator('.search-pane')
+    .getByText(/0 matches/)
+    .waitFor()
+  await input.fill('LED_BUILTIN')
+  await p.locator('.search-pane mark').first().click()
+  await p.locator('.position').filter({ hasText: 'Ln 10, Col 24' }).waitFor()
+  await press('F1')
+  await quick.fill('>show terminal')
+  await press('Enter')
+  await terminalOutput(p, 'Type weirdo')
+  await p.keyboard.type('pw')
+  await press('F1')
+  await quick.waitFor()
+  await press('Escape')
+  await enter(p, 'd')
+  await terminalOutput(p, '❯ pwd\n/')
+  await press('Control+Backquote')
+  await p.locator('.console').waitFor({ state: 'hidden' })
+  await press('Control+Backquote')
+  await p.locator('.terminal-host').waitFor()
+  await terminalOutput(p, '❯ pwd\n/')
+  await press('F1')
+  await quick.fill('>toggle side')
+  await press('Enter')
+  await p.locator('aside').waitFor({ state: 'hidden' })
+  await press('ControlOrMeta+Shift+e')
+  await p.locator('.tree').waitFor()
+})
+
+test('workbench remembers resized panes, toggles the panel and fits narrow screens', async (t) => {
+  const p = await start(t)
+  const width = () => p.locator('aside').evaluate((el) => el.offsetWidth)
+  const height = () => p.locator('.console').evaluate((el) => el.offsetHeight)
+  const w = await width()
+  const h = await height()
+  await p.getByRole('separator', { name: 'Explorer width' }).press('ArrowRight')
+  await p.getByRole('separator', { name: 'Panel height' }).press('ArrowUp')
+  assert.equal(await width(), w + 16)
+  assert.equal(await height(), h + 16)
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  assert.equal(await width(), w + 16)
+  assert.equal(await height(), h + 16)
+  await p.getByTitle('Maximize panel').click()
+  assert.ok((await height()) > h + 100)
+  await p.getByTitle('Restore panel').click()
+  await p.getByTitle('Close panel').click()
+  await p.locator('.console').waitFor({ state: 'hidden' })
+  await p.keyboard.press('ControlOrMeta+j')
+  await p.locator('.console').waitFor()
+  await p.setViewportSize({ width: 390, height: 760 })
+  await p.locator('aside').waitFor({ state: 'hidden' })
+  await p.getByTitle('Close panel').click()
+  await p.getByTitle('Open panel').click()
+  await p.getByTitle('Toggle explorer').click()
+  await button(p, 'Search').click()
+  await p.getByLabel('Search project').waitFor()
+  await p.getByTitle('Close side bar').click()
+  await p.locator('.name').click()
+  await button(p, 'New Diretta project').click()
+  await p.getByRole('radio', { name: 'MicroPython' }).check()
+  assert.equal(
+    await p.locator('.new-project').evaluate((el) => el.scrollWidth <= el.clientWidth),
+    true,
+  )
+  assert.equal(await p.locator('header').evaluate((el) => el.scrollWidth <= el.clientWidth), true)
+})
+
+test('multi-cursor and line commands edit and undo within the same model', async (t) => {
+  const { unzipSync, strFromU8 } = await import('fflate')
+  const p = await start(t)
+  const exportCode = async () => {
+    await p.locator('.name').click()
+    return strFromU8(unzipSync(await artifact(p, 'Export ZIP'))['src/main.cpp'])
+  }
+  await source(p, 'int x;\nint x;')
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  const cursor = p.locator('.monaco-editor [role=textbox]').first()
+  await p.keyboard.press('Control+g')
+  await p.getByRole('combobox').fill(':1:2')
+  await p.keyboard.press('Enter')
+  await p.locator('.position').filter({ hasText: 'Ln 1, Col 2' }).waitFor()
+  await p.keyboard.press('ControlOrMeta+d')
+  await p.keyboard.press('ControlOrMeta+d')
+  await p.keyboard.type('long')
+  const after = await exportCode()
+  assert.equal(after, 'long x;\nlong x;')
+  await cursor.focus()
+  await p.keyboard.press('ControlOrMeta+z')
+  assert.equal(await exportCode(), 'int x;\nint x;')
+  await source(p, '// first\n// second')
+  await p.keyboard.press('Alt+ArrowUp')
+  assert.equal(await exportCode(), '// second\n// first')
+})
+
+test('editable TOML validates offline, protects uploads, survives broken drafts and builds after repair', async (t) => {
+  const p = await start(t)
+  const { unzipSync, strFromU8 } = await import('fflate')
+  const project = await readFile('../web/compiler/chiare/weird.toml', 'utf8')
+  const original = await readFile('../web/compiler/chiare/boards/chiare.toml', 'utf8')
+  const profile =
+    '# bench setup\n' + project.replaceAll('prototype', 'lab').replace('features = []', '')
+  const board = '# matches the hardware\n' + original.replaceAll('4617', '0x1209')
+  const tree = p.locator('.tree')
+  await tree.getByText('weird.toml').click()
+  await source(p, profile)
+  await tree.getByText('boards', { exact: true }).click()
+  await tree.getByText('chiare.toml').click()
+  await source(p, board)
+  assert.match(await build(p), /Verified /)
+  assert.equal(await button(p, 'Flash…').isDisabled(), false)
+  await source(p, board.replace('115200', '9600'))
+  assert.ok(await button(p, 'Flash…').isDisabled())
+  await button(p, 'Build').click()
+  const problems = p.locator('.console .failure')
+  await problems.filter({ hasText: 'console.baud' }).click()
+  await p.locator('.position').filter({ hasText: 'Ln 13, Col 8' }).waitFor()
+  await terminal(p)
+  await enter(p, 'weirdo flash')
+  await terminalOutput(p, 'console.baud')
+  assert.deepEqual(await p.evaluate(() => window.commands), [])
+  await source(p, board)
+  await tree.getByText('weird.toml').click()
+  await source(p, 'schema = 1\n[env.invalid')
+  await p.reload()
+  await button(p, 'Show problems').click()
+  await problems.filter({ hasText: 'weird.toml:2:' }).waitFor()
+  await p.locator('.name').click()
+  const draft = unzipSync(await artifact(p, 'Export ZIP'))
+  assert.equal(strFromU8(draft['weird.toml']), 'schema = 1\n[env.invalid')
+  assert.equal(strFromU8(draft['boards/chiare.toml']), board)
+  await source(p, profile)
+  await p.getByText('No compiler errors').waitFor()
+  assert.match(await build(p), /Verified /)
+})
+
+test('offline folder repair and renamed environment round trip', async (t) => {
+  const p = await start(t)
+  const board = await readFile('../web/compiler/chiare/boards/chiare.toml', 'utf8')
+  const manifest =
+    (await readFile('../web/compiler/chiare/weird.toml', 'utf8')).replaceAll('prototype', 'daily') +
+    '\n# preserve this when editing the board\n'
+  await p.evaluate(
+    async ({ board }) => {
+      const root = await navigator.storage.getDirectory()
+      const folder = await root.getDirectoryHandle('repair', { create: true })
+      window.showDirectoryPicker = async () => folder
+      for (const [path, content] of Object.entries({
+        'weird.toml': 'bad = [',
+        'boards/chiare.toml': board,
+        'src/main.cpp': 'void setup(){} void loop(){}',
+      })) {
+        const parts = path.split('/')
+        const dir =
+          parts.length > 1 ? await folder.getDirectoryHandle(parts[0], { create: true }) : folder
+        const writer = await (
+          await dir.getFileHandle(parts.at(-1), { create: true })
+        ).createWritable()
+        await writer.write(content)
+        await writer.close()
+      }
+    },
+    { board },
+  )
+  await p.locator('.name').click()
+  await button(p, 'Open folder').click()
+  await p.locator('.name').filter({ hasText: 'repair' }).waitFor()
+  await button(p, 'Show problems').click()
+  await p.locator('.console .failure').first().click()
+  await source(p, manifest)
+  await p.getByText('No compiler errors').waitFor()
+  await button(p, 'Save to folder').click()
+  await p.locator('footer').filter({ hasText: 'Saved to repair' }).waitFor()
+  assert.equal(
+    await p.evaluate(async () =>
+      (
+        await (await (await window.showDirectoryPicker()).getFileHandle('weird.toml')).getFile()
+      ).text(),
+    ),
+    manifest,
+  )
+  await p.locator('.name').click()
+  await button(p, 'Open folder').click()
+  await p.getByText('Ready to build for Chiare').waitFor()
+  await terminal(p)
+  await enter(p, 'weirdo --env daily build')
+  await terminalOutput(p, '✓ Verified')
+})
+
+test('Rust and Embassy compile edited modules offline for both CPU and memory profiles', async (t) => {
+  const p = await start(t)
+  p.setDefaultTimeout(35000)
+  assert.equal(await p.evaluate(() => crossOriginIsolated), true)
+  const starters = JSON.parse(await readFile('rust-starters.json', 'utf8'))
+  for (const target of ['diretta', 'chiare'])
+    for (const runtime of ['rust', 'embassy']) {
+      const board = target === 'diretta' ? 'Diretta' : 'Chiare'
+      const ram = target === 'diretta' && runtime === 'rust'
+      await p.locator('.name').click()
+      await button(p, 'New ' + board + ' project').click()
+      await p
+        .getByRole('radio', { name: runtime === 'rust' ? 'Rust' : 'Embassy', exact: true })
+        .check()
+      await button(p, 'Create').click()
+      await p
+        .locator('.output')
+        .getByText(/Experimental browser SDK/)
+        .waitFor()
+      const log = await build(p)
+      assert.match(log, /Verified /, log)
+      assert.match(log, ram ? /riscv32imac-unknown-none-elf/ : /riscv32imc-unknown-none-elf/)
+      assert.ok(await button(p, ram ? 'Run…' : 'Flash…').isEnabled())
+      const before = await artifact(p, 'Binary')
+      const elf = await artifact(p, 'ELF')
+      t.diagnostic(
+        `${target} ${runtime} · ${before.length} bytes · ${createHash('sha256').update(before).digest('hex')}`,
+      )
+      assert.equal(elf.readUInt16LE(18), 243)
+      assert.ok(elf.includes(Buffer.from('browser_main')))
+      if (runtime === 'embassy') assert.ok(elf.includes(Buffer.from('browser_spawn')))
+      if (target === 'diretta' && runtime === 'embassy' && process.env.WEIRDO_TEST_RUST_VM) {
+        const { execFileSync } = await import('node:child_process')
+        execFileSync(process.env.WEIRDO_TEST_RUST_VM, ['../web/compiler/test_rust.py'], {
+          input: elf,
+          stdio: ['pipe', 'inherit', 'inherit'],
+        })
+      }
+      if (target === 'chiare') assert.ok(elf.includes(Buffer.from('__weird_ch32_usb_recovery')))
+      if (ram) assert.ok(before.length <= 8192)
+      if (target === 'chiare') {
+        const doc = runtime === 'rust' ? 'chiare' : 'embassy'
+        const guide = await readFile('../docs/src/content/docs/hal/' + doc + '.md', 'utf8')
+        const lesson = guide.split('```rust\n')[1].split('```')[0]
+        assert.match(lesson, /board::pin!/)
+        await source(p, lesson)
+        const built = await build(p)
+        assert.match(built, /Verified /, built)
+        assert.ok((await artifact(p, 'ELF')).includes(Buffer.from('browser_led')))
+      }
+      const main = starters[target][runtime]['src/main.rs']
+      await p.getByTitle('New source file', { exact: true }).click()
+      await p.getByLabel('Filename').press('Enter')
+      await p.locator('.tabs .active').filter({ hasText: 'helpers.rs' }).waitFor()
+      await source(p, 'pub fn marker() { core::hint::black_box(0x724f5354u32); }')
+      await p.locator('.tabs').getByText('main.rs').click()
+      const code =
+        main.replace(/(fn main\([^)]*\) -> ! \{)/, '$1\n    helpers::marker();') +
+        '\nmod helpers;\n'
+      await source(p, code)
+      assert.ok(await button(p, ram ? 'Run…' : 'Flash…').isDisabled())
+      if (target === 'diretta' && runtime === 'embassy') {
+        await terminal(p)
+        await enter(p, 'weirdo build')
+        await terminalOutput(p, '✓ Verified')
+        await button(p, 'Output').click()
+      } else assert.match(await build(p), /Verified /)
+      assert.notDeepEqual(await artifact(p, 'Binary'), before)
+      if (target === 'diretta' && runtime === 'embassy') {
+        await selectFile(p, elf)
+        await terminal(p)
+        await enter(p, 'weirdo flash test.elf')
+        await p.getByText(/test\.elf · Flash · Bundled FPGA circuit/).waitFor()
+      }
+      await p.locator('.tree').getByText('helpers.rs').click()
+      await p.locator('.tabs .active').filter({ hasText: 'helpers.rs' }).waitFor()
+      await source(p, '// invalid type\npub fn marker() { let _: u32 = "wrong"; }')
+      assert.match(await build(p), /src\/helpers.rs:2:\d+: error: mismatched types/)
+      assert.ok(await button(p, ram ? 'Run…' : 'Flash…').isDisabled())
+      assert.deepEqual(await p.evaluate(() => window.commands), [])
+    }
+})
+
+test('another tab cannot start a second loader session during confirmation', async (t) => {
+  const first = await start(t)
+  const second = await first.context().newPage()
+  await second.addInitScript(() => {
+    window.requests = 0
+    Object.defineProperty(navigator, 'usb', {
+      value: {
+        requestDevice: async () => {
+          window.requests++
+          throw Error('picker opened')
+        },
+      },
+    })
+  })
+  await second.goto(first.url())
+  for (const page of [first, second]) {
+    await page.waitForSelector('.view-lines')
+    assert.match(await build(page), /Verified /)
+    await button(page, 'Flash…').click()
+    await button(page, 'Use BOOT').click()
+    if (page === first) await button(first, 'Replace program on Chiare').waitFor()
+  }
+  await second.getByText(/Another tab is using the loader/).waitFor()
+  assert.equal(await second.evaluate(() => window.requests), 0)
+  await button(first, 'Cancel').click()
+  await second.waitForFunction(
+    async () => !(await navigator.locks.query()).held.some((l) => l.name === 'weirdo-loader'),
+  )
+  await button(second, 'Use BOOT').click()
+  await second.getByText(/picker opened/).waitFor()
+  assert.equal(await second.evaluate(() => window.requests), 1)
+})
+
+test('Diretta bare Rust can build for flash and switch back to RAM', async (t) => {
+  const p = await start(t)
+  p.setDefaultTimeout(40000)
+  await p.locator('.name').click()
+  await button(p, 'New Diretta project').click()
+  await p.getByRole('radio', { name: 'Rust', exact: true }).check()
+  await p.getByRole('checkbox', { name: /Build for flash/ }).check()
+  await button(p, 'Create').click()
+  await p
+    .locator('.output')
+    .getByText(/Experimental browser SDK/)
+    .waitFor()
+  const files = JSON.parse(await readFile('rust-starters.json', 'utf8')).diretta.rust
+  const code = files['src/main.rs']
+    .replace(
+      'let _ = board::init();',
+      'let mut usb = board::init().fabric.usb;\n    let mut buf=[0u8; 64];',
+    )
+    .replace(
+      'core::hint::spin_loop();',
+      'let n=usb.read(&mut buf);\n        for b in &mut buf[..n] { *b ^= 0x20; }\n        let mut sent=0;\n        while sent<n { sent+=usb.write(&buf[sent..n]); }',
+    )
+  await source(p, code)
+  const log = await build(p)
+  assert.match(log, /Verified /, log)
+  assert.ok(await button(p, 'Flash…').isEnabled())
+  const binary = await artifact(p, 'Binary')
+  const fabric = await artifact(p, 'FPGA circuit')
+  assert.equal(fabric.length, 99944)
+  assert.equal((await artifact(p, 'ELF')).readUInt32LE(24), 0x8001d000)
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  await p.getByText('weird.toml', { exact: true }).first().click()
+  await source(p, files['weird.toml'])
+  assert.match(await build(p), /Verified /)
+  assert.ok(await button(p, 'Run…').isEnabled())
+  assert.notDeepEqual(await artifact(p, 'Binary'), binary)
+})
+
+test('nested sources, split editor, batch replace and pinout work offline', async (t) => {
+  const p = await start(t)
+  await p.getByTitle('New source file').click()
+  await p.getByLabel('Filename').fill('utils/clock.cpp')
+  await p.getByLabel('Filename').press('Enter')
+  await source(p, 'int clockExample() {return 51;}\n')
+  assert.match(await build(p), /Verified /)
+  await p.getByTitle('Toggle split editor').click()
+  assert.equal(await p.locator('.monaco-editor [role=textbox]').count(), 2)
+  await p.keyboard.press('ControlOrMeta+Shift+f')
+  await p.getByLabel('Search project').fill('clockExample')
+  await button(p, 'Replace').click()
+  await p.getByLabel('Replace with').fill('timerExample')
+  await button(p, 'Replace all').click()
+  await p.locator('.search-pane').getByText('0 matches in 0 files').waitFor()
+  await p.keyboard.press('F1')
+  await p.getByRole('combobox').fill('>File: Local History')
+  await p.getByRole('combobox').press('Enter')
+  await p.locator('aside summary').first().click()
+  await button(p, 'Restore draft').first().click()
+  await button(p, 'Pinout').click()
+  await button(p, 'PC14').click()
+  await p.getByText(/PC14 · .* text matches/).waitFor()
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  await p.keyboard.press('ControlOrMeta+Shift+o')
+  await p
+    .getByText(/Symbol clockExample/)
+    .first()
+    .waitFor()
+})
+
+test('source control persists staged bytes separately from later edits and only pushes on request', async (t) => {
+  const p = await start(t)
+  await p.addInitScript(() => {
+    const request = window.fetch
+    window.writes = []
+    window.creations = 0
+    const grants = ['install', 'approve', 'ready']
+    let checkoutFailed = false
+    window.fetch = async (input, init) => {
+      if (typeof input !== 'string' || !input.startsWith('/api/v1/')) return request(input, init)
+      if (input === '/api/v1/me') return Response.json({ login: 'ada' })
+      if (input === '/api/v1/github/creation') {
+        const status = grants.shift() ?? 'ready'
+        return Response.json({
+          login: 'ada',
+          status,
+          installationId: status === 'install' ? undefined : 42,
+        })
+      }
+      if (input === '/api/v1/github/repos' && init.method === 'POST') {
+        window.creations++
+        return Response.json({ repo: 'ada/blink', branch: 'main' })
+      }
+      if (input === '/api/v1/github/checkout') {
+        if (!checkoutFailed) {
+          checkoutFailed = true
+          return Response.json({ error: 'Connection interrupted' }, { status: 502 })
+        }
+        return Response.json({ head: 'a'.repeat(40), files: {} })
+      }
+      if (input === '/api/v1/github/commits') {
+        window.writes.push(JSON.parse(init.body))
+        return Response.json({ head: 'b'.repeat(40) })
+      }
+      throw Error('Unexpected GitHub operation')
+    }
+  })
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  await button(p, 'Source Control').click()
+  await p.getByText('Create private repository', { exact: true }).first().click()
+  await p.getByPlaceholder('Repository name').fill('blink')
+  const accessLink = (name) => p.getByRole('link', { name }).getAttribute('href')
+  assert.equal(
+    await accessLink('Install on @ada'),
+    'https://github.com/apps/weirdware-ide/installations/new',
+  )
+  await button(p, 'Check access again').click()
+  assert.equal(
+    await accessLink('Review installation'),
+    'https://github.com/settings/installations/42',
+  )
+  assert.equal(await p.evaluate(() => window.creations), 0)
+  await button(p, 'Check access again').click()
+  await button(p, 'Create private repository').click()
+  await p.getByText(/GitHub created ada\/blink/).waitFor()
+  await button(p, 'Retry connection').click()
+  await button(p, 'Stage src/main.cpp').click()
+  assert.equal(await p.evaluate(() => window.creations), 1)
+  await source(p, 'void setup(){} void loop(){}')
+  await p.reload()
+  await button(p, 'Source Control').click()
+  await button(p, 'Unstage src/main.cpp').waitFor()
+  await button(p, 'Stage src/main.cpp').waitFor()
+  assert.deepEqual(await p.evaluate(() => window.writes), [])
+  await p.getByPlaceholder('Commit message').fill('Stage original sketch')
+  await button(p, 'Commit & push staged').click()
+  await p.getByText(/ada\/blink · main · bbbbbbb/).waitFor()
+  const writes = await p.evaluate(() => window.writes)
+  assert.equal(writes.length, 1)
+  assert.equal(writes[0].head, 'a'.repeat(40))
+  assert.deepEqual(Object.keys(writes[0].files), ['src/main.cpp'])
+  assert.match(writes[0].files['src/main.cpp'], /D1 blinking/)
+  await button(p, 'Stage src/main.cpp').waitFor()
+})
+
+test('Arduino tabs generate simple prototypes and report the original filename', async (t) => {
+  const p = await start(t)
+  await source(p, '// Arduino sketch lives in main.ino')
+  await p.getByTitle('New source file').click()
+  await p.getByLabel('Filename').fill('main.ino')
+  await p.getByLabel('Filename').press('Enter')
+  await source(p, 'void setup(){later();}\nvoid loop(){}\nvoid later(){delay(1);}')
+  assert.match(await build(p), /Verified /)
+  await source(p, 'void setup(){unknown_function();}\nvoid loop(){}')
+  assert.match(await build(p), /src\/main.ino:1:/)
+})
+
+test('Verilog synthesis exports a LUT netlist and never offers a stale firmware pair', async (t) => {
+  const p = await start(t)
+  await p.locator('.name').click()
+  await button(p, 'New Diretta project').click()
+  await button(p, 'Create').click()
+  await p.getByText('Ready to build for Diretta').waitFor()
+  assert.match(await build(p), /Verified /)
+  await p.getByTitle('New source file').click()
+  await p.getByLabel('Filename').fill('top.v')
+  await p.getByLabel('Filename').press('Enter')
+  await source(p, 'module top(input a,b,output y); assign y=a^b; endmodule')
+  assert.ok(await button(p, 'Flash…').isDisabled())
+  await p.context().setOffline(false)
+  for (const offline of [false, true]) {
+    await p.context().setOffline(offline)
+    const saved = p.waitForEvent('download', { timeout: 45000 }).catch(() => undefined)
+    await button(p, 'Synthesize').click()
+    await p
+      .locator('.output')
+      .getByText(/Synthesized |Synthesis stopped/)
+      .first()
+      .waitFor({ timeout: 45000 })
+    assert.match(await p.locator('.output').innerText(), /Synthesized /)
+    const result = JSON.parse(await readFile(await (await saved).path(), 'utf8'))
+    assert.ok(Object.values(result.modules.top.cells).some((c) => c.type === '$lut'))
+  }
+})
+
+test('System follows the device on the welcome page and in Monaco until an override is chosen', async (t) => {
+  const p = await start(t)
+  const mode = p.getByLabel('Color mode')
+  const editorTheme = async (dark) => {
+    await p.waitForFunction(
+      (expected) =>
+        document.body.classList.contains('dark') === expected &&
+        !!document.querySelector(expected ? '.monaco-editor.vs-dark' : '.monaco-editor.vs'),
+      dark,
+    )
+  }
+  await p.getByTitle('Settings', { exact: true }).click()
+  assert.equal(await mode.inputValue(), 'system')
+  assert.deepEqual(await mode.locator('option').allTextContents(), ['System', 'Light', 'Dark'])
+  await p.emulateMedia({ colorScheme: 'dark' })
+  await editorTheme(true)
+  await p.emulateMedia({ colorScheme: 'light' })
+  await editorTheme(false)
+  await mode.selectOption('light')
+  await p.emulateMedia({ colorScheme: 'dark' })
+  await p.reload()
+  await editorTheme(false)
+  await p.keyboard.press('F1')
+  await p.locator('.quick-open input').fill('>Color Mode — System')
+  await p.keyboard.press('Enter')
+  await editorTheme(true)
+  await p.locator('.name').click()
+  await button(p, 'Welcome').click()
+  await p.locator('body.dark .welcome').waitFor()
+  assert.equal(await mode.inputValue(), 'system')
+  await p.emulateMedia({ colorScheme: 'light' })
+  await p.locator('body:not(.dark) .welcome').waitFor()
+  await mode.selectOption('dark')
+  await p.reload()
+  await p.locator('body.dark .welcome').waitFor()
+  await mode.selectOption('system')
+  await p.locator('body:not(.dark) .welcome').waitFor()
+})
+
+test('starter links open fresh drafts and editor settings survive reload', async (t) => {
+  const p = await start(t)
+  const original = p.url()
+  await p.goto(new URL('/new/diretta/embassy', original).href)
+  await p.getByText('Ready to build for Diretta').waitFor()
+  await button(p, 'Diretta · Embassy').waitFor()
+  assert.notEqual(p.url(), original)
+  await p.getByTitle('Settings', { exact: true }).click()
+  await p.getByLabel('Color mode').selectOption('dark')
+  await p.getByLabel('Build shortcut').selectOption('k')
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  await p.getByTitle('Settings', { exact: true }).click()
+  assert.equal(await p.getByLabel('Color mode').inputValue(), 'dark')
+  assert.equal(await p.getByLabel('Build shortcut').inputValue(), 'k')
+  await p.goto(original)
+  await p.getByText('Ready to build for Chiare').waitFor()
+})
+
+test('starter choices, keyboard access and recent drafts work at phone width', async (t) => {
+  const p = await start(t)
+  const original = p.url()
+  await p.setViewportSize({ width: 320, height: 660 })
+  for (const selector of ['header', '.panels', 'footer']) {
+    assert.ok(
+      await p.locator(selector).evaluate((el) => el.scrollWidth <= el.clientWidth),
+      selector,
+    )
+  }
+  await p.locator('aside').waitFor({ state: 'hidden' })
+  const toggle = p.getByTitle('Toggle explorer')
+  await toggle.press('Enter')
+  await p.locator('aside').waitFor()
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
+  assert.ok(await button(p, 'Explorer').evaluate((el) => el === document.activeElement))
+  await p.getByTitle('Settings', { exact: true }).click()
+  await p.getByLabel('Color mode').selectOption('dark')
+  await p.keyboard.press('Escape')
+  assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+  assert.ok(await toggle.evaluate((el) => el === document.activeElement))
+  await toggle.click()
+  await button(p, 'Source Control').click()
+  await button(p, 'Sign in to GitHub').waitFor()
+  await p.getByTitle('Close side bar').click()
+  await p.locator('.name').click()
+  await button(p, 'Welcome').click()
+  await p.locator('body.dark .recent').waitFor()
+  assert.equal(await p.locator('.starters button').count(), 7)
+  assert.equal(await p.locator('.welcome').evaluate((el) => el.scrollWidth <= el.clientWidth), true)
+  assert.equal(
+    await p.locator('.recent a').first().getAttribute('href'),
+    new URL(original).pathname,
+  )
+  await button(p, 'Chiare Arduino').click()
+  await p.locator('.name').getByText('chiare-blink-2', { exact: true }).waitFor()
+  assert.notEqual(p.url(), original)
+  await p.goto(new URL('/new/chiare/arduino', original).href)
+  await p.locator('.name').getByText('chiare-blink-3', { exact: true }).waitFor()
+  await p.goto(original)
+  await p.locator('.name').getByText('chiare-blink', { exact: true }).waitFor()
+})
+
+test('an unsupported browser can build without being sent to a disabled upload button', async (t) => {
+  const p = await start(t)
+  await p.addInitScript(() => {
+    Object.defineProperty(navigator, 'usb', { value: undefined, configurable: true })
+    Object.defineProperty(navigator, 'serial', { value: undefined, configurable: true })
+  })
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  await build(p)
+  await p.locator('.output [role=status]').filter({ hasText: 'Chrome or Edge' }).waitFor()
+  assert.ok(await button(p, 'Flash…').isDisabled())
+  assert.deepEqual(await p.evaluate(() => window.commands), [])
+})

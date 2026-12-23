@@ -1,0 +1,152 @@
+# Immutable toolchain release. URLs and SHA-256 values are upstream artifacts.
+version = "2026.11.02"
+rust = "1.95.0"
+
+[sources.ctags]
+url = "https://codeload.github.com/arduino/ctags/tar.gz/abc8fca7499f44c725122881cd380a88c37abe0e"
+sha256 = "1678bb7e19a6b0825353dc9c148744b3217102cd4c5c0fd43c995e18e1f05769"
+
+[hosts.aarch64-apple-darwin.rustc]
+url = "https://static.rust-lang.org/dist/2026-04-16/rustc-1.95.0-aarch64-apple-darwin.tar.xz"
+sha256 = "149e85a285b6eba58eb6c8bdf7deb1b93763890598e62cb635a712e3a8454f04"
+
+[hosts.aarch64-apple-darwin.cargo]
+url = "https://static.rust-lang.org/dist/2026-04-16/cargo-1.95.0-aarch64-apple-darwin.tar.xz"
+sha256 = "6c2ffed8e1ac9cf4dc9e80f282a869a6b237a153e7c55cca039d33de29d80aaf"
+
+[hosts.aarch64-apple-darwin.rust-std]
+url = "https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-aarch64-apple-darwin.tar.xz"
+sha256 = "9b30089b0f767cb91b2190ffec55a9beeb2a21a1405d8da0f664d7e09d08e6d8"
+
+[hosts.aarch64-apple-darwin.llvm-tools-preview]
+url = "https://static.rust-lang.org/dist/2026-04-16/llvm-tools-1.95.0-aarch64-apple-darwin.tar.xz"
+sha256 = "f3cf1f1532b31d39fa9f5bf67fd0388766e66d26db856c607eb4d855e957104e"
+
+[hosts.aarch64-apple-darwin.zig]
+url = "https://ziglang.org/download/0.16.0/zig-aarch64-macos-0.16.0.tar.xz"
+sha256 = "b23d70deaa879b5c2d486ed3316f7eaa53e84acf6fc9cc747de152450d401489"
+
+[hosts.aarch64-apple-darwin.python]
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16+20261026-aarch64-apple-darwin-install_only_stripped.tar.gz"
+sha256 = "353d5f1b4fd2715e7053f12f068435d5bbad16b91e057006b5d01e0925709a7e"
+
+[hosts.x86_64-apple-darwin.rustc]
+url = "https://static.rust-lang.org/dist/2026-04-16/rustc-1.95.0-x86_64-apple-darwin.tar.xz"
+sha256 = "33db457715446a69ed6f69f78f5fbb9ca8e17a16585d1d7a0060479bfe4c7afc"
+
+[hosts.x86_64-apple-darwin.cargo]
+url = "https://static.rust-lang.org/dist/2026-04-16/cargo-1.95.0-x86_64-apple-darwin.tar.xz"
+sha256 = "e2e1131ade2dddc0d779e0ab3a6a990085c7a654951235742823c3a1ce0f190f"
+
+[hosts.x86_64-apple-darwin.rust-std]
+url = "https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-x86_64-apple-darwin.tar.xz"
+sha256 = "2be13c14122b8d4d09b7f7c434fca9ae7215ec72049944189c88c4d9128ce504"
+
+[hosts.x86_64-apple-darwin.llvm-tools-preview]
+url = "https://static.rust-lang.org/dist/2026-04-16/llvm-tools-1.95.0-x86_64-apple-darwin.tar.xz"
+sha256 = "6e1eb11c58114797b28f65a7924d1c2248bf7e50b568e1e00e4b6282f1a89dd3"
+
+[hosts.x86_64-apple-darwin.zig]
+url = "https://ziglang.org/download/0.16.0/zig-x86_64-macos-0.16.0.tar.xz"
+sha256 = "0387557ed1877bc6a2e1802c8391953baddba76081876301c522f52977b52ba7"
+
+[hosts.x86_64-apple-darwin.python]
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16+20261026-x86_64-apple-darwin-install_only_stripped.tar.gz"
+sha256 = "37c38fda76fec1fbf310adcbafb7f0d96af13b5511bf8ea954c3aa8eec185734"
+
+[hosts.aarch64-unknown-linux-gnu.rustc]
+url = "https://static.rust-lang.org/dist/2026-04-16/rustc-1.95.0-aarch64-unknown-linux-gnu.tar.xz"
+sha256 = "0fe3689eeaed603e5ef24572d11597d3edadaefd2cb181674ad621260f2501d2"
+
+[hosts.aarch64-unknown-linux-gnu.cargo]
+url = "https://static.rust-lang.org/dist/2026-04-16/cargo-1.95.0-aarch64-unknown-linux-gnu.tar.xz"
+sha256 = "7c070aeba9bbf12073646995a03f36c346bb5f541d0078ba6d9dc2a7adaaf6af"
+
+[hosts.aarch64-unknown-linux-gnu.rust-std]
+url = "https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-aarch64-unknown-linux-gnu.tar.xz"
+sha256 = "3a21b271b1ff973b94d69b25e7a39992f9fbcae1ab6d9475844a23e6ad3908ac"
+
+[hosts.aarch64-unknown-linux-gnu.llvm-tools-preview]
+url = "https://static.rust-lang.org/dist/2026-04-16/llvm-tools-1.95.0-aarch64-unknown-linux-gnu.tar.xz"
+sha256 = "6ddb95a935eb75683890e284117dedb2e9d0e6cb51876dfa9ca884332c966370"
+
+[hosts.aarch64-unknown-linux-gnu.zig]
+url = "https://ziglang.org/download/0.16.0/zig-aarch64-linux-0.16.0.tar.xz"
+sha256 = "ea4b09bfb22ec6f6c6ceac57ab63efb6b46e17ab08d21f69f3a48b38e1534f17"
+
+[hosts.aarch64-unknown-linux-gnu.python]
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16+20261026-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
+sha256 = "bb4b6392670c5d3f93876996fcaa19858a4a413a0c7720144c18b0d6f1f0db2d"
+
+[hosts.x86_64-unknown-linux-gnu.rustc]
+url = "https://static.rust-lang.org/dist/2026-04-16/rustc-1.95.0-x86_64-unknown-linux-gnu.tar.xz"
+sha256 = "8426a3d170a5879f5682f5fbdd024a1779b3951e7baba685af2d6dc32a6dfc15"
+
+[hosts.x86_64-unknown-linux-gnu.cargo]
+url = "https://static.rust-lang.org/dist/2026-04-16/cargo-1.95.0-x86_64-unknown-linux-gnu.tar.xz"
+sha256 = "e74edd2cf7d0f1f1383b4f00eb90c843750bc489e2ccf7214e6476678a907425"
+
+[hosts.x86_64-unknown-linux-gnu.rust-std]
+url = "https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-x86_64-unknown-linux-gnu.tar.xz"
+sha256 = "047ea7098803d3500fa1072e9cee5392697e21525559e4458128a2bf874aa382"
+
+[hosts.x86_64-unknown-linux-gnu.llvm-tools-preview]
+url = "https://static.rust-lang.org/dist/2026-04-16/llvm-tools-1.95.0-x86_64-unknown-linux-gnu.tar.xz"
+sha256 = "037d534bb21bf1d833bb9ef6e2304878ecc5cc04176b6674a90a73fa7a4ac0b1"
+
+[hosts.x86_64-unknown-linux-gnu.zig]
+url = "https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz"
+sha256 = "70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00"
+
+[hosts.x86_64-unknown-linux-gnu.python]
+url = "https://github.com/astral-sh/python-build-standalone/releases/download/20261026/cpython-3.12.16+20261026-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+sha256 = "ce4f6d0a6cfdb3bed6e44c2f9affd85943c76a42e25ad3a259002f31d6fb8a20"
+
+[sources.target]
+url = "https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-riscv32imac-unknown-none-elf.tar.xz"
+sha256 = "09d568f3f445670917ee9aeb3a86374dae760da8a92d4bfecde88af7fe0bd6ad"
+
+[sources.make]
+url = "https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz"
+sha256 = "dd16fb1d67bfab79a72f5e8390735c49e3e8e70b4945a15ab1f81ddb78658fb3"
+
+[sources.newlib]
+url = "https://sourceware.org/pub/newlib/newlib-4.6.0.20260123.tar.gz"
+sha256 = "6ff27e3bf022666f43f7802255be680eeff722ac181b1725d21e2e8318604ee3"
+
+[sources.micropython]
+url = "https://codeload.github.com/micropython/micropython/tar.gz/0fd6c573ea815774668bbb16b8e197c8822368b2"
+sha256 = "77331374753ac6e524b9f7aa606fbcfd1cc2c6ae9fb567c971a2e31cb5de6225"
+
+[sources.micropython-lib]
+url = "https://codeload.github.com/micropython/micropython-lib/tar.gz/ee4bb8ff139e24c42b739935fbd8ec7c4d061e02"
+sha256 = "dda1a9e4e8388a13799df03aa5d8a3899d66f15d03032fdfedfaae173ffb06ab"
+
+[sources.arduino-api]
+url = "https://codeload.github.com/arduino/ArduinoCore-API/tar.gz/cd91833d90b4fe50e428021ba5051e2b7ceafc84"
+sha256 = "bd2e5f0ac42e90e6efb4470c2a762dbaa3f7ba39c4e8fad4749ea1cdde9836d6"
+
+
+[hosts.aarch64-apple-darwin.arduino-cli]
+url = "https://github.com/arduino/arduino-cli/releases/download/v1.5.1/arduino-cli_1.5.1_macOS_ARM64.tar.gz"
+sha256 = "cb952e8c1621c95ef5f1d17831c945e3d0ec5973f89c557a7ec8feb9c4f7d4c9"
+flat = true
+
+[hosts.x86_64-apple-darwin.arduino-cli]
+url = "https://github.com/arduino/arduino-cli/releases/download/v1.5.1/arduino-cli_1.5.1_macOS_64bit.tar.gz"
+sha256 = "c982e940027996bea9901050e95fae99c59c1dcfee54beedecaf28141e7bf2e7"
+flat = true
+
+[hosts.aarch64-unknown-linux-gnu.arduino-cli]
+url = "https://github.com/arduino/arduino-cli/releases/download/v1.5.1/arduino-cli_1.5.1_Linux_ARM64.tar.gz"
+sha256 = "1e69e077479f300614d4551334e0a33f08ee40b04315d83b8e7e0e94f0d0ee62"
+flat = true
+
+[hosts.x86_64-unknown-linux-gnu.arduino-cli]
+url = "https://github.com/arduino/arduino-cli/releases/download/v1.5.1/arduino-cli_1.5.1_Linux_64bit.tar.gz"
+sha256 = "28a8e119c498a25607821c36cb2dc49e8463941b261a0d99091baa7bc692dd2b"
+flat = true
+
+[sources.ch32-target]
+url = "https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-riscv32imc-unknown-none-elf.tar.xz"
+sha256 = "04befebf3b15372dacb7e6c0fcdab842c17a63ea58bf2f4cdccd7182ae9195c6"

@@ -1,0 +1,14 @@
+{
+  "baseline_commit": "2db5945",
+  "candidate_commit": "7331728",
+  "machine": "Apple M4",
+  "architecture": "arm64",
+  "macos": "26.5.2",
+  "data_sha256": "d91a78f24c89ada3a75109747bedbfa845e3a27aa6ef630f208287f57de9effc",
+  "data_hash_method": "sorted relative POSIX paths, each UTF-8 path + NUL + raw SHA-256 digest of the file",
+  "engine_sha256": {
+    "baseline": "fe6457109c4f42c9e44c9a3551aec807e1626c3a4ba4b6429d946f87e9094599",
+    "candidate": "74bcbda9665ae118f343749140c2442659bad1478ec798a24c78017979160ffc",
+    "yosys": "ba50f2e7bf298d9183a1448a9131cfc5d6a9de059af3f30c074e5b52932f07ba"
+  }
+}

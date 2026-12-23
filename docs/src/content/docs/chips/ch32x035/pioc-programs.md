@@ -1,0 +1,417 @@
+---
+title: "Writing PIOC programs"
+---
+
+You can write a PIOC program in two ways, and both compile with your
+firmware:
+
+- `#[pioc::program]` compiles a module written in a small subset of Rust.
+  Start here.
+- `pioc!` assembles WCH's WASM53B assembly. Use it when you want to place
+  every instruction yourself, or to reuse WCH's examples.
+
+Both produce the same `Program` value. `Pioc::run` loads either, the
+simulator runs either, and one firmware can mix them.
+
+| | `#[pioc::program]` | `pioc!` |
+| --- | --- | --- |
+| You write | `u8`, `u16`, `bool` and `[u8; N]` variables, `if`, `match`, loops, functions | Instructions, labels and `EQU`s |
+| Registers | Allocated for you; `static`s are shared with the host through typed handles | You pick `SFR_DATA_REG` numbers and document them |
+| Timing | Exact delays (`delay_us(10)` is 480 clocks); everything else costs what the generated code costs, which you can read in `ASM` | Every clock is yours |
+| Escape hatch | `asm!` for a few instructions inline | |
+| Tooling | rustfmt formats the module; errors point at your line | Errors point at the line and column of the literal |
+
+The PIOC itself is described in [PIOC](/chips/ch32x035/pioc/), which also
+covers the pins, the board `[pioc]` section and the `Pioc` driver.
+
+## Rust with `#[pioc::program]`
+
+### A first program
+
+This program drives a square wave on IO0. The host sets the half period
+through a shared variable and can ping the program over the mailbox without
+stopping the wave:
+
+```rust
+use weird_hal::pioc::program;
+
+#[program]
+mod square {
+    /// Half period in microseconds; the host may change it at any time.
+    pub static mut HALF_US: u16 = 500;
+    /// Completed periods, wrapping at 65536.
+    pub static mut PERIODS: u16 = 0;
+
+    fn main() -> ! {
+        IO0.set_output();
+        loop {
+            IO0.toggle();
+            delay_us(HALF_US);
+            if IO0.is_low() {
+                PERIODS += 1;
+            }
+            // Answer a ping with ping + 1.
+            if let Some(ping) = host::try_recv() {
+                host::send(ping + 1);
+            }
+            if !host::reply_pending() {
+                host::clear_interrupt();
+            }
+        }
+    }
+}
+```
+
+On the main core:
+
+```rust
+let mut pioc = board::pioc!(p).ok().unwrap();
+pioc.run(&square::PROGRAM)?;          // reset, copy, verify, start
+pioc.set(square::HALF_US, 100);       // 5 kHz from now on
+let pong = pioc.transact(41).await;   // 42
+let periods = pioc.get(square::PERIODS);
+```
+
+The module body never runs on the main core. The macro reads it, compiles it
+to PIOC code and replaces it with the module the host uses:
+
+| Item | What it is |
+| --- | --- |
+| `PROGRAM` | The assembled `Program`, for `Pioc::run`, `Pioc::load` or `Sim::with_program` |
+| `ASM` | The generated WASM53B source, as a `&str`. Print it to see what your code became |
+| `CLOCK_HZ` | The clock the delays assume |
+| Each `static` | A `Shared<T>` handle with the same name, type and visibility, for `Pioc::get`/`set` and `Sim::get`/`set` |
+| Each `const` | Unchanged, so the host can use the same command codes |
+
+The macro finds the PIOC types through `weird_pioc`, `weird_hal::pioc` or
+`weird_hal_wch::pioc`, whichever your crate depends on. Override that with
+`#[program(crate = path::to::pioc)]`. `#[program(clock_hz = 24_000_000)]`
+changes the clock the delays are computed for. weird-hal runs the CH32X035 at
+48 MHz, which is the default.
+
+Since the body is not compiled as normal Rust, statics need no `unsafe`, and
+`+` wraps instead of panicking on overflow.
+
+### How a program uses the PIOC
+
+The PIOC has no RAM besides its registers. Its only writable memory is the
+32 shared data registers, `SFR_DATA_REG0` to `SFR_DATA_REG31`, which the host
+can also read and write. The compiler places everything there:
+
+- `static`s take registers from `SFR_DATA_REG0` up, in declaration order.
+  `#[reg(5)]` pins one to a register, for a layout the host or a C program
+  depends on.
+- Each function's parameters, locals and temporaries form a frame at the top
+  of the register file. A function's frame sits below the frames of every
+  function that calls it, so a call never overwrites its caller's locals.
+  Functions that never call each other share registers.
+- Locals of a block are freed when the block ends.
+
+If statics and the deepest chain of frames need more than 32 registers, the
+build fails and names the function. Use fewer locals, `u8` instead of `u16`,
+or shorter-lived variables.
+
+The PIOC's return stack holds six entries and has no room for data, so:
+
+- Calls may nest at most six deep, counted from `main`. The compiler checks
+  this and prints the deepest chain. `#[inline]` functions are copied into
+  their callers and do not count.
+- Recursion is a compile error.
+
+Values are computed in the PIOC's single working register `A`. Programs
+start at `main`, which first runs the static initializers. If `main` returns,
+the PIOC sleeps.
+
+### The language in brief
+
+The [PIOC Rust reference](/chips/ch32x035/pioc-language/) covers every
+item, type, operator, statement and built-in. In brief:
+
+- **Items.** `static` and `static mut` variables (`u8`, `u16`, `bool`,
+  `[u8; N]`), `const` items, functions and `fn main()`. Nothing from outside
+  the module.
+- **Values.** `u8` and `u16` arithmetic wraps. Multiply only by constants,
+  divide only by constant powers of two, shift by constants. Comparisons are
+  unsigned.
+- **Control flow.** `if`/`else`, `match` on `u8` and `bool`, `loop`,
+  `while`, `for` over ranges, labelled `break` and `continue`, and
+  functions, with no recursion and at most six nested calls.
+- **Pins.** `IO0` and `IO1` have `set_output`, `set_high`, `set_low`,
+  `set(bool)`, `toggle`, `is_high`, `wait_high`, `wait_rise` and a few more.
+  `set(bool)` is a single write, so the pin changes on the same clock for
+  either value.
+- **Host.** `host::recv`, `host::reply`, `host::send`,
+  `if let Some(c) = host::try_recv()` and the interrupt and exchange calls.
+- **Time.** `delay_cycles`, `delay_ns`, `delay_us` and `delay_ms`, exact to
+  the clock for constants. `delay_us` also takes a variable.
+- **Hardware access.** `sfr::read`, `sfr::write`, `sfr::set_bit` and
+  `sfr::bit` for any PIOC register, `sram::read` for data in the PIOC SRAM,
+  and `asm!` for inline WASM53B with `{variable}` substitution.
+
+The reference ends with longer examples: a command interpreter, a UART
+transmitter whose every edge lands on an exact clock, a table read from SRAM,
+and the NEC infrared transmitter rewritten from the ready-made assembly
+program. Each one runs as a simulator test in the repository.
+
+### Timing
+
+Every PIOC instruction takes one clock, and jumps, calls, returns and taken
+skips take two. The generated code is deterministic: the same source always
+gives the same instructions. A few costs:
+
+| Code | Clocks |
+| --- | --- |
+| `x += 1` on a `u8` | 1 |
+| `w += 1` on a `u16` | 4 |
+| `if x == 3 { ... }` | 3 to enter, 4 to skip |
+| `if flag { ... }` on a `bool` | 2 to enter, 3 to skip |
+| `for _ in 0..8 { ... }` | 2 to start, 3 per pass (2 on the last) |
+| `loop { ... }` | 2 per pass, for the jump back |
+| A call to a non-inline function | About 2 per simple argument, 2 for `CALL`, 2 for `RET` |
+
+For anything timing-critical, read `square::ASM`, or measure the program in
+the [simulator](#test-on-your-computer), which counts clocks. Put the code
+that must be exact between `IO0.set_high()` and `IO0.set_low()` and measure
+the pulse.
+
+Programs longer than 1024 words cannot use conditional jumps everywhere,
+because those stay within a 1024-word page. The compiler then uses a skip
+and a `JMP` for every condition, which costs one more clock whether or not
+the branch is taken. Delays keep their exact length. Few programs get that
+long.
+
+### Sharing variables with the host
+
+`Pioc::get` and `Pioc::set` read and write a static by its handle. The
+simulator's `Sim::get` and `Sim::set` do the same.
+
+```rust
+pioc.set(square::HALF_US, 250);
+let n: u16 = pioc.get(square::PERIODS);
+```
+
+Two things to know:
+
+- The program initializes its statics when it starts, so a `set` right
+  after `run` may be overwritten. Writes while the PIOC is in reset are
+  ignored by the hardware. Set values after the program has answered a
+  command, or have the program wait for a command before it reads them.
+- A `u16` or an array is read and written one register at a time, so the
+  host can see half of an update the PIOC is making. Use the mailbox to hand
+  over values that must stay consistent.
+
+### Errors
+
+Mistakes are compile errors at the code that caused them:
+
+```text
+error: the PIOC has no multiplier: multiply by a constant
+  --> src/main.rs:31:28
+   |
+31 |             let area = w * h;
+   |                            ^
+
+error: calls nest 7 deep (main -> a -> b -> c -> d -> e -> f -> g); the PIOC stack holds 6. Mark helpers #[inline]
+
+error: out of data registers: statics use 30 and the locals of `scan` and its callers need 5; the PIOC has 32. Use fewer locals, smaller types, or pin statics low with #[reg(n)]
+```
+
+## Assembly with `pioc!`
+
+`pioc!` assembles WASM53B source when your firmware compiles. This program
+toggles IO0 as fast as it can and answers each host command with the
+command plus one:
+
+```rust
+use weird_hal::pioc::{Program, pioc};
+
+const SQUARE: Program<'static> = pioc!(
+    r#"
+            BS    SFR_PORT_DIR, SB_PORT_DIR0    ; IO0 is an output
+    LOOP:   BTSS  SFR_SYS_CFG, SB_DATA_SW_MR    ; answer read by the host?
+            BC    SFR_SYS_CFG, SB_INT_REQ       ; then drop the request
+            MOVL  1 << SB_PORT_OUT0
+            XOR   SFR_PORT_IO, F                ; toggle IO0
+            BTSS  SFR_SYS_CFG, SB_DATA_MW_SR    ; a host command?
+            JMP   LOOP
+            MOV   SFR_CTRL_WR, A                ; take it (clears the flag)
+            ADDL  1
+            MOVA  SFR_CTRL_RD                   ; answer command + 1
+            BS    SFR_SYS_CFG, SB_INT_REQ       ; and wake the host
+            JMP   LOOP
+    "#
+);
+
+let mut pioc = board::pioc!(p).ok().unwrap();
+pioc.run(&SQUARE)?;                  // reset, copy, verify, start
+let reply = pioc.transact(41).await; // 42, woken by the PIOC interrupt
+```
+
+Assembly errors become compile errors with the line, column and a caret:
+
+```text
+error: PIOC assembly, line 3, column 3: unknown instruction `MOVLW`; did you mean `MOVL`?
+```
+
+The macro also accepts one string literal per line, which puts each error on
+its exact line. `pioc!(file = "src/proto.asm")` reads the source from a file,
+and that file may `INCLUDE` other files. `Program::label("LOOP")` returns a
+label's address and works in `const` context.
+
+The ready-made programs in
+[`crates/weird-pioc-programs/asm`](https://github.com/weirdparts/weirdo/tree/main/crates/weird-pioc-programs/asm)
+are longer examples.
+
+### Assembly syntax
+
+The assembler follows WCH's WASM53B syntax from the RISC8B manual:
+
+- Mnemonics and symbols are case-insensitive, and symbols have at most 20
+  characters.
+- `NAME EQU expr` defines a constant. `LABEL:` defines a label. In the first
+  column, a label also works without the colon.
+- The directives are `ORG`, `DW`, `DB` (the same as `RETL`), `INCLUDE` and
+  `END`.
+- Comments start with `;`.
+- Write numbers as `0x5A`, `H'5A'`, `0b101`, `B'101'`, `0d43`, `D'43'`,
+  `43` or `'a'`.
+- Expressions evaluate right to left: `2 * 7-4` is 6. Parentheses also work.
+- All aliases work (`GOTO`, `INCF`, `BTFSS`, ...).
+
+The assembler predefines every SFR, bit and `WAITB` name from WCH's
+`PIOC_INC.ASM`, so `INCLUDE PIOC_INC.ASM` needs no file. WCH's example
+programs assemble unchanged.
+
+The assembler checks more than WASM53B does:
+
+- Code starts at address 1, because the PIOC never executes word 0, and a
+  nonzero word 0 is an error.
+- Conditional jumps (1 Ki-word page) and `CMPZ` targets (256-word page) must
+  stay in their page.
+- `JMP` and `CALL` targets must lie inside the 2048 words.
+- `MOVIP` and `MOVIA` take 8-bit addresses.
+- The assembler refuses `WRCODE` and `EXEC`, because that encoding is `BCTC`
+  on the PIOC.
+
+## Talking to the host
+
+The mailbox is one byte each way. The host writes a command to `SFR_CTRL_WR`,
+which sets `SB_DATA_MW_SR`. The program reads the command, which clears the
+flag. The program writes its answer to `SFR_CTRL_RD`, which sets
+`SB_DATA_SW_MR`, and raises `SB_INT_REQ` to interrupt the host. In Rust, the
+typical command loop is
+
+```rust
+loop {
+    let command = host::recv();
+    // work
+    host::reply(answer);
+}
+```
+
+and in assembly
+
+```text
+IDLE:   WAITB WB_DATA_MW_SR_1           ; host wrote SFR_CTRL_WR
+        MOV   SFR_CTRL_WR, A            ; read it (clears SB_DATA_MW_SR)
+        ...                             ; work
+        MOVA  SFR_CTRL_RD               ; answer (sets SB_DATA_SW_MR)
+        BS    SFR_SYS_CFG, SB_INT_REQ   ; interrupt the host
+        WAITB WB_DATA_SW_MR_0           ; until the host reads it
+        BC    SFR_SYS_CFG, SB_INT_REQ
+        JMP   IDLE
+```
+
+The driver's side of the protocol:
+
+- `try_receive` reads `SFR_CTRL_RD`, which clears `SB_DATA_SW_MR`. The host
+  never writes `SFR_CTRL_RD`.
+- As in WCH's examples, the program raises `SB_INT_REQ` with each answer and
+  drops it once it sees the host's read (`SB_DATA_SW_MR` back at 0).
+- Async waits finish only on `SB_INT_REQ`, and the interrupt keeps re-firing
+  while it stays set.
+- The transact calls first discard answers nobody collected, because a
+  program waiting for the host to read one cannot take the next command.
+- The PIOC raises no interrupt when it reads a command, so `send` polls
+  cooperatively.
+
+For more than a byte, use the shared registers: Rust statics, or in assembly
+`SFR_DATA_REG0` to `31` through `Pioc::write_data` and `read_data`. For bulk
+data such as a frame buffer, stop the PIOC and write it into the SRAM after
+the program with `Pioc::write_sram`.
+
+## Test on your computer
+
+The simulator runs a program with no hardware and counts clocks. With a
+`#[program]` module:
+
+```rust
+use weird_pioc::{sfr, sim::Sim};
+
+let mut sim = Sim::with_program(square::PROGRAM.code);
+sim.host_write(sfr::SYS_CFG, 0b0101);   // clock on, IO0 to the PIOC
+sim.run(100)?;                           // let the statics initialize
+sim.set(square::HALF_US, 10);
+sim.host_write(sfr::CTRL_WR, 41);
+sim.run_until(50_000, Sim::irq)?;
+assert_eq!(sim.host_read(sfr::CTRL_RD), 42);
+// High for 10 us (480 clocks) plus the rest of the loop.
+sim.run_until(50_000, |s| !s.level(0))?;
+sim.run_until(50_000, |s| s.level(0))?;
+let high = sim.run_until(50_000, |s| !s.level(0))?.unwrap();
+assert_eq!(high, 480 + 22);
+```
+
+`level(pin)` is the pad level, and `set_external()` drives a pin from
+outside. Assembly programs work the same way with `PROGRAM.code` from
+`pioc!`. Put `weird-pioc` in `[dev-dependencies]` and write ordinary
+`cargo test` tests.
+
+The simulator models:
+
+- instruction timing
+- every SFR
+- indirect addressing, including the `SFR_INDIR_ADDR2` auto-increment
+- the stack
+- `WAITB` with IO0 edge records
+- timer 0: timer and PWM modes, IO0 output, the `WAITB` timeout reset
+- the PWM bit codec
+- sleep and wake-up
+- pins with pull-ups and external drivers
+- the host handshake
+
+A stack overflow or an undefined word stops the simulator with a `Fault`.
+
+The manuals leave a few points open. The simulator settles them this way:
+
+- Reading `SFR_PRG_COUNT` returns the next address.
+- The codec period is `SFR_BIT_CYCLE` clocks. The manual says one more, but
+  hardware measured 55.99 clocks for 56, as WCH's example comment says.
+- A host write to `SFR_CTRL_RD` clears `SB_INT_REQ`, per the manual. In a
+  bench test it left `SB_DATA_SW_MR` and `SB_DATA_MW_SR` alone. The driver
+  never does this write.
+- Manchester mode is unverified.
+
+:::note
+**How the compiler is tested**
+
+The compiler's tests run its output in the simulator. They compare about
+3,000 byte and `u16` operations with Rust's results and time delays of 0 to
+a million clocks to the clock. They also check that every delay plan adds
+up to the requested length, up to the 8 s limit.
+:::
+
+## C and Arduino
+
+`weirdo pioc asm` turns either kind of source into a header:
+
+```sh
+weirdo pioc asm proto.asm -o proto.h
+weirdo pioc asm square.rs -o square.h
+```
+
+That writes `static const uint16_t PROTO[]` and `PROTO_<LABEL>` defines. A
+`.rs` file holds a `#[pioc::program]` module or just its items, and each
+static becomes `SQUARE_<NAME>_REG`, its data register index for
+`writeData`/`readData`. `--format` also takes `rust`, `list` and `bin`. See
+[C and Arduino](/chips/ch32x035/pioc/#c-and-arduino) for loading it.

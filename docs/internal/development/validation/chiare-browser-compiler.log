@@ -1,0 +1,64 @@
+Using /dev/cu.usbmodem11201
+b's' b'D1 blinking at 1 Hz'
+b'f' b'D1 blinking at 2 Hz'
+b'0' b'D1 off'
+b'1' b'D1 on'
+b's' b'D1 blinking at 1 Hz'
+Requesting 1200 baud entry
+Armed for one Chiare lesson on bus 1 port 1.2 only, checksum matches
+Opened 1a86:55e0 on 1-1.2
+reply a10002005623
+reply a7001a001f00a55a1fe000ff00ffffffffff00020600
+Chip, protection and identity check passed
+reply a10002005623
+reply a7001a001f00a55a1fe000ff00ffffffffff00020600
+reply a40002000000
+reply a3000200a600
+10%
+20%
+30%
+40%
+50%
+reply a3000200a600
+60%
+70%
+80%
+90%
+100%
+reply a20002000000
+Program and verify complete { resetAcknowledged: true }
+Using /dev/cu.usbmodem11201
+b's' b'D1 blinking at 1 Hz'
+b'f' b'D1 blinking at 2 Hz'
+b'0' b'D1 off'
+b'1' b'POC42'
+b's' b'D1 blinking at 1 Hz'
+Requesting 1200 baud entry
+Armed for one Chiare lesson on bus 1 port 1.2 only, checksum matches
+Opened 1a86:55e0 on 1-1.2
+reply a10002005623
+reply a7001a001f00a55a1fe000ff00ffffffffff00020600
+Chip, protection and identity check passed
+reply a10002005623
+reply a7001a001f00a55a1fe000ff00ffffffffff00020600
+reply a40002000000
+reply a3000200a600
+10%
+20%
+30%
+40%
+50%
+reply a3000200a600
+60%
+70%
+80%
+90%
+100%
+reply a20002000000
+Program and verify complete { resetAcknowledged: true }
+Using /dev/cu.usbmodem11201
+b's' b'D1 blinking at 1 Hz'
+b'f' b'D1 blinking at 2 Hz'
+b'0' b'D1 off'
+b'1' b'D1 on'
+b's' b'D1 blinking at 1 Hz'

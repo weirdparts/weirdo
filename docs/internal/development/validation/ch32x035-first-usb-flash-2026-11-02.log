@@ -1,0 +1,6 @@
+   Compiling wchisp v0.3.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/2f582b5395f4d4d7c10f04e050a3b1ba44b41ba63bd1d7ef20d368905b9bfcb6/crates/weirdo/helpers/wch/vendor/wchisp)
+   Compiling weirdo-wch v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/2f582b5395f4d4d7c10f04e050a3b1ba44b41ba63bd1d7ef20d368905b9bfcb6/crates/weirdo/helpers/wch)
+    Finished `release` profile [optimized] target(s) in 1.61s
+Requesting USB ISP through /dev/cu.usbmodemx0351 at 1200 baud
+CH32X035G8U6[0x5623] UID a1b2c3d400000002: erase 18432 bytes, program/verify 18328 bytes
+{"chip":"CH32X035G8U6","reset_acknowledged":true,"uid":"a1b2c3d400000002","verified":true}

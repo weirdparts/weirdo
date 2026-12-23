@@ -1,0 +1,104 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.191
+   Compiling winnow v1.0.4
+   Compiling const-oid v0.10.2
+   Compiling anyhow v1.0.104
+   Compiling serde v1.0.229
+   Compiling cfg-if v1.0.5
+   Compiling toml_writer v1.1.3+spec-1.1.0
+   Compiling critical-section v1.2.0
+   Compiling embedded-hal v1.0.0
+   Compiling pastey v0.2.3
+   Compiling weird-chip-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/4bee58c517450f53e3a79d0f82c3d4743341346ee9a84be2cd4e58f3c4f43a21/crates/weird-chip-config)
+   Compiling riscv-types v0.1.0
+   Compiling embedded-io v0.7.1
+   Compiling crc-catalog v2.5.0
+   Compiling embedded-hal-bus v0.3.0
+   Compiling crc v3.4.0
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling weird-app-image v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/4bee58c517450f53e3a79d0f82c3d4743341346ee9a84be2cd4e58f3c4f43a21/crates/weird-app-image)
+   Compiling riscv v0.16.1
+   Compiling hybrid-array v0.4.15
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling cpufeatures v0.3.1
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling weird-hal-artinchip v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/4bee58c517450f53e3a79d0f82c3d4743341346ee9a84be2cd4e58f3c4f43a21/crates/weird-hal-artinchip)
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling toml_datetime v1.1.2+spec-1.1.0
+   Compiling serde_spanned v1.1.2
+   Compiling toml v1.1.8+spec-1.1.0
+   Compiling serde_derive v1.0.229
+   Compiling weird-hal-macros v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/4bee58c517450f53e3a79d0f82c3d4743341346ee9a84be2cd4e58f3c4f43a21/crates/weird-hal-macros)
+   Compiling weird-hal v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/4bee58c517450f53e3a79d0f82c3d4743341346ee9a84be2cd4e58f3c4f43a21)
+   Compiling weird-board-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/4bee58c517450f53e3a79d0f82c3d4743341346ee9a84be2cd4e58f3c4f43a21/crates/weird-board-config)
+   Compiling weirdo-d121-payloads v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/4bee58c517450f53e3a79d0f82c3d4743341346ee9a84be2cd4e58f3c4f43a21/crates/weirdo/firmware/d121)
+    Finished `release` profile [optimized + debuginfo] target(s) in 3.33s
+Packed 14864 bytes for guition-jc4827q343 / q343: /workspace/weird-hal/docs/internal/development/runtime-probes/arduino-libraries/target/weirdo/q343/riscv32imac-unknown-none-elf/release/d121bav-ram-loader.aic
+guition-jc4827q343 on /dev/cu.usbserial-110. Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+Verified 1024/14864 SRAM bytesVerified 2048/14864 SRAM bytesVerified 3072/14864 SRAM bytesVerified 4096/14864 SRAM bytesVerified 5120/14864 SRAM bytesVerified 6144/14864 SRAM bytesVerified 7168/14864 SRAM bytesVerified 8192/14864 SRAM bytesVerified 9216/14864 SRAM bytesVerified 10240/14864 SRAM bytesVerified 11264/14864 SRAM bytesVerified 12288/14864 SRAM bytesVerified 13312/14864 SRAM bytesVerified 14336/14864 SRAM bytesVerified 14864/14864 SRAM bytes; executing.
+Verified and handed off 60416 PSRAM application bytes
+Symbols: target/weirdo/q343/application.elf. This ELF must match the running application.
+Serial terminal. Receive-only; Ctrl-C exits.
+PSRAM RUNTIME OK
+PSRAM ADOPT OK
+LIBRARIES_DRAW_PASS: touch the screen
+GFX_TOUCH 1 0
+GFX_TOUCH 2 0
+GFX_TOUCH 3 1
+GFX_TOUCH 4 1
+GFX_TOUCH 5 1
+GFX_TOUCH 6 1
+GFX_TOUCH 7 0
+GFX_TOUCH 8 0
+GFX_TOUCH 9 0
+GFX_TOUCH 10 1
+GFX_TOUCH 11 0
+GFX_TOUCH 12 0
+GFX_TOUCH 13 0
+GFX_TOUCH 14 1
+GFX_TOUCH 15 1
+GFX_TOUCH 16 0
+GFX_TOUCH 17 0
+GFX_TOUCH 18 0
+GFX_TOUCH 19 1
+GFX_TOUCH 20 1
+GFX_TOUCH 21 0
+GFX_TOUCH 22 0
+GFX_TOUCH 23 0
+GFX_TOUCH 24 1
+GFX_TOUCH 25 1
+GFX_TOUCH 26 1
+GFX_TOUCH 27 1
+GFX_TOUCH 28 0
+GFX_TOUCH 29 3
+GFX_TOUCH 30 3
+GFX_TOUCH 31 0
+GFX_TOUCH 32 3
+GFX_TOUCH 33 3
+GFX_TOUCH 34 0
+GFX_TOUCH 35 0
+GFX_TOUCH 36 0
+GFX_TOUCH 37 2
+GFX_TOUCH 38 3
+GFX_TOUCH 39 3
+GFX_TOUCH 40 3
+GFX_TOUCH 41 3
+GFX_TOUCH 42 3
+GFX_TOUCH 43 0
+GFX_TOUCH 44 0
+GFX_TOUCH 45 0
+INTENTIONAL_TRAP_AFTER_GFX: watchdog will reset the chip
+PSRAM TRAP cause=38000002 pc=400100fe value=00000000
+
+  0x400100fe: fault_site() at /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-1SqAi7/sketch/main.cpp:10:47
+WEIRDO NOR BOOT V1
+NOR VERIFIED; EXEC
+PSRAM RUNTIME OK
+PSRAM ADOPT OK

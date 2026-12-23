@@ -1,0 +1,12 @@
+[
+  {
+    "path": "/private/tmp/ag32-release-1210-r2/managed/project/target/weirdo/prototype/fabric-a1fdab51496d504d",
+    "bytes": 271510,
+    "reason": "Completed CPU design build cache; complete successful image, inputs, firmware and serial records retained in managed case."
+  },
+  {
+    "path": "/private/tmp/ag32-release-1210-r2/managed/project/target/weirdo/prototype/fabric-969a8dc9371b7607",
+    "bytes": 271290,
+    "reason": "Completed CPU design build cache; complete successful image, inputs, firmware and serial records retained in managed case."
+  }
+]

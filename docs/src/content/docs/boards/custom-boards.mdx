@@ -1,0 +1,103 @@
+---
+title: Custom boards
+description: Start a project for your own board, match the settings to your wiring and build your first program.
+---
+
+A **board file** tells weirdo how the parts on your board connect. Two
+boards can have the same chip and use different pins for the light.
+Change the pin in the board file and the same Arduino sketch can blink
+the light on either board.
+
+If you have a [Chiare](/boards/chiare/) or [Diretta](/boards/diretta/),
+follow its guide for the exact settings. For your own board, grab its
+wiring diagram and [install weirdo](/start/install/).
+
+## 1. Create a project
+
+Open a terminal in your projects folder. Run this command to create
+a new folder called `my-project`.
+
+```sh
+weirdo init my-project
+```
+
+At each prompt, type the number beside your choice and press Enter.
+
+1. **Board** — choose **Custom board**.
+2. **Chip** — match the full part number on your chip.
+3. **Start from** — choose **Minimal board** to enter your own wiring.
+4. **Runtime** — choose how you want to write your program.
+
+| Chip | Available choices |
+| --- | --- |
+| CH32X035G8U6 or CH32X035C8T6 | Arduino, Rust or Rust with Embassy |
+| AG32VF303KCU6 | Rust for custom boards. The [Diretta preset](/programming/) also offers Embassy, Arduino and MicroPython. |
+| D121BAV or D121BBV | Rust, Rust with Embassy, Arduino or MicroPython |
+
+For the LED example below, choose **Arduino** on a CH32X035.
+If you're using Rust, choose **Rust without an executor** for a simple
+loop or **Rust with Embassy** for multiple tasks. D121 boards also let
+you run Python with MicroPython. We've built D121BBV projects but haven't
+tested them on hardware.
+
+## 2. Check the connections
+
+Move into your new folder.
+
+```sh
+cd my-project
+```
+
+Open `boards/custom.toml` in a text editor. Compare the settings with
+your wiring diagram.
+
+- **CH32X035** — check that `supply_mv` matches the voltage at the chip.
+  For a 3.3 V supply, use `3300`. Check the USB data connections too.
+- **AG32** — check the connections for your programming probe. Choose
+  the FPGA circuits and their pins in `weird.toml`, as in the
+  [Diretta project](/boards/diretta/).
+- **D121** — the starter program sends text on PA0 and receives it on
+  PA1. Check those pins against your serial connection.
+
+### Example for a CH32X035 with an LED
+
+If your LED lights up when PB12 goes high, add these lines to the end
+of `boards/custom.toml`.
+
+```toml
+[pins.status_led]
+pin = "PB12"
+active_high = true
+```
+
+Use the pin from your own diagram. If a low signal turns on the light,
+set `active_high = false`. Skip this example if your board has no LED.
+
+## 3. Build on your computer
+
+Save the board file. In the same terminal, run both commands.
+
+```sh
+weirdo board check boards/custom.toml
+weirdo build
+```
+
+The first command checks the settings for conflicts. The second builds
+the program. Neither writes to the board or checks the physical wiring.
+
+## 4. Find your code
+
+| If you chose | Open |
+| --- | --- |
+| Arduino | `src/main.cpp` |
+| Rust or Embassy | `src/main.rs` |
+| MicroPython | `src/main.py` |
+
+Try a small change and run `weirdo build` again. In the CH32X035 Arduino
+sketch, for example, change the LED interval from `500` to `250` to
+double the blink rate.
+
+To put the program on your board, check the instructions for your chip
+in the [board configuration reference](/hal/board-files/).
+
+For Rust examples, see [the HAL guide](/hal/) or [read a button on a D121](/hal/d121/).

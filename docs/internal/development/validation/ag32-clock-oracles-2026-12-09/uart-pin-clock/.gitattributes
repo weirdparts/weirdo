@@ -1,0 +1,3 @@
+# Vendor outputs and raw captures are hashed evidence; retain their original bytes.
+*.qsf -text -whitespace
+*.csv -text -whitespace

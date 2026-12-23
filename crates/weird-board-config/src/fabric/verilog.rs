@@ -1,0 +1,389 @@
+use super::*;
+
+/// Wrapper lines for a core with `master = true`.
+const MASTER_PORT: &str = include_str!("../../fabric/master_port.v");
+/// The system-clock side of the port for a master core.
+const MASTER_BRIDGE: &str = include_str!("../../fabric/master_bridge.v");
+/// The master core's side of that port.
+const MASTER_CDC: &str = include_str!("../../fabric/master_cdc.v");
+/// The cores' side of the bus bridge when the cores run on the slower clock.
+const BUS_CDC: &str = include_str!("../../fabric/bus_cdc.v");
+
+/// What the open toolchain builds: one Verilog file and its pin constraints.
+#[derive(Debug, PartialEq)]
+pub struct Design {
+    pub verilog: String,
+    pub pcf: String,
+    /// Package pins with the weak pull-up on, as the toolchain takes them.
+    pub pull_ups: String,
+    /// Package pins by pad setting (`slow_slew`, `open_drain`, `low_drive`,
+    /// `bus_hold`), for settings that name any.
+    pub pads: BTreeMap<&'static str, Vec<String>>,
+    /// The image must carry the 60 MHz USB clock.
+    pub usb: bool,
+    /// Fabric and system clock in megahertz.
+    pub clock_mhz: u32,
+    /// Rate to time the fabric at, when its cores run below `clock_mhz`.
+    pub timing_mhz: Option<u32>,
+    /// Maximum external clock rate for the bounded PIN21 profile.
+    pub pin_clock_hz: Option<u32>,
+    /// Gate enable from the qualified IO5 pad.
+    pub pin_enable5: bool,
+    /// IO5 clocks an independent set of registers or one split RAM port.
+    pub pin_clock5: bool,
+    /// Optional independent IO5 burst limit for timing and cache identity.
+    pub pin_clock2_hz: Option<u32>,
+    /// Seconds each place-and-route attempt may take.
+    pub route_seconds: u32,
+    /// Pack for size (see [`Fabric::dense`]).
+    pub dense: bool,
+    /// Adders use LUTs (see [`Fabric::lut_adders`]).
+    pub lut_adders: bool,
+    /// See [`Fabric::allow_timing_failure`].
+    pub allow_timing_failure: bool,
+    /// The PLL runs from the RC oscillator instead of the crystal.
+    pub oscillator: bool,
+    /// The bus bridge takes the processor's lanes into registers first, so
+    /// only its first few stages need to sit by the lanes.
+    pub registered_lanes: bool,
+    /// Top-level instances whose registers run on the cores' clock (PLL
+    /// output 3, `timing_mhz`) when that differs from `clock_mhz`.
+    pub core_instances: Vec<String>,
+    /// Instances whose registers may take this many clocks.
+    pub multicycle: BTreeMap<String, u32>,
+    /// Instances whose registers are not timed.
+    pub false_paths: Vec<String>,
+    /// Source/destination exceptions using resolved core instance names.
+    pub paths: Vec<TimingPath>,
+    /// Top-level input ports and their delay after the clock, ns.
+    pub input_delay_ns: BTreeMap<String, f64>,
+    /// Top-level output ports and their delay before the clock, ns.
+    pub output_delay_ns: BTreeMap<String, f64>,
+}
+
+pub fn design(fabric: &Fabric) -> Result<Design> {
+    let instances = instances(fabric)?;
+    let bus: Vec<_> = instances
+        .iter()
+        .filter_map(|i| i.slot.map(|slot| (slot, i)))
+        .collect();
+    let system_mhz = clock_hz(fabric) / 1_000_000;
+    ensure!(
+        (bus.is_empty() && !instances.iter().any(|i| i.master)) || system_mhz <= BUS_MAX_MHZ,
+        "[fabric] clock_mhz = {system_mhz}: cores the processor reaches over its bus (registers or `master = true`) work up to {BUS_MAX_MHZ} MHz"
+    );
+    let split = fabric.external_clock.is_none() && core_hz(fabric) != clock_hz(fabric);
+    let mut verilog = String::new();
+    let mut seen = BTreeSet::new();
+    for instance in &instances {
+        if seen.insert(instance.module) {
+            writeln!(verilog, "{}", instance.verilog.trim_end())?;
+        }
+    }
+    // With core_mhz unlike the system clock the cores run on PLL output 3, a
+    // second global clock line; the build tags their registers. Requests
+    // cross between the clocks through handshakes that hold their data.
+    let mut core_instances: Vec<String> = Vec::new();
+    if split {
+        core_instances.extend(instances.iter().map(|i| format!("core_{}", i.name)));
+        if !bus.is_empty() {
+            writeln!(verilog, "{}", BUS_CDC.trim_end())?;
+            core_instances.push("weird_bus_cdc".into());
+        }
+        if instances.iter().any(|i| i.master) {
+            core_instances.push("weird_master_cdc".into());
+        }
+    }
+    if instances.iter().any(|i| i.master) {
+        writeln!(verilog, "{}", MASTER_CDC.trim_end())?;
+    }
+    if !bus.is_empty() {
+        writeln!(
+            verilog,
+            "{}",
+            include_str!("../../fabric/ahb_port.v").trim_end()
+        )?;
+    }
+    let mut ports = Vec::new();
+    let pin_clock5 = fabric
+        .external_clock
+        .as_ref()
+        .is_some_and(|c| c.second.is_some());
+    if fabric.external_clock.is_some() {
+        ports.push("input wire pin_clock".to_owned());
+        if fabric
+            .external_clock
+            .as_ref()
+            .is_some_and(|clock| clock.enable.is_some())
+        {
+            ports.push("input wire pin_clock_enable".to_owned());
+        } else if pin_clock5 {
+            ports.push("input wire pin_clock2".to_owned());
+        }
+    } else if bus.is_empty() {
+        ports.push("input wire clk".to_owned());
+    }
+    let mut pcf = String::new();
+    if fabric.external_clock.is_some() {
+        writeln!(pcf, "set_io pin_clock PIN_21")?;
+        if fabric
+            .external_clock
+            .as_ref()
+            .is_some_and(|clock| clock.enable.is_some())
+        {
+            writeln!(pcf, "set_io pin_clock_enable PIN_5")?;
+        } else if pin_clock5 {
+            writeln!(pcf, "set_io pin_clock2 PIN_5")?;
+        }
+    }
+    for instance in &instances {
+        for (direction, list) in [
+            ("input", &instance.inputs),
+            ("output", &instance.outputs),
+            ("inout", &instance.inouts),
+        ] {
+            for (port, pin) in list {
+                ports.push(format!("{direction} wire {}_{port}", instance.name));
+                writeln!(pcf, "set_io {}_{port} PIN_{pin}", instance.name)?;
+            }
+        }
+    }
+    writeln!(
+        verilog,
+        "(* top *) module top(\n  {}\n);",
+        ports.join(",\n  ")
+    )?;
+    if fabric.external_clock.is_some() {
+        let enable = if fabric
+            .external_clock
+            .as_ref()
+            .is_some_and(|clock| clock.enable.is_some())
+        {
+            ".ENA(pin_clock_enable), "
+        } else {
+            ""
+        };
+        writeln!(
+            verilog,
+            "  wire clk;\n  AG32_PIN_CLKBUF0 external_clock_buffer(.I(pin_clock), {enable}.CLK(clk));"
+        )?;
+        if pin_clock5 {
+            writeln!(
+                verilog,
+                "  wire clk2;\n  (* keep *) AG32_PIN_CLKBUF1 second_clock_buffer(.I(pin_clock2), .CLK(clk2));"
+            )?;
+        }
+    }
+    if !bus.is_empty() {
+        // Up to WAITLESS_BUS_HZ a transfer takes one data phase: the address
+        // phase is registered, the write lands and the read is answered in the
+        // data phase that follows. The processor's side of these paths is not
+        // in the fabric's timing analysis, and at 72 MHz reads and writes
+        // already failed on the board, so faster designs add wait states: the
+        // read is registered and the write lands a clock later, and HREADYOUT
+        // rises a clock after that. Read data reaches the processor later than
+        // HREADYOUT does, so raising both on one edge failed whenever the
+        // period fell between the two delays (112 to 136 MHz on one image).
+        // The lanes' processor side is outside the timing analysis, and one
+        // build latched the address a transfer late, so the request is taken
+        // from registered copies of the lanes a clock after its address phase.
+        let waited = split || clock_hz(fabric) > WAITLESS_BUS_HZ;
+        verilog.push_str(if waited {
+            include_str!("../../fabric/ahb_waited.v")
+        } else {
+            include_str!("../../fabric/ahb_direct.v")
+        });
+        verilog.push_str(include_str!("../../fabric/ahb_slave.v"));
+        // With split clocks the request is taken at the system clock, beside
+        // the processor's lanes, and handed to the cores' clock through a
+        // toggle and two resynchronizing registers each way (bus_cdc.v).
+        // HREADYOUT rises once the answer is back, three system clocks after
+        // the read data settles.
+        verilog.push_str(if split {
+            include_str!("../../fabric/bus_split.v")
+        } else if waited {
+            include_str!("../../fabric/bus_waited.v")
+        } else {
+            include_str!("../../fabric/bus_direct.v")
+        });
+        for (_, instance) in &bus {
+            writeln!(verilog, "  wire [31:0] rdata_{};", instance.name)?;
+        }
+        verilog.push_str(if waited {
+            "  assign bus_mux ="
+        } else {
+            "  assign hrdata ="
+        });
+        for (index, instance) in &bus {
+            write!(
+                verilog,
+                " bus_core == 3'd{index} ? rdata_{} :",
+                instance.name
+            )?;
+        }
+        verilog.push_str(" 32'd0;\n");
+    }
+    // Every input pad goes through one LUT. The toolchain has a special shape
+    // for a pad that feeds a register directly, and placement can break it.
+    for instance in &instances {
+        for (port, _) in instance.inputs.iter().chain(&instance.inouts) {
+            let name = format!("{}_{port}", instance.name);
+            writeln!(
+                verilog,
+                "  wire in_{name};\n  (* keep *) LUT #(.K(4), .INIT(16'haaaa)) buffer_{name}(.I({{3'b000, {name}}}), .Q(in_{name}));"
+            )?;
+        }
+        // A bidirectional pin is driven only while its core enables it.
+        for (port, _) in &instance.inouts {
+            let name = format!("{}_{port}", instance.name);
+            writeln!(
+                verilog,
+                "  wire out_{name}, oe_{name};\n  assign {name} = oe_{name} ? out_{name} : 1'bz;"
+            )?;
+        }
+    }
+    if instances.iter().any(|i| i.master) {
+        verilog.push_str(MASTER_PORT);
+        verilog.push_str(MASTER_BRIDGE);
+    }
+    // Interrupt lines 0 to 3, in name order: machine interrupts 16 to 19.
+    for instance in &instances {
+        let Some(line) = instance.irq else { continue };
+        writeln!(
+            verilog,
+            "  wire irq_{0};\n  MCU_IRQ{line} interrupt_{line}(.DOUT(irq_{0}));",
+            instance.name
+        )?;
+    }
+    for instance in &instances {
+        let mut connections = vec![".clk(clk)".to_owned()];
+        if pin_clock5 {
+            connections.push(".clk2(clk2)".to_owned());
+        }
+        if instance.master {
+            for port in [
+                "haddr", "htrans", "hwrite", "hsize", "hburst", "hwdata", "hrdata", "hready",
+                "hresp",
+            ] {
+                connections.push(format!(".m_{port}(mc_{port})"));
+            }
+        }
+        if let Some(index) = instance.slot {
+            connections.push(format!(".bus_we(bus_write & (bus_core == 3'd{index}))"));
+            connections.push(format!(
+                ".bus_addr(bus_addr[{}:0])",
+                address_bits(instance.registers) - 1
+            ));
+            connections.push(".bus_wdata(wdata)".into());
+            connections.push(format!(".bus_rdata(rdata_{})", instance.name));
+        }
+        for (port, _) in &instance.inputs {
+            connections.push(format!(".{port}(in_{}_{port})", instance.name));
+        }
+        for (port, _) in &instance.outputs {
+            connections.push(format!(".{port}({}_{port})", instance.name));
+        }
+        for (port, _) in &instance.inouts {
+            let name = format!("{}_{port}", instance.name);
+            connections.push(format!(
+                ".{port}_in(in_{name}), .{port}_out(out_{name}), .{port}_oe(oe_{name})"
+            ));
+        }
+        for port in &instance.unused {
+            connections.push(format!(".{port}_in(1'b0), .{port}_out(), .{port}_oe()"));
+        }
+        for (port, tap) in &instance.taps {
+            let (core, pin) = tap.split_once('.').unwrap_or_default();
+            let driven = instances
+                .iter()
+                .any(|i| i.name == core && i.outputs.iter().any(|(p, _)| *p == pin));
+            let wire = format!("{core}_{pin}");
+            connections.push(if driven {
+                format!(".{port}({wire})")
+            } else {
+                format!(".{port}(in_{wire})")
+            });
+        }
+        for port in &instance.tied {
+            connections.push(format!(".{port}(1'b0)"));
+        }
+        if instance.irq.is_some() {
+            connections.push(format!(".irq(irq_{})", instance.name));
+        }
+        let params = if instance.params.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " #({})",
+                instance
+                    .params
+                    .iter()
+                    .map(|(name, value)| format!(".{name}({value})"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            )
+        };
+        writeln!(
+            verilog,
+            "  {}{params} core_{}({});",
+            instance.module,
+            instance.name,
+            connections.join(", ")
+        )?;
+    }
+    verilog.push_str("endmodule\n");
+    let mut exceptions = timing(fabric, &pcf)?;
+    for instance in instances.iter().filter(|i| i.module == "weird_pwm") {
+        for register in PWM_MULTICYCLE {
+            exceptions
+                .multicycle
+                .entry(format!("core_{}.{register}", instance.name))
+                .or_insert(2);
+        }
+    }
+    let package = |pins: &[String]| -> Result<Vec<String>> {
+        let pins: BTreeSet<u32> = pins
+            .iter()
+            .map(|pin| package_pin(pin))
+            .collect::<Result<_>>()?;
+        Ok(pins.iter().map(|pin| format!("PIN_{pin}")).collect())
+    };
+    let mut pads = BTreeMap::new();
+    for (setting, pins) in pad_settings(fabric).into_iter().skip(1) {
+        if !pins.is_empty() {
+            pads.insert(setting, package(pins)?);
+        }
+    }
+    Ok(Design {
+        usb: instances.iter().any(|i| i.handle == Handle::Usb),
+        clock_mhz: clock_hz(fabric) / 1_000_000,
+        timing_mhz: split.then(|| core_hz(fabric) / 1_000_000),
+        pin_clock_hz: fabric.external_clock.as_ref().map(|clock| clock.max_hz),
+        pin_clock5,
+        pin_clock2_hz: fabric
+            .external_clock
+            .as_ref()
+            .and_then(|clock| clock.second_max_hz),
+        pin_enable5: fabric
+            .external_clock
+            .as_ref()
+            .is_some_and(|clock| clock.enable.is_some()),
+        route_seconds: fabric.route_seconds.unwrap_or(120).max(1),
+        dense: fabric.dense,
+        lut_adders: fabric.lut_adders,
+        allow_timing_failure: fabric.allow_timing_failure,
+        oscillator: fabric.pll_input == Some(PllInput::Oscillator),
+        registered_lanes: !bus.is_empty() && (split || clock_hz(fabric) > WAITLESS_BUS_HZ)
+            || instances.iter().any(|i| i.master),
+        core_instances,
+        multicycle: exceptions.multicycle,
+        false_paths: exceptions.false_paths,
+        paths: exceptions.paths,
+        input_delay_ns: exceptions.input_delay_ns,
+        output_delay_ns: exceptions.output_delay_ns,
+        verilog,
+        pcf,
+        pull_ups: package(&fabric.pull_ups)?.join(","),
+        pads,
+    })
+}

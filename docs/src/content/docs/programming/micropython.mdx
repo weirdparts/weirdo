@@ -1,0 +1,80 @@
+---
+title: MicroPython
+description: Install MicroPython on Diretta, try commands over USB and save a Python program that runs after reset.
+---
+
+import OpenInIde from '../../../components/OpenInIde.astro';
+import { Code } from '@astrojs/starlight/components';
+import BoardLab from '../../../components/BoardLab.astro';
+import main from '../../../../../crates/weirdo/src/templates/diretta.py?raw';
+
+Diretta can run Python itself. Give it a command over USB and watch D2
+respond. You can keep trying ideas without uploading a new program each time.
+
+<OpenInIde board="diretta" runtime="micropython" />
+
+## Open the Python console
+
+Installing MicroPython replaces the saved project. Once D2 has blinked
+three times, choose **Open serial** and select **Diretta**. If you already
+have the Python lesson installed, go straight to **Open serial**.
+
+<BoardLab board="diretta" lesson="micropython" />
+
+If you prefer a terminal, [install weirdo](/start/install/) and run the
+commands under [Save a program](#save-a-program), then `weirdo monitor`.
+Press **Enter** to see the `>>>` prompt. Keep only one serial connection open.
+
+## Try one line at a time
+
+Enter `led.on()`. D2 should stay on. Enter `led.value()` and look for
+`1`. Now try `led.off()` and read the value again.
+
+```python
+print(6 * 7)
+led.on()
+time.sleep_ms(1000)
+led.off()
+```
+
+The console runs each line when you send it. To time the whole pulse
+without pausing to type, put it in a function in your saved program.
+**Ctrl-C** interrupts a running loop. **Ctrl-D** at the prompt restarts
+Python and runs the saved file again. In the browser use the buttons
+above the input box.
+
+## Save a program
+
+Create a project on your computer once. Skip the first two commands if
+you're already inside it. Close serial before uploading.
+
+```sh
+weirdo init diretta-python --board diretta --runtime micropython
+cd diretta-python
+weirdo flash
+```
+
+Here's the starter file. It's also the program in the browser lesson.
+
+<Code code={main} lang="python" title="src/main.py" />
+
+`Pin(18, Pin.OUT)` connects `led` to IO18, the pin for D2. Each trip
+through the loop lasts half a second. The loop ends after three trips,
+leaving `led` available at the prompt.
+
+Change `range(3)` to `range(5)`. Run `weirdo flash` again and count the
+blinks. Press RESET once. You'll see five again because Weirdo bundles
+the files from `src` into the upload. Commands entered at the prompt
+last only until Python restarts.
+
+## Make a signal
+
+Try [a double flash](/programming/beacon/). Can you put the length of
+the pause in a variable and change it at the prompt?
+
+This experimental MicroPython build supports
+digital pins, USB serial and integer timing. It has no writable filesystem
+or floating-point arithmetic. For a sensor on I²C or SPI, use
+[Diretta's Rust drivers](/hal/ag32/#read-a-sensor-over-i2c).
+
+[MicroPython license](/micropython-license.txt)

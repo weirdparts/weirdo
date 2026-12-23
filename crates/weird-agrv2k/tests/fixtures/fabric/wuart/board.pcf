@@ -1,0 +1,10 @@
+set_io a_rx PIN_26
+set_io a_tx PIN_13
+set_io b_rx PIN_8
+set_io b_tx PIN_14
+set_io c_rx PIN_9
+set_io c_tx PIN_19
+set_io console_rx PIN_21
+set_io console_tx PIN_20
+set_io d_rx PIN_10
+set_io d_tx PIN_7

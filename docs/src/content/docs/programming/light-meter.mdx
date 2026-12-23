@@ -1,0 +1,119 @@
+---
+title: A light meter
+description: Read a light sensor with Chiare and make D1 turn on when you cover it.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Turn Chiare into a night-light. A photoresistor changes resistance as
+light hits it. Combine it with a fixed resistor and you get a voltage
+that Chiare can measure.
+
+You'll need a photoresistor, a 10 kΩ resistor and a way to connect them
+to the board. If you only have a USB cable, try the
+[keyboard switch](/programming/switch/) first.
+
+## Connect the sensor
+
+Unplug Chiare. Check the [LOGICA V1 pinout](/reference/pinouts/#chiare)
+with USB-C at the top. Use the **3.3 V** pad marked LP. Leave RP, the
+USB power pad, disconnected.
+
+```text
+LP (3.3 V) ── photoresistor ──┬── 10 kΩ ── GND
+                              │
+                           L4 (PA0)
+```
+
+Connect one leg of each part to L4. Connect the other leg of the
+photoresistor to LP and the other leg of the fixed resistor to GND.
+The two parts form a *voltage divider*. When you cover the sensor,
+its resistance rises and the voltage at L4 drops.
+
+## Turn voltage into a number
+
+The chip's analog-to-digital converter (ADC) reports a number from
+0 to 4095. Start with 2048 as the dividing line between light and dark.
+
+<Tabs syncKey="language">
+<TabItem label="Arduino">
+
+Start with your [Chiare project](/boards/chiare/#1-create-the-project).
+Replace `src/main.cpp`
+with this sketch.
+
+```cpp
+#include <Arduino.h>
+
+void setup() {
+    Serial.begin(WEIRD_CONSOLE_BAUD);
+    pinMode(LED_BUILTIN, OUTPUT);
+    analogReadResolution(12);
+}
+
+void loop() {
+    int light = analogRead(0);  // PA0 on pad L4
+    digitalWrite(LED_BUILTIN, light < 2048 ? HIGH : LOW);
+    Serial.println(light);
+    delay(200);
+}
+```
+
+`analogRead(0)` reads PA0. The zero is the pin number on port A.
+Open `weirdo monitor` after uploading to see five readings a second.
+Press **Ctrl+]** to close it before uploading again.
+
+</TabItem>
+<TabItem label="Rust">
+
+Follow [Create a Rust project](/hal/chiare/#create-a-rust-project)
+through the LED setting. Replace `src/main.rs` with this program.
+
+```rust
+#![no_std]
+#![no_main]
+
+use weird_hal::chip::{delay::Delay, gpio::{Level, Output}};
+
+pub mod board {
+    include!(concat!(env!("OUT_DIR"), "/board.rs"));
+}
+
+#[weird_hal::entry]
+fn main() -> ! {
+    let p = board::init();
+    let _usb = board::usb_console(p.USBFS, p.PC16, p.PC17);
+    let mut led = Output::new(board::pin!(p, status_led), Level::Low, Default::default());
+    let mut adc = weird_hal::adc::Adc::new(p.ADC1);
+    let input = adc.configure_pad(0).unwrap();
+
+    loop {
+        match adc.read(input) {
+            Ok(light) if light < 2048 => led.set_high(),
+            _ => led.set_low(),
+        }
+        Delay.delay_ms(200);
+    }
+}
+```
+
+The first branch handles a reading below the threshold. The second
+turns off D1 if there's enough light or the ADC couldn't take a reading.
+This version shows the result on D1 alone.
+
+</TabItem>
+</Tabs>
+
+## Find the right threshold
+
+Plug in Chiare and run `weirdo flash`. For the first upload, follow
+[the BOOT steps](/boards/chiare/#3-upload-over-usb). Cover the sensor,
+then shine a light on it. D1 should turn on in the shade.
+
+If D1 stays on, try a lower threshold. If it stays off, try a higher
+one. In the Arduino version you can use the monitor to pick a number
+halfway between your covered and uncovered readings.
+
+**Challenge** — can you stop the LED flickering in dim light? Use two
+thresholds. Turn it on below 1800 and off above 2200. Keep the last
+state between those values. This technique is called *hysteresis*.

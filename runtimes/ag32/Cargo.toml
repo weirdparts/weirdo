@@ -1,0 +1,37 @@
+[package]
+name = "weird-runtime-ag32"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+autobins = false
+
+[workspace]
+
+# Experimental Arduino runtime. Weirdo links the compiled sketch, core and
+# libraries as one whole archive through `-C link-arg`.
+[[bin]]
+name = "weird-runtime-ag32"
+path = "src/main.rs"
+
+[features]
+micropython = ["dep:weird-flash-protocol"]
+default = []
+ag32vf303kcu6 = ["weird-hal/ag32vf303kcu6", "weird-hal-ffi/ag32vf303kcu6"]
+
+[dependencies]
+weird-flash-protocol = { path = "../../crates/weird-flash-protocol", optional = true }
+riscv = { version = "0.16.1", default-features = false, features = ["critical-section-single-hart"] }
+embedded-alloc = { version = "0.7.0", default-features = false, features = ["llff"] }
+critical-section = "1.2.0"
+weird-hal = { path = "../..", default-features = false, features = ["rt"] }
+weird-hal-ffi = { path = "../../crates/weird-hal-ffi" }
+
+[build-dependencies]
+weird-board-config = { path = "../../crates/weird-board-config" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 1

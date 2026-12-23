@@ -1,0 +1,12 @@
+{
+  "toolchain_pin": "2026.12.10-r1",
+  "probe_config": "ag32/agrv2k-tigard.cfg",
+  "ordinary_builds": {
+    "engine_override": false,
+    "yosys_override": false,
+    "sdk_override": false
+  },
+  "cli_sha256": "8d993771ae8a7c2cba642e7abb3bbed2e977b0c8ddd83b6f322bf9d5eaff4e2c",
+  "released_engine_sha256": "436eb091a7c269e00ca86c37e56337ca0fa95ca6f99a7877fadb5f7e181b7d40",
+  "replay_engine_sha256": "57c6180c21d7b53fc8bcf7d304a0a91b1b8f88b12a4b873604bbbccbf1862e91"
+}

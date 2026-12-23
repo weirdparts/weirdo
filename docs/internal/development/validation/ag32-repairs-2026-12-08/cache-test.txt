@@ -1,0 +1,9 @@
+   Compiling weird-agrv2k v0.1.0 (/workspace/weirdo/crates/weird-agrv2k)
+    Finished `release` profile [optimized + debuginfo] target(s) in 34.98s
+     Running unittests src/lib.rs (/workspace/.tools/weirdo-place/target/release/deps/weird_agrv2k-206644647e8b1370)
+
+running 1 test
+test build::cache_tests::pruning_waits_for_every_active_database_reader ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 102 filtered out; finished in 0.01s
+

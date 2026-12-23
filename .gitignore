@@ -1,0 +1,40 @@
+/target/
+/reference-downloads/
+/examples/embassy-host/target/
+/examples/graphics-simulator/target/
+/examples/d121/target/
+/examples/ch32x035/target/
+/examples/ch32-pico/target/
+/factory/*/target/
+__pycache__/
+.DS_Store
+
+/boards/guition-jc4827q343/target/
+
+/crates/weirdo/firmware/d121/target/
+/docs/internal/development/firmware/d121/target/
+/docs/internal/development/firmware/ch32x035/target/
+/docs/internal/development/firmware/aria/target/
+/docs/internal/development/ffi/target/
+/docs/internal/development/loader/target/
+/docs/internal/development/runtime-probes/*/target/
+/runtimes/d121/target/
+/runtimes/ch32/target/
+
+# Project-managed toolchains and dependency caches
+.weirdo/
+
+/crates/weirdo/helpers/wch/target/
+/docs/internal/development/runtime-probes/*/*/target/
+
+# Docs site
+/docs/node_modules/
+/docs/dist/
+/docs/.astro/
+
+# Local credentials and deployment state
+.env*
+!.env.example
+.dev.vars*
+!.dev.vars.example
+.wrangler/

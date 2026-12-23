@@ -1,0 +1,6 @@
+{
+  "aarch64-apple-darwin": "87ba3d9362c49cbaf2450f9e350bf7734ba216c177f8622474ad107ca2a54f90",
+  "x86_64-apple-darwin": "87ba3d9362c49cbaf2450f9e350bf7734ba216c177f8622474ad107ca2a54f90",
+  "x86_64-unknown-linux-gnu": "87ba3d9362c49cbaf2450f9e350bf7734ba216c177f8622474ad107ca2a54f90",
+  "aarch64-unknown-linux-gnu": "87ba3d9362c49cbaf2450f9e350bf7734ba216c177f8622474ad107ca2a54f90"
+}

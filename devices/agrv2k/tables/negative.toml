@@ -1,0 +1,41 @@
+[[csv]]
+header = "edge,template,column,routes,source"
+files = [
+    "chipdb/afexe_absent_edges.csv",
+]
+
+[[csv]]
+header = "src_res,src_idx,dx,dy,dst_res,dst_idx,dst_column,edges_tested,source"
+files = [
+    "chipdb/afexe_column_dead.csv",
+]
+
+[[csv]]
+header = "table,src_res,src_x,src_y,dst_res,dst_x,dst_y,source,row_index"
+files = [
+    "chipdb/conduction_retired_by_conviction.csv",
+]
+
+[[csv]]
+header = "edge,tile,source,evidence,note"
+files = [
+    "chipdb/congestion_marginal_edges.csv",
+]
+
+[[csv]]
+header = "edge"
+files = [
+    "chipdb/dead_edges_silicon.csv",
+]
+
+[[csv]]
+header = "table,src_res,src_x,src_y,dst_res,dst_x,dst_y,codeword,owner,owner_evidence,reason"
+files = [
+    "chipdb/selector_alias_repair.csv",
+]
+
+[[csv]]
+header = "edge,reason"
+files = [
+    "chipdb/unsupported_selector_edges.csv",
+]

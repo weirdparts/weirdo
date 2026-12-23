@@ -1,0 +1,4 @@
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+Recovered the previous deployment transaction.
+MicroPython is at the REPL. Use weirdo monitor to connect.

@@ -1,0 +1,171 @@
+{
+  "engine_source_version": "2026.12.09-r1",
+  "source_engine_sha256": "cb7e1bddcbdf59ce2cfce4c71ade635aefad61d7f8e515db40599cbd691d905b",
+  "images": {
+    "timing-base": {
+      "sha256": "3a2e1851da887f85b0665ecdbbae6d9e4ec25c00fad67629ff461f7ce01be84c",
+      "path": "/private/tmp/ag32-parity-1209/timing-base/target/weirdo/prototype/fabric-85b7d723e1c55972/fabric.bin",
+      "source_specific": false
+    },
+    "timing-multi": {
+      "sha256": "adfc283ca644d6a98ef1f38cf1e1504a5068a8ee0f4d75acbf06aae9b0c999ec",
+      "path": "/private/tmp/ag32-parity-1209/timing-multi/target/weirdo/prototype/fabric-afa6a180496eec89/fabric.bin",
+      "source_specific": true
+    },
+    "timing-false": {
+      "sha256": "78d14d9c6badc66bb2cbae013b74fcd67c4267da0490fdd96da47b9d0a70b541",
+      "path": "/private/tmp/ag32-parity-1209/timing-false/target/weirdo/prototype/fabric-0eaebd9e4cadfe4d/fabric.bin",
+      "source_specific": true
+    }
+  },
+  "projects": {
+    "timing-base": {
+      "Cargo.toml": "10160cdb741c4fab04f4022efda12fcc45f5d2967dcbfb4f1b5e59864c62c218",
+      "Cargo.lock": "fb7e68a64d8ae04b4a33297cfd91767725af301547457e3bc652312302c6bc75",
+      "build.rs": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb",
+      "weird.toml": "1ddc70bdf859ed7ddada45e26be320809c5ea47260a2bca473473ec0f6ee3e75",
+      "boards/diretta.toml": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096",
+      "fabric/loop.v": "9ef0d8d91163e6df31e0527bffa6eed3f9b7bf4a6b4f9cff6fb29b90d31feafe",
+      "src/main.rs": "83d966c631471ce23d95a1be958ab87b0f278ee14e3d0a08882df0910d8f1905"
+    },
+    "timing-multi": {
+      "Cargo.toml": "10160cdb741c4fab04f4022efda12fcc45f5d2967dcbfb4f1b5e59864c62c218",
+      "Cargo.lock": "fb7e68a64d8ae04b4a33297cfd91767725af301547457e3bc652312302c6bc75",
+      "build.rs": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb",
+      "weird.toml": "6d187d3f47561223040c5ca34497ad14ca6aef2e496b3938faedbf8d513c7e31",
+      "boards/diretta.toml": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096",
+      "fabric/loop.v": "9ef0d8d91163e6df31e0527bffa6eed3f9b7bf4a6b4f9cff6fb29b90d31feafe",
+      "src/main.rs": "83d966c631471ce23d95a1be958ab87b0f278ee14e3d0a08882df0910d8f1905"
+    },
+    "timing-false": {
+      "Cargo.toml": "10160cdb741c4fab04f4022efda12fcc45f5d2967dcbfb4f1b5e59864c62c218",
+      "Cargo.lock": "fb7e68a64d8ae04b4a33297cfd91767725af301547457e3bc652312302c6bc75",
+      "build.rs": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb",
+      "weird.toml": "3bc0b5eb55855434a61e6e041b61be9c3f7801d25965a56b8fbc2c5a0b29a4f3",
+      "boards/diretta.toml": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096",
+      "fabric/loop.v": "9ef0d8d91163e6df31e0527bffa6eed3f9b7bf4a6b4f9cff6fb29b90d31feafe",
+      "src/main.rs": "83d966c631471ce23d95a1be958ab87b0f278ee14e3d0a08882df0910d8f1905"
+    }
+  },
+  "artifacts": {
+    "timing-engine.sha256": "bfb58426809868c127ce567bbf3af88e2e837c2877303179e002c2d4555f0137",
+    "timing-managed-wbig12-images.json": "6b2c397b423dc3d85ecae3416e2ff2deefa418f687c0e602491b6d6a53c0ee05",
+    "timing-clippy.log": "7d8a798ebbda354564b7765cf16d4c4c977504a2f9433653068dcb0734f8ee49",
+    "timing-board-qualified.log": "90828b58be269a2023bf81a3f593d89ae337d2df1dbd0b11ee6f5878d35429c4",
+    "check-timing-managed.py": "80da995a9363a3ce57c60453173442e71b19a89fdf166b0e7abc5ea086b725c5",
+    "timing-docs.log": "df8ae039d011a7b17c530c4f07e22ad97f929d54a7251501e51bb1c0720e038a",
+    "timing-managed-wbig12-board.log": "f8aefe85f17f93436612ae3f6ea50f74ebd2318676ff4a97bb7aa55a740edfad",
+    "check-timing-board.py": "8ff7c5a467b0e67b8df77edb966845bc592100420aa46dc38a2ddd6bc3ee1cfe",
+    "timing-archives.json": "b8db06f911dee1de0838f1d246ca4029b6005d831e0a2b516abf38b9f8a3daf1",
+    "install-race-before.log": "a0b534892a760d1786bfe20d30d99e9fbc3b9b4badd04d968f825b6f8dd9ea48",
+    "timing-unit-final.log": "cfbe438db498fcc2d4a7c74dad023d50946305734997a26011f75abdee1a28c3",
+    "timing-dependencies.log": "e3c13a389a4db6fdf877ec9db54d8a8b6c2a91f3c66f36a4b35dae103fcdd74b",
+    "timing-false-project.tar.gz": "2e0083a69e612028f8a6d863b520e3764bc9e06122fb67731f2b32bebfdb4d0b",
+    "timing-managed-images.json": "0b150a604bd0979c54463541c274e4821f9adb0563983d404cab6324d2ba52ea",
+    "timing-base-request.json": "619385d42e56ad6eb4b7cabba7af14d58bd89b809055766e3b53a2dabff43df1",
+    "wbig12-managed-project.tar.gz": "fb7ccc7af3ccca0851950edee8e3b3ae4f117ab8585f8a7fb16e74f49aae28f5",
+    "timing-base-managed-project.tar.gz": "6b98cdbde1755c85df266d24d68c3a36c601c253c5c79cfe0f50ec43543e2832",
+    "smoke-timing.py": "0a7acff71807c1150b459512c958ac427cbec2b52d9d15af90beca9b737f985a",
+    "timing-smoke-aarch64-apple-darwin.log": "7c256b95c6cfcd6450d4a6a2f0ccb45a39a5c73672d1eaa6a17467128bfea055",
+    "timing-false-build.log": "06447b1b74d22c09b1280b6c978429046b3c2583db1fa8d758fc1163e9e4a7ff",
+    "timing-multi.bin": "adfc283ca644d6a98ef1f38cf1e1504a5068a8ee0f4d75acbf06aae9b0c999ec",
+    "timing-managed-wbig12.py": "e2a58a82afd65237330c559d922948645c2d9fb8ce66471c59aa21a050b4dd44",
+    "timing-install-race-test.log": "917dfba12ebd9d70b57d043961ec823f5df63fb753d8952edeef3293dafddb24",
+    "timing-cli-clippy.log": "fe5d2f341e8238393a5e4467cea74c1098977ee4419a4a774694ec177b108048",
+    "timing-false.bin": "78d14d9c6badc66bb2cbae013b74fcd67c4267da0490fdd96da47b9d0a70b541",
+    "timing-reproducible.json": "b8db06f911dee1de0838f1d246ca4029b6005d831e0a2b516abf38b9f8a3daf1",
+    "timing-base-build.log": "dae831c290175279c7e5c6bb83a1bab802f460102428dee37c8e9e3449e97ef6",
+    "timing-multi-build.log": "640250496b7a13bc1c7ebdad6e1c3277a14c73a22dd7d32380088810578bdc22",
+    "timing-base.bin": "3a2e1851da887f85b0665ecdbbae6d9e4ec25c00fad67629ff461f7ce01be84c",
+    "timing-published.json": "5f870b9d4bc4782b54b7e1c1b9341b92e7d08daa3f61474acc60708810638725",
+    "timing-false-request.json": "bea230962eb7d69dae262325960cd856345deb36356bc0a170fa33ba22458b90",
+    "timing-managed-wbig12-build.log": "aada8bcf95f77594413e12fd356042c8b84e1b3e5f90f7096b71374ba85c4215",
+    "timing-multi-request.json": "4be56752b9dee0384972292a46df8dff3cae2e554c973ecf11f26ae8aebf0a68",
+    "timing-managed-init.log": "d4ea0746b694df43aa32b82ff3781b09b1987544a21a19c485af0eb79da614e1",
+    "timing-cli-fixed-clippy.log": "a86b00e37d00ab60890fb5afd9c6aa97d8fd6f2bd9b010e06d23f78fb716ff0a",
+    "timing-regression-final.log": "476b7f4e73d858eb2e3b19adec38c684bde07d37dca53c7a7cc2dd1bbffc61b9",
+    "timing-multi-managed-project.tar.gz": "aaf564dce1663dd4a36600af105e8904ac11d35929a6e7cc6625968caa66c9f8",
+    "timing-managed-board-fixed.log": "5ee7a727f0bb614506a913d8c21105b6c7eec3cfcfe6bc2ae9e52d41c3c5b3e6",
+    "timing-smoke-x86_64-apple-darwin.log": "7c256b95c6cfcd6450d4a6a2f0ccb45a39a5c73672d1eaa6a17467128bfea055",
+    "timing-cli-fixed-tests.log": "f42176b43f0fc9c1479d9796b6d9b6101bdec236511e98c74db6d53eb4ddeaab",
+    "timing-multi-project.tar.gz": "d3a021712583ea270ef62fa185eb6b1fdfa6a2add4d142b64d967718896f06fa",
+    "timing-base-project.tar.gz": "4901c616eb1f5b884227a7166bf051fd8b7b0fe7707cb3862f938d6fe5a8a3af",
+    "timing-false-managed-project.tar.gz": "5122779d515da14e1a83fd8864c95d167bafc71897ba4e8c71339afd583f4d43",
+    "timing-images.json": "dfd38707b0ea85cbc88d9c27dc72774bdb1cc2347197d681ec027209aa811431",
+    "timing-smoke-aarch64-unknown-linux-gnu.log": "7c256b95c6cfcd6450d4a6a2f0ccb45a39a5c73672d1eaa6a17467128bfea055",
+    "timing-smoke-x86_64-unknown-linux-gnu.log": "7c256b95c6cfcd6450d4a6a2f0ccb45a39a5c73672d1eaa6a17467128bfea055",
+    "timing-host-checks.json": "020a2aeb9cf360447b9e2bda4d05a92c2898c915cc208e8272b89730037c3455",
+    "timing-cli-tests.log": "a19c5e8e45528571d6e28c2b14ac5b4df0173ae33fd7a0d9051dfab3df20fd67"
+  },
+  "managed_release": {
+    "version": "2026.12.09-r1",
+    "engine_source_commit": "89dd5c0",
+    "url": "https://github.com/weirdparts/weirdo/releases/tag/ag32-fabric-2026.12.09-r1",
+    "archives": {
+      "ag32-fabric-2026.12.09-r1-aarch64-unknown-linux-gnu.tar.xz": "a957a740417733f81dde7d5538849bff9ff6eb40f1e9279bb49320d2bf82719f",
+      "ag32-fabric-2026.12.09-r1-x86_64-apple-darwin.tar.xz": "34c7deeffbfff0650cda37d7114c1b7ab0eec6af70e5bc775ff3b934f55a258f",
+      "ag32-fabric-2026.12.09-r1-aarch64-apple-darwin.tar.xz": "e159cae7ad3e2262bfa0556ffdb8f2e822ddd9a5e5ff1043ee99da86bea24590",
+      "ag32-fabric-2026.12.09-r1-x86_64-unknown-linux-gnu.tar.xz": "506344e89c389c3a7853a6927487580ff6b260ae1e68a8e15049262addd20687"
+    },
+    "images": {
+      "timing-base": {
+        "sha256": "43d63a87e4f20bf706e22d2bbe86a41f442a3b4b0a10d6bf55e068f88d6fc834",
+        "path": "/private/tmp/ag32-parity-1209/managed-timing/timing-base/target/weirdo/prototype/fabric-365e9fa798378fa4/fabric.bin",
+        "source_specific": false
+      },
+      "timing-multi": {
+        "sha256": "adfc283ca644d6a98ef1f38cf1e1504a5068a8ee0f4d75acbf06aae9b0c999ec",
+        "path": "/private/tmp/ag32-parity-1209/managed-timing/timing-multi/target/weirdo/prototype/fabric-481d4a9868037f52/fabric.bin",
+        "source_specific": true
+      },
+      "timing-false": {
+        "sha256": "78d14d9c6badc66bb2cbae013b74fcd67c4267da0490fdd96da47b9d0a70b541",
+        "path": "/private/tmp/ag32-parity-1209/managed-timing/timing-false/target/weirdo/prototype/fabric-dfea2c151ef24e96/fabric.bin",
+        "source_specific": true
+      }
+    },
+    "wbig12_images": {
+      "fabric-53d76eb64f888d11": "52363c2eca47f36c84e64c40223fb3c0fdadbafa5d7e22f41e3a01862ce4a3ff"
+    },
+    "wbig12_rounds": 10,
+    "scope_acquisitions": 60
+  },
+  "managed_projects": {
+    "timing-base": {
+      "Cargo.toml": "10160cdb741c4fab04f4022efda12fcc45f5d2967dcbfb4f1b5e59864c62c218",
+      "Cargo.lock": "fb7e68a64d8ae04b4a33297cfd91767725af301547457e3bc652312302c6bc75",
+      "build.rs": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb",
+      "weird.toml": "e63297a7bc14e7dbad0911995b0198bb4395227090c8c1b598af39eccd903ffa",
+      "boards/diretta.toml": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096",
+      "fabric/loop.v": "9ef0d8d91163e6df31e0527bffa6eed3f9b7bf4a6b4f9cff6fb29b90d31feafe",
+      "src/main.rs": "83d966c631471ce23d95a1be958ab87b0f278ee14e3d0a08882df0910d8f1905"
+    },
+    "timing-multi": {
+      "Cargo.toml": "10160cdb741c4fab04f4022efda12fcc45f5d2967dcbfb4f1b5e59864c62c218",
+      "Cargo.lock": "fb7e68a64d8ae04b4a33297cfd91767725af301547457e3bc652312302c6bc75",
+      "build.rs": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb",
+      "weird.toml": "9fcd97d1170aa70a61de51f00e3a2ae766d53d3eabed252c6e778f0e4b86bfe1",
+      "boards/diretta.toml": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096",
+      "fabric/loop.v": "9ef0d8d91163e6df31e0527bffa6eed3f9b7bf4a6b4f9cff6fb29b90d31feafe",
+      "src/main.rs": "83d966c631471ce23d95a1be958ab87b0f278ee14e3d0a08882df0910d8f1905"
+    },
+    "timing-false": {
+      "Cargo.toml": "10160cdb741c4fab04f4022efda12fcc45f5d2967dcbfb4f1b5e59864c62c218",
+      "Cargo.lock": "fb7e68a64d8ae04b4a33297cfd91767725af301547457e3bc652312302c6bc75",
+      "build.rs": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb",
+      "weird.toml": "79ba2123351f3ce4de6f870380e9ded807e9f3f0d6d7eceb5da1187d4014a8f6",
+      "boards/diretta.toml": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096",
+      "fabric/loop.v": "9ef0d8d91163e6df31e0527bffa6eed3f9b7bf4a6b4f9cff6fb29b90d31feafe",
+      "src/main.rs": "83d966c631471ce23d95a1be958ab87b0f278ee14e3d0a08882df0910d8f1905"
+    },
+    "wbig12": {
+      "Cargo.toml": "34b9e237eb9ea04bd00274a7fa3ca8280eee0383c2daaf0a558b7019186d39d7",
+      "Cargo.lock": "2705620275d81573971278907cb0b25e4e7c64915d68c9f4ebc76973f9b03a5b",
+      "build.rs": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb",
+      "weird.toml": "6476d98518252d5d1fb1f54df4a831e61fbb72bd7bb9d7e1f91d598bd8b0eb3c",
+      "boards/diretta.toml": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096",
+      "fabric/mix.v": "d6b2b528ad47b352664dbae30f3e2991d5c0d564e8cbe324173df85325cd114c",
+      "src/main.rs": "328c6b2201ab40cc9524aefc8b41b97cd808f5f589ce05404f7a053be5f3a2bf"
+    }
+  }
+}

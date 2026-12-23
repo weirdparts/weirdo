@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "profile": "Q32_PIN21_BUF0_V1",
+  "device": "AGRV2KQ32",
+  "admitted": true,
+  "hardware_witness": {
+    "pin": "PIN_21",
+    "buffer": 0,
+    "tile": [
+      19,
+      12
+    ],
+    "uart_baud": 115200,
+    "output_transitions": 1600
+  },
+  "record": "docs/internal/development/validation/ag32-clock-buffers-2026-12-09/README.md",
+  "availability": "Source engine and CLI on Diretta Q32 SRAM. Check --capabilities for the selected engine.",
+  "source_image_sha256": "0b188d0bf3f2668614575e54230fd819530743ca302dda86bbf0a7f7074c28b3",
+  "maximum_input_hz": 6000000,
+  "source_capture_patterns": 7,
+  "source_output_transitions": 8840,
+  "refused": [
+    "BRAM outside the X13Y4 full-word SDP18 and split18 profiles",
+    "processor connections",
+    "extra input fanout",
+    "other independent clocks or PLL core dividers"
+  ],
+  "cli_image_sha256": "8c12c39d093f38c96493135e0a6a9cc6bb018086d5911febde77785b8e252691",
+  "cli_record": "docs/internal/development/validation/ag32-pin-clock-cli-2026-12-09/README.md",
+  "registered_enable": {
+    "pin": 5,
+    "mode": "falling-edge-registered",
+    "option": "AGRV2K_PIN_ENABLE5=1",
+    "record": "docs/internal/development/validation/ag32-pin-gate-2026-12-10/README.md",
+    "bounds": "Q32 PIN21 buffer 0 with a registered PIN5 enable, ordinary flip-flops and optional X13Y4 SDP18. SRAM only."
+  },
+  "original_clocked_tiles": [
+    [
+      19,
+      12
+    ]
+  ],
+  "all_tiles": {
+    "record": "docs/internal/development/validation/ag32-pin-distribution-2026-12-15/README.md",
+    "logic_tiles": 132,
+    "plain_sha256": "176623d57261b13319ed3259dbf2b0e6a884692d3043ebfbd32e51302d93fcae",
+    "gated_sha256": "a230e296807b161ca2abcd8fb057e9e19695e68ae5cf69af0dcdff288f2aec17",
+    "uart_baud": 12000000,
+    "burst_input_edges": 264000,
+    "burst_output_transitions": 2000,
+    "disabled_output_transitions": 0
+  },
+  "sdp18": {
+    "record": "docs/internal/development/validation/ag32-pin-ram-2026-12-15/README.md",
+    "site": "X13Y4_BRAM",
+    "read_port": "A",
+    "write_port": "B",
+    "common_clock": true,
+    "buffer": 0,
+    "maximum_input_hz": 6000000,
+    "collision": "read-first"
+  },
+  "split18": {
+    "record": "docs/internal/development/validation/ag32-split18-2026-12-15/README.md",
+    "site": "X13Y4_BRAM",
+    "read_port": "A",
+    "write_port": "B",
+    "system_buffer": 5,
+    "system_hz": 10000000,
+    "pin_buffer": 0,
+    "maximum_input_hz": 6000000,
+    "system_ports": [
+      "A",
+      "B"
+    ],
+    "collision": "unspecified"
+  },
+  "second_clock": {
+    "record": "docs/internal/development/validation/ag32-dual-pin-2026-12-16/README.md",
+    "pin": 5,
+    "buffer": 1,
+    "other_pin": 21,
+    "other_buffer": 0,
+    "uses": [
+      "independent registers",
+      "split18"
+    ],
+    "gate_compatible": false,
+    "stimulus": "Tigard single steps on PIN5 with PIN21 bursts up to 6 MHz",
+    "pin5_maximum_hz": null
+  }
+}

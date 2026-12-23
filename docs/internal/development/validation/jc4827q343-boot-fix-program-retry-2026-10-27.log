@@ -1,0 +1,14 @@
+Querying flash agent
+Detected NOR [85, 20, 18]
+Backing up all 16777216 bytes to reference-downloads/guition/factory/jc4827q343-before-boot-fix-retry-20261027.bin
+Read 1/16 MiB
+Read 2/16 MiB
+Read 3/16 MiB
+Read 4/16 MiB
+Read 5/16 MiB
+Read 6/16 MiB
+Read 7/16 MiB
+Read 8/16 MiB
+Read timed out at 0x0086c000; retry 1/2
+Read timed out at 0x0086c000; retry 2/2
+Error: reading NOR at 0x0086c000, 1024 bytes, attempt 3: serial read deadline exceeded

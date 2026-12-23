@@ -1,0 +1,8 @@
+{
+  "archive.sha256": "d565a7ac37eead5399bbca92e756b1d5faeac46ca393fbca6454bad6293b4214",
+  "projects.zip": "bf5c335a179b809feea45aadc5403bb3882f464f2226e02a85bae21135dae33b",
+  "rejections.log": "2efec6308cfc24c62db209b8475a65d8962b03aa0037a6851f90dc9c67724574",
+  "traces.json": "4a5dcd4b27e4f321b8a4f1d2d84607610a62f2568da404389c31199bb8a910cf",
+  "wbig12.log": "b280c606e5f6751d89b683e042bed8cd1ae8eb1db42c7f332d2b30b83cd0d281",
+  "../ag32-read-policy-release-2026-12-10/managed/wbig12/fabric.bin": "52363c2eca47f36c84e64c40223fb3c0fdadbafa5d7e22f41e3a01862ce4a3ff"
+}

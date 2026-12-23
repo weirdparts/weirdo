@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "directory": ".",
+  "sources": [
+    "top.v"
+  ],
+  "top": "top",
+  "constraints": "board.pcf",
+  "device": "AGRV2KL48",
+  "native_clock_enable": false,
+  "hard_carry": false,
+  "seed_waves": [
+    [
+      1
+    ]
+  ],
+  "attempt_timeout": 30
+}

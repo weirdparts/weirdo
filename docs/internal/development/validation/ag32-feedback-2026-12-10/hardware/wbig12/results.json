@@ -1,0 +1,8 @@
+{
+  "design": "wbig12",
+  "rounds": 10,
+  "parallel_steps": 10000,
+  "bad": 0,
+  "fabric_sha256": "52363c2eca47f36c84e64c40223fb3c0fdadbafa5d7e22f41e3a01862ce4a3ff",
+  "firmware_sha256": "c3423c75f3f3529b2a576303fcb89f6dd3dbc88b5323fbdbb3268b2473bf878f"
+}

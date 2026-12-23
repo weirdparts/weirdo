@@ -1,0 +1,111 @@
+[build] routing-aware tile compaction enabled; uncompacted placement remains a fallback
+[build] clock enables: native line 0 with isolated register tiles
+[build] clock: timing target and emitted PLL = 10 MHz
+[build] synth: yosys -q -c synth_pads.tcl top.v
+[build] pcf-bind: pcf_bind_json top.json {"console_rx": "PIN_21", "console_tx": "PIN_20", "led_out": "PIN_18"} chipdb
+[build] qin: qin_pack top.json
+[build] pad-isolate: pad_isolate top.json
+[build] pad_isolate: 2 output pad(s), inserted 2 dedicated identity LUT driver(s)
+[build] bram-pin-buffer: bram_pin_buffer top.json
+[build] near-capacity dense placement: connectivity partitioned 336 register entries, twelve-register enable groups and scarce-cluster priority
+[build] placer: placer_heap first for MCU-boundary/dense design
+[build] place&route (placer_heap, seed=3, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8ca2bdebcec305d4 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 3 --placer-heap-beta 0.7
+[timing] Info: Max frequency for clock 'bus_port.HCLK': 44.51 MHz (PASS at 10.00 MHz)
+[timing] Info: Critical path report for clock 'bus_port.HCLK' (posedge -> posedge):
+[timing] Info:       type curr  total name
+[timing] Info:   clk-to-q  0.31  0.31 Source $auto$abc_ops_reintegrate.cc:722:reintegrate$51959_LC.Q
+[timing] Info:    routing  0.25  0.57 Net core_mix.steps[3] (16,8) -> (16,8)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6155_LC.I[0]
+[timing] Info:                          Defined in:
+[timing] Info:                               /workspace/.tools/projects/wbig12/target/weirdo/prototype/fabric-cc72c82044b6a454/seed-3/top.v:63.14-63.19
+[timing] Info:      logic  0.42  0.99 Source $abc$51803$lut$aiger51802$6155_LC.F
+[timing] Info:    routing  0.25  1.24 Net $abc$51803$aiger51802$6155 (16,8) -> (16,8)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6156_LC.I[0]
+[timing] Info:      logic  0.42  1.66 Source $abc$51803$lut$aiger51802$6156_LC.F
+[timing] Info:    routing  0.25  1.92 Net $abc$51803$aiger51802$6156 (16,8) -> (16,8)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6157_LC.I[0]
+[timing] Info:      logic  0.42  2.34 Source $abc$51803$lut$aiger51802$6157_LC.F
+[timing] Info:    routing  0.25  2.59 Net $abc$51803$aiger51802$6157 (16,8) -> (16,8)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6158_LC.I[0]
+[timing] Info:      logic  0.42  3.01 Source $abc$51803$lut$aiger51802$6158_LC.F
+[timing] Info:    routing  0.55  3.56 Net $abc$51803$aiger51802$6158 (16,8) -> (15,8)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6159_LC.I[0]
+[timing] Info:      logic  0.42  3.98 Source $abc$51803$lut$aiger51802$6159_LC.F
+[timing] Info:    routing  0.31  4.28 Net $abc$51803$aiger51802$6159 (15,8) -> (15,8)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6160_LC.I[0]
+[timing] Info:      logic  0.42  4.70 Source $abc$51803$lut$aiger51802$6160_LC.F
+[timing] Info:    routing  0.25  4.96 Net $abc$51803$aiger51802$6160 (15,8) -> (15,8)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6161_LC.I[0]
+[timing] Info:      logic  0.42  5.38 Source $abc$51803$lut$aiger51802$6161_LC.F
+[timing] Info:    routing  0.31  5.68 Net $abc$51803$aiger51802$6161 (15,8) -> (15,8)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6162_LC.I[0]
+[timing] Info:      logic  0.42  6.10 Source $abc$51803$lut$aiger51802$6162_LC.F
+[timing] Info:    routing  1.30  7.40 Net $abc$51803$aiger51802$6162 (15,8) -> (15,5)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6163_LC.I[0]
+[timing] Info:      logic  0.42  7.82 Source $abc$51803$lut$aiger51802$6163_LC.F
+[timing] Info:    routing  0.31  8.12 Net $abc$51803$aiger51802$6163 (15,5) -> (15,5)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6164_LC.I[0]
+[timing] Info:      logic  0.42  8.54 Source $abc$51803$lut$aiger51802$6164_LC.F
+[timing] Info:    routing  0.25  8.80 Net $abc$51803$aiger51802$6164 (15,5) -> (15,5)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6165_LC.I[0]
+[timing] Info:      logic  0.42  9.22 Source $abc$51803$lut$aiger51802$6165_LC.F
+[timing] Info:    routing  0.31  9.52 Net $abc$51803$aiger51802$6165 (15,5) -> (15,5)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6166_LC.I[0]
+[timing] Info:      logic  0.42  9.94 Source $abc$51803$lut$aiger51802$6166_LC.F
+[timing] Info:    routing  0.31  10.25 Net $abc$51803$aiger51802$6166 (15,5) -> (15,5)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6167_LC.I[0]
+[timing] Info:      logic  0.42  10.67 Source $abc$51803$lut$aiger51802$6167_LC.F
+[timing] Info:    routing  0.25  10.92 Net $abc$51803$aiger51802$6167 (15,5) -> (15,5)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6168_LC.I[0]
+[timing] Info:      logic  0.42  11.34 Source $abc$51803$lut$aiger51802$6168_LC.F
+[timing] Info:    routing  0.31  11.65 Net $abc$51803$aiger51802$6168 (15,5) -> (15,5)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6169_LC.I[0]
+[timing] Info:      logic  0.42  12.06 Source $abc$51803$lut$aiger51802$6169_LC.F
+[timing] Info:    routing  0.25  12.32 Net $abc$51803$aiger51802$6169 (15,5) -> (15,5)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6170_LC.I[0]
+[timing] Info:      logic  0.42  12.74 Source $abc$51803$lut$aiger51802$6170_LC.F
+[timing] Info:    routing  0.31  13.04 Net $abc$51803$aiger51802$6170 (15,5) -> (15,5)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6171_LC.I[0]
+[timing] Info:      logic  0.42  13.46 Source $abc$51803$lut$aiger51802$6171_LC.F
+[timing] Info:    routing  0.31  13.77 Net $abc$51803$aiger51802$6171 (15,5) -> (15,5)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6172_LC.I[0]
+[timing] Info:      logic  0.42  14.19 Source $abc$51803$lut$aiger51802$6172_LC.F
+[timing] Info:    routing  0.25  14.44 Net $abc$51803$aiger51802$6172 (15,5) -> (15,5)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6173_LC.I[0]
+[timing] Info:      logic  0.42  14.86 Source $abc$51803$lut$aiger51802$6173_LC.F
+[timing] Info:    routing  1.58  16.44 Net $abc$51803$aiger51802$6173 (15,5) -> (9,4)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6174_LC.I[0]
+[timing] Info:      logic  0.42  16.86 Source $abc$51803$lut$aiger51802$6174_LC.F
+[timing] Info:    routing  0.25  17.11 Net $abc$51803$aiger51802$6174 (9,4) -> (9,4)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6175_LC.I[0]
+[timing] Info:      logic  0.42  17.53 Source $abc$51803$lut$aiger51802$6175_LC.F
+[timing] Info:    routing  0.55  18.08 Net $abc$51803$aiger51802$6175 (9,4) -> (9,4)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6176_LC.I[0]
+[timing] Info:      logic  0.42  18.50 Source $abc$51803$lut$aiger51802$6176_LC.F
+[timing] Info:    routing  0.25  18.76 Net $abc$51803$aiger51802$6176 (9,4) -> (9,4)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6177_LC.I[0]
+[timing] Info:      logic  0.42  19.18 Source $abc$51803$lut$aiger51802$6177_LC.F
+[timing] Info:    routing  0.55  19.73 Net $abc$51803$aiger51802$6177 (9,4) -> (9,4)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6178_LC.I[0]
+[timing] Info:      logic  0.42  20.15 Source $abc$51803$lut$aiger51802$6178_LC.F
+[timing] Info:    routing  0.25  20.40 Net $abc$51803$aiger51802$6178 (9,4) -> (9,4)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6179_LC.I[0]
+[timing] Info:      logic  0.42  20.82 Source $abc$51803$lut$aiger51802$6179_LC.F
+[timing] Info:    routing  0.31  21.12 Net $abc$51803$aiger51802$6179 (9,4) -> (9,4)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6180_LC.I[0]
+[timing] Info:      logic  0.42  21.54 Source $abc$51803$lut$aiger51802$6180_LC.F
+[timing] Info:    routing  0.25  21.80 Net $abc$51803$aiger51802$6180 (9,4) -> (9,4)
+[timing] Info:                          Sink $abc$51803$lut$aiger51802$6181_LC.I[0]
+[timing] Info:      logic  0.42  22.22 Source $abc$51803$lut$aiger51802$6181_LC.F
+[timing] Info:    routing  1.87  24.09 Net $abc$51803$aiger51802$6181 (9,4) -> (16,8)
+[timing] Info:                          Sink $auto$abc_ops_reintegrate.cc:722:reintegrate$52055_LC.I[0]
+[timing] Info:      setup  1.04  25.13 Source $auto$abc_ops_reintegrate.cc:722:reintegrate$52055_LC.I[0]
+[timing] Info: 12.68 ns logic, 12.45 ns routing
+[timing] Info: Max frequency for clock 'bus_port.HCLK': 39.79 MHz (PASS at 10.00 MHz)
+[timing] Info: Max frequency for clock 'clk (processor lanes)': 16.90 MHz (PASS at 10.00 MHz); in 92.046 ns bus_port.mcu_hready -> $abc$51803$lut$aiger$o1470_LC.I[3]; out 40.843 ns core_mix.lane[1][0] -> bus_port.mcu_h30
+[build] bitgen: to_bin top.validated-routed.json build.bin
+        data pips: 18456 total, 18338 mapped (0 groups exact, 10878 block-clean, 596 relative-clean, 0 legacy-abs, 0 predicted), 0 unmapped -> 34569 bits
+        wrote /workspace/.tools/projects/wbig12/target/weirdo/prototype/fabric-cc72c82044b6a454/seed-3/build.bin.comp (39657 B); re-decodes to 99936 B raw
+        wrote /workspace/.tools/projects/wbig12/target/weirdo/prototype/fabric-cc72c82044b6a454/seed-3/build.bin (99944 B uncompressed) + /workspace/.tools/projects/wbig12/target/weirdo/prototype/fabric-cc72c82044b6a454/seed-3/build.bin.comp (39657 B compressed)
+built /workspace/.tools/projects/wbig12/target/weirdo/prototype/fabric-cc72c82044b6a454/seed-3/top.v -> /workspace/.tools/projects/wbig12/target/weirdo/prototype/fabric-cc72c82044b6a454/seed-3/build.bin
+[build] time: front 362.0 s, validate 0.2 s, pnr 94.6 s, bitgen 0.6 s

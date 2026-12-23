@@ -1,0 +1,484 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.229
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.191
+   Compiling embedded-hal v1.0.0
+   Compiling serde v1.0.229
+   Compiling crc-catalog v2.5.0
+   Compiling az v1.2.1
+   Compiling winnow v1.0.4
+   Compiling critical-section v1.2.0
+   Compiling anyhow v1.0.104
+   Compiling const-oid v0.10.2
+   Compiling toml_writer v1.1.3+spec-1.1.0
+   Compiling pastey v0.2.3
+   Compiling crc v3.4.0
+   Compiling riscv-types v0.1.0
+   Compiling weird-chip-config v0.1.0 (/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/sdk/crates/weird-chip-config)
+   Compiling cfg-if v1.0.5
+   Compiling embedded-hal-bus v0.3.0
+   Compiling embedded-io v0.7.1
+   Compiling byteorder v1.5.0
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling weird-gt911 v0.1.0 (/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/sdk/crates/weird-gt911)
+   Compiling weird-app-image v0.1.0 (/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/sdk/crates/weird-app-image)
+   Compiling hybrid-array v0.4.15
+   Compiling riscv v0.16.1
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling cpufeatures v0.3.1
+   Compiling embedded-graphics-core v0.4.1
+   Compiling weird-hal-artinchip v0.1.0 (/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/sdk/crates/weird-hal-artinchip)
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling serde_spanned v1.1.2
+   Compiling toml_datetime v1.1.2+spec-1.1.0
+   Compiling toml v1.1.8+spec-1.1.0
+   Compiling serde_derive v1.0.229
+   Compiling weird-hal-macros v0.1.0 (/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/sdk/crates/weird-hal-macros)
+   Compiling weird-hal v0.1.0 (/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/sdk)
+   Compiling weird-hal-ffi v0.1.0 (/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/sdk/crates/weird-hal-ffi)
+   Compiling weird-board-config v0.1.0 (/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/sdk/crates/weird-board-config)
+   Compiling weird-runtime-d121 v0.1.0 (/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/sdk/runtimes/d121)
+    Finished `release` profile [optimized] target(s) in 3.31s
+make: Entering directory '/private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/mpy-cross'
+Use make V=1 or set BUILD_VERBOSE in your environment to increase build verbosity.
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/py/
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/shared/runtime/
+makeversionhdr.py: Warning: No git repo or tag info available, falling back to mpconfig.h version info.
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr/mpversion.h
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr/qstr.i.last
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr/root_pointers.split
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr/qstr.split
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr/moduledefs.split
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr/root_pointers.collected
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr/moduledefs.collected
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr/qstrdefs.collected.h
+Root pointer registrations updated
+Module registrations updated
+QSTR updated
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr/root_pointers.h
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr/moduledefs.h
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/genhdr/qstrdefs.generated.h
+In file included from <stdin>:29:
+../py/mpconfig.h:29:10: fatal error: 'stdint.h' file not found
+   29 | #include <stdint.h>
+      |          ^~~~~~~~~~
+1 error generated.
+CC ../py/mpstate.c
+CC ../py/nlrx86.c
+CC ../py/nlr.c
+CC ../py/nlrx64.c
+CC ../py/nlrthumb.c
+CC ../py/nlraarch64.c
+CC ../py/nlrmips.c
+CC ../py/nlrpowerpc.c
+CC ../py/nlrxtensa.c
+CC ../py/nlrrv32.c
+CC ../py/nlrrv64.c
+CC ../py/nlrloong64.c
+CC ../py/nlrsetjmp.c
+CC ../py/malloc.c
+CC ../py/gc.c
+CC ../py/pystack.c
+CC ../py/qstr.c
+CC ../py/vstr.c
+CC ../py/mpprint.c
+CC ../py/unicode.c
+CC ../py/reader.c
+CC ../py/mpz.c
+CC ../py/lexer.c
+CC ../py/parse.c
+CC ../py/scope.c
+CC ../py/compile.c
+CC ../py/emitcommon.c
+CC ../py/emitbc.c
+CC ../py/asmbase.c
+CC ../py/asmx64.c
+CC ../py/emitnx64.c
+CC ../py/asmx86.c
+CC ../py/emitnx86.c
+CC ../py/asmthumb.c
+CC ../py/emitnthumb.c
+CC ../py/emitinlinethumb.c
+CC ../py/asmarm.c
+CC ../py/emitnarm.c
+CC ../py/asmxtensa.c
+CC ../py/emitnxtensa.c
+CC ../py/emitinlinextensa.c
+CC ../py/emitnxtensawin.c
+CC ../py/asmrv32.c
+CC ../py/emitnrv32.c
+CC ../py/emitinlinerv32.c
+CC ../py/emitndebug.c
+CC ../py/formatfloat.c
+CC ../py/parsenumbase.c
+CC ../py/parsenum.c
+CC ../py/emitglue.c
+CC ../py/persistentcode.c
+CC ../py/runtime.c
+CC ../py/runtime_utils.c
+CC ../py/scheduler.c
+CC ../py/nativeglue.c
+CC ../py/pairheap.c
+CC ../py/ringbuf.c
+CC ../py/cstack.c
+CC ../py/stackctrl.c
+CC ../py/argcheck.c
+CC ../py/warning.c
+CC ../py/profile.c
+CC ../py/map.c
+CC ../py/obj.c
+CC ../py/objarray.c
+CC ../py/objattrtuple.c
+CC ../py/objbool.c
+CC ../py/objboundmeth.c
+CC ../py/objcell.c
+CC ../py/objclosure.c
+CC ../py/objcode.c
+CC ../py/objcomplex.c
+CC ../py/objdeque.c
+CC ../py/objdict.c
+CC ../py/objenumerate.c
+CC ../py/objexcept.c
+CC ../py/objfilter.c
+CC ../py/objfloat.c
+CC ../py/objfun.c
+CC ../py/objgenerator.c
+CC ../py/objgetitemiter.c
+CC ../py/objint.c
+CC ../py/objint_longlong.c
+CC ../py/objint_mpz.c
+CC ../py/objlist.c
+CC ../py/objmap.c
+CC ../py/objmodule.c
+CC ../py/objobject.c
+CC ../py/objpolyiter.c
+CC ../py/objproperty.c
+CC ../py/objnone.c
+CC ../py/objnamedtuple.c
+CC ../py/objrange.c
+CC ../py/objreversed.c
+CC ../py/objringio.c
+CC ../py/objset.c
+CC ../py/objsingleton.c
+CC ../py/objslice.c
+CC ../py/objstr.c
+CC ../py/objstrunicode.c
+CC ../py/objstringio.c
+CC ../py/objtemplate.c
+CC ../py/objtuple.c
+CC ../py/objtype.c
+CC ../py/objzip.c
+CC ../py/opmethods.c
+CC ../py/sequence.c
+CC ../py/stream.c
+CC ../py/binary.c
+CC ../py/builtinimport.c
+CC ../py/builtinevex.c
+CC ../py/builtinhelp.c
+CC ../py/modarray.c
+CC ../py/modbuiltins.c
+CC ../py/modcollections.c
+CC ../py/modgc.c
+CC ../py/modio.c
+CC ../py/modmath.c
+CC ../py/modcmath.c
+CC ../py/modmicropython.c
+CC ../py/modstring.c
+CC ../py/modstruct.c
+CC ../py/modsys.c
+CC ../py/moderrno.c
+CC ../py/modthread.c
+CC ../py/modweakref.c
+CC ../py/vm.c
+CC ../py/bc.c
+CC ../py/showbc.c
+CC ../py/repl.c
+CC ../py/smallint.c
+CC ../py/frozenmod.c
+CC main.c
+CC gccollect.c
+CC ../shared/runtime/gchelper_generic.c
+LINK /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/mpy-cross/mpy-cross
+__TEXT	__DATA	__OBJC	others	dec	hex
+452380	24968	0	4295082624	4295559972	100090b24	
+make: Leaving directory '/private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/mpy-cross'
+make: Entering directory '/build/user/Library/Caches/parts.weird.weirdo/sdk/020fda0b5654bbab64d779e38f292b1234384c90becf8ff37a20e31716d96f51/runtimes/micropython/port'
+Use make V=1 or set BUILD_VERBOSE in your environment to increase build verbosity.
+Including User C Module from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/sdk/runtimes/micropython
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/extmod/
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/micropython/
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/py/
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/shared/libc/
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/shared/readline/
+mkdir -p /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/shared/runtime/
+makeversionhdr.py: Warning: No git repo or tag info available, falling back to mpconfig.h version info.
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/mpversion.h
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/qstr.i.last
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/moduledefs.split
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/qstr.split
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/root_pointers.split
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/compressed.split
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/root_pointers.collected
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/moduledefs.collected
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/compressed.collected
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/qstrdefs.collected.h
+Module registrations updated
+Root pointer registrations updated
+Compressed data updated
+QSTR updated
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/compressed.data.h
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/root_pointers.h
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/moduledefs.h
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/genhdr/qstrdefs.generated.h
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/mpstate.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlr.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/sdk/runtimes/micropython/modweird.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlrx86.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlrx64.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlrthumb.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlraarch64.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlrmips.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlrpowerpc.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlrxtensa.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlrrv64.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlrrv32.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlrloong64.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nlrsetjmp.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/malloc.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/gc.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/pystack.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/qstr.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/vstr.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/mpprint.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/unicode.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/mpz.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/reader.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/lexer.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/parse.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/scope.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/compile.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitcommon.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitbc.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/asmbase.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/asmx64.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitnx64.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/asmx86.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitnx86.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/asmthumb.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitnthumb.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitinlinethumb.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/asmarm.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitnarm.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/asmxtensa.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitnxtensa.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitinlinextensa.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitnxtensawin.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/asmrv32.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitnrv32.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitinlinerv32.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitndebug.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/formatfloat.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/parsenumbase.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/parsenum.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/emitglue.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/persistentcode.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/runtime.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/runtime_utils.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/scheduler.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/nativeglue.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/pairheap.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/ringbuf.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/cstack.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/stackctrl.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/argcheck.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/warning.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/profile.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/map.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/obj.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objarray.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objattrtuple.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objbool.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objboundmeth.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objcell.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objclosure.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objcode.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objcomplex.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objdeque.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objdict.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objenumerate.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objexcept.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objfilter.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objfloat.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objfun.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objgenerator.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objgetitemiter.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objint.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objint_longlong.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objint_mpz.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objlist.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objmap.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objmodule.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objobject.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objpolyiter.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objproperty.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objnone.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objnamedtuple.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objrange.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objreversed.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objringio.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objset.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objsingleton.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objslice.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objstr.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objstrunicode.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objstringio.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objtemplate.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objtuple.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objtype.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/objzip.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/opmethods.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/sequence.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/stream.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/binary.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/builtinimport.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/builtinevex.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/builtinhelp.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modarray.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modbuiltins.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modcollections.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modgc.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modio.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modmath.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modcmath.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modmicropython.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modstring.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modstruct.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modsys.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/moderrno.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modthread.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/modweakref.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/vm.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/bc.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/showbc.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/repl.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/smallint.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/py/frozenmod.c
+CC main.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/extmod/modtime.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/shared/libc/string0.c
+MPY main.py
+GEN /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/frozen_content.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/shared/libc/printf.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/shared/readline/readline.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/shared/runtime/pyexec.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/shared/runtime/stdout_helpers.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/shared/runtime/gchelper_native.c
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/shared/runtime/interrupt_char.c
+AS /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython-source/shared/runtime/gchelper_rv32i.s
+CC /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/frozen_content.c
+zig: warning: argument unused during compilation: '-mcmodel=medany' [-Wunused-command-line-argument]
+LINK checked PSRAM application
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/tools/rust/lib/rustlib/aarch64-apple-darwin/bin/llvm-size /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/psram.elf
+   text	   data	    bss	    dec	    hex	filename
+ 121606	    288	  82692	 204586	  31f2a	/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-CjEICF/micropython/psram.elf
+make: Leaving directory '/build/user/Library/Caches/parts.weird.weirdo/sdk/020fda0b5654bbab64d779e38f292b1234384c90becf8ff37a20e31716d96f51/runtimes/micropython/port'
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.03s
+Packed 13840 bytes for guition-jc4827q343 / q343-flash: /workspace/weird-hal/examples/micropython/multitouch/target/weirdo/q343-flash/riscv32imac-unknown-none-elf/release/d121bav-nor-loader.aic
+Built experimental PSRAM application: /workspace/weird-hal/examples/micropython/multitouch/target/weirdo/q343-flash/application.wapp (122072 bytes)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.01s
+Packed 13840 bytes for guition-jc4827q343 / q343-flash: /workspace/weird-hal/examples/micropython/multitouch/target/weirdo/q343-flash/riscv32imac-unknown-none-elf/release/d121bav-nor-loader.aic
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.191
+   Compiling winnow v1.0.4
+   Compiling serde v1.0.229
+   Compiling embedded-hal v1.0.0
+   Compiling anyhow v1.0.104
+   Compiling const-oid v0.10.2
+   Compiling cfg-if v1.0.5
+   Compiling critical-section v1.2.0
+   Compiling toml_writer v1.1.3+spec-1.1.0
+   Compiling weird-chip-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/020fda0b5654bbab64d779e38f292b1234384c90becf8ff37a20e31716d96f51/crates/weird-chip-config)
+   Compiling pastey v0.2.3
+   Compiling riscv-types v0.1.0
+   Compiling embedded-storage v0.3.2
+   Compiling embedded-hal-bus v0.3.0
+   Compiling embedded-io v0.7.1
+   Compiling weird-flash-protocol v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/020fda0b5654bbab64d779e38f292b1234384c90becf8ff37a20e31716d96f51/crates/weird-flash-protocol)
+   Compiling weird-nor v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/020fda0b5654bbab64d779e38f292b1234384c90becf8ff37a20e31716d96f51/crates/weird-nor)
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling riscv v0.16.1
+   Compiling hybrid-array v0.4.15
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling cpufeatures v0.3.1
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling weird-hal-artinchip v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/020fda0b5654bbab64d779e38f292b1234384c90becf8ff37a20e31716d96f51/crates/weird-hal-artinchip)
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling serde_spanned v1.1.2
+   Compiling toml_datetime v1.1.2+spec-1.1.0
+   Compiling toml v1.1.8+spec-1.1.0
+   Compiling serde_derive v1.0.229
+   Compiling weird-hal-macros v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/020fda0b5654bbab64d779e38f292b1234384c90becf8ff37a20e31716d96f51/crates/weird-hal-macros)
+   Compiling weird-hal v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/020fda0b5654bbab64d779e38f292b1234384c90becf8ff37a20e31716d96f51)
+   Compiling weird-board-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/020fda0b5654bbab64d779e38f292b1234384c90becf8ff37a20e31716d96f51/crates/weird-board-config)
+   Compiling weirdo-d121-payloads v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/020fda0b5654bbab64d779e38f292b1234384c90becf8ff37a20e31716d96f51/crates/weirdo/firmware/d121)
+    Finished `release` profile [optimized + debuginfo] target(s) in 3.49s
+Packed 15376 bytes for guition-jc4827q343 / q343-flash-flash-agent: /workspace/weird-hal/examples/micropython/multitouch/target/weirdo/q343-flash-flash-agent/riscv32imac-unknown-none-elf/release/d121bav-flash-agent.aic
+Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+Verified 1024/15376 SRAM bytesVerified 2048/15376 SRAM bytesVerified 3072/15376 SRAM bytesVerified 4096/15376 SRAM bytesVerified 5120/15376 SRAM bytesVerified 6144/15376 SRAM bytesVerified 7168/15376 SRAM bytesVerified 8192/15376 SRAM bytesVerified 9216/15376 SRAM bytesVerified 10240/15376 SRAM bytesVerified 11264/15376 SRAM bytesVerified 12288/15376 SRAM bytesVerified 13312/15376 SRAM bytesVerified 14336/15376 SRAM bytesVerified 15360/15376 SRAM bytesVerified 15376/15376 SRAM bytes; executing.
+Querying flash agent
+Detected NOR [85, 20, 18]
+Switching flash transport to 460800 baud
+Flash baud handshake passed
+Programming first stage at 0 and application at 0x40000; filesystem and secondary ROM slot are preserved
+Verified sector 0x041000
+Verified sector 0x042000
+Verified sector 0x043000
+Verified sector 0x044000
+Verified sector 0x045000
+Verified sector 0x046000
+Verified sector 0x047000
+Verified sector 0x048000
+Verified sector 0x049000
+Verified sector 0x04a000
+Verified sector 0x04b000
+Verified sector 0x04c000
+Verified sector 0x04d000
+Verified sector 0x04e000
+Verified sector 0x04f000
+Verified sector 0x050000
+Verified sector 0x051000
+Verified sector 0x052000
+Verified sector 0x053000
+Verified sector 0x054000
+Verified sector 0x055000
+Verified sector 0x056000
+Verified sector 0x057000
+Verified sector 0x058000
+Verified sector 0x059000
+Verified sector 0x05a000
+Verified sector 0x05b000
+Verified sector 0x05c000
+Verified sector 0x05d000
+Verified sector 0x040000
+Verified sector 0x001000
+Verified sector 0x002000
+Verified sector 0x003000
+Verified sector 0x000000
+Flash verified. Tap RESET without BOOT to boot it.

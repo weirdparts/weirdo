@@ -1,0 +1,69 @@
+# Example custom board, not a catalog board: the splitflap module PCB
+# (EasyEDA Split_Flap.epro2, Board2/Schematic2/PCB2, U1 CH32X035G8U6 QFN28),
+# used as a USB development board for CH32X035 support. It will not ship.
+# The MCU runs from the 5 V rail; USB is PC16/PC17 and SWD pads are PC18/PC19.
+schema = 1
+id = "splitflap-module-ch32x035"
+chip = "ch32x035g8u6"
+recovery = "swd"
+
+[upload]
+vid = 0x1209
+pid = 0xd035
+reset = "usb-cdc-1200"
+
+[console]
+peripheral = "usb-cdc"
+baud = 115200
+
+[usb]
+vid = 0x1209
+pid = 0xd035
+supply_mv = 5000
+
+[clocks]
+cpu_hz = 48000000
+
+[pins.status_led]
+pin = "PB12"
+active_high = false
+# Hall switch with a 10 kOhm pull-up on the PCB.
+[pins.hall]
+pin = "PA1"
+active_high = false
+# ULN2003 stepper inputs; examples hold these low.
+[pins.motor1]
+pin = "PA4"
+active_high = true
+[pins.motor2]
+pin = "PA5"
+active_high = true
+[pins.motor3]
+pin = "PA6"
+active_high = true
+[pins.motor4]
+pin = "PA7"
+active_high = true
+# Connector lines; no on-board pull resistors.
+[pins.row]
+pin = "PB10"
+active_high = true
+[pins.column]
+pin = "PB3"
+active_high = true
+[pins.side_left]
+pin = "PB7"
+active_high = true
+[pins.side_right]
+pin = "PB8"
+active_high = true
+[pins.side_top]
+pin = "PA2"
+active_high = true
+[pins.side_bottom]
+pin = "PB0"
+active_high = true
+# VBUS through a 100 kOhm / 10 kOhm divider, ADC channel 9.
+[pins.vbus_sense]
+pin = "PB1"
+active_high = true

@@ -1,0 +1,88 @@
+schema = 1
+default_env = "board-io"
+
+[toolchain]
+version = "2026.11.02"
+
+# The catalog board; see board-definitions/ch32-pico.toml.
+[env.board-io]
+board = "ch32-pico"
+framework = "rust"
+experimental = true
+executor = "embassy"
+boot = "ch32-internal-flash"
+manifest_path = "Cargo.toml"
+bin = "board-io"
+
+[env.board-io.flash.application]
+offset = 0
+size = 28672
+
+[env.i2c-scan]
+extends = "board-io"
+bin = "i2c-scan"
+
+[env.spi-loopback]
+extends = "board-io"
+bin = "spi-loopback"
+
+[env.motor-pwm]
+extends = "board-io"
+bin = "motor-pwm"
+
+# Negotiates a contract no higher than the board's usb_pd.max_mv (5 V in the
+# catalog definition). Raise that only in a local board definition, after
+# checking everything connected to header pin 40.
+[env.analog]
+extends = "board-io"
+bin = "analog"
+
+# Negotiates a contract no higher than the board's usb_pd.max_mv (5 V in the
+# catalog definition). Raise that only in a local board definition, after
+# checking everything connected to header pin 40.
+[env.usb-pd]
+extends = "board-io"
+bin = "usb-pd"
+features = ["usb-pd"]
+[env.usb-pd.flash.application]
+offset = 0
+size = 32768
+
+# The same policy on the `usbpd` crate's async engine, which needs most of
+# the chip's 62 KiB.
+[env.usb-pd-engine]
+extends = "board-io"
+bin = "usb-pd-engine"
+features = ["usb-pd-engine"]
+[env.usb-pd-engine.flash.application]
+offset = 0
+size = 63488
+
+# The PIOC on PC7 (header pin 35 after bridging SJ1); the local board adds
+# [pioc], which withholds the top 4 KiB of SRAM.
+[env.pioc-neopixel]
+extends = "board-io"
+board = "boards/ch32-pico-pioc.toml"
+bin = "pioc-neopixel"
+features = ["pioc"]
+
+[env.pioc-custom]
+extends = "pioc-neopixel"
+bin = "pioc-custom"
+
+[env.pioc-rust]
+extends = "pioc-neopixel"
+bin = "pioc-rust"
+
+# CDC console plus a HID gamepad.
+[env.usb-hid]
+extends = "board-io"
+bin = "usb-hid"
+features = ["usb-hid"]
+
+[env.usb-hid.board_overrides.usb]
+hid = ["gamepad"]
+
+[env.usb-hid.flash.application]
+offset = 0
+size = 32768

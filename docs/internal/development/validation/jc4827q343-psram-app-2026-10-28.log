@@ -1,0 +1,20 @@
+
+PSRAM APP START mhcr=00000000 mstatus=00000000
+PSRAM APP CALL image=312 stack=32768
+PSRAM APP PASS calls=32 callbacks=32 data/bss/rodata/stack/guards=ok
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive
+PSRAM APP SRAM alive

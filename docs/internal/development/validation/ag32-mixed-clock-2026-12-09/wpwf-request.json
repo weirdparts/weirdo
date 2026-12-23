@@ -1,0 +1,55 @@
+{
+  "attempt_timeout": 120,
+  "constraints": "board.pcf",
+  "core_instances": [
+    "core_console",
+    "core_tick",
+    "weird_bus_cdc"
+  ],
+  "dense": false,
+  "device": "AGRV2KQ32",
+  "directory": "/private/tmp/ag32-parity-1209/managed-r2/wpwf/target/weirdo/prototype/fabric-f3e627610d918cd3",
+  "format": 1,
+  "hard_carry": true,
+  "hse_mhz": 8,
+  "mcu_cone_depth": 4,
+  "multicycle": {
+    "core_tick.enable": 2,
+    "core_tick.h_hi_less": 2,
+    "core_tick.h_load": 2,
+    "core_tick.hi_less": 2,
+    "core_tick.hi_one": 2,
+    "core_tick.high": 2,
+    "core_tick.hl_hi_less": 2,
+    "core_tick.hl_hi_one": 2,
+    "core_tick.p_hi_less": 2,
+    "core_tick.p_load": 2,
+    "core_tick.period": 2,
+    "core_tick.wdata": 2
+  },
+  "native_clock_enable": false,
+  "oscillator_calibration": null,
+  "pull_ups": [],
+  "seed_waves": [
+    [
+      1,
+      2,
+      3,
+      4
+    ],
+    [
+      5,
+      6,
+      7,
+      8
+    ]
+  ],
+  "sources": [
+    "top.v"
+  ],
+  "sysclk_mhz": 124,
+  "timing_allow_fail": true,
+  "timing_mhz": 248,
+  "top": "top",
+  "usb_divider": null
+}

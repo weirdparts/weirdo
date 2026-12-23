@@ -1,0 +1,124 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling critical-section v1.2.0
+   Compiling version_check v0.9.5
+   Compiling byteorder v1.5.0
+   Compiling embedded-hal v1.0.0
+   Compiling stable_deref_trait v1.2.1
+   Compiling futures-core v0.3.34
+   Compiling serde_core v1.0.229
+   Compiling nb v1.1.0
+   Compiling typenum v1.20.1
+   Compiling cfg-if v1.0.5
+   Compiling futures-sink v0.3.34
+   Compiling syn v1.0.109
+   Compiling heapless v0.9.3
+   Compiling portable-atomic v1.15.0
+   Compiling embassy-time-driver v0.2.2
+   Compiling riscv-types v0.1.0
+   Compiling litrs v1.0.1
+   Compiling libc v0.2.191
+   Compiling autocfg v1.5.1
+   Compiling pastey v0.2.3
+   Compiling hash32 v0.3.1
+   Compiling ch32-metapac v0.1.2
+   Compiling embedded-io v0.7.1
+   Compiling nb v0.1.3
+   Compiling proc-macro-error-attr v1.0.4
+   Compiling proc-macro-error v1.0.4
+   Compiling embedded-io-async v0.7.0
+   Compiling embassy-sync v0.8.0
+   Compiling vcell v0.1.3
+   Compiling embedded-io v0.6.1
+   Compiling void v1.0.2
+   Compiling embedded-io-async v0.6.1
+   Compiling embedded-hal-async v1.0.0
+   Compiling heapless v0.8.0
+   Compiling num-traits v0.2.19
+   Compiling document-features v0.2.12
+   Compiling qingke v0.8.4
+   Compiling embassy-time-queue-utils v0.3.2
+   Compiling embedded-hal v0.2.7
+   Compiling hybrid-array v0.4.15
+   Compiling strsim v0.11.1
+   Compiling serde v1.0.229
+   Compiling embassy-hal-internal v0.5.0
+   Compiling futures-task v0.3.34
+   Compiling anyhow v1.0.104
+   Compiling winnow v1.0.5
+   Compiling const-oid v0.10.3
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling qingke-rt v0.8.4
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling pin-project-lite v0.2.17
+   Compiling bit_field v0.10.4
+   Compiling fnv v1.0.7
+   Compiling embassy-executor-timer-queue v0.1.0
+   Compiling ident_case v1.0.1
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling cpufeatures v0.3.1
+   Compiling futures-channel v0.3.34
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling embassy-futures v0.1.2
+   Compiling embassy-net-driver v0.2.0
+   Compiling futures-io v0.3.34
+   Compiling embassy-time v0.5.1
+   Compiling embassy-usb-driver v0.2.2
+   Compiling embedded-hal-nb v1.0.0
+   Compiling embedded-can v0.4.1
+   Compiling rand_core v0.6.4
+   Compiling weird-chip-config v0.1.0 (/workspace/worktrees/ch32-pico/crates/weird-chip-config)
+   Compiling usb-device v0.3.2
+   Compiling sdio-host v0.5.0
+   Compiling digest v0.11.3
+   Compiling bitmaps v3.2.1
+   Compiling embedded-storage v0.3.2
+   Compiling static_cell v2.1.1
+   Compiling embassy-executor v0.10.0
+   Compiling sha2 v0.11.1
+   Compiling cordyceps v0.3.5
+   Compiling usbd-serial v0.2.2
+   Compiling ch32-hal v0.1.0 (https://github.com/ch32-rs/ch32-hal?rev=e1943152807529a810cae4c4a46aaf79700a4ef1#e1943152)
+   Compiling embassy-net-driver-channel v0.4.0
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml v1.2.1+spec-1.1.0
+   Compiling futures-macro v0.3.34
+   Compiling serde_derive v1.0.229
+   Compiling darling_core v0.20.11
+   Compiling qingke-rt-macros v0.8.4
+   Compiling futures-util v0.3.34
+   Compiling riscv-macros v0.4.1
+   Compiling weird-hal-macros v0.1.0 (/workspace/worktrees/ch32-pico/crates/weird-hal-macros)
+   Compiling riscv v0.16.1
+   Compiling darling_macro v0.20.11
+   Compiling futures v0.3.34
+   Compiling darling v0.20.11
+   Compiling embassy-executor-macros v0.8.0
+   Compiling weird-board-config v0.1.0 (/workspace/worktrees/ch32-pico/crates/weird-board-config)
+   Compiling weird-hal-wch v0.1.0 (/workspace/worktrees/ch32-pico/crates/weird-hal-wch)
+   Compiling weird-hal v0.1.0 (/workspace/worktrees/ch32-pico)
+   Compiling weird-hal-ch32-pico-examples v0.1.0 (/workspace/worktrees/ch32-pico/examples/ch32-pico)
+    Finished `release` profile [optimized + debuginfo] target(s) in 8.09s
+Checked 31448 flash bytes for ch32-pico: /workspace/worktrees/ch32-pico/examples/ch32-pico/target/weirdo/welcome/riscv32imc-unknown-none-elf/release/welcome
+    Finished `release` profile [optimized] target(s) in 0.05s
+Provisioning ch32-pico (CH32X035C8T6): image 31448 bytes, SHA-256 43698b90950cb1f5efb3e81b61c16388d99ab15a1810dc6060bfd8c7b5e435f8; log boards.csv
+--erase-first: all code flash, including stored data, is erased before programming
+Waiting up to 60s: plug in a blank board, or connect one running Weirdo firmware
+Found a running application on /dev/cu.usbmodem101; requesting USB ISP
+Requesting USB ISP through /dev/cu.usbmodem101 at 1200 baud
+CH32X035C8T6[0x5123] UID a1b2c3d400000004: erase 63488 bytes, program/verify 31448 bytes
+
+==== PASS ====  UID a1b2c3d400000004  CH32X035C8T6
+  chip         PASS
+  option_bytes PASS a55a07f800ff00ffffffffff
+  flash        PASS
+  usb          PASS
+  identity     PASS
+  vdd          PASS 3380 mV
+  vbus         PASS 5346 mV
+  led          PASS
+  reset        PASS

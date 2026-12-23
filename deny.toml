@@ -1,0 +1,45 @@
+# Graph inspection only; compiling all chip features together is invalid.
+[graph]
+all-features = true
+
+[advisories]
+# Pinned upstream CH32 dependencies. Scope and removal criteria are recorded in
+# docs/internal/development/dependencies.md. These are maintenance advisories,
+# not known exploitable vulnerabilities; do not ignore other advisories.
+ignore = ["RUSTSEC-2026-0110", "RUSTSEC-2026-0247", "RUSTSEC-2024-0370"]
+
+[licenses]
+include-dev = true
+include-build = true
+# One policy covers five graphs; most graphs do not use every allowed license.
+unused-allowed-license = "allow"
+unused-license-exception = "allow"
+allow = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unicode-3.0"]
+confidence-threshold = 0.93
+# These packages are used only by the host CLI. Keep file-level copyleft licenses
+# explicit rather than allowing MPL dependencies everywhere without review.
+exceptions = [
+    # Upstream ch32-hal endpoint bitmap. Unmodified MPL file-level copyleft.
+    { crate = "bitmaps@3.2.1", allow = ["MPL-2.0"] },
+    # Mozilla root certificates used by the host tool downloader through rustls.
+    { crate = "webpki-roots@1.0.11", allow = ["CDLA-Permissive-2.0"] },
+    { crate = "webpki-root-certs@1.0.11", allow = ["CDLA-Permissive-2.0"] },
+    { crate = "serialport@4.10.1", allow = ["MPL-2.0"] },
+    # directories -> dirs-sys -> option-ext; unchanged Option helper methods.
+    { crate = "option-ext@0.2.0", allow = ["MPL-2.0"] },
+]
+
+[licenses.private]
+ignore = false
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Local unpublished crates intentionally resolve by checkout path.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = ["https://github.com/ch32-rs/ch32-hal"]

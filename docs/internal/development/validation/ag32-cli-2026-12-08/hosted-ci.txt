@@ -1,0 +1,33 @@
+
+X ag32-fabric-2026.12.08-r1 AG32 fabric toolchain · 48195256252
+Triggered via push about 6 minutes ago
+
+JOBS
+X build (macos-15, aarch64-apple-darwin) in 1s (ID 147933234018)
+X build (macos-15, x86_64-apple-darwin) in 1s (ID 147933234352)
+X build (ubuntu-24.04, x86_64-unknown-linux-gnu, 2.28) in 1s (ID 147933234373)
+X build (ubuntu-24.04, aarch64-unknown-linux-gnu, 2.28) in 1s (ID 147933234389)
+- publish (ID 147933250119)
+
+ANNOTATIONS
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+build (macos-15, aarch64-apple-darwin): .github#1
+
+- Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+build (macos-15, aarch64-apple-darwin): .github#1
+
+X The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the 'Billing & plans' section in your settings
+build (macos-15, x86_64-apple-darwin): .github#1
+
+- Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+build (macos-15, x86_64-apple-darwin): .github#1
+
+X The strategy configuration was canceled because "build.macos-15_x86_64-apple-dar" failed
+build (ubuntu-24.04, x86_64-unknown-linux-gnu, 2.28): .github#1
+
+X The strategy configuration was canceled because "build.macos-15_x86_64-apple-dar" failed
+build (ubuntu-24.04, aarch64-unknown-linux-gnu, 2.28): .github#1
+
+
+To see what failed, try: gh run view 48195256252 --log-failed
+View this run on GitHub: https://github.com/weirdparts/weirdo/actions/runs/48195256252

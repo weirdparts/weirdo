@@ -1,0 +1,4 @@
+set_io console_rx PIN_21
+set_io console_tx PIN_20
+set_io probe_ena PIN_5
+set_io probe_out PIN_14

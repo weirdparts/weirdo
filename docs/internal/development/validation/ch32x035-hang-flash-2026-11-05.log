@@ -1,0 +1,8 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.06s
+Checked 23352 flash bytes for splitflap-module-ch32x035: /workspace/weird-hal/examples/ch32x035/target/weirdo/crash/riscv32imc-unknown-none-elf/release/crash
+   Compiling wchisp v0.3.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/fcceac62a211133b3255325c677c73c35c178a4a8a6f7d14c729eadd8bffd9c6/crates/weirdo/helpers/wch/vendor/wchisp)
+   Compiling weirdo-wch v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/fcceac62a211133b3255325c677c73c35c178a4a8a6f7d14c729eadd8bffd9c6/crates/weirdo/helpers/wch)
+    Finished `release` profile [optimized] target(s) in 1.57s
+Requesting USB ISP through /dev/cu.usbmodem1101 at 1200 baud
+CH32X035G8U6[0x5623] UID a1b2c3d400000001: erase 23552 bytes, program/verify 23352 bytes
+{"chip":"CH32X035G8U6","reset_acknowledged":true,"uid":"a1b2c3d400000001","verified":true}

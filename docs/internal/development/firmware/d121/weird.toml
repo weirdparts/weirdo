@@ -1,0 +1,107 @@
+schema = 1
+default_env = "console"
+
+[toolchain]
+version = "2026.10.31"
+
+[env.console]
+board = "guition-jc4827q343"
+manifest_path = "Cargo.toml"
+bin = "d121bav-console-diagnostic"
+features = ["console-diagnostic"]
+executor = "embassy"
+
+[env.psram]
+board = "guition-jc4827q343"
+manifest_path = "Cargo.toml"
+bin = "d121bav-psram"
+features = ["psram-diagnostic"]
+executor = "none"
+
+[env.scanout]
+board = "guition-jc4827q343"
+manifest_path = "Cargo.toml"
+bin = "d121bav-scanout"
+features = ["scanout-diagnostic"]
+executor = "none"
+
+[env.psram-exec]
+board = "guition-jc4827q343"
+manifest_path = "Cargo.toml"
+bin = "d121bav-psram-exec"
+features = ["psram-exec"]
+executor = "none"
+
+[env.psram-app]
+board = "guition-jc4827q343"
+manifest_path = "Cargo.toml"
+bin = "d121bav-psram-app"
+features = ["psram-app"]
+executor = "none"
+
+[env.ram-loader]
+board = "guition-jc4827q343"
+manifest_path = "../../../../../crates/weirdo/firmware/d121/Cargo.toml"
+bin = "d121bav-ram-loader"
+features = ["ram-loader"]
+executor = "none"
+
+[env.nor-loader]
+extends = "ram-loader"
+bin = "d121bav-nor-loader"
+features = ["nor-loader"]
+boot = "d121-spi-nor"
+
+[env.nor-loader.flash.application]
+offset = 0x40000
+size = 0x200000
+
+[env.nor-loader.flash.filesystem]
+offset = 0x240000
+size = 0xdc0000
+
+[env.panel]
+board = "guition-jc4827q343"
+manifest_path = "Cargo.toml"
+bin = "d121bav-scanout"
+features = ["panel-diagnostic"]
+executor = "none"
+
+[env.embassy-panel]
+board = "guition-jc4827q343"
+manifest_path = "Cargo.toml"
+bin = "d121bav-embassy-panel"
+features = ["embassy-panel"]
+executor = "embassy"
+
+[env.touch]
+board = "guition-jc4827q343"
+manifest_path = "Cargo.toml"
+bin = "d121bav-touch"
+features = ["touch-diagnostic"]
+executor = "embassy"
+
+[env.flash-inspect]
+board = "guition-jc4827q343"
+manifest_path = "Cargo.toml"
+bin = "d121bav-flash-inspect"
+features = ["flash-inspect"]
+executor = "none"
+
+[env.panel-396mhz]
+extends = "embassy-panel"
+[env.panel-396mhz.board_overrides.clocks]
+cpu_hz = 396000000
+
+[env.sd-flash-agent]
+board = "guition-jc4827q343"
+manifest_path = "../../../../../crates/weirdo/firmware/d121/Cargo.toml"
+bin = "d121bav-flash-agent"
+features = ["flash-agent"]
+executor = "none"
+boot = "d121-rom-sram"
+
+[env.sd-rom-recovery]
+extends = "sd-flash-agent"
+bin = "d121bav-rom-recovery"
+features = ["rom-recovery"]

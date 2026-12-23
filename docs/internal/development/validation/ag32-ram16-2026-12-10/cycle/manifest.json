@@ -1,0 +1,19 @@
+{
+  "app": "2d630d7cddcc3882a818e5746f63b06e1e0e8e63bb93bf69dc855372e5fa133d",
+  "app.bin": "efbbe7f0780ee53352ad84f1e6d3dac7bc90bc365d57fc1700b00bd09284ad2d",
+  "board.pcf": "a905d21569b0cb301166a7da9d83cd40aa2478403b7e64ff9df4154fd836bc04",
+  "build-cycle.log": "ae9eeb0dffd084e14ce10e43d86326922944408883c414a56077878fce553b39",
+  "build.log": "b7fe7ea593e964b00eee104c16acf50d7dabe1cda5409f4f90b894c0b53449fa",
+  "cycle-board-results.json": "c9c93bcecbc06cdfdb77d2159055274c199182b0e1d64f1068ff0604cd33cb38",
+  "fabric.bin": "2e5a1dad97b870572170c17226c366f3287699a6fa922061d6619de5d31c7c22",
+  "project/Cargo.lock": "b13ee3fe0c24500667c786c7b64d14b5de9bf84dba1e20850fe66132486c3b1e",
+  "project/Cargo.toml": "10160cdb741c4fab04f4022efda12fcc45f5d2967dcbfb4f1b5e59864c62c218",
+  "project/boards/diretta.toml": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096",
+  "project/build.rs": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb",
+  "project/fabric/ram16.v": "7a1ee5a64b6403f1b018f90ebe0174c10a202fcc5d8964354955c669f65dd883",
+  "project/src/main.rs": "a7c55c65998aaffba76bca837dc0e7044ea52cec2754e09cc9e9e968b578e173",
+  "project/weird.toml": "f8f1841cc8ade809ed1b91d743302a7904af68aa0d8929318d413a2fb4b824f2",
+  "request.json": "9dd460b217d9182c40abbef1c72d66e4ea1d03527a020c8861760da49b90478f",
+  "run-cycle.log": "3b3b3b8a77df27e1510fd4b984d0f55a1d539769f2ba8ef33c46a81b4c6b2ab1",
+  "top.v": "dad2324aed2df949642a5c0f68a2b26ace5ef1741b42c7e804bd6263370add9e"
+}

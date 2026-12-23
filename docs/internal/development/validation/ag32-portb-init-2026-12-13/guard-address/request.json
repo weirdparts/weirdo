@@ -1,0 +1,27 @@
+{
+  "attempt_timeout": 5,
+  "constraints": "board.pcf",
+  "core_instances": [],
+  "dense": false,
+  "device": "AGRV2KQ32",
+  "directory": "/private/tmp/ag32-initb-y0Ll2E/guard-address",
+  "format": 1,
+  "hard_carry": true,
+  "hse_mhz": 8,
+  "mcu_cone_depth": null,
+  "native_clock_enable": false,
+  "oscillator_calibration": null,
+  "pull_ups": [],
+  "seed_waves": [
+    [
+      1
+    ]
+  ],
+  "sources": [
+    "top.v"
+  ],
+  "sysclk_mhz": 10,
+  "timing_mhz": null,
+  "top": "top",
+  "usb_divider": null
+}

@@ -1,0 +1,179 @@
+---
+title: "Verilog and signal capture"
+---
+
+## Your own Verilog
+
+Count rising edges on IO26 while the processor does other work.
+The FPGA keeps the count. Rust reads it and turns D2 on for odd counts
+and off for even counts.
+
+Start with [Diretta in Rust](/hal/diretta/). Keep the `lights` circuit
+and add a second core to `weird.toml`.
+
+```toml
+[env.prototype.fabric.cores.edges]
+source = "fabric/edges.v"
+module = "edges"
+registers = 2
+inputs = { pulse = "IO26" }
+```
+
+Create `fabric/edges.v` in the project folder. The first two flip-flops
+sample the external signal into the FPGA clock domain. A third remembers
+the previous sample so you can detect the change from low to high.
+
+```verilog
+module edges (
+  input wire clk,
+  input wire bus_we,
+  input wire [0:0] bus_addr,
+  input wire [31:0] bus_wdata,
+  output wire [31:0] bus_rdata,
+  input wire pulse
+);
+  reg meta = 0, synced = 0, previous = 0;
+  reg [15:0] count = 0;
+  reg [31:0] scratch = 0;
+
+  always @(posedge clk) begin
+    meta <= pulse;
+    synced <= meta;
+    previous <= synced;
+    if (bus_we && !bus_addr)
+      count <= 0;
+    else if (synced && !previous)
+      count <= count + 1'b1;
+    if (bus_we && bus_addr)
+      scratch <= bus_wdata;
+  end
+
+  assign bus_rdata = bus_addr ? scratch : {16'b0, count};
+endmodule
+```
+
+Register 0 holds the 16-bit count. It wraps to zero after 65,535.
+Writing any value clears it. Register 1 stores whatever you write,
+so you can check the connection even without an input signal.
+
+### Read the count in Rust
+
+In `src/main.rs` remove the countdown import and replace everything
+inside `main` with this code. Keep the entry attribute and panic handler.
+
+```rust
+weird_hal::chip::fabric::registers! {
+    struct Edges: 2 {
+        0 => count / clear,
+        1 => scratch / set_scratch,
+    }
+}
+let board = board::init();
+let mut edges = Edges::from(board.fabric.edges);
+let mut lights = board.fabric.lights;
+lights.write(0);
+lights.set_outputs(1);
+edges.set_scratch(42);
+assert_eq!(edges.scratch(), 42);
+edges.clear(0);
+loop {
+    lights.set(0, edges.count() & 1 != 0);
+}
+```
+
+Run `weirdo build`. To try it on a board, use a clean digital signal
+on [IO26](/reference/pinouts/#diretta) that starts low. Run the program
+as in the [timer project](/hal/diretta/#build-and-try-it). Each slow
+rising edge should toggle D2. A floating input or a bouncing switch can
+produce extra counts. Pulses shorter than a clock period can be missed.
+
+### How the registers work
+
+The generated handle is `fabric::Registers<N>` with `read(index)` and
+`write(index, value)`. The macro gives those operations names. For
+example, `edges.clear(0)` writes zero to register 0.
+
+Every module gets `clk`, the [fabric clock](/hal/timing/). It defaults to
+20 MHz with USB and 10 MHz without it. `inputs` and `outputs` name its
+pin ports. `inouts = { sda = "IO5" }` makes a bidirectional pin: the module gets
+`sda_in`, `sda_out` and `sda_oe`, and the pad is driven with `sda_out` while
+`sda_oe` is high. Drive a constant 0 and switch `sda_oe` for open drain.
+`interrupt = true` adds an `irq` output, a level that interrupts while high. With `registers = N` (up to 64) it also gets the four `bus_` ports:
+`bus_addr` is the register index, as wide as N needs and at least one bit;
+`bus_we` is high for one clock with `bus_wdata` valid; `bus_rdata` must follow
+`bus_addr` combinationally. Up to eight cores can have registers. Each gets
+`0x100` bytes from `0x60000000`, in name order; the generated `board.rs` states
+each address.
+
+Give registers and outputs a reset value in an `initial` block or declaration; the
+image loads with them. Do not rely on a reset input.
+
+### Mastering the processor's bus
+
+`master = true` gives one core an AHB-lite master port into the processor's
+memory map, the way the DMA controller reaches SRAM and peripherals:
+
+```toml
+[env.prototype.fabric.cores.copier]
+source = "fabric/copier.v"
+module = "copier"
+registers = 4
+master = true
+```
+
+The module gets outputs `m_haddr[31:0]`, `m_htrans[1:0]`, `m_hwrite`,
+`m_hsize[2:0]`, `m_hburst[2:0]` and `m_hwdata[31:0]`, and inputs `m_hrdata[31:0]`,
+`m_hready` and `m_hresp`. A transfer starts when `m_htrans` is `2'b10` (non-sequential)
+on a clock where `m_hready` is high; its data phase ends on the next such clock.
+Addresses are the processor's: SRAM from `0x20000000`, peripherals from `0x40000000`.
+
+## Building
+
+`weirdo build` writes the top-level design, has the fabric toolchain place and
+route it, and keeps the image under `target/weirdo/<env>/fabric-<hash>/`, with the
+generated `top.v`, `board.pcf` and the build logs. It is rebuilt only when the
+design or the toolchain changes. Small designs take a few seconds; dense designs
+can take minutes.
+
+The fabric toolchain, `ag32-fabric`, is released by date and pinned by the
+project's `[toolchain] version`; 2026.12.07 is the first release that has it.
+To build with another one, such as the source on `main`, set
+`WEIRDO_AG32_FABRIC` to its directory: an unpacked `ag32-fabric` release, or
+`crates/weird-agrv2k` of a weirdo checkout, which weirdo then compiles and runs
+with the Yosys of the pinned release.
+
+Pin `[toolchain] version = "2026.12.10-r2"` for the current PWM core, pin clocks,
+registered clock enable, timing and pin settings, `scope` and placement fixes.
+The packaged engine includes these changes, corrected full-word read-during-write
+policies, registered masked RAM and Yosys.
+
+The toolchain archives are release assets of the weirdo repository. While that
+repository is private, weirdo downloads them with the token in `GH_TOKEN` or
+`GITHUB_TOKEN`, or with the GitHub CLI's login (`gh auth login`).
+
+## Logic analyzer
+
+Use the [three-core example](/hal/ag32/#fabric-cores) for this section.
+It defines `dim` and `console` and leaves IO26 free.
+
+A `scope` core records up to eight signals into 512 samples of block RAM around a
+trigger, like AGM Supra's on-chip analyzer. Each probe is a free board pin or
+another core's pin, written `core.pin`:
+
+```toml
+[env.prototype.fabric.cores.la]
+core = "scope"
+pins = { p0 = "dim.out", p1 = "console.tx", p2 = "IO26" }
+```
+
+```rust
+let mut la = board.fabric.la;
+la.arm(0b001, 0b001, 300, 1); // trigger on p0 high, 300 samples after, every clock
+while !la.done() {}
+let mut samples = [0u8; weird_hal::chip::fabric::SCOPE_SAMPLES];
+let (count, trigger) = la.read(&mut samples); // oldest first; bit n is p<n>
+```
+
+Probes pass through two registers, so a sample shows a signal two clocks late. On
+the board, a `pwm` core with a 10-tick period and 3 high recorded as runs of
+exactly 3 and 7 samples.

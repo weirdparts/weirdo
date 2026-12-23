@@ -1,0 +1,17 @@
+schema = 1
+default_env = "size"
+
+[toolchain]
+version = "2026.11.02"
+
+[env.size]
+board = "ch32-pico"
+framework = "rust"
+experimental = true
+executor = "none"
+boot = "ch32-internal-flash"
+manifest_path = "Cargo.toml"
+
+[env.size.flash.application]
+offset = 0
+size = 63488

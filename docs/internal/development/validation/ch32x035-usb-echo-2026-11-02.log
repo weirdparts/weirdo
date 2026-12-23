@@ -1,0 +1,38 @@
+   Compiling io-kit-sys v0.5.0
+   Compiling mach2 v0.5.0
+   Compiling futures-core v0.3.34
+   Compiling slab v0.4.12
+   Compiling weirdo v0.1.0 (/workspace/weird-hal/crates/weirdo)
+   Compiling weird-board-config v0.1.0 (/workspace/weird-hal/crates/weird-board-config)
+   Compiling nusb v0.2.9
+   Compiling weird-loader-dev v0.1.0 (/workspace/weird-hal/docs/internal/development/loader)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1.50s
+     Running `docs/internal/development/loader/target/debug/weird-usb-echo-check /dev/cu.usbmodem101`
+cycle 0: 1 bytes matched
+cycle 0: 63 bytes matched
+cycle 0: 64 bytes matched
+cycle 0: 65 bytes matched
+cycle 0: 127 bytes matched
+cycle 0: 128 bytes matched
+cycle 0: 129 bytes matched
+cycle 0: 1024 bytes matched
+cycle 0: 4096 bytes matched
+cycle 1: 1 bytes matched
+cycle 1: 63 bytes matched
+cycle 1: 64 bytes matched
+cycle 1: 65 bytes matched
+cycle 1: 127 bytes matched
+cycle 1: 128 bytes matched
+cycle 1: 129 bytes matched
+cycle 1: 1024 bytes matched
+cycle 1: 4096 bytes matched
+cycle 2: 1 bytes matched
+cycle 2: 63 bytes matched
+cycle 2: 64 bytes matched
+cycle 2: 65 bytes matched
+cycle 2: 127 bytes matched
+cycle 2: 128 bytes matched
+cycle 2: 129 bytes matched
+cycle 2: 1024 bytes matched
+cycle 2: 4096 bytes matched
+PASS: binary echo, USB packet boundaries and three port reopen cycles

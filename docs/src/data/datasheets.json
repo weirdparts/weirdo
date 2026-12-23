@@ -1,0 +1,534 @@
+[
+  {
+    "id": "ch32x035-datasheet-zh",
+    "title": "CH32X035/X033 数据手册",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035"
+    ],
+    "kind": "datasheet",
+    "language": "zh",
+    "revision": "V2.3",
+    "file": "/datasheets/wch/ch32x035/ch32x035-datasheet-zh-v2.3.pdf",
+    "source_url": "https://www.wch.cn/downloads/CH32X035DS0_PDF.html",
+    "retrieved": "2026-11-11",
+    "sha256": "a3f2a0f66cfc75368ed5d71b44cfba0d18170efe1a3295bc90a8b647a4913aba",
+    "bytes": 803639,
+    "official": true,
+    "notes": "Covers every CH32X035 package and the CH32X033. WCH upload date 2026-09-08."
+  },
+  {
+    "id": "ch32x035-datasheet-en",
+    "title": "CH32X035/X033 Datasheet",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035"
+    ],
+    "kind": "datasheet",
+    "language": "en",
+    "translation_of": "ch32x035-datasheet-zh",
+    "revision": "V2.3",
+    "file": "/datasheets/wch/ch32x035/ch32x035-datasheet-en-v2.3.pdf",
+    "source_url": "https://www.wch-ic.com/downloads/CH32X035DS0_PDF.html",
+    "retrieved": "2026-11-11",
+    "sha256": "1714c07d9448bc87ec667a602eba3e4c784a6ca7ca25ef125445df0ee4cc755d",
+    "bytes": 815038,
+    "official": true,
+    "notes": "Covers every CH32X035 package and the CH32X033. WCH upload date 2026-09-15."
+  },
+  {
+    "id": "ch32x035-reference-manual-zh",
+    "title": "CH32X035 应用手册",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035"
+    ],
+    "kind": "reference-manual",
+    "language": "zh",
+    "revision": "V2.0",
+    "file": "/datasheets/wch/ch32x035/ch32x035-reference-manual-zh-v2.0.pdf",
+    "source_url": "https://www.wch.cn/downloads/CH32X035RM_PDF.html",
+    "retrieved": "2026-11-11",
+    "sha256": "16613cebdfcff40c108ecfe54a27975c1f0f8a84bd4b0d8f2770ac85e0ff5fce",
+    "bytes": 2579319,
+    "official": true,
+    "notes": "WCH upload date 2026-11-10. Newer than the English edition (V1.9)."
+  },
+  {
+    "id": "ch32x035-reference-manual-en",
+    "title": "CH32X035 Reference Manual",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035"
+    ],
+    "kind": "reference-manual",
+    "language": "en",
+    "translation_of": "ch32x035-reference-manual-zh",
+    "revision": "V1.9",
+    "file": "/datasheets/wch/ch32x035/ch32x035-reference-manual-en-v1.9.pdf",
+    "source_url": "https://www.wch-ic.com/downloads/CH32X035RM_PDF.html",
+    "retrieved": "2026-11-11",
+    "sha256": "c5dc49eb6a0086857bc120cf4c1646fa8530006fe5a21e7bbb632a075daf036a",
+    "bytes": 2568824,
+    "official": true,
+    "notes": "WCH upload date 2026-06-01. One revision behind the Chinese edition (V2.0) as of 2026-11-11."
+  },
+  {
+    "id": "qingke-v4-processor-manual-zh",
+    "title": "QingKeV4 微处理器手册",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035",
+      "qingke-v4"
+    ],
+    "kind": "reference-manual",
+    "language": "zh",
+    "revision": "V1.5",
+    "file": "/datasheets/wch/qingke-v4/qingke-v4-processor-manual-zh-v1.5.pdf",
+    "source_url": "https://www.wch.cn/downloads/QingKeV4_Processor_Manual_PDF.html",
+    "retrieved": "2026-11-11",
+    "sha256": "b543a875a199a67091193afc16e0f7c4ec365df3b8d35bf93b4cc6546e362591",
+    "bytes": 564663,
+    "official": true,
+    "notes": "Core manual for the QingKe V4 family. The CH32X035 uses the V4C core."
+  },
+  {
+    "id": "qingke-v4-processor-manual-en",
+    "title": "QingKeV4 Microprocessor Manual",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035",
+      "qingke-v4"
+    ],
+    "kind": "reference-manual",
+    "language": "en",
+    "translation_of": "qingke-v4-processor-manual-zh",
+    "revision": "V1.5",
+    "file": "/datasheets/wch/qingke-v4/qingke-v4-processor-manual-en-v1.5.pdf",
+    "source_url": "https://www.wch-ic.com/downloads/QingKeV4_Processor_Manual_PDF.html",
+    "retrieved": "2026-11-11",
+    "sha256": "975594d2fdb518c7a4ece5fb8e655bf7bde23c72e568d6c7d86a1b5ad0a97939",
+    "bytes": 482933,
+    "official": true,
+    "notes": "Core manual for the QingKe V4 family. The CH32X035 uses the V4C core."
+  },
+  {
+    "id": "ch32x035-evaluation-board-zh",
+    "title": "CH32X035 评估板说明及应用参考",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035"
+    ],
+    "kind": "user-manual",
+    "language": "zh",
+    "revision": "V1.3",
+    "file": "/datasheets/wch/ch32x035/ch32x035-evaluation-board-zh-v1.3.pdf",
+    "source_url": "https://github.com/openwch/ch32x035/blob/af1c85f9dada11d71ceaa8866b8874399567e97e/EVT/PUB/CH32x035%E8%AF%84%E4%BC%B0%E6%9D%BF%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf",
+    "retrieved": "2026-11-11",
+    "sha256": "c657076d8a9a7924e6c3b671513e8c7a18d91fdca19f53be9f4e42a7c7bd7441",
+    "bytes": 3989748,
+    "official": true,
+    "notes": "From the EVT package in WCH's openwch/ch32x035 repository at commit af1c85f.",
+    "archived": true
+  },
+  {
+    "id": "ch32x035-evaluation-board-en",
+    "title": "CH32X035 Evaluation Board Reference",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035"
+    ],
+    "kind": "user-manual",
+    "language": "en",
+    "translation_of": "ch32x035-evaluation-board-zh",
+    "revision": "V1.3",
+    "file": "/datasheets/wch/ch32x035/ch32x035-evaluation-board-en-v1.3.pdf",
+    "source_url": "https://github.com/openwch/ch32x035/blob/af1c85f9dada11d71ceaa8866b8874399567e97e/EVT/PUB/CH32x035%20Evaluation%20Board%20Reference-EN.pdf",
+    "retrieved": "2026-11-11",
+    "sha256": "0b4d8179e08aec85a9582b5728fc6c0129b754e7c24a27b604f3ce049a33c5b8",
+    "bytes": 4125390,
+    "official": true,
+    "notes": "From the EVT package in WCH's openwch/ch32x035 repository at commit af1c85f.",
+    "archived": true
+  },
+  {
+    "id": "ch32x035-evaluation-board-schematic",
+    "title": "CH32X035 evaluation board schematic",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035"
+    ],
+    "kind": "schematic",
+    "language": "en",
+    "revision": "openwch af1c85f",
+    "file": "/datasheets/wch/ch32x035/ch32x035-evaluation-board-schematic-en-af1c85f.pdf",
+    "source_url": "https://github.com/openwch/ch32x035/blob/af1c85f9dada11d71ceaa8866b8874399567e97e/EVT/PUB/CH32X035SCH.pdf",
+    "retrieved": "2026-11-11",
+    "sha256": "87e2426da4dd0101e5d5c65bd586f7229ecb89cf93f0926309d89d0ab12d072c",
+    "bytes": 704232,
+    "official": true,
+    "notes": "Seven sheets covering the C8T6, G8U6, G8R6, F8U6 and F7P6 evaluation boards. The PDF carries no revision number; the revision is the repository commit.",
+    "archived": true
+  },
+  {
+    "id": "ch32x035-iap-zh",
+    "title": "CH32X035_IAP 使用说明",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035"
+    ],
+    "kind": "application-note",
+    "language": "zh",
+    "revision": "V1.1",
+    "file": "/datasheets/wch/ch32x035/ch32x035-iap-zh-v1.1.pdf",
+    "source_url": "https://github.com/openwch/ch32x035/blob/af1c85f9dada11d71ceaa8866b8874399567e97e/EVT/EXAM/IAP/USB_UART/CH32X035_IAP%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.pdf",
+    "retrieved": "2026-11-11",
+    "sha256": "a215d194678a3c188dfe0c238e33e9be842c9566a0e0ac93c5905f286d2f5431",
+    "bytes": 678759,
+    "official": true,
+    "notes": "USB and UART in-application programming example. No English edition published by WCH as of 2026-11-11."
+  },
+  {
+    "id": "wch-boot-area-as-user-flash-zh",
+    "title": "BOOT 区域作为用户区使用说明",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035"
+    ],
+    "kind": "application-note",
+    "language": "zh",
+    "revision": "V1.2",
+    "file": "/datasheets/wch/ch32x035/boot-area-as-user-flash-zh-v1.2.pdf",
+    "source_url": "https://github.com/openwch/ch32x035/blob/af1c85f9dada11d71ceaa8866b8874399567e97e/EVT/EXAM/FLASH/BootAsUser/BOOT%E5%8C%BA%E5%9F%9F%E4%BD%9C%E4%B8%BA%E7%94%A8%E6%88%B7%E5%8C%BA%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.pdf",
+    "retrieved": "2026-11-11",
+    "sha256": "74a61aea48c57833a01cbb837339ccd39aa93ceab3df793ba7b39a16c86eb3a0",
+    "bytes": 363329,
+    "official": true,
+    "notes": "Using the BOOT flash area for application code; applies to CH32V003, CH641, CH32V002/4/5/6/7 and CH32X035. No English edition published by WCH as of 2026-11-11."
+  },
+  {
+    "id": "wch-pioc-manual-zh",
+    "title": "可编程协议 I/O 微控制器 PIOC 手册",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035",
+      "pioc"
+    ],
+    "kind": "reference-manual",
+    "language": "zh",
+    "revision": "1.1",
+    "file": "/datasheets/wch/pioc/pioc-manual-zh-v1.1.pdf",
+    "source_url": "https://github.com/openwch/ch32x035/blob/af1c85f9dada11d71ceaa8866b8874399567e97e/EVT/EXAM/PIOC/Tool_Manual/Manual/PIOC.PDF",
+    "retrieved": "2026-11-11",
+    "sha256": "8dbee4c8c5f4447cbe291787056f99a3a3f016fc82d51e79dcb2619f498a0d22",
+    "bytes": 154704,
+    "official": true,
+    "notes": "PIOC (eMCU) registers and operation."
+  },
+  {
+    "id": "wch-pioc-manual-en",
+    "title": "PIOC User Manual",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035",
+      "pioc"
+    ],
+    "kind": "reference-manual",
+    "language": "en",
+    "translation_of": "wch-pioc-manual-zh",
+    "revision": "1.0",
+    "file": "/datasheets/wch/pioc/pioc-manual-en-v1.0.pdf",
+    "source_url": "https://github.com/openwch/ch32x035/blob/af1c85f9dada11d71ceaa8866b8874399567e97e/EVT/EXAM/PIOC/Tool_Manual/Manual/PIOC-EN.pdf",
+    "retrieved": "2026-11-11",
+    "sha256": "67babf05acd1058c440511516b8caba2a7bc51deb954d47ea511ec9b068a51e6",
+    "bytes": 203427,
+    "official": true,
+    "notes": "One revision behind the Chinese edition (1.1)."
+  },
+  {
+    "id": "wch-risc8b-instruction-set-zh",
+    "title": "RISC8B 内核单片机指令集与汇编工具",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035",
+      "pioc"
+    ],
+    "kind": "programming-guide",
+    "language": "zh",
+    "revision": "2B",
+    "file": "/datasheets/wch/pioc/risc8b-instruction-set-zh-v2b.pdf",
+    "source_url": "https://github.com/openwch/ch32x035/blob/af1c85f9dada11d71ceaa8866b8874399567e97e/EVT/EXAM/PIOC/Tool_Manual/Manual/CHRISC8B.PDF",
+    "retrieved": "2026-11-11",
+    "sha256": "38231bec89ea50abb7273c76f8d84adfdd0557829628ece8be8bf752e78281f5",
+    "bytes": 184327,
+    "official": true,
+    "notes": "Instruction set and assembler for the RISC8B core inside the PIOC."
+  },
+  {
+    "id": "wch-risc8b-instruction-set-en",
+    "title": "RISC8B Core MCU Instruction Set and Assembly Tool",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035",
+      "pioc"
+    ],
+    "kind": "programming-guide",
+    "language": "en",
+    "translation_of": "wch-risc8b-instruction-set-zh",
+    "revision": "2B",
+    "file": "/datasheets/wch/pioc/risc8b-instruction-set-en-v2b.pdf",
+    "source_url": "https://github.com/openwch/ch32x035/blob/af1c85f9dada11d71ceaa8866b8874399567e97e/EVT/EXAM/PIOC/Tool_Manual/Manual/CHRISC8B-EN.pdf",
+    "retrieved": "2026-11-11",
+    "sha256": "a3b0ac3fa84387ee0445e4e7bf82e5cebf7f594514eb95fc4af13a1361a5e517",
+    "bytes": 200432,
+    "official": true,
+    "notes": "Instruction set and assembler for the RISC8B core inside the PIOC."
+  },
+  {
+    "id": "wch-pioc-usage-zh",
+    "title": "PIOC 使用说明",
+    "vendor": "WCH",
+    "parts": [
+      "ch32x035",
+      "pioc"
+    ],
+    "kind": "application-note",
+    "language": "zh",
+    "revision": "V1.1",
+    "file": "/datasheets/wch/pioc/pioc-usage-zh-v1.1.pdf",
+    "source_url": "https://github.com/openwch/ch32x035/blob/af1c85f9dada11d71ceaa8866b8874399567e97e/EVT/EXAM/PIOC/PIOC%E4%BD%BF%E7%94%A8%E8%AF%B4%E6%98%8E.pdf",
+    "retrieved": "2026-11-11",
+    "sha256": "ba410c7939d5dd8df4959ad21ca7d2af6bf30bec1c9c5c382f0e9d14ad206009",
+    "bytes": 866075,
+    "official": true,
+    "notes": "Assembling and loading a PIOC program, using the UART example. No English edition published by WCH as of 2026-11-11."
+  },
+  {
+    "id": "ch340-datasheet-zh",
+    "title": "USB 转串口芯片 CH340 手册",
+    "vendor": "WCH",
+    "parts": [
+      "ch340"
+    ],
+    "kind": "datasheet",
+    "language": "zh",
+    "revision": "3D",
+    "file": "/datasheets/wch/ch340/ch340-datasheet-zh-v3d.pdf",
+    "source_url": "https://www.wch.cn/downloads/CH340DS1_PDF.html",
+    "retrieved": "2026-11-11",
+    "sha256": "6a6922d3c4de2d4fc9b7fb2c938985d2bbd73cd381813f10e940b492baebb7c0",
+    "bytes": 233534,
+    "official": true,
+    "notes": "USB serial bridge family. USB ID 1a86:7523 alone does not identify the exact variant."
+  },
+  {
+    "id": "ch340-datasheet-en",
+    "title": "CH340 Datasheet",
+    "vendor": "WCH",
+    "parts": [
+      "ch340"
+    ],
+    "kind": "datasheet",
+    "language": "en",
+    "translation_of": "ch340-datasheet-zh",
+    "revision": "3D",
+    "file": "/datasheets/wch/ch340/ch340-datasheet-en-v3d.pdf",
+    "source_url": "https://www.wch-ic.com/downloads/CH340DS1_PDF.html",
+    "retrieved": "2026-11-11",
+    "sha256": "4d7b150edfda88e44eb8f499c22693318666968125ff17f652ca9983d9929e5e",
+    "bytes": 325640,
+    "official": true,
+    "notes": "USB serial bridge family. USB ID 1a86:7523 alone does not identify the exact variant."
+  },
+  {
+    "id": "d12x-datasheet-zh",
+    "title": "D12x 数据手册",
+    "vendor": "ArtInChip",
+    "parts": [
+      "d121"
+    ],
+    "kind": "datasheet",
+    "language": "zh",
+    "revision": "V1.0",
+    "source_url": "https://www.lcsc.com/product-detail/microcontrollers-mcu-mpu-soc_artinchip-d121bav_C22379933.html",
+    "retrieved": "2026-11-11",
+    "official": false,
+    "notes": "LCSC mirror (D121BAV, C22379933) dated 2023-10-26. ArtInChip's own download site (aicdoc.artinchip.com) returned 403 and artinchip.com timed out from here, so a newer Chinese revision may exist.",
+    "external": true
+  },
+  {
+    "id": "d12x-datasheet-en",
+    "title": "D12x Datasheet",
+    "vendor": "ArtInChip",
+    "parts": [
+      "d121"
+    ],
+    "kind": "datasheet",
+    "language": "en",
+    "translation_of": "d12x-datasheet-zh",
+    "revision": "V1.5",
+    "source_url": "https://pan.jczn1688.com/",
+    "retrieved": "2026-10-27",
+    "official": false,
+    "notes": "The English edition is in Guition’s JC8048Q350.zip archive.",
+    "external": true
+  },
+  {
+    "id": "gt911-datasheet-zh",
+    "title": "GT911 小尺寸 MID 5 点电容触控芯片",
+    "vendor": "Goodix",
+    "parts": [
+      "gt911"
+    ],
+    "kind": "datasheet",
+    "language": "zh",
+    "revision": "Rev.11",
+    "source_url": "https://dl.espressif.com/dl/schematics/GT911.pdf",
+    "retrieved": "2026-11-11",
+    "official": false,
+    "notes": "Goodix does not publish GT911 documents publicly. Mirror hosted by Espressif; revision date 2016-12-28. Marked as Goodix confidential.",
+    "external": true
+  },
+  {
+    "id": "gt911-datasheet-en",
+    "title": "GT911 5-Point Capacitive Touch Controller for Small-Sized MID",
+    "vendor": "Goodix",
+    "parts": [
+      "gt911"
+    ],
+    "kind": "datasheet",
+    "language": "en",
+    "translation_of": "gt911-datasheet-zh",
+    "revision": "Rev.10",
+    "source_url": "https://files.waveshare.com/wiki/common/GT911_Datasheet.pdf",
+    "retrieved": "2026-11-11",
+    "official": false,
+    "notes": "Goodix does not publish GT911 documents publicly. Mirror hosted by Waveshare; revision date 2015-06-25, one revision behind the Chinese copy. Marked GOODIX CONFIDENTIAL.",
+    "external": true
+  },
+  {
+    "id": "gt911-programming-guide-en",
+    "title": "GT911 Programming Guide",
+    "vendor": "Goodix",
+    "parts": [
+      "gt911"
+    ],
+    "kind": "programming-guide",
+    "language": "en",
+    "revision": "Rev.10",
+    "source_url": "https://www.lcd-module.de/fileadmin/eng/pdf/zubehoer/GT911_Programming_Guide_Rev.10.pdf",
+    "retrieved": "2026-11-11",
+    "official": false,
+    "notes": "Register map and I2C protocol, for firmware V1040 or later; revision date 2017-07-26. Mirror hosted by Electronic Assembly (lcd-module.de). No Chinese edition found. Marked GOODIX CONFIDENTIAL.",
+    "external": true
+  },
+  {
+    "id": "p25q128h-datasheet-en",
+    "title": "P25Q128H Datasheet",
+    "vendor": "Puya",
+    "parts": [
+      "p25q128h"
+    ],
+    "kind": "datasheet",
+    "language": "en",
+    "revision": "V1.6",
+    "file": "/datasheets/puya/p25q128h/p25q128h-datasheet-en-v1.6.pdf",
+    "source_url": "https://www.puyasemi.com/en/h_series653/3180.html",
+    "retrieved": "2026-11-11",
+    "sha256": "1796c2e7783820b237141379ab55fe810c0b5e495e27ebe5c6f92b6086c989a9",
+    "bytes": 2913912,
+    "official": true,
+    "notes": "16 MiB SPI NOR with JEDEC ID 85 20 18. Puya publishes this datasheet in English only."
+  },
+  {
+    "id": "jc4827b043n-panel-specification-en",
+    "title": "JC4827B043N 4.3 inch RGB panel specification",
+    "vendor": "Guition",
+    "parts": [
+      "jc4827b043n"
+    ],
+    "kind": "datasheet",
+    "language": "en",
+    "revision": "V01",
+    "file": "/datasheets/guition/jc4827q343/jc4827b043n-panel-specification-en-v01.pdf",
+    "source_url": "https://pan.jczn1688.com/",
+    "retrieved": "2026-10-27",
+    "sha256": "b0b4d25b2522ab18fa062e26c7905312201f5d1a4cf5af04ad0d1303872022b6",
+    "bytes": 765893,
+    "official": true,
+    "notes": "Bare 480x272 RGB panel (driver IC ILI6485) from Guition's public file server, path Bare screen/JC4827B043N.pdf; preliminary release dated 2020-04-27. Not confirmed as the panel fitted to the JC4827Q343. Guition publishes no JC4827Q343 schematic or board document.",
+    "archived": true
+  },
+  {
+    "id": "sy8301-datasheet-en",
+    "title": "SY8301 High Efficiency, 1A 40V Input Synchronous Step Down Regulator",
+    "vendor": "Silergy",
+    "parts": [
+      "sy8301"
+    ],
+    "kind": "datasheet",
+    "language": "en",
+    "revision": "Rev. 0.9A",
+    "source_url": "https://www.lcsc.com/product-detail/dc-dc-converters_silergy-corp-sy8301abc_C2927130.html",
+    "retrieved": "2026-11-11",
+    "official": false,
+    "notes": "Buck regulator (U4) on the ch32-pico. LCSC mirror; Silergy does not offer a public download for this part. Silergy titles it an application note and marks it \"Confidential- Prepared for Customer Use Only\".",
+    "archived": true,
+    "external": true
+  },
+  {
+    "id": "tvs2200-datasheet-en",
+    "title": "TVS2200 22-V Flat-Clamp Surge Protection Device",
+    "vendor": "Texas Instruments",
+    "parts": [
+      "tvs2200"
+    ],
+    "kind": "datasheet",
+    "language": "en",
+    "revision": "SLVSED5C",
+    "source_url": "https://www.ti.com/lit/ds/symlink/tvs2200.pdf",
+    "retrieved": "2026-11-11",
+    "official": true,
+    "notes": "VBUS surge protection (D5) on the ch32-pico. Revised August 2023.",
+    "archived": true,
+    "external": true
+  },
+  {
+    "id": "b5819w-datasheet-en",
+    "title": "B5817W-B5819W Schottky Barrier Diode",
+    "vendor": "CJ",
+    "parts": [
+      "b5819w"
+    ],
+    "kind": "datasheet",
+    "language": "en",
+    "revision": "D (2015-03)",
+    "file": "/datasheets/cj/b5819w/b5819w-datasheet-en-rev-d.pdf",
+    "source_url": "https://www.lcsc.com/product-detail/schottky-diodes_jiangsu-changjing-electronics-technology-co-ltd-b5819w-sl_C8598.html",
+    "retrieved": "2026-11-11",
+    "sha256": "1a0fd53a8ed6c62591a3983fd4c29b607975d30ba96c9381679109461399d442",
+    "bytes": 745783,
+    "official": false,
+    "notes": "Power path diodes (D1, D4) on the ch32-pico. LCSC mirror of the Jiangsu Changjiang Electronics (CJ) datasheet; CJ publishes it in English.",
+    "archived": true
+  },
+  {
+    "id": "usblc6-2-datasheet-en",
+    "title": "USBLC6-2 Very low capacitance ESD protection",
+    "vendor": "STMicroelectronics",
+    "parts": [
+      "usblc6-2"
+    ],
+    "kind": "datasheet",
+    "language": "en",
+    "revision": "DS4260 Rev 7",
+    "file": "/datasheets/st/usblc6-2/usblc6-2-datasheet-en-rev7.pdf",
+    "source_url": "https://www.st.com/resource/en/datasheet/usblc6-2.pdf",
+    "retrieved": "2026-11-11",
+    "sha256": "bc30154f310cd631043214ed52571daefe04270587ec55072d49a23bd18b9068",
+    "bytes": 575521,
+    "official": true,
+    "notes": "USB D+/D- ESD protection (D2) on the ch32-pico. Revised December 2021.",
+    "archived": true
+  }
+]

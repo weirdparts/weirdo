@@ -1,0 +1,39 @@
+[[csv]]
+header = "src_res,src_x,src_y,dst_res,dst_x,dst_y,codeword,evidence"
+files = [
+    "chipdb/codeword_board_witness.csv",
+]
+
+[[csv]]
+header = "src_res,src_x,src_y,dst_res,dst_x,dst_y,source"
+files = [
+    "chipdb/corpus_conduction.csv",
+    "chipdb/ff2_conduction.csv",
+    "chipdb/harvest_conduction.csv",
+    "chipdb/master_conduction.csv",
+    "chipdb/ring_witness_conduction.csv",
+]
+
+[[csv]]
+header = "x,y,z,witnessed_pips"
+files = [
+    "chipdb/omux3z_presentation_evidence.csv",
+]
+
+[[csv]]
+header = "src_res,src_x,src_y,dst_res,dst_x,dst_y,designs"
+files = [
+    "chipdb/pip_usage.csv",
+]
+
+[[csv]]
+header = "src_res,src_x,src_y,dst_res,dst_x,dst_y,source,sel_lo,sel_hi,passing_images"
+files = [
+    "chipdb/vendor_recovered_edges.csv",
+]
+
+[[csv]]
+header = "pip,cfg_x,cfg_y,cfg,selections"
+files = [
+    "engine/q32_vendor_hops.csv",
+]

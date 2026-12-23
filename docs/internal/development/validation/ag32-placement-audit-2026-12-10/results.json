@@ -1,0 +1,24 @@
+{
+  "parent_commit": "5f89a9a289cadce3f34000ca3eaf4c4b9525f812",
+  "source_patch_sha256": "eee7727982dcb52c7a93b3c1ca941d3954f6498d66a0a1c11228f8f4fcb16853",
+  "golden_images": {
+    "direct18": "9349cba3b72caebd808b350b3fe0ea99b44d7832a523f496aec009aeed3efebe",
+    "masked18": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7",
+    "wadcs": "91a360ce6ed388e0de236e34358529e8fbab315caf4fae2b554bfb7366835d1e",
+    "wcp1": "bda3f47c758df36f91fb3ab6c7303e5014b66f8d6583676fb704deea53c9ba8c",
+    "word16": "b1d16db99cb4bb8bfa32111d85c555602c34257a6c91a097894a75298f2782ce",
+    "wuart": "7ca6f8c30cc6007a9f170f701b8eb37d18450e7df04e19a430481b62703b8eea",
+    "wusbo": "2d9926c33a747c5856800e038ef92d31eac40eaa799fbbfec00f681571b4ca08"
+  },
+  "dense_log_sha256": "dcd8802c7206d1db9947009572bff565b3a1f8d013f8082b8858a04d3271c9e0",
+  "engine_sha256": "eac86087778facd48184465f42b49a6c4cccca6218887d483e7d58e7d431e0f2",
+  "commands": [
+    "CARGO_TARGET_DIR=/tmp/ag32-auto-place/target cargo test --release -p weird-agrv2k --lib heap_without_timing_ignores_criticality (before fix, expected failure)",
+    "CARGO_TARGET_DIR=/tmp/ag32-auto-place/target cargo test --release -p weird-agrv2k --lib",
+    "CARGO_TARGET_DIR=/tmp/ag32-auto-place/target cargo test --release -p weird-agrv2k --test parity --test fabric_builds --bin ag32-fabric",
+    "CARGO_TARGET_DIR=/tmp/ag32-auto-place/target cargo clippy --release -p weird-agrv2k --all-targets -- -D warnings",
+    "CARGO_TARGET_DIR=/tmp/ag32-auto-place/target cargo fmt --all -- --check",
+    "scripts/check-docs.sh"
+  ],
+  "patch_format": "git diff --unified=0; apply with git apply --unidiff-zero"
+}

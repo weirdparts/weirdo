@@ -1,0 +1,47 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.02s
+Packed 13840 bytes for guition-jc4827q343 / q343-flash: /workspace/weird-hal/examples/arduino/multitouch/target/weirdo/q343-flash/riscv32imac-unknown-none-elf/release/d121bav-nor-loader.aic
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.191
+   Compiling serde v1.0.229
+   Compiling embedded-hal v1.0.0
+   Compiling const-oid v0.10.2
+   Compiling winnow v1.0.4
+   Compiling anyhow v1.0.104
+   Compiling cfg-if v1.0.5
+   Compiling critical-section v1.2.0
+   Compiling toml_writer v1.1.3+spec-1.1.0
+   Compiling riscv-types v0.1.0
+   Compiling embedded-storage v0.3.2
+   Compiling pastey v0.2.3
+   Compiling weird-chip-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/9e0a157ad3f7b735e0b31ad73f43105517cd50c26d2a9aefbd416cddadcb720b/crates/weird-chip-config)
+   Compiling embedded-hal-bus v0.3.0
+   Compiling embedded-io v0.7.1
+   Compiling weird-nor v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/9e0a157ad3f7b735e0b31ad73f43105517cd50c26d2a9aefbd416cddadcb720b/crates/weird-nor)
+   Compiling weird-flash-protocol v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/9e0a157ad3f7b735e0b31ad73f43105517cd50c26d2a9aefbd416cddadcb720b/crates/weird-flash-protocol)
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling riscv v0.16.1
+   Compiling hybrid-array v0.4.15
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling cpufeatures v0.3.1
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling weird-hal-artinchip v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/9e0a157ad3f7b735e0b31ad73f43105517cd50c26d2a9aefbd416cddadcb720b/crates/weird-hal-artinchip)
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling toml_datetime v1.1.2+spec-1.1.0
+   Compiling serde_spanned v1.1.2
+   Compiling toml v1.1.8+spec-1.1.0
+   Compiling serde_derive v1.0.229
+   Compiling weird-hal-macros v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/9e0a157ad3f7b735e0b31ad73f43105517cd50c26d2a9aefbd416cddadcb720b/crates/weird-hal-macros)
+   Compiling weird-hal v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/9e0a157ad3f7b735e0b31ad73f43105517cd50c26d2a9aefbd416cddadcb720b)
+   Compiling weird-board-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/9e0a157ad3f7b735e0b31ad73f43105517cd50c26d2a9aefbd416cddadcb720b/crates/weird-board-config)
+   Compiling weirdo-d121-payloads v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/9e0a157ad3f7b735e0b31ad73f43105517cd50c26d2a9aefbd416cddadcb720b/crates/weirdo/firmware/d121)
+    Finished `release` profile [optimized + debuginfo] target(s) in 3.90s
+Packed 15376 bytes for guition-jc4827q343 / q343-flash-flash-agent: /workspace/weird-hal/examples/arduino/multitouch/target/weirdo/q343-flash-flash-agent/riscv32imac-unknown-none-elf/release/d121bav-flash-agent.aic
+Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+Error: no D121 ROM handshake; hold BOOT, tap RESET, release BOOT, then retry with --initiate

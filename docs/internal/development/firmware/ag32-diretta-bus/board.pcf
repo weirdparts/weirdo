@@ -1,0 +1,2 @@
+# IO7: bit 0 of the register, for a logic analyzer.
+set_io led PIN_7

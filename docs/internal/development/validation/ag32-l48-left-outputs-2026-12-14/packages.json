@@ -1,0 +1,42 @@
+{
+  "aarch64-apple-darwin": {
+    "archive": "ag32-fabric-2026.12.10-r2-aarch64-apple-darwin.tar.xz",
+    "sha256": "9ad6e520eb3b0efb04c18178acd4ce1d857141a60e399df97c5f040f309ec679",
+    "image_sha256": {
+      "l48-left-quad": "4d86beb01727d9931628f5ea1639fed8ed596dc01b493b7943334a591df57c23",
+      "l48-left-complement": "a2fa249d806554b9950b972d6e633dad65d800a03ae902aaad31f0f719db5a21",
+      "l64-padfree": "a2699f64597f58f57fd00f54e7d1ef6ae602197398a4b646fdb5564b6f8bdafa",
+      "l100-padfree": "bc33d22c66ea0398993f1f89b9ddcada3c45bf743a27f8dbe9222196f0667328"
+    }
+  },
+  "x86_64-apple-darwin": {
+    "archive": "ag32-fabric-2026.12.10-r2-x86_64-apple-darwin.tar.xz",
+    "sha256": "02485a760ed5a8167c5a555b102c49f6c77539750752afdc20d6dbc046cf5ac9",
+    "image_sha256": {
+      "l48-left-quad": "4d86beb01727d9931628f5ea1639fed8ed596dc01b493b7943334a591df57c23",
+      "l48-left-complement": "a2fa249d806554b9950b972d6e633dad65d800a03ae902aaad31f0f719db5a21",
+      "l64-padfree": "a2699f64597f58f57fd00f54e7d1ef6ae602197398a4b646fdb5564b6f8bdafa",
+      "l100-padfree": "bc33d22c66ea0398993f1f89b9ddcada3c45bf743a27f8dbe9222196f0667328"
+    }
+  },
+  "aarch64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-r2-aarch64-unknown-linux-gnu.tar.xz",
+    "sha256": "bdda0554a2e6dabf9eb8d459adb4119af28fec7efd7bd54166b0e72ca9013bf3",
+    "image_sha256": {
+      "l48-left-quad": "4d86beb01727d9931628f5ea1639fed8ed596dc01b493b7943334a591df57c23",
+      "l48-left-complement": "a2fa249d806554b9950b972d6e633dad65d800a03ae902aaad31f0f719db5a21",
+      "l64-padfree": "a2699f64597f58f57fd00f54e7d1ef6ae602197398a4b646fdb5564b6f8bdafa",
+      "l100-padfree": "bc33d22c66ea0398993f1f89b9ddcada3c45bf743a27f8dbe9222196f0667328"
+    }
+  },
+  "x86_64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-r2-x86_64-unknown-linux-gnu.tar.xz",
+    "sha256": "9baf094178c6103b641a81bba498b9a1ca83ad81fee6c48cb952538c3e51677a",
+    "image_sha256": {
+      "l48-left-quad": "4d86beb01727d9931628f5ea1639fed8ed596dc01b493b7943334a591df57c23",
+      "l48-left-complement": "a2fa249d806554b9950b972d6e633dad65d800a03ae902aaad31f0f719db5a21",
+      "l64-padfree": "a2699f64597f58f57fd00f54e7d1ef6ae602197398a4b646fdb5564b6f8bdafa",
+      "l100-padfree": "bc33d22c66ea0398993f1f89b9ddcada3c45bf743a27f8dbe9222196f0667328"
+    }
+  }
+}

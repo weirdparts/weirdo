@@ -1,0 +1,34 @@
+schema = 1
+default_env = "prototype"
+
+[toolchain]
+version = "2026.12.10-r1"
+
+[env.prototype]
+board = "boards/diretta.toml"
+framework = "rust"
+experimental = true
+executor = "none"
+boot = "ag32-dap-sram"
+manifest_path = "Cargo.toml"
+bin = "app"
+
+[env.prototype.fabric]
+clock_mhz = 10
+route_seconds = 60
+
+[env.prototype.fabric.cores.dim]
+core = "pwm"
+pins = { out = "IO7" }
+
+[env.prototype.fabric.cores.la]
+core = "scope"
+pins = { p0 = "dim.out" }
+
+[env.prototype.fabric.cores.console]
+core = "uart0"
+pins = { tx = "U0_TX", rx = "U0_RX" }
+
+
+[env.prototype.fabric.timing]
+paths = [{ from = "dim", to = "la", multicycle = 2 }]

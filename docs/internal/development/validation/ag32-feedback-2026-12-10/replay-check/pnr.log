@@ -1,0 +1,1341 @@
+Info: agrv2k: loaded 2649 congestion-marginal pip(s) for router avoidance (congestion_marginal_edges.csv)
+Info: agrv2k: loaded 117 silicon-witnessed wide-native-carry site(s) (carry_qualified_sites.csv)
+Info: agrv2k: flat family pip delays active (AGRV2K_TIMING_FAMILY_NS=RMUX=0.33,IMUX=0.22,OMUX=0.035)
+Info: agrv2k: silicon timing calibration active (AGRV2K_TIMING_CAL=RMUX=0.855,IMUX=0.66,LUT=0.69,OMUX=0.65)
+Info: agrv2k: loaded chipdb '/build/user/.cache/weird-agrv2k/devdb/devdb_strict_pcf_native_enable-bbd3dc6b641bfc14' — lutk=4 wires=54277 bels=3092 belpins=20535 pips=497082
+Info: agrv2k: witnessed interconnect timing active for 497082 pips over 3010 lookahead nodes
+Info: agrv2k: 0/2649 congestion-marginal pip(s) matched this graph and were router-penalised at 0.000 ns
+Info: agrv2k: loaded one typed HWDATA25 endpoint at X10Y5_MCU_DIN69 with mandatory X13Y9_BufMUX07 -> X13Y9_InputMUX06
+Info: agrv2k: loaded typed GCLK0 authority (3 sources, 46 entries, 2112 slice leaves, 1+2 BRAM tree; 0166c3d2eaec.../57c7c819bf1c...)
+Info: agrv2k: typed L48 left-output authority disabled for non-physical profile (36 PIPs/40 wires, digest c900368abe07...)
+Info: agrv2k: loaded witnessed wide-MCU placement envelope X14..20 Y6..12 from 16 decoded builds
+Info: agrv2k: loaded witnessed soft-ripple placement envelope X14..19 Y8..11 from 4 decoded builds
+Info: agrv2k: loaded 1404 conducting inter-tile RMUX->RMUX edges (master_conduction.csv)
+
+Info: Packing constants..
+Info: Packing IOs..
+Info: led_out feeds GENERIC_IOB $iopadmap$top.led_out, removing $nextpnr_obuf led_out.
+Info: console_tx feeds GENERIC_IOB $iopadmap$top.console_tx, removing $nextpnr_obuf console_tx.
+Info: console_rx feeds GENERIC_IOB $iopadmap$top.console_rx, removing $nextpnr_ibuf console_rx.
+Info: agrv2k: duplicated 0 shared data LUT(s), 0 additional copy/copies for register fusion
+Info: Packing LUT-FFs..
+Info: Packing non-LUT FFs..
+Info: Packing shared controls..
+Info:   clock enable '$abc$45973$aiger$o1002': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1002': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1005': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1005': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o102': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o102': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o105': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o105': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o108': tile cluster of 8 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1223': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1223': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1226': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1226': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1232': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1232': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1235': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1235': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1241': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1241': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1247': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1247': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1256': tile cluster of 16 register(s) on line 0
+Info:   clock enable '$abc$45973$aiger$o1256': tile cluster of 16 register(s) on line 0
+Info:   23 tile control cell(s) for 12 enable net(s)
+Info: agrv2k: bound 32 MCU_DOUT exit cell(s) to hrdata lanes by name
+Info: agrv2k: bound 67 MCU_DIN entry cell(s) to AHB lanes by name
+Info: agrv2k: bound one typed HWDATA25 endpoint by semantic identity
+Info: agrv2k: bound 2 AHB response control cell(s) to typed bels
+Info: agrv2k: pack typed HWDATA25 owner 'bus_port.HWDATA[25]' has 1 exact sink(s)
+Info: agrv2k: BRAM-pin packed 0 dynamic input driver(s)
+Info: agrv2k: native IOB_OUTPUT endpoint records driver '$pad_buf$1_LC' for pad '$iopadmap$top.console_tx' for ordinary-placement legality
+Info: agrv2k: fixed PIN_27 driver '$pad_buf$2_LC' to X14Y11_SLICE6.Q; typed corridor deferred to router2
+Info: agrv2k: output endpoints retained 1 exact left-pad driver(s) and deferred 1 native driver(s)
+Info: agrv2k: formed 68 native MCU relative cluster(s), 100 cells (32 private output producer pair(s))
+Info: agrv2k: allocated HWDATA sources before consumers (X13Y10 0/18, X13Y9 0/14)
+Info: agrv2k: allocated each fixed address/control root before consumers (X13Y12 0/20, X13Y11 0/20, X13Y10 0/2)
+Info: agrv2k: MCU-pin packed hresp driver 'bus_okay_LC' -> X14Y12_SLICE6
+Info: agrv2k: MCU-pin packed hreadyout driver 'bus_ready_LC' -> X14Y12_SLICE8
+Info: agrv2k: MCU-pin packed 2 dynamic MCU exit driver(s)
+Info: agrv2k: native IOB_INPUT endpoint records consumer 'buffer_console_rx_LC'.I[3] for pad '$iopadmap$top.console_rx' for ordinary-placement legality
+Info: agrv2k: input endpoints retained 0 exact consumer(s) and deferred 1 native consumer(s)
+Info: agrv2k: native MCU Regions added 1 typed hard-input cone seed(s)
+Info: agrv2k: native Region AGRV2K_MCU_CONE_0 constrains 24-cell MCU-fed cone to X14..15 Y7..9 (3 dense + routing-slack tiles)
+Info: agrv2k: native Region-constrained 24 MCU-fed cell(s) in 1 cone(s)
+Info: agrv2k: end-pack deferred typed GCLK0 leaf closure for unplaced relative cluster(s)
+Info: agrv2k: pre-routed 0 mixed-source Port-B corridor pip(s)
+Info: agrv2k: MCU input scan: 66 din, 0 no-net, 0 no-src, 44 users, 44 non-slice/unplaced, 0 no-pin-wire, 0 arcs
+Info: agrv2k: end-pack typed HWDATA25 owner 'bus_port.HWDATA[25]' has 1 exact sink(s)
+Info: agrv2k: removed unused constant driver $PACKER_GND
+Info: agrv2k: registered conservative cell timing for 1759 slices (426 FF, 0 carry)
+
+Info: Device utilisation:
+Info: 	       GENERIC_SLICE:    1759/   2112    83%
+Info: 	 AGRV2K_TILE_CONTROL:      23/    264     8%
+Info: 	         ALTA_BRAM9K:       0/      4     0%
+Info: 	         GENERIC_IOB:       3/    164     1%
+Info: 	      MCU_AHB_HREADY:       1/      1   100%
+Info: 	   MCU_AHB_HREADYOUT:       1/      1   100%
+Info: 	       MCU_AHB_HRESP:       1/      1   100%
+Info: 	             MCU_DIN:      66/     66   100%
+Info: 	            MCU_DOUT:      32/     96    33%
+Info: 	MCU_SLAVE_AHB_HBURST0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HBURST1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HBURST2:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HREADY:       0/      1     0%
+Info: 	  MCU_SLAVE_AHB_HSEL:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HSIZE0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HSIZE1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HSIZE2:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HTRANS0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HTRANS1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWRITE:       0/      1     0%
+Info: 	       MCU_SYS_CLOCK:       0/      1     0%
+Info: 	       MCU_BUS_CLOCK:       1/      1   100%
+Info: 	     AGRV2K_ADC0_DB0:       0/      1     0%
+Info: 	     AGRV2K_ADC0_EOC:       0/      1     0%
+Info: 	     AGRV2K_ADC0_DB1:       0/      1     0%
+Info: 	                 MCU:       0/      4     0%
+Info: 	     MCU_AHB_HTRANS0:       1/      1   100%
+Info: 	      MCU_AHB_HSIZE0:       1/      1   100%
+Info: 	      MCU_AHB_HSIZE1:       1/      1   100%
+Info: 	      MCU_AHB_HSIZE2:       1/      1   100%
+Info: 	     MCU_AHB_HBURST0:       1/      1   100%
+Info: 	     MCU_AHB_HBURST1:       1/      1   100%
+Info: 	     MCU_AHB_HBURST2:       1/      1   100%
+Info: 	          MCU_RESETN:       1/      1   100%
+Info: 	      MCU_LOCAL_INT0:       0/      1     0%
+Info: 	      MCU_LOCAL_INT1:       0/      1     0%
+Info: 	      MCU_LOCAL_INT2:       0/      1     0%
+Info: 	      MCU_LOCAL_INT3:       0/      1     0%
+Info: 	            MCU_STOP:       0/      1     0%
+Info: 	 MCU_GPIO5_OUT_DATA1:       0/      1     0%
+Info: 	   MCU_GPIO5_OUT_EN1:       0/      1     0%
+Info: 	       MCU_GPIO5_IN2:       0/      1     0%
+Info: 	       MCU_UART0_TXD:       1/      1   100%
+Info: 	       MCU_UART0_RXD:       1/      1   100%
+Info: 	        MCU_SPI0_SCK:       0/      1     0%
+Info: 	        MCU_SPI0_CSN:       0/      1     0%
+Info: 	       MCU_SPI0_MOSI:       0/      1     0%
+Info: 	       MCU_SPI0_MISO:       0/      1     0%
+Info: 	    MCU_I2C0_SCL_OUT:       0/      1     0%
+Info: 	     MCU_I2C0_SCL_OE:       0/      1     0%
+Info: 	     MCU_I2C0_SCL_IN:       0/      1     0%
+Info: 	    MCU_I2C0_SDA_OUT:       0/      1     0%
+Info: 	     MCU_I2C0_SDA_OE:       0/      1     0%
+Info: 	     MCU_I2C0_SDA_IN:       0/      1     0%
+Info: 	            MCU_IRQ0:       0/      1     0%
+Info: 	            MCU_IRQ1:       0/      1     0%
+Info: 	            MCU_IRQ2:       0/      1     0%
+Info: 	            MCU_IRQ3:       0/      1     0%
+Info: 	       MCU_UART1_TXD:       0/      1     0%
+Info: 	       MCU_UART1_RXD:       0/      1     0%
+Info: 	       MCU_UART2_TXD:       0/      1     0%
+Info: 	       MCU_UART2_RXD:       0/      1     0%
+Info: 	       MCU_UART3_TXD:       0/      1     0%
+Info: 	       MCU_UART3_RXD:       0/      1     0%
+Info: 	       MCU_UART4_TXD:       0/      1     0%
+Info: 	       MCU_UART4_RXD:       0/      1     0%
+Info: 	         MCU_CAN0_TX:       0/      1     0%
+Info: 	         MCU_CAN0_RX:       0/      1     0%
+Info: 	        MCU_SPI1_SCK:       0/      1     0%
+Info: 	        MCU_SPI1_CSN:       0/      1     0%
+Info: 	       MCU_SPI1_MOSI:       0/      1     0%
+Info: 	       MCU_SPI1_MISO:       0/      1     0%
+Info: 	    MCU_I2C1_SCL_OUT:       0/      1     0%
+Info: 	     MCU_I2C1_SCL_OE:       0/      1     0%
+Info: 	     MCU_I2C1_SCL_IN:       0/      1     0%
+Info: 	    MCU_I2C1_SDA_OUT:       0/      1     0%
+Info: 	     MCU_I2C1_SDA_OE:       0/      1     0%
+Info: 	     MCU_I2C1_SDA_IN:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT0:       0/      1     0%
+Info: 	       MCU_GPIO1_IN0:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT1:       0/      1     0%
+Info: 	       MCU_GPIO1_IN1:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT2:       0/      1     0%
+Info: 	       MCU_GPIO1_IN2:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT3:       0/      1     0%
+Info: 	       MCU_GPIO1_IN3:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT4:       0/      1     0%
+Info: 	       MCU_GPIO1_IN4:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT5:       0/      1     0%
+Info: 	       MCU_GPIO1_IN5:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT6:       0/      1     0%
+Info: 	       MCU_GPIO1_IN6:       0/      1     0%
+Info: 	      MCU_GPIO1_OUT7:       0/      1     0%
+Info: 	       MCU_GPIO1_IN7:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT0:       0/      1     0%
+Info: 	       MCU_GPIO2_IN0:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT1:       0/      1     0%
+Info: 	       MCU_GPIO2_IN1:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT2:       0/      1     0%
+Info: 	       MCU_GPIO2_IN2:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT3:       0/      1     0%
+Info: 	       MCU_GPIO2_IN3:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT4:       0/      1     0%
+Info: 	       MCU_GPIO2_IN4:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT5:       0/      1     0%
+Info: 	       MCU_GPIO2_IN5:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT6:       0/      1     0%
+Info: 	       MCU_GPIO2_IN6:       0/      1     0%
+Info: 	      MCU_GPIO2_OUT7:       0/      1     0%
+Info: 	       MCU_GPIO2_IN7:       0/      1     0%
+Info: 	      MCU_GPIO3_OUT0:       0/      1     0%
+Info: 	       MCU_GPIO3_IN0:       0/      1     0%
+Info: 	      MCU_GPIO3_OUT1:       0/      1     0%
+Info: 	       MCU_GPIO3_IN1:       0/      1     0%
+Info: 	      MCU_GPIO3_OUT2:       0/      1     0%
+Info: 	       MCU_GPIO3_IN2:       0/      1     0%
+Info: 	      MCU_GPIO3_OUT3:       0/      1     0%
+Info: 	       MCU_GPIO3_IN3:       0/      1     0%
+Info: 	        MCU_DAC0_ENB:       0/      1     0%
+Info: 	     MCU_DAC0_BUFENB:       0/      1     0%
+Info: 	       MCU_DAC0_DIN0:       0/      1     0%
+Info: 	       MCU_DAC0_DIN1:       0/      1     0%
+Info: 	       MCU_DAC0_DIN2:       0/      1     0%
+Info: 	       MCU_DAC0_DIN3:       0/      1     0%
+Info: 	       MCU_DAC0_DIN4:       0/      1     0%
+Info: 	       MCU_DAC0_DIN5:       0/      1     0%
+Info: 	       MCU_DAC0_DIN6:       0/      1     0%
+Info: 	       MCU_DAC0_DIN7:       0/      1     0%
+Info: 	       MCU_DAC0_DIN8:       0/      1     0%
+Info: 	       MCU_DAC0_DIN9:       0/      1     0%
+Info: 	       MCU_DAC0_STOP:       0/      1     0%
+Info: 	        MCU_ADC0_ENB:       0/      1     0%
+Info: 	       MCU_ADC0_SCLK:       0/      1     0%
+Info: 	     MCU_ADC0_INSEL0:       0/      1     0%
+Info: 	     MCU_ADC0_INSEL1:       0/      1     0%
+Info: 	     MCU_ADC0_INSEL2:       0/      1     0%
+Info: 	     MCU_ADC0_INSEL3:       0/      1     0%
+Info: 	     MCU_ADC0_INSEL4:       0/      1     0%
+Info: 	       MCU_ADC0_STOP:       0/      1     0%
+Info: 	        MCU_ADC0_DB0:       0/      1     0%
+Info: 	        MCU_ADC0_DB1:       0/      1     0%
+Info: 	        MCU_ADC0_DB2:       0/      1     0%
+Info: 	        MCU_ADC0_DB3:       0/      1     0%
+Info: 	        MCU_ADC0_DB4:       0/      1     0%
+Info: 	        MCU_ADC0_DB5:       0/      1     0%
+Info: 	        MCU_ADC0_DB6:       0/      1     0%
+Info: 	        MCU_ADC0_DB7:       0/      1     0%
+Info: 	        MCU_ADC0_DB8:       0/      1     0%
+Info: 	        MCU_ADC0_DB9:       0/      1     0%
+Info: 	       MCU_ADC0_DB10:       0/      1     0%
+Info: 	       MCU_ADC0_DB11:       0/      1     0%
+Info: 	        MCU_ADC0_EOC:       0/      1     0%
+Info: 	        MCU_DAC1_ENB:       0/      1     0%
+Info: 	     MCU_DAC1_BUFENB:       0/      1     0%
+Info: 	       MCU_DAC1_DIN0:       0/      1     0%
+Info: 	       MCU_DAC1_DIN1:       0/      1     0%
+Info: 	       MCU_DAC1_DIN2:       0/      1     0%
+Info: 	       MCU_DAC1_DIN3:       0/      1     0%
+Info: 	       MCU_DAC1_DIN4:       0/      1     0%
+Info: 	       MCU_DAC1_DIN5:       0/      1     0%
+Info: 	       MCU_DAC1_DIN6:       0/      1     0%
+Info: 	       MCU_DAC1_DIN7:       0/      1     0%
+Info: 	       MCU_DAC1_DIN8:       0/      1     0%
+Info: 	       MCU_DAC1_DIN9:       0/      1     0%
+Info: 	       MCU_DAC1_STOP:       0/      1     0%
+Info: 	       MCU_CMP0_ENB1:       0/      1     0%
+Info: 	       MCU_CMP0_ENB2:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL1_0:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL1_1:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL1_2:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL2_0:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL2_1:       0/      1     0%
+Info: 	   MCU_CMP0_IMSEL2_2:       0/      1     0%
+Info: 	   MCU_CMP0_IPSEL1_0:       0/      1     0%
+Info: 	   MCU_CMP0_IPSEL1_1:       0/      1     0%
+Info: 	   MCU_CMP0_IPSEL2_0:       0/      1     0%
+Info: 	   MCU_CMP0_IPSEL2_1:       0/      1     0%
+Info: 	      MCU_CMP0_HYST1:       0/      1     0%
+Info: 	      MCU_CMP0_HYST2:       0/      1     0%
+Info: 	      MCU_CMP0_MODE1:       0/      1     0%
+Info: 	      MCU_CMP0_MODE2:       0/      1     0%
+Info: 	       MCU_CMP0_STOP:       0/      1     0%
+Info: 	       MCU_CMP0_OUT1:       0/      1     0%
+Info: 	       MCU_CMP0_OUT2:       0/      1     0%
+Info: 	        MCU_ADC1_ENB:       0/      1     0%
+Info: 	       MCU_ADC1_SCLK:       0/      1     0%
+Info: 	     MCU_ADC1_INSEL0:       0/      1     0%
+Info: 	     MCU_ADC1_INSEL1:       0/      1     0%
+Info: 	     MCU_ADC1_INSEL2:       0/      1     0%
+Info: 	     MCU_ADC1_INSEL3:       0/      1     0%
+Info: 	     MCU_ADC1_INSEL4:       0/      1     0%
+Info: 	       MCU_ADC1_STOP:       0/      1     0%
+Info: 	        MCU_ADC1_DB0:       0/      1     0%
+Info: 	        MCU_ADC1_DB1:       0/      1     0%
+Info: 	        MCU_ADC1_DB2:       0/      1     0%
+Info: 	        MCU_ADC1_DB3:       0/      1     0%
+Info: 	        MCU_ADC1_DB4:       0/      1     0%
+Info: 	        MCU_ADC1_DB5:       0/      1     0%
+Info: 	        MCU_ADC1_DB6:       0/      1     0%
+Info: 	        MCU_ADC1_DB7:       0/      1     0%
+Info: 	        MCU_ADC1_DB8:       0/      1     0%
+Info: 	        MCU_ADC1_DB9:       0/      1     0%
+Info: 	       MCU_ADC1_DB10:       0/      1     0%
+Info: 	       MCU_ADC1_DB11:       0/      1     0%
+Info: 	        MCU_ADC1_EOC:       0/      1     0%
+Info: 	        MCU_ADC2_ENB:       0/      1     0%
+Info: 	       MCU_ADC2_SCLK:       0/      1     0%
+Info: 	     MCU_ADC2_INSEL0:       0/      1     0%
+Info: 	     MCU_ADC2_INSEL1:       0/      1     0%
+Info: 	     MCU_ADC2_INSEL2:       0/      1     0%
+Info: 	     MCU_ADC2_INSEL3:       0/      1     0%
+Info: 	     MCU_ADC2_INSEL4:       0/      1     0%
+Info: 	       MCU_ADC2_STOP:       0/      1     0%
+Info: 	        MCU_ADC2_DB0:       0/      1     0%
+Info: 	        MCU_ADC2_DB1:       0/      1     0%
+Info: 	        MCU_ADC2_DB2:       0/      1     0%
+Info: 	        MCU_ADC2_DB3:       0/      1     0%
+Info: 	        MCU_ADC2_DB4:       0/      1     0%
+Info: 	        MCU_ADC2_DB5:       0/      1     0%
+Info: 	        MCU_ADC2_DB6:       0/      1     0%
+Info: 	        MCU_ADC2_DB7:       0/      1     0%
+Info: 	        MCU_ADC2_DB8:       0/      1     0%
+Info: 	        MCU_ADC2_DB9:       0/      1     0%
+Info: 	       MCU_ADC2_DB10:       0/      1     0%
+Info: 	       MCU_ADC2_DB11:       0/      1     0%
+Info: 	        MCU_ADC2_EOC:       0/      1     0%
+Info: 	       MCU_UART0_CTS:       0/      1     0%
+Info: 	       MCU_UART0_RTS:       0/      1     0%
+Info: 	       MCU_UART1_CTS:       0/      1     0%
+Info: 	       MCU_UART1_RTS:       0/      1     0%
+Info: 	       MCU_UART2_CTS:       0/      1     0%
+Info: 	       MCU_UART2_RTS:       0/      1     0%
+Info: 	       MCU_UART3_CTS:       0/      1     0%
+Info: 	       MCU_UART3_RTS:       0/      1     0%
+Info: 	       MCU_UART4_CTS:       0/      1     0%
+Info: 	       MCU_UART4_RTS:       0/      1     0%
+Info: 	        MCU_EXT_INT0:       0/      1     0%
+Info: 	        MCU_EXT_INT1:       0/      1     0%
+Info: 	        MCU_EXT_INT2:       0/      1     0%
+Info: 	        MCU_EXT_INT3:       0/      1     0%
+Info: 	        MCU_EXT_INT4:       0/      1     0%
+Info: 	        MCU_EXT_INT5:       0/      1     0%
+Info: 	        MCU_EXT_INT6:       0/      1     0%
+Info: 	        MCU_EXT_INT7:       0/      1     0%
+Info: 	       MCU_DMA_BREQ0:       0/      1     0%
+Info: 	       MCU_DMA_BREQ1:       0/      1     0%
+Info: 	       MCU_DMA_BREQ2:       0/      1     0%
+Info: 	       MCU_DMA_BREQ3:       0/      1     0%
+Info: 	      MCU_DMA_LBREQ0:       0/      1     0%
+Info: 	      MCU_DMA_LBREQ1:       0/      1     0%
+Info: 	      MCU_DMA_LBREQ2:       0/      1     0%
+Info: 	      MCU_DMA_LBREQ3:       0/      1     0%
+Info: 	      MCU_DMA_LSREQ0:       0/      1     0%
+Info: 	      MCU_DMA_LSREQ1:       0/      1     0%
+Info: 	      MCU_DMA_LSREQ2:       0/      1     0%
+Info: 	      MCU_DMA_LSREQ3:       0/      1     0%
+Info: 	       MCU_DMA_SREQ0:       0/      1     0%
+Info: 	       MCU_DMA_SREQ1:       0/      1     0%
+Info: 	       MCU_DMA_SREQ2:       0/      1     0%
+Info: 	       MCU_DMA_SREQ3:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR2:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR3:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR4:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR5:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR6:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR7:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR8:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR9:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR10:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR11:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR12:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR13:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR14:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR15:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR16:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR17:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR18:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR19:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR20:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR21:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR22:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR23:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR24:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR25:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR26:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR27:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR28:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR29:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR30:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HADDR31:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA2:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA3:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA4:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA5:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA6:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA7:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA8:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA9:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA10:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA11:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA12:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA13:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA14:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA15:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA16:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA17:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA18:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA19:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA20:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA21:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA22:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA23:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA24:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA25:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA26:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA27:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA28:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA29:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA30:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HWDATA31:       0/      1     0%
+Info: 	     MCU_SPI0_IO0_IN:       0/      1     0%
+Info: 	     MCU_SPI0_IO2_IN:       0/      1     0%
+Info: 	     MCU_SPI0_IO3_IN:       0/      1     0%
+Info: 	     MCU_MAC0_TX_CLK:       0/      1     0%
+Info: 	     MCU_MAC0_RX_CLK:       0/      1     0%
+Info: 	       MCU_MAC0_RXD0:       0/      1     0%
+Info: 	       MCU_MAC0_RXD1:       0/      1     0%
+Info: 	      MCU_MAC0_RX_ER:       0/      1     0%
+Info: 	        MCU_MAC0_CRS:       0/      1     0%
+Info: 	    MCU_MAC0_MDIO_IN:       0/      1     0%
+Info: 	        MCU_DMA_CLR0:       0/      1     0%
+Info: 	        MCU_DMA_CLR1:       0/      1     0%
+Info: 	        MCU_DMA_CLR2:       0/      1     0%
+Info: 	        MCU_DMA_CLR3:       0/      1     0%
+Info: 	         MCU_DMA_TC0:       0/      1     0%
+Info: 	         MCU_DMA_TC1:       0/      1     0%
+Info: 	         MCU_DMA_TC2:       0/      1     0%
+Info: 	         MCU_DMA_TC3:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA0:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA1:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA2:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA3:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA4:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA5:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA6:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA7:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA8:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA9:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA10:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA11:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA12:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA13:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA14:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA15:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA16:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA17:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA18:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA19:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA20:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA21:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA22:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA23:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA24:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA25:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA26:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA27:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA28:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA29:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA30:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HRDATA31:       0/      1     0%
+Info: 	MCU_SLAVE_AHB_HREADYOUT:       0/      1     0%
+Info: 	 MCU_SLAVE_AHB_HRESP:       0/      1     0%
+Info: 	     MCU_SPI0_IO0_OE:       0/      1     0%
+Info: 	     MCU_SPI0_IO1_OE:       0/      1     0%
+Info: 	    MCU_SPI0_IO1_OUT:       0/      1     0%
+Info: 	     MCU_SPI0_IO2_OE:       0/      1     0%
+Info: 	    MCU_SPI0_IO2_OUT:       0/      1     0%
+Info: 	     MCU_SPI0_IO3_OE:       0/      1     0%
+Info: 	    MCU_SPI0_IO3_OUT:       0/      1     0%
+Info: 	        MCU_MAC0_MDC:       0/      1     0%
+Info: 	    MCU_MAC0_MDIO_OE:       0/      1     0%
+Info: 	   MCU_MAC0_MDIO_OUT:       0/      1     0%
+Info: 	       MCU_MAC0_TXD0:       0/      1     0%
+Info: 	       MCU_MAC0_TXD1:       0/      1     0%
+Info: 	      MCU_MAC0_TX_EN:       0/      1     0%
+
+Info: agrv2k: source-typed crossbar output model enabled by default
+Info: agrv2k: pre-place typed HWDATA25 owner 'bus_port.HWDATA[25]' has 1 exact sink(s)
+Info: agrv2k: prepared 3 shared hard-input first-hop checks
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1256$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1247$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1247$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1241$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1241$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1235$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1235$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1232$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1232$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1226$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1226$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1223$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1223$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o108$0': 8 register(s), 0 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o105$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o105$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o102$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o102$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1005$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1005$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1002$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1002$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1256$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: repartition impossible enable group '$agrv2k_clken$$abc$45973$aiger$o108$0': 8 -> 7 + 1 registers
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o108$0$split': 1 register(s), 6 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1256$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1247$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1247$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1241$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1241$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1235$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1235$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1232$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1232$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1226$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1226$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1223$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1223$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o108$0': 7 register(s), 7 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o105$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o105$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o102$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o102$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1005$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1005$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1002$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1002$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$45973$aiger$o1256$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: HeAP: weighting 3 nets involved in remaining routing conflicts
+Info: Placed 0 cells based on constraints.
+Info: Creating initial analytic placement for 1390 cells, random placement wirelen = 26789.
+Info:     at initial placer iter 0, wirelen = 701
+Info:     at initial placer iter 1, wirelen = 478
+Info:     at initial placer iter 2, wirelen = 477
+Info:     at initial placer iter 3, wirelen = 478
+Info: Running main analytical placer, max placement attempts per cell = 450300.
+Info:     at iteration #1, type ALL: wirelen solved = 477, spread = 16698, legal = 17650; time = 1.95s
+Info:     at iteration #2, type ALL: wirelen solved = 709, spread = 14491, legal = 15525; time = 0.27s
+Info:     at iteration #3, type ALL: wirelen solved = 1211, spread = 13756, legal = 14703; time = 0.19s
+Info:     at iteration #4, type ALL: wirelen solved = 1876, spread = 12068, legal = 13670; time = 0.25s
+Info:     at iteration #5, type ALL: wirelen solved = 2493, spread = 11546, legal = 12280; time = 0.25s
+Info:     at iteration #6, type ALL: wirelen solved = 2845, spread = 11510, legal = 12629; time = 0.23s
+Info:     at iteration #7, type ALL: wirelen solved = 3912, spread = 10803, legal = 11597; time = 0.20s
+Info:     at iteration #8, type ALL: wirelen solved = 4140, spread = 10221, legal = 10565; time = 0.10s
+Info:     at iteration #9, type ALL: wirelen solved = 4824, spread = 9073, legal = 9920; time = 0.06s
+Info:     at iteration #10, type ALL: wirelen solved = 5105, spread = 8625, legal = 9270; time = 0.07s
+Info:     at iteration #11, type ALL: wirelen solved = 5376, spread = 8566, legal = 9161; time = 0.04s
+Info:     at iteration #12, type ALL: wirelen solved = 5652, spread = 8189, legal = 8904; time = 0.08s
+Info:     at iteration #13, type ALL: wirelen solved = 5756, spread = 8321, legal = 9043; time = 0.06s
+Info:     at iteration #14, type ALL: wirelen solved = 6011, spread = 8116, legal = 8847; time = 0.08s
+Info:     at iteration #15, type ALL: wirelen solved = 5969, spread = 8154, legal = 8713; time = 0.05s
+Info:     at iteration #16, type ALL: wirelen solved = 6035, spread = 7920, legal = 8667; time = 0.05s
+Info:     at iteration #17, type ALL: wirelen solved = 6044, spread = 8035, legal = 8572; time = 0.05s
+Info:     at iteration #18, type ALL: wirelen solved = 6190, spread = 7962, legal = 8508; time = 0.05s
+Info:     at iteration #19, type ALL: wirelen solved = 6228, spread = 7948, legal = 8643; time = 0.04s
+Info:     at iteration #20, type ALL: wirelen solved = 6317, spread = 7944, legal = 8519; time = 0.07s
+Info:     at iteration #21, type ALL: wirelen solved = 6514, spread = 7959, legal = 8528; time = 0.03s
+Info:     at iteration #22, type ALL: wirelen solved = 6586, spread = 8093, legal = 8686; time = 0.04s
+Info:     at iteration #23, type ALL: wirelen solved = 6667, spread = 8000, legal = 8523; time = 0.04s
+Info: HeAP Placer Time: 4.49s
+Info:   of which solving equations: 0.45s
+Info:   of which spreading cells: 0.03s
+Info:   of which strict legalisation: 3.85s
+Info: Running simulated annealing placer for refinement.
+Info:   at iteration #1: temp = 0.000000, timing cost = 27, wirelen = 8508
+Info:   at iteration #5: temp = 0.000000, timing cost = 18, wirelen = 7541
+Info:   at iteration #10: temp = 0.000000, timing cost = 15, wirelen = 7294
+Info:   at iteration #15: temp = 0.000000, timing cost = 14, wirelen = 7121
+Info:   at iteration #20: temp = 0.000000, timing cost = 14, wirelen = 7041
+Info:   at iteration #25: temp = 0.000000, timing cost = 14, wirelen = 7012
+Info:   at iteration #30: temp = 0.000000, timing cost = 14, wirelen = 7003
+Info:   at iteration #30: temp = 0.000000, timing cost = 14, wirelen = 7003
+Info: SA placement time 8.50s
+
+Info: Max frequency for clock 'bus_port.HCLK': 48.81 MHz (PASS at 10.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: * represents 6 endpoint(s)
+Info:          + represents [1,6) endpoint(s)
+Info: [ 79510,  80479) |+
+Info: [ 80479,  81448) |+
+Info: [ 81448,  82417) |+
+Info: [ 82417,  83386) |+
+Info: [ 83386,  84355) |+
+Info: [ 84355,  85324) |+
+Info: [ 85324,  86293) |+
+Info: [ 86293,  87262) |+
+Info: [ 87262,  88231) |+
+Info: [ 88231,  89200) |+
+Info: [ 89200,  90169) |+
+Info: [ 90169,  91138) |+
+Info: [ 91138,  92107) |*****+
+Info: [ 92107,  93076) |*****+
+Info: [ 93076,  94045) |*********+
+Info: [ 94045,  95014) |*************************+
+Info: [ 95014,  95983) |**********************+
+Info: [ 95983,  96952) |************************************************************ 
+Info: [ 96952,  97921) |****+
+Info: [ 97921,  98890) |****************+
+Info: agrv2k: tile compaction 129 -> 126 tiles, 10 accepted cluster moves, 20000 trials, 1 passes; placement only
+Info: agrv2k: post-place typed HWDATA25 owner 'bus_port.HWDATA[25]' has 1 exact sink(s)
+Info: agrv2k: post-place atomically bound 426 typed GCLK0 tree PIP(s)
+
+Info: Max frequency for clock 'bus_port.HCLK': 48.81 MHz (PASS at 10.00 MHz)
+
+Info: placement predicts 48.81 MHz for clock 'bus_port.HCLK' (target 10.00 MHz)
+Info: agrv2k: pre-route import typed HWDATA25 owner 'bus_port.HWDATA[25]' has 1 exact sink(s)
+Info: agrv2k: pre-route typed HWDATA25 owner 'bus_port.HWDATA[25]' has 1 exact sink(s) and is frozen
+Info: agrv2k: pre-route DRC verified 426 active shared CLOCK requirement(s) across 44 tile(s)
+Info: agrv2k: pre-route DRC verified 426 typed register-input requirement(s)
+Info: agrv2k: pre-route DRC verified 2 typed native endpoint(s)
+Info: agrv2k: pre-route DRC verified 1 typed HWDATA25 consumer(s)
+Info: agrv2k: LUT pin swap ON: 1650 swappable slice(s), 21753 pseudo pip(s), move bias 0.050 ns
+Info: agrv2k: LUT pin swap froze 1 slice(s): fixed/typed attribute AGRV2K_IO_PINPACKED
+Info: agrv2k: LUT pin swap froze 2 slice(s): fixed/typed attribute AGRV2K_MCU_PINPACKED
+Info: agrv2k: LUT pin swap froze 62 slice(s): fixed/typed attribute agrv2k_local_qin_feedback
+Info: agrv2k: LUT pin swap froze 32 slice(s): no alternative physical input
+Info: agrv2k: LUT pin swap froze 9 slice(s): register input mode LUT_FEEDTHROUGH_I0
+Info: agrv2k: LUT pin swap froze 1 slice(s): typed MCU endpoint consumer
+Info: agrv2k: LUT pin swap froze 2 slice(s): typed native endpoint
+Info: agrv2k: LUT pin swap froze 1 input pin(s): hard-block driver MCU_AHB_HREADY
+Info: agrv2k: LUT pin swap froze 36 input pin(s): hard-block driver MCU_DIN
+Info: Running router2...
+Info: Setting up routing resources...
+Info: Running main router loop...
+Info:     iter=1 wires=22909 overused=1771 overuse=1917 archfail=NA
+Info:     iter=2 wires=23604 overused=1209 overuse=1245 archfail=NA
+Info:     iter=3 wires=23987 overused=948 overuse=980 archfail=NA
+Info:     iter=4 wires=24264 overused=880 overuse=906 archfail=NA
+Info:     iter=5 wires=24401 overused=851 overuse=874 archfail=NA
+Info:     iter=6 wires=24506 overused=866 overuse=885 archfail=NA
+Info:     iter=7 wires=24571 overused=884 overuse=895 archfail=NA
+Info:     iter=8 wires=24650 overused=917 overuse=929 archfail=NA
+Info:     iter=9 wires=24632 overused=896 overuse=907 archfail=NA
+Info:     iter=10 wires=24612 overused=881 overuse=894 archfail=NA
+Info:     iter=11 wires=24654 overused=865 overuse=874 archfail=NA
+Info:     iter=12 wires=24782 overused=940 overuse=952 archfail=NA
+Info:     iter=13 wires=24668 overused=851 overuse=863 archfail=NA
+Info:     iter=14 wires=24704 overused=858 overuse=867 archfail=NA
+Info:     iter=15 wires=24650 overused=775 overuse=778 archfail=NA
+Info:     iter=16 wires=24685 overused=784 overuse=794 archfail=NA
+Info:     iter=17 wires=24706 overused=811 overuse=819 archfail=NA
+Info:     iter=18 wires=24646 overused=791 overuse=797 archfail=NA
+Info:     iter=19 wires=24658 overused=738 overuse=742 archfail=NA
+Info:     iter=20 wires=24602 overused=716 overuse=723 archfail=NA
+Info:     iter=21 wires=24629 overused=739 overuse=743 archfail=NA
+Info:     iter=22 wires=24633 overused=713 overuse=716 archfail=NA
+Info:     iter=23 wires=24620 overused=730 overuse=734 archfail=NA
+Info:     iter=24 wires=24692 overused=770 overuse=773 archfail=NA
+Info:     iter=25 wires=24667 overused=792 overuse=796 archfail=NA
+Info:     iter=26 wires=24661 overused=726 overuse=730 archfail=NA
+Info:     iter=27 wires=24625 overused=785 overuse=790 archfail=NA
+Info:     iter=28 wires=24641 overused=743 overuse=745 archfail=NA
+Info:     iter=29 wires=24599 overused=701 overuse=704 archfail=NA
+Info:     iter=30 wires=24586 overused=680 overuse=685 archfail=NA
+Info:     iter=31 wires=24582 overused=668 overuse=668 archfail=NA
+Info:     iter=32 wires=24616 overused=635 overuse=639 archfail=NA
+Info:     iter=33 wires=24634 overused=695 overuse=697 archfail=NA
+Info:     iter=34 wires=24653 overused=644 overuse=648 archfail=NA
+Info:     iter=35 wires=24653 overused=693 overuse=698 archfail=NA
+Info:     iter=36 wires=24622 overused=669 overuse=670 archfail=NA
+Info:     iter=37 wires=24660 overused=668 overuse=669 archfail=NA
+Info:     iter=38 wires=24613 overused=650 overuse=651 archfail=NA
+Info:     iter=39 wires=24566 overused=662 overuse=662 archfail=NA
+Info:     iter=40 wires=24557 overused=568 overuse=572 archfail=NA
+Info:     iter=41 wires=24559 overused=573 overuse=573 archfail=NA
+Info:     iter=42 wires=24553 overused=587 overuse=587 archfail=NA
+Info:     iter=43 wires=24566 overused=614 overuse=616 archfail=NA
+Info:     iter=44 wires=24569 overused=587 overuse=589 archfail=NA
+Info:     iter=45 wires=24573 overused=555 overuse=556 archfail=NA
+Info:     iter=46 wires=24541 overused=533 overuse=533 archfail=NA
+Info:     iter=47 wires=24562 overused=558 overuse=558 archfail=NA
+Info:     iter=48 wires=24606 overused=588 overuse=590 archfail=NA
+Info:     iter=49 wires=24565 overused=519 overuse=520 archfail=NA
+Info:     iter=50 wires=24597 overused=518 overuse=519 archfail=NA
+Info:     iter=51 wires=24519 overused=528 overuse=529 archfail=NA
+Info:     iter=52 wires=24569 overused=547 overuse=547 archfail=NA
+Info:     iter=53 wires=24543 overused=610 overuse=611 archfail=NA
+Info:     iter=54 wires=24574 overused=608 overuse=609 archfail=NA
+Info:     iter=55 wires=24611 overused=586 overuse=587 archfail=NA
+Info:     iter=56 wires=24606 overused=576 overuse=576 archfail=NA
+Info:     iter=57 wires=24565 overused=529 overuse=529 archfail=NA
+Info:     iter=58 wires=24558 overused=531 overuse=531 archfail=NA
+Info:     iter=59 wires=24522 overused=499 overuse=499 archfail=NA
+Info:     iter=60 wires=24555 overused=514 overuse=515 archfail=NA
+Info:     iter=61 wires=24552 overused=520 overuse=521 archfail=NA
+Info:     iter=62 wires=24598 overused=536 overuse=536 archfail=NA
+Info:     iter=63 wires=24629 overused=578 overuse=578 archfail=NA
+Info:     iter=64 wires=24584 overused=598 overuse=599 archfail=NA
+Info:     iter=65 wires=24561 overused=557 overuse=558 archfail=NA
+Info:     iter=66 wires=24594 overused=536 overuse=536 archfail=NA
+Info:     iter=67 wires=24605 overused=556 overuse=559 archfail=NA
+Info:     iter=68 wires=24554 overused=512 overuse=512 archfail=NA
+Info:     iter=69 wires=24511 overused=461 overuse=462 archfail=NA
+Info:     iter=70 wires=24540 overused=476 overuse=476 archfail=NA
+Info:     iter=71 wires=24500 overused=450 overuse=450 archfail=NA
+Info:     iter=72 wires=24537 overused=445 overuse=445 archfail=NA
+Info:     iter=73 wires=24502 overused=465 overuse=465 archfail=NA
+Info:     iter=74 wires=24553 overused=465 overuse=465 archfail=NA
+Info:     iter=75 wires=24522 overused=463 overuse=464 archfail=NA
+Info:     iter=76 wires=24542 overused=449 overuse=450 archfail=NA
+Info:     iter=77 wires=24533 overused=486 overuse=486 archfail=NA
+Info:     iter=78 wires=24556 overused=521 overuse=523 archfail=NA
+Info:     iter=79 wires=24540 overused=506 overuse=506 archfail=NA
+Info:     iter=80 wires=24541 overused=465 overuse=465 archfail=NA
+Info:     iter=81 wires=24558 overused=481 overuse=481 archfail=NA
+Info:     iter=82 wires=24545 overused=447 overuse=447 archfail=NA
+Info:     iter=83 wires=24546 overused=413 overuse=413 archfail=NA
+Info:     iter=84 wires=24519 overused=385 overuse=385 archfail=NA
+Info:     iter=85 wires=24536 overused=376 overuse=376 archfail=NA
+Info:     iter=86 wires=24517 overused=370 overuse=371 archfail=NA
+Info:     iter=87 wires=24487 overused=366 overuse=366 archfail=NA
+Info:     iter=88 wires=24507 overused=375 overuse=375 archfail=NA
+Info:     iter=89 wires=24493 overused=397 overuse=397 archfail=NA
+Info:     iter=90 wires=24499 overused=408 overuse=408 archfail=NA
+Info:     iter=91 wires=24497 overused=400 overuse=400 archfail=NA
+Info:     iter=92 wires=24497 overused=381 overuse=381 archfail=NA
+Info:     iter=93 wires=24553 overused=375 overuse=376 archfail=NA
+Info:     iter=94 wires=24566 overused=413 overuse=413 archfail=NA
+Info:     iter=95 wires=24570 overused=413 overuse=414 archfail=NA
+Info:     iter=96 wires=24559 overused=440 overuse=440 archfail=NA
+Info:     iter=97 wires=24565 overused=442 overuse=443 archfail=NA
+Info:     iter=98 wires=24540 overused=427 overuse=427 archfail=NA
+Info:     iter=99 wires=24515 overused=426 overuse=426 archfail=NA
+Info:     iter=100 wires=24503 overused=433 overuse=433 archfail=NA
+Info:     iter=101 wires=24496 overused=407 overuse=408 archfail=NA
+Info:     iter=102 wires=24503 overused=400 overuse=400 archfail=NA
+Info:     iter=103 wires=24498 overused=380 overuse=381 archfail=NA
+Info:     iter=104 wires=24505 overused=347 overuse=347 archfail=NA
+Info:     iter=105 wires=24501 overused=356 overuse=356 archfail=NA
+Info:     iter=106 wires=24522 overused=396 overuse=396 archfail=NA
+Info:     iter=107 wires=24517 overused=378 overuse=379 archfail=NA
+Info:     iter=108 wires=24488 overused=395 overuse=396 archfail=NA
+Info:     iter=109 wires=24506 overused=380 overuse=381 archfail=NA
+Info:     iter=110 wires=24565 overused=390 overuse=391 archfail=NA
+Info:     iter=111 wires=24563 overused=386 overuse=386 archfail=NA
+Info:     iter=112 wires=24599 overused=412 overuse=412 archfail=NA
+Info:     iter=113 wires=24588 overused=408 overuse=408 archfail=NA
+Info:     iter=114 wires=24580 overused=402 overuse=402 archfail=NA
+Info:     iter=115 wires=24563 overused=397 overuse=397 archfail=NA
+Info:     iter=116 wires=24600 overused=404 overuse=404 archfail=NA
+Info:     iter=117 wires=24579 overused=391 overuse=391 archfail=NA
+Info:     iter=118 wires=24576 overused=372 overuse=372 archfail=NA
+Info:     iter=119 wires=24605 overused=398 overuse=398 archfail=NA
+Info:     iter=120 wires=24601 overused=425 overuse=425 archfail=NA
+Info:     iter=121 wires=24588 overused=438 overuse=438 archfail=NA
+Info:     iter=122 wires=24581 overused=427 overuse=427 archfail=NA
+Info:     iter=123 wires=24618 overused=404 overuse=405 archfail=NA
+Info:     iter=124 wires=24602 overused=424 overuse=426 archfail=NA
+Info:     iter=125 wires=24568 overused=409 overuse=410 archfail=NA
+Info:     iter=126 wires=24578 overused=400 overuse=400 archfail=NA
+Info:     iter=127 wires=24569 overused=398 overuse=399 archfail=NA
+Info:     iter=128 wires=24571 overused=407 overuse=407 archfail=NA
+Info:     iter=129 wires=24552 overused=397 overuse=398 archfail=NA
+Info:     iter=130 wires=24548 overused=354 overuse=354 archfail=NA
+Info:     iter=131 wires=24544 overused=348 overuse=348 archfail=NA
+Info:     iter=132 wires=24581 overused=389 overuse=389 archfail=NA
+Info:     iter=133 wires=24564 overused=364 overuse=364 archfail=NA
+Info:     iter=134 wires=24554 overused=363 overuse=364 archfail=NA
+Info:     iter=135 wires=24554 overused=358 overuse=358 archfail=NA
+Info:     iter=136 wires=24551 overused=342 overuse=343 archfail=NA
+Info:     iter=137 wires=24553 overused=318 overuse=318 archfail=NA
+Info:     iter=138 wires=24557 overused=326 overuse=326 archfail=NA
+Info:     iter=139 wires=24558 overused=335 overuse=336 archfail=NA
+Info:     iter=140 wires=24592 overused=381 overuse=381 archfail=NA
+Info:     iter=141 wires=24610 overused=378 overuse=378 archfail=NA
+Info:     iter=142 wires=24598 overused=347 overuse=348 archfail=NA
+Info:     iter=143 wires=24543 overused=340 overuse=340 archfail=NA
+Info:     iter=144 wires=24520 overused=356 overuse=356 archfail=NA
+Info:     iter=145 wires=24518 overused=379 overuse=379 archfail=NA
+Info:     iter=146 wires=24533 overused=352 overuse=352 archfail=NA
+Info:     iter=147 wires=24571 overused=364 overuse=364 archfail=NA
+Info:     iter=148 wires=24555 overused=357 overuse=357 archfail=NA
+Info:     iter=149 wires=24568 overused=346 overuse=346 archfail=NA
+Info:     iter=150 wires=24562 overused=368 overuse=368 archfail=NA
+Info:     iter=151 wires=24594 overused=385 overuse=386 archfail=NA
+Info:     iter=152 wires=24574 overused=348 overuse=348 archfail=NA
+Info:     iter=153 wires=24587 overused=346 overuse=346 archfail=NA
+Info:     iter=154 wires=24583 overused=343 overuse=343 archfail=NA
+Info:     iter=155 wires=24518 overused=298 overuse=298 archfail=NA
+Info:     iter=156 wires=24457 overused=357 overuse=358 archfail=NA
+Info:     iter=157 wires=24449 overused=307 overuse=307 archfail=NA
+Info:     iter=158 wires=24490 overused=318 overuse=318 archfail=NA
+Info:     iter=159 wires=24485 overused=320 overuse=320 archfail=NA
+Info:     iter=160 wires=24510 overused=314 overuse=314 archfail=NA
+Info:     iter=161 wires=24485 overused=314 overuse=314 archfail=NA
+Info:     iter=162 wires=24494 overused=311 overuse=311 archfail=NA
+Info:     iter=163 wires=24471 overused=297 overuse=297 archfail=NA
+Info:     iter=164 wires=24393 overused=304 overuse=304 archfail=NA
+Info:     iter=165 wires=24411 overused=243 overuse=243 archfail=NA
+Info:     iter=166 wires=24398 overused=271 overuse=271 archfail=NA
+Info:     iter=167 wires=24395 overused=278 overuse=278 archfail=NA
+Info:     iter=168 wires=24373 overused=284 overuse=284 archfail=NA
+Info:     iter=169 wires=24378 overused=258 overuse=258 archfail=NA
+Info:     iter=170 wires=24397 overused=281 overuse=281 archfail=NA
+Info:     iter=171 wires=24425 overused=262 overuse=262 archfail=NA
+Info:     iter=172 wires=24415 overused=287 overuse=287 archfail=NA
+Info:     iter=173 wires=24386 overused=236 overuse=236 archfail=NA
+Info:     iter=174 wires=24334 overused=256 overuse=257 archfail=NA
+Info:     iter=175 wires=24362 overused=216 overuse=216 archfail=NA
+Info:     iter=176 wires=24342 overused=220 overuse=220 archfail=NA
+Info:     iter=177 wires=24369 overused=240 overuse=240 archfail=NA
+Info:     iter=178 wires=24353 overused=218 overuse=218 archfail=NA
+Info:     iter=179 wires=24351 overused=207 overuse=207 archfail=NA
+Info:     iter=180 wires=24391 overused=227 overuse=227 archfail=NA
+Info:     iter=181 wires=24387 overused=200 overuse=200 archfail=NA
+Info:     iter=182 wires=24337 overused=195 overuse=195 archfail=NA
+Info:     iter=183 wires=24324 overused=191 overuse=191 archfail=NA
+Info:     iter=184 wires=24340 overused=204 overuse=204 archfail=NA
+Info:     iter=185 wires=24301 overused=177 overuse=177 archfail=NA
+Info:     iter=186 wires=24314 overused=209 overuse=209 archfail=NA
+Info:     iter=187 wires=24266 overused=197 overuse=197 archfail=NA
+Info:     iter=188 wires=24208 overused=191 overuse=191 archfail=NA
+Info:     iter=189 wires=24269 overused=192 overuse=192 archfail=NA
+Info:     iter=190 wires=24253 overused=197 overuse=197 archfail=NA
+Info:     iter=191 wires=24235 overused=200 overuse=200 archfail=NA
+Info:     iter=192 wires=24208 overused=163 overuse=163 archfail=NA
+Info:     iter=193 wires=24224 overused=142 overuse=142 archfail=NA
+Info:     iter=194 wires=24216 overused=168 overuse=168 archfail=NA
+Info:     iter=195 wires=24193 overused=159 overuse=159 archfail=NA
+Info:     iter=196 wires=24222 overused=154 overuse=154 archfail=NA
+Info:     iter=197 wires=24235 overused=159 overuse=159 archfail=NA
+Info:     iter=198 wires=24219 overused=170 overuse=170 archfail=NA
+Info:     iter=199 wires=24259 overused=189 overuse=189 archfail=NA
+Info:     iter=200 wires=24252 overused=162 overuse=162 archfail=NA
+Info:     iter=201 wires=24204 overused=151 overuse=151 archfail=NA
+Info:     iter=202 wires=24222 overused=161 overuse=161 archfail=NA
+Info:     iter=203 wires=24201 overused=143 overuse=143 archfail=NA
+Info:     iter=204 wires=24144 overused=140 overuse=140 archfail=NA
+Info:     iter=205 wires=24194 overused=142 overuse=142 archfail=NA
+Info:     iter=206 wires=24224 overused=136 overuse=136 archfail=NA
+Info:     iter=207 wires=24244 overused=140 overuse=140 archfail=NA
+Info:     iter=208 wires=24257 overused=126 overuse=126 archfail=NA
+Info:     iter=209 wires=24247 overused=136 overuse=136 archfail=NA
+Info:     iter=210 wires=24225 overused=150 overuse=150 archfail=NA
+Info:     iter=211 wires=24207 overused=141 overuse=141 archfail=NA
+Info:     iter=212 wires=24178 overused=133 overuse=133 archfail=NA
+Info:     iter=213 wires=24167 overused=107 overuse=107 archfail=NA
+Info:     iter=214 wires=24182 overused=105 overuse=105 archfail=NA
+Info:     iter=215 wires=24150 overused=99 overuse=99 archfail=NA
+Info:     iter=216 wires=24144 overused=84 overuse=84 archfail=NA
+Info:     iter=217 wires=24153 overused=85 overuse=85 archfail=NA
+Info:     iter=218 wires=24140 overused=111 overuse=111 archfail=NA
+Info:     iter=219 wires=24166 overused=129 overuse=129 archfail=NA
+Info:     iter=220 wires=24182 overused=113 overuse=113 archfail=NA
+Info:     iter=221 wires=24238 overused=127 overuse=127 archfail=NA
+Info:     iter=222 wires=24214 overused=120 overuse=120 archfail=NA
+Info:     iter=223 wires=24173 overused=120 overuse=120 archfail=NA
+Info:     iter=224 wires=24200 overused=111 overuse=111 archfail=NA
+Info:     iter=225 wires=24189 overused=116 overuse=116 archfail=NA
+Info:     iter=226 wires=24206 overused=97 overuse=97 archfail=NA
+Info:     iter=227 wires=24187 overused=103 overuse=103 archfail=NA
+Info:     iter=228 wires=24200 overused=102 overuse=102 archfail=NA
+Info:     iter=229 wires=24223 overused=122 overuse=122 archfail=NA
+Info:     iter=230 wires=24206 overused=124 overuse=124 archfail=NA
+Info:     iter=231 wires=24253 overused=141 overuse=141 archfail=NA
+Info:     iter=232 wires=24260 overused=134 overuse=134 archfail=NA
+Info:     iter=233 wires=24197 overused=126 overuse=126 archfail=NA
+Info:     iter=234 wires=24202 overused=117 overuse=117 archfail=NA
+Info:     iter=235 wires=24228 overused=125 overuse=125 archfail=NA
+Info:     iter=236 wires=24214 overused=114 overuse=114 archfail=NA
+Info:     iter=237 wires=24171 overused=130 overuse=130 archfail=NA
+Info:     iter=238 wires=24205 overused=131 overuse=131 archfail=NA
+Info:     iter=239 wires=24181 overused=122 overuse=122 archfail=NA
+Info:     iter=240 wires=24204 overused=126 overuse=126 archfail=NA
+Info:     iter=241 wires=24205 overused=123 overuse=123 archfail=NA
+Info:     iter=242 wires=24193 overused=120 overuse=120 archfail=NA
+Info:     iter=243 wires=24212 overused=120 overuse=120 archfail=NA
+Info:     iter=244 wires=24181 overused=124 overuse=124 archfail=NA
+Info:     iter=245 wires=24192 overused=104 overuse=104 archfail=NA
+Info:     iter=246 wires=24190 overused=119 overuse=119 archfail=NA
+Info:     iter=247 wires=24221 overused=126 overuse=126 archfail=NA
+Info:     iter=248 wires=24191 overused=110 overuse=110 archfail=NA
+Info:     iter=249 wires=24217 overused=106 overuse=106 archfail=NA
+Info:     iter=250 wires=24224 overused=102 overuse=102 archfail=NA
+Info:     iter=251 wires=24246 overused=101 overuse=101 archfail=NA
+Info:     iter=252 wires=24233 overused=93 overuse=93 archfail=NA
+Info:     iter=253 wires=24234 overused=87 overuse=87 archfail=NA
+Info:     iter=254 wires=24206 overused=85 overuse=85 archfail=NA
+Info:     iter=255 wires=24188 overused=79 overuse=79 archfail=NA
+Info:     iter=256 wires=24214 overused=86 overuse=86 archfail=NA
+Info:     iter=257 wires=24226 overused=88 overuse=88 archfail=NA
+Info:     iter=258 wires=24215 overused=90 overuse=90 archfail=NA
+Info:     iter=259 wires=24222 overused=103 overuse=103 archfail=NA
+Info:     iter=260 wires=24184 overused=93 overuse=93 archfail=NA
+Info:     iter=261 wires=24183 overused=105 overuse=105 archfail=NA
+Info:     iter=262 wires=24240 overused=102 overuse=102 archfail=NA
+Info:     iter=263 wires=24235 overused=108 overuse=108 archfail=NA
+Info:     iter=264 wires=24248 overused=100 overuse=100 archfail=NA
+Info:     iter=265 wires=24239 overused=100 overuse=100 archfail=NA
+Info:     iter=266 wires=24231 overused=122 overuse=122 archfail=NA
+Info:     iter=267 wires=24240 overused=107 overuse=107 archfail=NA
+Info:     iter=268 wires=24215 overused=108 overuse=108 archfail=NA
+Info:     iter=269 wires=24203 overused=106 overuse=106 archfail=NA
+Info:     iter=270 wires=24198 overused=94 overuse=94 archfail=NA
+Info:     iter=271 wires=24199 overused=96 overuse=96 archfail=NA
+Info:     iter=272 wires=24185 overused=97 overuse=97 archfail=NA
+Info:     iter=273 wires=24190 overused=113 overuse=113 archfail=NA
+Info:     iter=274 wires=24181 overused=108 overuse=108 archfail=NA
+Info:     iter=275 wires=24182 overused=109 overuse=109 archfail=NA
+Info:     iter=276 wires=24205 overused=112 overuse=112 archfail=NA
+Info:     iter=277 wires=24220 overused=123 overuse=123 archfail=NA
+Info:     iter=278 wires=24238 overused=123 overuse=123 archfail=NA
+Info:     iter=279 wires=24267 overused=130 overuse=130 archfail=NA
+Info:     iter=280 wires=24235 overused=127 overuse=127 archfail=NA
+Info:     iter=281 wires=24228 overused=127 overuse=127 archfail=NA
+Info:     iter=282 wires=24204 overused=143 overuse=143 archfail=NA
+Info:     iter=283 wires=24206 overused=125 overuse=125 archfail=NA
+Info:     iter=284 wires=24207 overused=125 overuse=125 archfail=NA
+Info:     iter=285 wires=24206 overused=102 overuse=102 archfail=NA
+Info:     iter=286 wires=24228 overused=116 overuse=116 archfail=NA
+Info:     iter=287 wires=24224 overused=116 overuse=116 archfail=NA
+Info:     iter=288 wires=24171 overused=107 overuse=107 archfail=NA
+Info:     iter=289 wires=24195 overused=82 overuse=82 archfail=NA
+Info:     iter=290 wires=24164 overused=85 overuse=85 archfail=NA
+Info:     iter=291 wires=24190 overused=84 overuse=84 archfail=NA
+Info:     iter=292 wires=24186 overused=77 overuse=77 archfail=NA
+Info:     iter=293 wires=24221 overused=80 overuse=80 archfail=NA
+Info:     iter=294 wires=24180 overused=88 overuse=88 archfail=NA
+Info:     iter=295 wires=24187 overused=87 overuse=87 archfail=NA
+Info:     iter=296 wires=24195 overused=71 overuse=71 archfail=NA
+Info:     iter=297 wires=24182 overused=60 overuse=60 archfail=NA
+Info:     iter=298 wires=24146 overused=71 overuse=71 archfail=NA
+Info:     iter=299 wires=24180 overused=68 overuse=68 archfail=NA
+Info:     iter=300 wires=24150 overused=61 overuse=61 archfail=NA
+Info:     iter=301 wires=24130 overused=52 overuse=52 archfail=NA
+Info:     iter=302 wires=24132 overused=63 overuse=63 archfail=NA
+Info:     iter=303 wires=24141 overused=54 overuse=54 archfail=NA
+Info:     iter=304 wires=24145 overused=46 overuse=46 archfail=NA
+Info:     iter=305 wires=24135 overused=41 overuse=41 archfail=NA
+Info:     iter=306 wires=24136 overused=41 overuse=41 archfail=NA
+Info:     iter=307 wires=24137 overused=44 overuse=44 archfail=NA
+Info:     iter=308 wires=24110 overused=39 overuse=39 archfail=NA
+Info:     iter=309 wires=24122 overused=39 overuse=39 archfail=NA
+Info:     iter=310 wires=24140 overused=42 overuse=42 archfail=NA
+Info:     iter=311 wires=24131 overused=45 overuse=45 archfail=NA
+Info:     iter=312 wires=24135 overused=43 overuse=43 archfail=NA
+Info:     iter=313 wires=24135 overused=42 overuse=42 archfail=NA
+Info:     iter=314 wires=24146 overused=40 overuse=40 archfail=NA
+Info:     iter=315 wires=24125 overused=39 overuse=39 archfail=NA
+Info:     iter=316 wires=24146 overused=55 overuse=55 archfail=NA
+Info:     iter=317 wires=24141 overused=59 overuse=59 archfail=NA
+Info:     iter=318 wires=24158 overused=71 overuse=71 archfail=NA
+Info:     iter=319 wires=24181 overused=77 overuse=77 archfail=NA
+Info:     iter=320 wires=24213 overused=82 overuse=82 archfail=NA
+Info:     iter=321 wires=24210 overused=78 overuse=78 archfail=NA
+Info:     iter=322 wires=24207 overused=92 overuse=92 archfail=NA
+Info:     iter=323 wires=24257 overused=105 overuse=105 archfail=NA
+Info:     iter=324 wires=24232 overused=111 overuse=111 archfail=NA
+Info:     iter=325 wires=24208 overused=103 overuse=103 archfail=NA
+Info:     iter=326 wires=24201 overused=100 overuse=100 archfail=NA
+Info:     iter=327 wires=24212 overused=117 overuse=117 archfail=NA
+Info:     iter=328 wires=24217 overused=118 overuse=118 archfail=NA
+Info:     iter=329 wires=24183 overused=103 overuse=103 archfail=NA
+Info:     iter=330 wires=24209 overused=114 overuse=114 archfail=NA
+Info:     iter=331 wires=24192 overused=103 overuse=103 archfail=NA
+Info:     iter=332 wires=24181 overused=121 overuse=121 archfail=NA
+Info:     iter=333 wires=24199 overused=130 overuse=130 archfail=NA
+Info:     iter=334 wires=24235 overused=131 overuse=131 archfail=NA
+Info:     iter=335 wires=24236 overused=135 overuse=135 archfail=NA
+Info:     iter=336 wires=24205 overused=112 overuse=112 archfail=NA
+Info:     iter=337 wires=24218 overused=110 overuse=110 archfail=NA
+Info:     iter=338 wires=24218 overused=109 overuse=109 archfail=NA
+Info:     iter=339 wires=24240 overused=89 overuse=89 archfail=NA
+Info:     iter=340 wires=24239 overused=85 overuse=85 archfail=NA
+Info:     iter=341 wires=24194 overused=84 overuse=84 archfail=NA
+Info:     iter=342 wires=24197 overused=84 overuse=84 archfail=NA
+Info:     iter=343 wires=24191 overused=83 overuse=83 archfail=NA
+Info:     iter=344 wires=24179 overused=82 overuse=82 archfail=NA
+Info:     iter=345 wires=24162 overused=70 overuse=70 archfail=NA
+Info:     iter=346 wires=24169 overused=81 overuse=81 archfail=NA
+Info:     iter=347 wires=24168 overused=92 overuse=92 archfail=NA
+Info:     iter=348 wires=24184 overused=98 overuse=98 archfail=NA
+Info:     iter=349 wires=24153 overused=77 overuse=77 archfail=NA
+Info:     iter=350 wires=24162 overused=76 overuse=76 archfail=NA
+Info:     iter=351 wires=24141 overused=70 overuse=70 archfail=NA
+Info:     iter=352 wires=24135 overused=71 overuse=71 archfail=NA
+Info:     iter=353 wires=24143 overused=80 overuse=80 archfail=NA
+Info:     iter=354 wires=24149 overused=80 overuse=80 archfail=NA
+Info:     iter=355 wires=24165 overused=89 overuse=89 archfail=NA
+Info:     iter=356 wires=24222 overused=90 overuse=90 archfail=NA
+Info:     iter=357 wires=24223 overused=71 overuse=71 archfail=NA
+Info:     iter=358 wires=24223 overused=66 overuse=66 archfail=NA
+Info:     iter=359 wires=24221 overused=66 overuse=66 archfail=NA
+Info:     iter=360 wires=24169 overused=61 overuse=61 archfail=NA
+Info:     iter=361 wires=24161 overused=71 overuse=71 archfail=NA
+Info:     iter=362 wires=24171 overused=61 overuse=61 archfail=NA
+Info:     iter=363 wires=24138 overused=72 overuse=72 archfail=NA
+Info:     iter=364 wires=24121 overused=78 overuse=78 archfail=NA
+Info:     iter=365 wires=24115 overused=86 overuse=86 archfail=NA
+Info:     iter=366 wires=24080 overused=101 overuse=101 archfail=NA
+Info:     iter=367 wires=24064 overused=89 overuse=89 archfail=NA
+Info:     iter=368 wires=24100 overused=91 overuse=91 archfail=NA
+Info:     iter=369 wires=24137 overused=92 overuse=92 archfail=NA
+Info:     iter=370 wires=24165 overused=81 overuse=81 archfail=NA
+Info:     iter=371 wires=24162 overused=82 overuse=82 archfail=NA
+Info:     iter=372 wires=24163 overused=83 overuse=83 archfail=NA
+Info:     iter=373 wires=24145 overused=62 overuse=62 archfail=NA
+Info:     iter=374 wires=24135 overused=67 overuse=67 archfail=NA
+Info:     iter=375 wires=24126 overused=51 overuse=51 archfail=NA
+Info:     iter=376 wires=24117 overused=58 overuse=58 archfail=NA
+Info:     iter=377 wires=24141 overused=55 overuse=55 archfail=NA
+Info:     iter=378 wires=24126 overused=41 overuse=41 archfail=NA
+Info:     iter=379 wires=24128 overused=32 overuse=32 archfail=NA
+Info:     iter=380 wires=24122 overused=32 overuse=32 archfail=NA
+Info:     iter=381 wires=24100 overused=31 overuse=31 archfail=NA
+Info:     iter=382 wires=24118 overused=27 overuse=27 archfail=NA
+Info:     iter=383 wires=24103 overused=24 overuse=24 archfail=NA
+Info:     iter=384 wires=24113 overused=23 overuse=23 archfail=NA
+Info:     iter=385 wires=24102 overused=20 overuse=20 archfail=NA
+Info:     iter=386 wires=24086 overused=19 overuse=19 archfail=NA
+Info:     iter=387 wires=24080 overused=19 overuse=19 archfail=NA
+Info:     iter=388 wires=24072 overused=18 overuse=18 archfail=NA
+Info:     iter=389 wires=24069 overused=17 overuse=17 archfail=NA
+Info:     iter=390 wires=24070 overused=16 overuse=16 archfail=NA
+Info:     iter=391 wires=24063 overused=14 overuse=14 archfail=NA
+Info:     iter=392 wires=24062 overused=11 overuse=11 archfail=NA
+Info:     iter=393 wires=24044 overused=11 overuse=11 archfail=NA
+Info:     iter=394 wires=24038 overused=15 overuse=15 archfail=NA
+Info:     iter=395 wires=24037 overused=13 overuse=13 archfail=NA
+Info:     iter=396 wires=24051 overused=16 overuse=16 archfail=NA
+Info:     iter=397 wires=24055 overused=18 overuse=18 archfail=NA
+Info:     iter=398 wires=24057 overused=19 overuse=19 archfail=NA
+Info:     iter=399 wires=24052 overused=15 overuse=15 archfail=NA
+Info:     iter=400 wires=24061 overused=19 overuse=19 archfail=NA
+Info:     iter=401 wires=24052 overused=19 overuse=19 archfail=NA
+Info:     iter=402 wires=24070 overused=21 overuse=21 archfail=NA
+Info:     iter=403 wires=24081 overused=17 overuse=17 archfail=NA
+Info:     iter=404 wires=24074 overused=15 overuse=15 archfail=NA
+Info:     iter=405 wires=24088 overused=18 overuse=18 archfail=NA
+Info:     iter=406 wires=24064 overused=17 overuse=17 archfail=NA
+Info:     iter=407 wires=24055 overused=15 overuse=15 archfail=NA
+Info:     iter=408 wires=24046 overused=19 overuse=19 archfail=NA
+Info:     iter=409 wires=24039 overused=14 overuse=14 archfail=NA
+Info:     iter=410 wires=24036 overused=17 overuse=17 archfail=NA
+Info:     iter=411 wires=24041 overused=13 overuse=13 archfail=NA
+Info:     iter=412 wires=24039 overused=11 overuse=11 archfail=NA
+Info:     iter=413 wires=24044 overused=22 overuse=22 archfail=NA
+Info:     iter=414 wires=24052 overused=12 overuse=12 archfail=NA
+Info:     iter=415 wires=24047 overused=14 overuse=14 archfail=NA
+Info:     iter=416 wires=24039 overused=8 overuse=8 archfail=NA
+Info:     iter=417 wires=24039 overused=7 overuse=7 archfail=NA
+Info:     iter=418 wires=24040 overused=8 overuse=8 archfail=NA
+Info:     iter=419 wires=24035 overused=8 overuse=8 archfail=NA
+Info:     iter=420 wires=24037 overused=7 overuse=7 archfail=NA
+Info:     iter=421 wires=24044 overused=5 overuse=5 archfail=NA
+Info:     iter=422 wires=24043 overused=7 overuse=7 archfail=NA
+Info:     iter=423 wires=24043 overused=5 overuse=5 archfail=NA
+Info:     iter=424 wires=24036 overused=5 overuse=5 archfail=NA
+Info:     iter=425 wires=24038 overused=4 overuse=4 archfail=NA
+Info:     iter=426 wires=24038 overused=4 overuse=4 archfail=NA
+Info:     iter=427 wires=24038 overused=3 overuse=3 archfail=NA
+Info:     iter=428 wires=24039 overused=3 overuse=3 archfail=NA
+Info:     iter=429 wires=24038 overused=3 overuse=3 archfail=NA
+Info:     iter=430 wires=24038 overused=3 overuse=3 archfail=NA
+Info:     iter=431 wires=24038 overused=2 overuse=2 archfail=NA
+Info:     iter=432 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=433 wires=24037 overused=3 overuse=3 archfail=NA
+Info:     iter=434 wires=24037 overused=3 overuse=3 archfail=NA
+Info:     iter=435 wires=24037 overused=3 overuse=3 archfail=NA
+Info:     iter=436 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=437 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=438 wires=24038 overused=2 overuse=2 archfail=NA
+Info:     iter=439 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=440 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=441 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=442 wires=24037 overused=3 overuse=3 archfail=NA
+Info:     iter=443 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=444 wires=24038 overused=2 overuse=2 archfail=NA
+Info:     iter=445 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=446 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=447 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=448 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=449 wires=24037 overused=3 overuse=3 archfail=NA
+Info:     iter=450 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=451 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=452 wires=24038 overused=2 overuse=2 archfail=NA
+Info:     iter=453 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=454 wires=24035 overused=2 overuse=2 archfail=NA
+Info:     iter=455 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=456 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=457 wires=24037 overused=1 overuse=1 archfail=NA
+Info:     iter=458 wires=24037 overused=1 overuse=1 archfail=NA
+Info:     iter=459 wires=24037 overused=1 overuse=1 archfail=NA
+Info:     iter=460 wires=24037 overused=2 overuse=2 archfail=NA
+Info:     iter=461 wires=24037 overused=1 overuse=1 archfail=NA
+Info:     iter=462 wires=24037 overused=1 overuse=1 archfail=NA
+Info:     iter=463 wires=24037 overused=1 overuse=1 archfail=NA
+Info:     iter=464 wires=24037 overused=1 overuse=1 archfail=NA
+Info:     iter=465 wires=24037 overused=1 overuse=1 archfail=NA
+Info:     iter=466 wires=24037 overused=1 overuse=1 archfail=NA
+Info:     iter=467 wires=24037 overused=1 overuse=1 archfail=NA
+Info:     iter=468 wires=24037 overused=4 overuse=4 archfail=NA
+Info:     iter=469 wires=24041 overused=8 overuse=8 archfail=NA
+Info:     iter=470 wires=24037 overused=6 overuse=6 archfail=NA
+Info:     iter=471 wires=24035 overused=4 overuse=4 archfail=NA
+Info:     iter=472 wires=24034 overused=4 overuse=4 archfail=NA
+Info:     iter=473 wires=24039 overused=5 overuse=5 archfail=NA
+Info:     iter=474 wires=24040 overused=4 overuse=4 archfail=NA
+Info:     iter=475 wires=24040 overused=4 overuse=4 archfail=NA
+Info:     iter=476 wires=24040 overused=5 overuse=5 archfail=NA
+Info:     iter=477 wires=24040 overused=5 overuse=5 archfail=NA
+Info:     iter=478 wires=24039 overused=4 overuse=4 archfail=NA
+Info:     iter=479 wires=24040 overused=3 overuse=3 archfail=NA
+Info:     iter=480 wires=24036 overused=4 overuse=4 archfail=NA
+Info:     iter=481 wires=24036 overused=4 overuse=4 archfail=NA
+Info:     iter=482 wires=24035 overused=5 overuse=5 archfail=NA
+Info:     iter=483 wires=24035 overused=2 overuse=2 archfail=NA
+Info:     iter=484 wires=24033 overused=3 overuse=3 archfail=NA
+Info:     iter=485 wires=24036 overused=8 overuse=8 archfail=NA
+Info:     iter=486 wires=24027 overused=11 overuse=11 archfail=NA
+Info:     iter=487 wires=24041 overused=9 overuse=9 archfail=NA
+Info:     iter=488 wires=24040 overused=10 overuse=10 archfail=NA
+Info:     iter=489 wires=24042 overused=10 overuse=10 archfail=NA
+Info:     iter=490 wires=24054 overused=8 overuse=8 archfail=NA
+Info:     iter=491 wires=24050 overused=6 overuse=6 archfail=NA
+Info:     iter=492 wires=24050 overused=5 overuse=5 archfail=NA
+Info:     iter=493 wires=24044 overused=5 overuse=5 archfail=NA
+Info:     iter=494 wires=24051 overused=5 overuse=5 archfail=NA
+Info:     iter=495 wires=24059 overused=3 overuse=3 archfail=NA
+Info:     iter=496 wires=24059 overused=2 overuse=2 archfail=NA
+Info:     iter=497 wires=24060 overused=2 overuse=2 archfail=NA
+Info:     iter=498 wires=24060 overused=2 overuse=2 archfail=NA
+Info:     iter=499 wires=24060 overused=3 overuse=3 archfail=NA
+Info:     iter=500 wires=24061 overused=3 overuse=3 archfail=NA
+Info:     iter=501 wires=24059 overused=3 overuse=3 archfail=NA
+Info:     iter=502 wires=24059 overused=3 overuse=3 archfail=NA
+Info:     iter=503 wires=24060 overused=3 overuse=3 archfail=NA
+Info:     iter=504 wires=24061 overused=2 overuse=2 archfail=NA
+Info:     iter=505 wires=24061 overused=3 overuse=3 archfail=NA
+Info:     iter=506 wires=24066 overused=2 overuse=2 archfail=NA
+Info:     iter=507 wires=24066 overused=2 overuse=2 archfail=NA
+Info:     iter=508 wires=24062 overused=3 overuse=3 archfail=NA
+Info:     iter=509 wires=24056 overused=2 overuse=2 archfail=NA
+Info:     iter=510 wires=24057 overused=1 overuse=1 archfail=NA
+Info:     iter=511 wires=24057 overused=1 overuse=1 archfail=NA
+Info:     iter=512 wires=24057 overused=1 overuse=1 archfail=NA
+Info:     iter=513 wires=24058 overused=1 overuse=1 archfail=NA
+Info:     iter=514 wires=24058 overused=1 overuse=1 archfail=NA
+Info:     iter=515 wires=24056 overused=1 overuse=1 archfail=NA
+Info:     iter=516 wires=24046 overused=1 overuse=1 archfail=NA
+Info:     iter=517 wires=24052 overused=1 overuse=1 archfail=NA
+Info:     iter=518 wires=24049 overused=4 overuse=4 archfail=NA
+Info:     iter=519 wires=24056 overused=3 overuse=3 archfail=NA
+Info:     iter=520 wires=24056 overused=2 overuse=2 archfail=NA
+Info:     iter=521 wires=24056 overused=4 overuse=4 archfail=NA
+Info:     iter=522 wires=24042 overused=4 overuse=4 archfail=NA
+Info:     iter=523 wires=24043 overused=3 overuse=3 archfail=NA
+Info:     iter=524 wires=24042 overused=3 overuse=3 archfail=NA
+Info:     iter=525 wires=24046 overused=3 overuse=3 archfail=NA
+Info:     iter=526 wires=24038 overused=3 overuse=3 archfail=NA
+Info:     iter=527 wires=24038 overused=1 overuse=1 archfail=NA
+Info:     iter=528 wires=24033 overused=6 overuse=6 archfail=NA
+Info:     iter=529 wires=24038 overused=3 overuse=3 archfail=NA
+Info:     iter=530 wires=24036 overused=4 overuse=4 archfail=NA
+Info:     iter=531 wires=24043 overused=2 overuse=2 archfail=NA
+Info:     iter=532 wires=24054 overused=3 overuse=3 archfail=NA
+Info:     iter=533 wires=24046 overused=4 overuse=4 archfail=NA
+Info:     iter=534 wires=24065 overused=4 overuse=4 archfail=NA
+Info:     iter=535 wires=24053 overused=0 overuse=0 archfail=0
+Info: Router2 time 66.96s
+Info: Running router1 to check that route is legal...
+
+Info: Routing..
+Info: Setting up routing queue.
+Info: Routing 0 arcs.
+Info:            |   (re-)routed arcs  |   delta    | remaining|       time spent     |
+Info:    IterCnt |  w/ripup   wo/ripup |  w/r  wo/r |      arcs| batch(sec) total(sec)|
+Info:          0 |        0          0 |    0     0 |         0|       0.00       0.00|
+Info: Routing complete.
+Info: Router1 time 0.00s
+
+Info: Critical path report for clock 'bus_port.HCLK' (posedge -> posedge):
+Info:       type curr  total name
+Info:   clk-to-q  0.31  0.31 Source $auto$abc_ops_reintegrate.cc:722:reintegrate$46384_LC.Q
+Info:    routing  0.88  1.19 Net core_mix.steps[3] (16,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10047_LC.I[0]
+Info:                          Defined in:
+Info:                               /private/tmp/ag32-placement-feedback/paired-v6/candidate/wbig10n-seed3/seed-3/top.v:61.14-61.19
+Info:      logic  0.42  1.61 Source $abc$45973$lut$aiger45972$10047_LC.F
+Info:    routing  0.25  1.87 Net $abc$45973$aiger45972$10047 (15,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10055_LC.I[0]
+Info:      logic  0.42  2.29 Source $abc$45973$lut$aiger45972$10055_LC.F
+Info:    routing  0.31  2.59 Net $abc$45973$aiger45972$10055 (15,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10059_LC.I[0]
+Info:      logic  0.42  3.01 Source $abc$45973$lut$aiger45972$10059_LC.F
+Info:    routing  0.31  3.32 Net $abc$45973$aiger45972$10059 (15,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10063_LC.I[0]
+Info:      logic  0.42  3.74 Source $abc$45973$lut$aiger45972$10063_LC.F
+Info:    routing  0.31  4.04 Net $abc$45973$aiger45972$10063 (15,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10067_LC.I[0]
+Info:      logic  0.42  4.46 Source $abc$45973$lut$aiger45972$10067_LC.F
+Info:    routing  0.31  4.76 Net $abc$45973$aiger45972$10067 (15,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10071_LC.I[0]
+Info:      logic  0.42  5.18 Source $abc$45973$lut$aiger45972$10071_LC.F
+Info:    routing  0.25  5.44 Net $abc$45973$aiger45972$10071 (15,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10075_LC.I[0]
+Info:      logic  0.42  5.86 Source $abc$45973$lut$aiger45972$10075_LC.F
+Info:    routing  0.25  6.11 Net $abc$45973$aiger45972$10075 (15,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10079_LC.I[0]
+Info:      logic  0.42  6.53 Source $abc$45973$lut$aiger45972$10079_LC.F
+Info:    routing  0.25  6.79 Net $abc$45973$aiger45972$10079 (15,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10083_LC.I[0]
+Info:      logic  0.42  7.21 Source $abc$45973$lut$aiger45972$10083_LC.F
+Info:    routing  0.25  7.46 Net $abc$45973$aiger45972$10083 (15,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10087_LC.I[0]
+Info:      logic  0.42  7.88 Source $abc$45973$lut$aiger45972$10087_LC.F
+Info:    routing  0.31  8.19 Net $abc$45973$aiger45972$10087 (15,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10091_LC.I[0]
+Info:      logic  0.42  8.61 Source $abc$45973$lut$aiger45972$10091_LC.F
+Info:    routing  0.25  8.86 Net $abc$45973$aiger45972$10091 (15,6) -> (15,6)
+Info:                          Sink $abc$45973$lut$aiger45972$10095_LC.I[0]
+Info:      logic  0.42  9.28 Source $abc$45973$lut$aiger45972$10095_LC.F
+Info:    routing  0.88  10.16 Net $abc$45973$aiger45972$10095 (15,6) -> (15,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10099_LC.I[0]
+Info:      logic  0.42  10.58 Source $abc$45973$lut$aiger45972$10099_LC.F
+Info:    routing  0.59  11.17 Net $abc$45973$aiger45972$10099 (15,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10103_LC.I[0]
+Info:      logic  0.42  11.59 Source $abc$45973$lut$aiger45972$10103_LC.F
+Info:    routing  0.31  11.89 Net $abc$45973$aiger45972$10103 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10107_LC.I[0]
+Info:      logic  0.42  12.31 Source $abc$45973$lut$aiger45972$10107_LC.F
+Info:    routing  0.31  12.61 Net $abc$45973$aiger45972$10107 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10111_LC.I[0]
+Info:      logic  0.42  13.03 Source $abc$45973$lut$aiger45972$10111_LC.F
+Info:    routing  0.31  13.34 Net $abc$45973$aiger45972$10111 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10115_LC.I[0]
+Info:      logic  0.42  13.76 Source $abc$45973$lut$aiger45972$10115_LC.F
+Info:    routing  0.25  14.01 Net $abc$45973$aiger45972$10115 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10119_LC.I[0]
+Info:      logic  0.42  14.43 Source $abc$45973$lut$aiger45972$10119_LC.F
+Info:    routing  0.25  14.69 Net $abc$45973$aiger45972$10119 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10123_LC.I[0]
+Info:      logic  0.42  15.11 Source $abc$45973$lut$aiger45972$10123_LC.F
+Info:    routing  0.31  15.41 Net $abc$45973$aiger45972$10123 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10127_LC.I[0]
+Info:      logic  0.42  15.83 Source $abc$45973$lut$aiger45972$10127_LC.F
+Info:    routing  0.25  16.09 Net $abc$45973$aiger45972$10127 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10131_LC.I[0]
+Info:      logic  0.42  16.51 Source $abc$45973$lut$aiger45972$10131_LC.F
+Info:    routing  0.31  16.81 Net $abc$45973$aiger45972$10131 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10135_LC.I[0]
+Info:      logic  0.42  17.23 Source $abc$45973$lut$aiger45972$10135_LC.F
+Info:    routing  0.31  17.54 Net $abc$45973$aiger45972$10135 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10139_LC.I[0]
+Info:      logic  0.42  17.96 Source $abc$45973$lut$aiger45972$10139_LC.F
+Info:    routing  0.31  18.26 Net $abc$45973$aiger45972$10139 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10143_LC.I[0]
+Info:      logic  0.42  18.68 Source $abc$45973$lut$aiger45972$10143_LC.F
+Info:    routing  0.25  18.94 Net $abc$45973$aiger45972$10143 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10147_LC.I[0]
+Info:      logic  0.42  19.36 Source $abc$45973$lut$aiger45972$10147_LC.F
+Info:    routing  0.31  19.66 Net $abc$45973$aiger45972$10147 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10151_LC.I[0]
+Info:      logic  0.42  20.08 Source $abc$45973$lut$aiger45972$10151_LC.F
+Info:    routing  0.25  20.33 Net $abc$45973$aiger45972$10151 (16,7) -> (16,7)
+Info:                          Sink $abc$45973$lut$aiger45972$10155_LC.I[0]
+Info:      logic  0.42  20.75 Source $abc$45973$lut$aiger45972$10155_LC.F
+Info:    routing  0.92  21.67 Net $abc$45973$aiger45972$10155 (16,7) -> (17,7)
+Info:                          Sink $auto$abc_ops_reintegrate.cc:722:reintegrate$46296_LC.I[0]
+Info:      setup  1.04  22.71 Source $auto$abc_ops_reintegrate.cc:722:reintegrate$46296_LC.I[0]
+Info: 12.68 ns logic, 10.03 ns routing
+
+Info: Max frequency for clock 'bus_port.HCLK': 44.04 MHz (PASS at 10.00 MHz)
+
+Info: Slack histogram:
+Info:  legend: * represents 3 endpoint(s)
+Info:          + represents [1,3) endpoint(s)
+Info: [ 77290,  78369) |+
+Info: [ 78369,  79448) |+
+Info: [ 79448,  80527) |+
+Info: [ 80527,  81606) |+
+Info: [ 81606,  82685) |+
+Info: [ 82685,  83764) |+
+Info: [ 83764,  84843) |+
+Info: [ 84843,  85922) |*+
+Info: [ 85922,  87001) |**+
+Info: [ 87001,  88080) |+
+Info: [ 88080,  89159) |*******+
+Info: [ 89159,  90238) |********+
+Info: [ 90238,  91317) |*********+
+Info: [ 91317,  92396) |************************************+
+Info: [ 92396,  93475) |***************************+
+Info: [ 93475,  94554) |*********************************+
+Info: [ 94554,  95633) |*******************************************+
+Info: [ 95633,  96712) |************************************************************ 
+Info: [ 96712,  97791) |******+
+Info: [ 97791,  98870) |******************************+
+Info: agrv2k: processor lanes at 10.00 MHz: into the fabric slack 93.626 ns (bus_port.mcu_hready -> $abc$45973$lut$aiger$o1278_LC.I[3]), out of it 40.889 ns ($auto$ff.cc:792:flip_bits$8899 -> bus_port.mcu_h31)
+Info: Max frequency for clock 'clk (processor lanes)': 16.92 MHz (PASS at 10.00 MHz); in 93.626 ns bus_port.mcu_hready -> $abc$45973$lut$aiger$o1278_LC.I[3]; out 40.889 ns $auto$ff.cc:792:flip_bits$8899 -> bus_port.mcu_h31
+
+Info: Max frequency for clock 'bus_port.HCLK': 44.04 MHz (PASS at 10.00 MHz)
+
+Info: agrv2k: LUT pin swap rewrote 868 slice(s), moved 1418 input(s) (of 1650 swappable slice(s))
+Info: agrv2k: post-route typed HWDATA25 owner 'bus_port.HWDATA[25]' has 1 exact sink(s) and is frozen
+Info: agrv2k: post-route typed HWDATA25 route audit verified mandatory first hop, one root, and 1 sink(s)
+Info: agrv2k: processor lanes at 10.00 MHz: into the fabric slack 93.626 ns (bus_port.mcu_hready -> $abc$45973$lut$aiger$o1278_LC.I[3]), out of it 43.583 ns ($auto$ff.cc:792:flip_bits$8899 -> bus_port.mcu_h31)
+Info: Max frequency for clock 'clk (processor lanes)': 17.73 MHz (PASS at 10.00 MHz); in 93.626 ns bus_port.mcu_hready -> $abc$45973$lut$aiger$o1278_LC.I[3]; out 43.583 ns $auto$ff.cc:792:flip_bits$8899 -> bus_port.mcu_h31
+
+phase   init:     0.37s
+phase   load:     0.01s
+phase   pack:     0.04s
+phase  place:    15.57s
+phase  route:    67.05s
+phase  write:     0.01s
+router2: 535 iterations, 0 arch-fail arcs, 66.96s

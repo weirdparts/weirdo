@@ -1,0 +1,42 @@
+Querying flash agent
+Detected NOR [85, 20, 18]
+Backing up all 16777216 bytes to reference-downloads/guition/factory/jc4827q343-before-boot-fix-attempt3-20261027.bin
+Read 1/16 MiB
+Read 2/16 MiB
+Read 3/16 MiB
+Read 4/16 MiB
+Read 5/16 MiB
+Read 6/16 MiB
+Read 7/16 MiB
+Read 8/16 MiB
+Read 9/16 MiB
+Read 10/16 MiB
+Read 11/16 MiB
+Read 12/16 MiB
+Read 13/16 MiB
+Read 14/16 MiB
+Read 15/16 MiB
+Read 16/16 MiB
+Verifying backup with a second complete device read
+Read 1/16 MiB
+Read 2/16 MiB
+Read 3/16 MiB
+Read 4/16 MiB
+Read 5/16 MiB
+Read 6/16 MiB
+Read 7/16 MiB
+Read 8/16 MiB
+Read 9/16 MiB
+Read 10/16 MiB
+Read 11/16 MiB
+Read 12/16 MiB
+Read 13/16 MiB
+Read 14/16 MiB
+Read 15/16 MiB
+Read 16/16 MiB
+Backup verified: f7f3c9775f0d815bfc912233087abe4b8a3ec51940d33dd0be08b14147d64012
+Verified sector 0x001000
+Verified sector 0x002000
+Verified sector 0x003000
+Verified sector 0x000000
+Flash verified. Tap RESET without BOOT to boot it. Recovery backup: reference-downloads/guition/factory/jc4827q343-before-boot-fix-attempt3-20261027.bin

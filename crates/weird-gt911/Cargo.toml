@@ -1,0 +1,15 @@
+[package]
+license.workspace = true
+name = "weird-gt911"
+description = "Fixed-storage GT911 contact reports over embedded-hal I2C"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+embedded-hal.workspace = true
+
+[lints]
+workspace = true

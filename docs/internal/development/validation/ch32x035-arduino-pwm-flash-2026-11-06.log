@@ -1,0 +1,328 @@
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_12.c:1:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/gdtoa-hexnan.c:43:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/mprec.h:36:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:228:32: warning: unused parameter 'r' [-Wunused-parameter]
+  228 | __get_locale_r (struct _reent *r)
+      |                                ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:358:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  358 | __get_monetary_locale (struct __locale_t *locale)
+      |                                           ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:370:42: warning: unused parameter 'locale' [-Wunused-parameter]
+  370 | __get_numeric_locale (struct __locale_t *locale)
+      |                                          ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:382:39: warning: unused parameter 'locale' [-Wunused-parameter]
+  382 | __get_time_locale (struct __locale_t *locale)
+      |                                       ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:394:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  394 | __get_messages_locale (struct __locale_t *locale)
+      |                                           ^
+5 warnings generated.
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_10.c:1:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/mprec.c:87:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/mprec.h:36:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:228:32: warning: unused parameter 'r' [-Wunused-parameter]
+  228 | __get_locale_r (struct _reent *r)
+      |                                ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:358:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  358 | __get_monetary_locale (struct __locale_t *locale)
+      |                                           ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:370:42: warning: unused parameter 'locale' [-Wunused-parameter]
+  370 | __get_numeric_locale (struct __locale_t *locale)
+      |                                          ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:382:39: warning: unused parameter 'locale' [-Wunused-parameter]
+  382 | __get_time_locale (struct __locale_t *locale)
+      |                                       ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:394:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  394 | __get_messages_locale (struct __locale_t *locale)
+      |                                           ^
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_10.c:1:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/mprec.c:313:11: warning: logical not is only applied to the left hand side of this bitwise operator [-Wlogical-not-parentheses]
+  313 |       if (!x & 1)
+      |           ^  ~
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/mprec.c:313:11: note: add parentheses after the '!' to evaluate the bitwise operator first
+  313 |       if (!x & 1)
+      |           ^     
+      |            (    )
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/mprec.c:313:11: note: add parentheses around left hand side expression to silence this warning
+  313 |       if (!x & 1)
+      |           ^
+      |           ( )
+6 warnings generated.
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_11.c:1:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/gdtoa-gethex.c:36:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/mprec.h:36:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:228:32: warning: unused parameter 'r' [-Wunused-parameter]
+  228 | __get_locale_r (struct _reent *r)
+      |                                ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:358:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  358 | __get_monetary_locale (struct __locale_t *locale)
+      |                                           ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:370:42: warning: unused parameter 'locale' [-Wunused-parameter]
+  370 | __get_numeric_locale (struct __locale_t *locale)
+      |                                          ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:382:39: warning: unused parameter 'locale' [-Wunused-parameter]
+  382 | __get_time_locale (struct __locale_t *locale)
+      |                                       ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:394:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  394 | __get_messages_locale (struct __locale_t *locale)
+      |                                           ^
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_11.c:1:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/gdtoa-gethex.c:145:46: warning: unused parameter 'loc' [-Wunused-parameter]
+  145 |         Long *exp, _Bigint **bp, int sign, locale_t loc)
+      |                                                     ^
+6 warnings generated.
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_15.c:1:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/wctomb_r.c:7:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/local.h:8:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:228:32: warning: unused parameter 'r' [-Wunused-parameter]
+  228 | __get_locale_r (struct _reent *r)
+      |                                ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:358:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  358 | __get_monetary_locale (struct __locale_t *locale)
+      |                                           ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:370:42: warning: unused parameter 'locale' [-Wunused-parameter]
+  370 | __get_numeric_locale (struct __locale_t *locale)
+      |                                          ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:382:39: warning: unused parameter 'locale' [-Wunused-parameter]
+  382 | __get_time_locale (struct __locale_t *locale)
+      |                                       ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:394:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  394 | __get_messages_locale (struct __locale_t *locale)
+      |                                           ^
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_15.c:1:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/wctomb_r.c:22:24: warning: unused parameter 'state' [-Wunused-parameter]
+   22 |         mbstate_t     *state)
+      |                        ^
+6 warnings generated.
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_14.c:1:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/locale/locale.c:165:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/locale/setlocale.h:228:32: warning: unused parameter 'r' [-Wunused-parameter]
+  228 | __get_locale_r (struct _reent *r)
+      |                                ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/locale/setlocale.h:358:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  358 | __get_monetary_locale (struct __locale_t *locale)
+      |                                           ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/locale/setlocale.h:370:42: warning: unused parameter 'locale' [-Wunused-parameter]
+  370 | __get_numeric_locale (struct __locale_t *locale)
+      |                                          ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/locale/setlocale.h:382:39: warning: unused parameter 'locale' [-Wunused-parameter]
+  382 | __get_time_locale (struct __locale_t *locale)
+      |                                       ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/locale/setlocale.h:394:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  394 | __get_messages_locale (struct __locale_t *locale)
+      |                                           ^
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_14.c:1:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/locale/locale.c:300:30: warning: unused parameter 'p' [-Wunused-parameter]
+  300 | _setlocale_r (struct _reent *p,
+      |                              ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/locale/locale.c:301:12: warning: unused parameter 'category' [-Wunused-parameter]
+  301 |        int category,
+      |            ^
+7 warnings generated.
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_16.c:1:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/mbtowc_r.c:8:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/local.h:8:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:228:32: warning: unused parameter 'r' [-Wunused-parameter]
+  228 | __get_locale_r (struct _reent *r)
+      |                                ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:358:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  358 | __get_monetary_locale (struct __locale_t *locale)
+      |                                           ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:370:42: warning: unused parameter 'locale' [-Wunused-parameter]
+  370 | __get_numeric_locale (struct __locale_t *locale)
+      |                                          ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:382:39: warning: unused parameter 'locale' [-Wunused-parameter]
+  382 | __get_time_locale (struct __locale_t *locale)
+      |                                       ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:394:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  394 | __get_messages_locale (struct __locale_t *locale)
+      |                                           ^
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_16.c:1:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/mbtowc_r.c:21:32: warning: unused parameter 'r' [-Wunused-parameter]
+   21 | __ascii_mbtowc (struct _reent *r,
+      |                                ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/mbtowc_r.c:25:25: warning: unused parameter 'state' [-Wunused-parameter]
+   25 |         mbstate_t      *state)
+      |                         ^
+7 warnings generated.
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_2.c:1:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/ctype/ctype_.c:35:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/ctype/../locale/setlocale.h:228:32: warning: unused parameter 'r' [-Wunused-parameter]
+  228 | __get_locale_r (struct _reent *r)
+      |                                ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/ctype/../locale/setlocale.h:358:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  358 | __get_monetary_locale (struct __locale_t *locale)
+      |                                           ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/ctype/../locale/setlocale.h:370:42: warning: unused parameter 'locale' [-Wunused-parameter]
+  370 | __get_numeric_locale (struct __locale_t *locale)
+      |                                          ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/ctype/../locale/setlocale.h:382:39: warning: unused parameter 'locale' [-Wunused-parameter]
+  382 | __get_time_locale (struct __locale_t *locale)
+      |                                       ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/ctype/../locale/setlocale.h:394:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  394 | __get_messages_locale (struct __locale_t *locale)
+      |                                           ^
+5 warnings generated.
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_7.c:1:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/strtol.c:117:9: warning: '_GNU_SOURCE' macro redefined [-Wmacro-redefined]
+  117 | #define _GNU_SOURCE
+      |         ^
+<command line>:8:9: note: previous definition is here
+    8 | #define _GNU_SOURCE 1
+      |         ^
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_7.c:1:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/strtol.c:124:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:228:32: warning: unused parameter 'r' [-Wunused-parameter]
+  228 | __get_locale_r (struct _reent *r)
+      |                                ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:358:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  358 | __get_monetary_locale (struct __locale_t *locale)
+      |                                           ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:370:42: warning: unused parameter 'locale' [-Wunused-parameter]
+  370 | __get_numeric_locale (struct __locale_t *locale)
+      |                                          ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:382:39: warning: unused parameter 'locale' [-Wunused-parameter]
+  382 | __get_time_locale (struct __locale_t *locale)
+      |                                       ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:394:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  394 | __get_messages_locale (struct __locale_t *locale)
+      |                                           ^
+6 warnings generated.
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_9.c:1:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/strtod.c:133:9: warning: '_GNU_SOURCE' macro redefined [-Wmacro-redefined]
+  133 | #define _GNU_SOURCE
+      |         ^
+<command line>:8:9: note: previous definition is here
+    8 | #define _GNU_SOURCE 1
+      |         ^
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_9.c:1:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/strtod.c:138:
+In file included from /var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/mprec.h:36:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:228:32: warning: unused parameter 'r' [-Wunused-parameter]
+  228 | __get_locale_r (struct _reent *r)
+      |                                ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:358:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  358 | __get_monetary_locale (struct __locale_t *locale)
+      |                                           ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:370:42: warning: unused parameter 'locale' [-Wunused-parameter]
+  370 | __get_numeric_locale (struct __locale_t *locale)
+      |                                          ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:382:39: warning: unused parameter 'locale' [-Wunused-parameter]
+  382 | __get_time_locale (struct __locale_t *locale)
+      |                                       ^
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/../locale/setlocale.h:394:43: warning: unused parameter 'locale' [-Wunused-parameter]
+  394 | __get_messages_locale (struct __locale_t *locale)
+      |                                           ^
+In file included from /private/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/arduino/user/hardware/weird/ch32/cores/weird/newlib_9.c:1:
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/strtod.c:1014:12: warning: comparison of integers of different signs: 'Long' (aka 'int') and '__uint32_t' (aka 'unsigned int') [-Wsign-compare]
+ 1014 |                                         if (L <= (2*P+1)*Exp_msk1) {
+      |                                             ~ ^  ~~~~~~~~~~~~~~~~
+/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/weirdo-runtime-W3ujFT/tools/newlib/newlib/libc/stdlib/strtod.c:1015:13: warning: comparison of integers of different signs: 'Long' (aka 'int') and '__uint32_t' (aka 'unsigned int') [-Wsign-compare]
+ 1015 |                                                 if (L > (P+2)*Exp_msk1)
+      |                                                     ~ ^ ~~~~~~~~~~~~~~
+8 warnings generated.
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling critical-section v1.2.0
+   Compiling embedded-hal v1.0.0
+   Compiling version_check v0.9.5
+   Compiling byteorder v1.5.0
+   Compiling stable_deref_trait v1.2.1
+   Compiling nb v1.1.0
+   Compiling futures-core v0.3.34
+   Compiling heapless v0.9.3
+   Compiling serde_core v1.0.229
+   Compiling futures-sink v0.3.34
+   Compiling cfg-if v1.0.5
+   Compiling syn v1.0.109
+   Compiling pastey v0.2.3
+   Compiling embedded-io v0.7.1
+   Compiling autocfg v1.5.1
+   Compiling riscv-types v0.1.0
+   Compiling embassy-time-driver v0.2.2
+   Compiling ch32-metapac v0.1.2
+   Compiling typenum v1.20.1
+   Compiling portable-atomic v1.15.0
+   Compiling hash32 v0.3.1
+   Compiling nb v0.1.3
+   Compiling embedded-io-async v0.7.0
+   Compiling embassy-time-queue-utils v0.3.2
+   Compiling litrs v1.0.1
+   Compiling vcell v0.1.3
+   Compiling qingke v0.8.3
+   Compiling proc-macro-error-attr v1.0.4
+   Compiling proc-macro-error v1.0.4
+   Compiling embedded-io-async v0.6.1
+   Compiling num-traits v0.2.19
+   Compiling libc v0.2.191
+   Compiling embedded-io v0.6.1
+   Compiling embassy-sync v0.8.0
+   Compiling void v1.0.2
+   Compiling embedded-hal-async v1.0.0
+   Compiling heapless v0.8.0
+   Compiling embedded-hal v0.2.7
+   Compiling document-features v0.2.12
+   Compiling bit_field v0.10.3
+   Compiling futures-task v0.3.34
+   Compiling embassy-hal-internal v0.5.0
+   Compiling qingke-rt v0.8.3
+   Compiling pin-project-lite v0.2.17
+   Compiling futures-channel v0.3.34
+   Compiling const-oid v0.10.2
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling futures-io v0.3.34
+   Compiling anyhow v1.0.104
+   Compiling embedded-storage v0.3.2
+   Compiling hybrid-array v0.4.15
+   Compiling winnow v1.0.4
+   Compiling embassy-futures v0.1.2
+   Compiling embassy-net-driver v0.2.0
+   Compiling embassy-executor-timer-queue v0.1.0
+   Compiling serde v1.0.229
+   Compiling embassy-time v0.5.1
+   Compiling usb-device v0.3.2
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling embassy-usb-driver v0.2.2
+   Compiling embedded-hal-nb v1.0.0
+   Compiling embedded-can v0.4.1
+   Compiling sdio-host v0.5.0
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling embassy-net-driver-channel v0.4.0
+   Compiling toml_writer v1.1.3+spec-1.1.0
+   Compiling bitmaps v3.2.1
+   Compiling rand_core v0.6.4
+   Compiling cpufeatures v0.3.1
+   Compiling usbd-serial v0.2.2
+   Compiling static_cell v2.1.1
+   Compiling weird-chip-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/589dc20157f809b09da3fd0332c90a16cb6936025bda8a8bc2cd97ee34e817c5/crates/weird-chip-config)
+   Compiling linked_list_allocator v0.10.6
+   Compiling weird-nor v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/589dc20157f809b09da3fd0332c90a16cb6936025bda8a8bc2cd97ee34e817c5/crates/weird-nor)
+   Compiling embedded-alloc v0.7.0
+   Compiling ch32-hal v0.1.0 (https://github.com/ch32-rs/ch32-hal?rev=e1943152807529a810cae4c4a46aaf79700a4ef1#e1943152)
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.1
+   Compiling serde_spanned v1.1.2
+   Compiling toml_datetime v1.1.2+spec-1.1.0
+   Compiling toml v1.1.8+spec-1.1.0
+   Compiling riscv-macros v0.4.1
+   Compiling weird-hal-macros v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/589dc20157f809b09da3fd0332c90a16cb6936025bda8a8bc2cd97ee34e817c5/crates/weird-hal-macros)
+   Compiling futures-macro v0.3.34
+   Compiling serde_derive v1.0.229
+   Compiling riscv v0.16.1
+   Compiling qingke-rt-macros v0.8.3
+   Compiling futures-util v0.3.34
+   Compiling futures v0.3.34
+   Compiling weird-board-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/589dc20157f809b09da3fd0332c90a16cb6936025bda8a8bc2cd97ee34e817c5/crates/weird-board-config)
+   Compiling weird-hal-wch v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/589dc20157f809b09da3fd0332c90a16cb6936025bda8a8bc2cd97ee34e817c5/crates/weird-hal-wch)
+   Compiling weird-hal v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/589dc20157f809b09da3fd0332c90a16cb6936025bda8a8bc2cd97ee34e817c5)
+   Compiling weird-hal-ffi v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/589dc20157f809b09da3fd0332c90a16cb6936025bda8a8bc2cd97ee34e817c5/crates/weird-hal-ffi)
+   Compiling weird-runtime-ch32 v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/589dc20157f809b09da3fd0332c90a16cb6936025bda8a8bc2cd97ee34e817c5/runtimes/ch32)
+    Finished `release` profile [optimized + debuginfo] target(s) in 4.43s
+Checked 28516 flash bytes for custom-board (experimental Arduino): /private/tmp/ardhw/target/weirdo/prototype/riscv32imc-unknown-none-elf/release/arduino
+    Finished `release` profile [optimized] target(s) in 0.03s
+Requesting USB ISP through /dev/cu.usbmodem1101 at 1200 baud
+CH32X035G8U6[0x5623] UID a1b2c3d400000001: erase 28672 bytes, program/verify 28520 bytes
+{"chip":"CH32X035G8U6","reset_acknowledged":true,"uid":"a1b2c3d400000001","verified":true}

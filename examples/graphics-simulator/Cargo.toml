@@ -1,0 +1,22 @@
+[package]
+license = "MIT OR Apache-2.0"
+name = "weird-hal-graphics-simulator"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+default = []
+window = ["embedded-graphics-simulator/with-sdl"]
+
+[dependencies]
+weird-hal = { path = "../..", default-features = false, features = ["embedded-graphics"] }
+weird-hal-graphics-scene = { path = "../graphics-scene" }
+embedded-graphics = { version = "0.8.2", default-features = false }
+embedded-graphics-simulator = { version = "0.8.0", default-features = false }
+
+[dev-dependencies]
+weird-hal-d121-examples = { path = "../d121", default-features = false, features = ["multitouch"] }
+weird-gt911 = { path = "../../crates/weird-gt911" }

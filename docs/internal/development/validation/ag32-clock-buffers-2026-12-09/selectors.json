@@ -1,0 +1,52 @@
+[
+  {
+    "buffer": 0,
+    "tile": [
+      19,
+      12
+    ],
+    "active_selectors": [
+      0
+    ]
+  },
+  {
+    "buffer": 1,
+    "tile": [
+      19,
+      12
+    ],
+    "active_selectors": [
+      1
+    ]
+  },
+  {
+    "buffer": 2,
+    "tile": [
+      19,
+      12
+    ],
+    "active_selectors": [
+      2
+    ]
+  },
+  {
+    "buffer": 3,
+    "tile": [
+      19,
+      12
+    ],
+    "active_selectors": [
+      3
+    ]
+  },
+  {
+    "buffer": 4,
+    "tile": [
+      19,
+      12
+    ],
+    "active_selectors": [
+      4
+    ]
+  }
+]

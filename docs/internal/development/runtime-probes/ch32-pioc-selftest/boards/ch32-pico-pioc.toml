@@ -1,0 +1,7 @@
+# The catalog ch32-pico with the PIOC on IO0 = PC7, an unconnected pad while
+# solder jumper SJ1 is open. [pioc] withholds the top 4 KiB of SRAM.
+extends = "ch32-pico"
+id = "ch32-pico-pioc"
+
+[pioc]
+io0 = "PC7"

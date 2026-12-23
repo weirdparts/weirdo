@@ -1,0 +1,10 @@
+[     513 ms] sent "l"
+[  0.48 s] USB ISP 1a86:55e0;
+   Compiling weird-hal-wch v0.1.0 (/workspace/weird-hal/crates/weird-hal-wch)
+   Compiling weird-hal v0.1.0 (/workspace/weird-hal)
+   Compiling weird-hal-ch32x035-examples v0.1.0 (/workspace/weird-hal/examples/ch32x035)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.76s
+Checked 17672 flash bytes for splitflap-module-ch32x035: /workspace/weird-hal/examples/ch32x035/target/weirdo/usb-echo/riscv32imc-unknown-none-elf/release/usb-echo
+    Finished `release` profile [optimized] target(s) in 0.03s
+CH32X035G8U6[0x5623] UID a1b2c3d400000001: erase 18432 bytes, program/verify 17672 bytes
+{"chip":"CH32X035G8U6","reset_acknowledged":true,"uid":"a1b2c3d400000001","verified":true}

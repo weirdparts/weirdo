@@ -1,0 +1,66 @@
+---
+title: Rust with Embassy
+description: Keep blinking while a second task waits for USB input, then change the timing without blocking the other task.
+---
+
+import OpenInIde from '../../../components/OpenInIde.astro';
+import { Tabs, TabItem, Code } from '@astrojs/starlight/components';
+import BoardLab from '../../../components/BoardLab.astro';
+import program from '../../../../../crates/weirdo/src/templates/ag32-embassy.rs?raw';
+
+What happens to a blinking light if your program stops to wait for a
+message? With **Embassy**, one task can wait while another runs.
+Try leaving the serial connection silent for ten seconds.
+
+<OpenInIde runtime="embassy" />
+
+## Try two tasks
+
+<Tabs syncKey="board">
+<TabItem label="Chiare">
+
+Build [the Chiare two-task example](/hal/embassy/). It gives one task D1
+and the other the USB port. Run `weirdo monitor`, type a few words and
+watch D1. Each flash lasts a tenth of a second.
+
+</TabItem>
+<TabItem label="Diretta">
+
+<BoardLab board="diretta" lesson="embassy" />
+
+Open serial, select **Diretta** and send `hello`. You should see `hello`
+come back. D2 should blink once a second whether you're typing or waiting.
+
+To edit the program, close serial and make a project.
+
+```sh
+weirdo init diretta-tasks --board diretta --runtime embassy
+cd diretta-tasks
+```
+
+<Code code={program} lang="rust" title="src/main.rs" />
+
+</TabItem>
+</Tabs>
+
+## Follow one second
+
+1. `main` takes the LED and the USB port from the board. It passes the LED
+   to `blink` and starts the task with `spawner.spawn`.
+2. `blink` turns on the light, starts a timer and reaches `.await`.
+   The executor, which decides which task runs next, can now run `main`.
+3. When data arrives, `main` sends the same bytes back. When the timer
+   expires, `blink` gets another turn, even if no data arrived.
+
+A long loop without an `.await` can keep the other task from running.
+For pauses use `Timer::after_millis` and await the result.
+
+## Change the rhythm
+
+Make the first delay 50 ms and the second 950 ms in `src/main.rs`. Run
+`weirdo flash` followed by `weirdo monitor`. How short can you make the
+flash and still see it? Try [grouping the flashes in pairs](/programming/beacon/).
+
+On Diretta the starter reserves a timer for Embassy. USB reads and GPIO
+level waits check again every millisecond while waiting. For short input
+pulses, [count edges in the FPGA](/hal/verilog/) instead.

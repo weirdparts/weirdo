@@ -1,0 +1,44 @@
+   Compiling weirdo v0.1.0 (/workspace/weird-hal/crates/weirdo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.11s
+     Running unittests src/lib.rs (target/debug/deps/weirdo-070b2ea57136a7b7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/weirdo-145a8e934b0cc00c)
+
+running 1 test
+3.4.0; MicroPython v1.29.0 on 2026-08-24
+MACHINE_ADDRESS -1073484868
+
+gc: Ok("")
+time: Ok("")
+machine: Ok("")
+weird: Ok("")
+framebuf: Err(MicroPython: Traceback (most recent call last):
+  File "<stdin>", in <module>
+ImportError: module not found
+)
+Timer: Err(MicroPython: Traceback (most recent call last):
+  File "<stdin>", in <module>
+ImportError: can't import name Timer
+)
+reset flags: Err(MicroPython: Traceback (most recent call last):
+  File "<stdin>", in <module>
+ImportError: can't import name reset_flags
+)
+Error: MicroPython: Traceback (most recent call last):
+  File "<stdin>", in <module>
+ImportError: module not found
+
+test deploy::tests::hardware_graphics_timers ... FAILED
+
+failures:
+
+failures:
+    deploy::tests::hardware_graphics_timers
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 78 filtered out; finished in 2.39s
+
+error: test failed, to rerun pass `-p weirdo --bin weirdo`

@@ -1,0 +1,7 @@
+{
+  "rounds": 10,
+  "parallel_steps": 10000,
+  "bad": 0,
+  "firmware_sha256": "6b033ab0807aacb5c632460abe088076ed15257182ea79529bc56091e4ee3ed4",
+  "fabric_sha256": "52363c2eca47f36c84e64c40223fb3c0fdadbafa5d7e22f41e3a01862ce4a3ff"
+}

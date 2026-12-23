@@ -1,0 +1,6 @@
+{
+  "returncode": 1,
+  "routing_options": {
+    "NPR_FORCED_MAX_CRIT": "1.01"
+  }
+}

@@ -1,0 +1,3 @@
+hardware/*/rounds.txt -text -diff
+hardware/*/load.log -text -diff
+restore-wbig12-rounds.txt -text -diff

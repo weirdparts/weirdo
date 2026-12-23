@@ -1,0 +1,6 @@
+   Compiling proc-macro-error-attr v1.0.4
+   Compiling proc-macro-error v1.0.4
+Checked 31608 flash bytes for ch32-pico (experimental Arduino): /private/tmp/pico-e2e/ard/target/weirdo/prototype/riscv32imc-unknown-none-elf/release/arduino
+Requesting USB ISP through /dev/cu.usbmodem101 at 1200 baud
+CH32X035C8T6[0x5123] UID a1b2c3d400000004: erase 31744 bytes, program/verify 31608 bytes
+{"chip":"CH32X035C8T6","reset_acknowledged":true,"uid":"a1b2c3d400000004","verified":true}

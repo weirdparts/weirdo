@@ -1,0 +1,327 @@
+/* weirdware letter theme mapped onto Starlight. Dark is Starlight's default. */
+:root,
+::backdrop {
+	--weird-ink: #ececec;
+	--weird-muted: #9a9a94;
+	--weird-rule: #2c2c2c;
+	--weird-paper: #111;
+	--weird-buy-bg: #8f4750;
+	--weird-buy-ink: #f7ecea;
+	--weird-link-bg: #2f5643;
+	--weird-link-ink: #e4f0e8;
+	--weird-link-text: #9fd4b2;
+	--weird-select-bg: #3e5873;
+	--weird-select-ink: #e8f0f8;
+	--weird-term-bg: #1c1c1c;
+	--weird-term-ink: #ececec;
+
+	--sl-color-white: var(--weird-ink);
+	--sl-color-gray-1: #dcdcdc;
+	--sl-color-gray-2: #c4c4c0;
+	--sl-color-gray-3: var(--weird-muted);
+	--sl-color-gray-4: #5e5e5a;
+	--sl-color-gray-5: #3a3a3a;
+	--sl-color-gray-6: #1c1c1c;
+	--sl-color-black: var(--weird-paper);
+
+	--sl-color-accent-low: var(--weird-link-bg);
+	--sl-color-accent: #5fa47b;
+	--sl-color-accent-high: var(--weird-link-text);
+
+	--sl-color-text: var(--weird-ink);
+	--sl-color-text-accent: var(--weird-link-text);
+	--sl-color-text-invert: var(--weird-link-ink);
+	--sl-color-bg: var(--weird-paper);
+	--sl-color-bg-nav: var(--weird-paper);
+	--sl-color-bg-sidebar: var(--weird-paper);
+	--sl-color-bg-inline-code: #232323;
+	--sl-color-hairline-light: var(--weird-rule);
+	--sl-color-hairline: var(--weird-rule);
+	--sl-color-hairline-shade: var(--weird-rule);
+
+	--sl-font: 'Rubik Variable', Helvetica, Arial, sans-serif;
+	--sl-font-mono: 'Sometype Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+	--sl-text-body: 1.0625rem;
+	--sl-text-code: 0.8125rem;
+	--sl-line-height: 1.55;
+	--sl-content-width: 40rem;
+	--sl-sidebar-width: 16.5rem;
+
+	--sl-shadow-sm: none;
+	--sl-shadow-md: none;
+
+	--sl-text-h1: 2.25rem;
+	--sl-text-h2: 1.125rem;
+	--sl-text-h3: 1rem;
+	--sl-text-h4: 1rem;
+	--sl-text-h5: 0.9375rem;
+}
+
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+	--weird-ink: #111;
+	--weird-muted: #666;
+	--weird-rule: #e4e4e4;
+	--weird-paper: #fff;
+	--weird-buy-bg: #e8aaaf;
+	--weird-buy-ink: #111;
+	--weird-link-bg: #b9d6c4;
+	--weird-link-ink: #0e2e1c;
+	--weird-link-text: #1f6b45;
+	--weird-select-bg: #a9c7e8;
+	--weird-select-ink: #0c2233;
+	--weird-term-bg: #111;
+	--weird-term-ink: #f2efe9;
+
+	--sl-color-white: var(--weird-ink);
+	--sl-color-gray-1: #222;
+	--sl-color-gray-2: #3a3a3a;
+	--sl-color-gray-3: var(--weird-muted);
+	--sl-color-gray-4: #9a9a9a;
+	--sl-color-gray-5: #d6d6d6;
+	--sl-color-gray-6: #f0f0f0;
+	--sl-color-gray-7: #f7f7f7;
+	--sl-color-black: var(--weird-paper);
+
+	--sl-color-accent-low: var(--weird-link-bg);
+	--sl-color-accent: var(--weird-link-text);
+	--sl-color-accent-high: var(--weird-link-ink);
+
+	--sl-color-text: var(--weird-ink);
+	--sl-color-text-accent: var(--weird-link-text);
+	--sl-color-text-invert: var(--weird-link-ink);
+	--sl-color-bg: var(--weird-paper);
+	--sl-color-bg-nav: var(--weird-paper);
+	--sl-color-bg-sidebar: var(--weird-paper);
+	--sl-color-bg-inline-code: #f2f2f0;
+	--sl-color-hairline-light: var(--weird-rule);
+	--sl-color-hairline: var(--weird-rule);
+	--sl-color-hairline-shade: var(--weird-rule);
+}
+
+@media (min-width: 50em) {
+	:root {
+		--sl-text-h1: 2.5rem;
+		--sl-text-h2: 1.125rem;
+		--sl-text-h3: 1rem;
+		--sl-text-h4: 1rem;
+	}
+}
+
+body {
+	letter-spacing: -0.012em;
+	-webkit-font-smoothing: antialiased;
+}
+
+code,
+kbd,
+pre,
+samp {
+	letter-spacing: normal;
+}
+
+::selection {
+	background: var(--weird-select-bg);
+	color: var(--weird-select-ink);
+}
+
+/* Quiet chrome: no tinted header or sidebar, hairline rules only. */
+.header {
+	border-bottom-color: var(--sl-color-hairline);
+}
+
+/* The current page in the sidebar uses the docs button colors. */
+#starlight__sidebar a[aria-current='page'],
+#starlight__sidebar a[aria-current='page']:hover,
+#starlight__sidebar a[aria-current='page']:focus {
+	background-color: var(--weird-link-bg);
+	color: var(--weird-link-ink);
+	font-weight: 700;
+}
+
+#starlight__sidebar .group-label .large {
+	font-size: var(--sl-text-sm);
+	font-weight: 700;
+	color: var(--sl-color-white);
+}
+
+/* Page title. */
+h1#_top {
+	font-weight: 700;
+	letter-spacing: -0.035em;
+	line-height: 1.1;
+}
+
+/* Section headings follow the landing page: small, bold, with a top rule. */
+.sl-markdown-content .sl-heading-wrapper.level-h2,
+.sl-markdown-content h2:not(.sl-heading-wrapper > h2, .not-content *) {
+	margin-top: 3rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--sl-color-hairline);
+}
+
+.sl-markdown-content h2 {
+	font-weight: 700;
+}
+
+.sl-markdown-content h3,
+.sl-markdown-content h4,
+.sl-markdown-content h5 {
+	font-weight: 700;
+}
+
+.sl-markdown-content h3 {
+	margin-top: 2rem;
+}
+
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6) {
+	color: var(--sl-color-white);
+}
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+	color: var(--sl-color-text-accent);
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+	color: var(--sl-color-gray-3);
+}
+
+.sl-markdown-content :not(pre) > code {
+	padding: 0.1em 0.3em;
+	border-radius: 0;
+	font-size: 0.85em;
+}
+
+.sl-markdown-content mark {
+	background: var(--weird-buy-bg);
+	color: var(--weird-buy-ink);
+	padding: 0 0.2em;
+}
+
+.sl-markdown-content table {
+	font-size: var(--sl-text-sm);
+}
+
+.sl-markdown-content :is(th, td) {
+	border-bottom-color: var(--sl-color-hairline);
+}
+
+/* Cards: flat, hairline borders, no color stripes. */
+.card,
+.sl-link-card {
+	border-radius: 0;
+	border-color: var(--sl-color-hairline);
+	box-shadow: none;
+}
+
+.sl-markdown-content .sl-link-card a {
+	text-decoration: none;
+	color: var(--sl-color-white);
+}
+
+.sl-link-card:hover {
+	border-color: var(--sl-color-text-accent);
+	background: transparent;
+}
+
+.card .icon {
+	border-radius: 0;
+}
+
+/* Previous and next links: flat and small. */
+.pagination-links a {
+	border-radius: 0;
+	border-color: var(--sl-color-hairline);
+	box-shadow: none;
+}
+
+.pagination-links a:hover {
+	border-color: var(--sl-color-text-accent);
+}
+
+.pagination-links .link-title {
+	font-size: var(--sl-text-lg);
+	font-weight: 700;
+}
+
+/* Asides: a thin colored rule and a faint tint. */
+.starlight-aside {
+	border-inline-start-width: 3px;
+}
+
+.starlight-aside--note {
+	--sl-color-asides-border: var(--weird-link-text);
+	--sl-color-asides-text-accent: var(--weird-link-text);
+	background: color-mix(in srgb, var(--weird-link-bg) 30%, transparent);
+}
+
+.starlight-aside--tip {
+	--sl-color-asides-border: var(--weird-select-bg);
+	--sl-color-asides-text-accent: var(--sl-color-white);
+	background: color-mix(in srgb, var(--weird-select-bg) 25%, transparent);
+}
+
+.starlight-aside--caution {
+	--sl-color-asides-border: var(--weird-buy-bg);
+	--sl-color-asides-text-accent: var(--sl-color-white);
+	background: color-mix(in srgb, var(--weird-buy-bg) 25%, transparent);
+}
+
+.starlight-aside--danger {
+	--sl-color-asides-border: #c43d3d;
+	--sl-color-asides-text-accent: #c43d3d;
+	background: color-mix(in srgb, #c43d3d 12%, transparent);
+}
+
+/* Code frames: no empty title bar on untitled terminal blocks. */
+.expressive-code .frame.is-terminal:not(.has-title) .header {
+	display: none;
+}
+
+/* Keep guides at reading width. Make room for three board illustrations on the home page. */
+:root:has(.board-chooser) {
+	--sl-content-width: 60rem;
+}
+
+/* Asides and badges: square corners like the rest of the page. */
+.starlight-aside,
+.sl-badge,
+.sl-link-button,
+starlight-tabs [role='tab'] {
+	border-radius: 0;
+}
+
+/* Buttons match the landing's green docs button. */
+.sl-link-button.primary {
+	background: var(--weird-link-bg);
+	border-color: var(--weird-link-bg);
+	color: var(--weird-link-ink);
+	font-weight: 700;
+}
+
+/* A small pink chip, as on the landing page. */
+.weird-chip {
+	display: inline-block;
+	padding: 0.1em 0.6em;
+	background: var(--weird-buy-bg);
+	color: var(--weird-buy-ink);
+	font-size: 0.85em;
+	font-weight: 700;
+	white-space: nowrap;
+}
+
+/* Search box: a plain outline instead of a filled pill. */
+site-search button[data-open-modal] {
+	border-radius: 0;
+	background: transparent;
+	border-color: var(--sl-color-hairline-light);
+}
+
+/* Leave room for “System” between the display icon and the dropdown arrow. */
+starlight-theme-select select {
+	min-width: 8.5em;
+}

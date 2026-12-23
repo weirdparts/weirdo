@@ -1,0 +1,16 @@
+
+weird-hal Embassy panel; initializing PSRAM
+EMBASSY PANEL READY; UART echo at 115200
+PANEL TEST frames=00000003 heartbeat=00000064 cancelled=00000003 error=00000000
+PANEL TEST frames=00000006 heartbeat=000000c8 cancelled=00000006 error=00000000
+PANEL TEST frames=00000009 heartbeat=0000012c cancelled=00000009 error=00000000
+PANEL TEST frames=0000000c heartbeat=00000190 cancelled=0000000c error=00000000
+PANEL PASS frames=00000015 heartbeat=000001f8 cancelled=00000016 error=00000000
+^^^^^PANEL PASS frames=0000001f heartbeat=0000025c cancelled=00000020 error=00000000
+^^^^^PANEL PASS frames=00000029 heartbeat=000002c0 cancelled=0000002a error=00000000
+PANEL PASS frames=00000033 heartbeat=00000324 cancelled=00000034 error=00000000
+^^^^^PANEL PASS frames=0000003d heartbeat=00000388 cancelled=0000003e error=00000000
+^^^^^PANEL PASS frames=00000047 heartbeat=000003ec cancelled=00000048 error=00000000
+PANEL PASS frames=00000051 heartbeat=00000450 cancelled=00000052 error=00000000
+PANEL PASS frames=0000005b heartbeat=000004b4 cancelled=0000005c error=00000000
+PANEL PASS frames=00000065 heartbeat=00000518 cancelled=00000066 error=00000000

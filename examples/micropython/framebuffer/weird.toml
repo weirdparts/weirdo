@@ -1,0 +1,30 @@
+schema = 1
+default_env = "q343"
+
+[toolchain]
+version = "2026.10.31"
+
+[env.q343]
+board = "guition-jc4827q343"
+framework = "micropython"
+experimental = true
+executor = "none"
+boot = "d121-rom-sram"
+source_dir = "src"
+features = ["display"]
+
+[env.q343.board_overrides.clocks]
+cpu_hz = 396000000
+
+# Persistent boot with a separate filesystem partition, preserved during flashing.
+[env.q343-flash]
+extends = "q343"
+boot = "d121-spi-nor"
+
+[env.q343-flash.flash.application]
+offset = 0x40000
+size = 0x200000
+
+[env.q343-flash.flash.filesystem]
+offset = 0x240000
+size = 0xdc0000

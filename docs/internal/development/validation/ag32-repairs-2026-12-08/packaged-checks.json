@@ -1,0 +1,22 @@
+{
+  "aarch64-apple-darwin": {
+    "image_sha256": "5f297cd4102ce206b0b8ee141b9f1935d5e34cc9517b32cdcb7bc09d8daa2c61",
+    "top_sha256": "d6a31281a27446e8728b813054bb56835f86d7ae66c34a5fca971285272ed6fc",
+    "pcf_sha256": "a905d21569b0cb301166a7da9d83cd40aa2478403b7e64ff9df4154fd836bc04"
+  },
+  "x86_64-apple-darwin": {
+    "image_sha256": "5f297cd4102ce206b0b8ee141b9f1935d5e34cc9517b32cdcb7bc09d8daa2c61",
+    "top_sha256": "d6a31281a27446e8728b813054bb56835f86d7ae66c34a5fca971285272ed6fc",
+    "pcf_sha256": "a905d21569b0cb301166a7da9d83cd40aa2478403b7e64ff9df4154fd836bc04"
+  },
+  "x86_64-unknown-linux-gnu": {
+    "image_sha256": "5f297cd4102ce206b0b8ee141b9f1935d5e34cc9517b32cdcb7bc09d8daa2c61",
+    "top_sha256": "d6a31281a27446e8728b813054bb56835f86d7ae66c34a5fca971285272ed6fc",
+    "pcf_sha256": "a905d21569b0cb301166a7da9d83cd40aa2478403b7e64ff9df4154fd836bc04"
+  },
+  "aarch64-unknown-linux-gnu": {
+    "image_sha256": "5f297cd4102ce206b0b8ee141b9f1935d5e34cc9517b32cdcb7bc09d8daa2c61",
+    "top_sha256": "d6a31281a27446e8728b813054bb56835f86d7ae66c34a5fca971285272ed6fc",
+    "pcf_sha256": "a905d21569b0cb301166a7da9d83cd40aa2478403b7e64ff9df4154fd836bc04"
+  }
+}

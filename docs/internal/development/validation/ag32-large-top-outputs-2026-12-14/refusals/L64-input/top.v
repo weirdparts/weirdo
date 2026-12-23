@@ -1,0 +1,1 @@
+module top(input q); (* keep *) MCU_DOUT mcu_hrdata0(.DOUT(q)); endmodule

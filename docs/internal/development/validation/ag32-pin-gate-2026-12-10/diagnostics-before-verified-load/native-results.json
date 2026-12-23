@@ -1,0 +1,26 @@
+{
+  "mirror-capture-v2": {
+    "transitions": 20,
+    "csv_sha256": "6e4cf778753c1f04144962c6fb8c6f347b88c0955d6f41c09618ac97354394ff"
+  },
+  "mode0-phase": {
+    "transitions": 1,
+    "csv_sha256": "b7148dad0131991585d274825d8ef6077d7fab43f19d538e851b48b49dd8a528"
+  },
+  "mode0-enabled": {
+    "transitions": 1601,
+    "csv_sha256": "459ed6f5ab46c10356ec511d4e5cfd03b68675166981299fa026b3c0b9acc499"
+  },
+  "mode1-phase": {
+    "transitions": 0,
+    "csv_sha256": "609685d2a7e5b79f6ea67689949bb8e0f2a24a5523c955e69332385e8c443989"
+  },
+  "mode1-enabled": {
+    "transitions": 1600,
+    "csv_sha256": "100287f2b80149143b288860e476542d6a31f968bd54b90c40fa992e11aa5d93"
+  },
+  "mode1-disabled": {
+    "transitions": 0,
+    "csv_sha256": "69020fb1b81c0165f5b3ffdb898aca654f186d100d48d93b66893aec93d12a7a"
+  }
+}

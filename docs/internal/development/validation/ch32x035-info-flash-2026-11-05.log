@@ -1,0 +1,8 @@
+   Compiling wchisp v0.3.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/ee6be4b52f48a090753ca67628a1d2d21a0179eb77406d42faafd0ccdce414fc/crates/weirdo/helpers/wch/vendor/wchisp)
+   Compiling weirdo-wch v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/ee6be4b52f48a090753ca67628a1d2d21a0179eb77406d42faafd0ccdce414fc/crates/weirdo/helpers/wch)
+    Finished `release` profile [optimized] target(s) in 1.29s
+Requesting USB ISP through /dev/cu.usbmodem1101 at 1200 baud
+{"chip":"CH32X035G8U6","flash_bytes":63488,"uid":"a1b2c3d400000001"}
+application 0x00000..0x06c00 (27648 bytes): flash erases and programs only the image's pages here
+data 0x06c00..0x07000 (1024 bytes): raw board::storage partition, preserved by flash
+preserved: all other flash up to 0x0f800; USB ISP cannot read it back

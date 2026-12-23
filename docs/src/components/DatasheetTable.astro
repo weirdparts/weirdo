@@ -1,0 +1,95 @@
+---
+import { formatBytes, groupDatasheets, kindName, languageName, type Datasheet } from './datasheets';
+
+interface Props {
+	entries: Datasheet[];
+}
+
+const { entries } = Astro.props;
+const groups = groupDatasheets(entries);
+---
+
+{groups.length === 0 ? (
+	<p class="datasheets-empty">No datasheets collected yet.</p>
+) : (
+	<table class="datasheets">
+		<thead>
+			<tr>
+				<th>Document</th>
+				<th>Kind</th>
+				<th>Revision</th>
+			</tr>
+		</thead>
+		<tbody>
+			{groups.map(({ main, versions }) => (
+				<tr>
+					<td>
+						<span class="title">{main.title}</span>
+						<span class="downloads">
+							{versions.map((v, i) => (
+								<>
+									{i > 0 && ' · '}
+									<a href={v.file ?? v.source_url} hreflang={v.language} title={v.official ? undefined : 'Third-party source'}>
+										{languageName(v.language)}
+									</a>
+									{!v.official && <sup>*</sup>}
+									<span class="size"> {v.bytes ? formatBytes(v.bytes) : 'External'}</span>
+								</>
+							))}
+						</span>
+						{versions.some(v => v.file) && <span class="sources">
+							Source{' '}
+							{versions.filter(v => v.file).map((v, i) => (
+								<>
+									{i > 0 && ' · '}
+									<a href={v.source_url} title={`Retrieved ${v.retrieved}`}>{languageName(v.language)}</a>
+								</>
+							))}
+						</span>}
+						{main.notes && <span class="note">{main.notes}</span>}
+					</td>
+					<td>{kindName(main.kind)}</td>
+					<td>{main.revision ?? ''}</td>
+				</tr>
+			))}
+		</tbody>
+	</table>
+)}
+{groups.some(({ versions }) => versions.some((v) => !v.official)) && (
+	<p class="datasheets-footnote">* Third-party source.</p>
+)}
+
+<style>
+	.datasheets {
+		font-size: var(--sl-text-sm);
+	}
+	.title,
+	.downloads,
+	.sources,
+	.note {
+		display: block;
+	}
+	.title {
+		font-weight: 600;
+	}
+	.downloads {
+		margin-top: 0.15rem;
+	}
+	.size,
+	.sources,
+	.note {
+		color: var(--sl-color-gray-3);
+	}
+	.sources,
+	.note {
+		font-size: var(--sl-text-xs);
+	}
+	.datasheets td:not(:first-child) {
+		white-space: nowrap;
+	}
+	.datasheets-empty,
+	.datasheets-footnote {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+	}
+</style>

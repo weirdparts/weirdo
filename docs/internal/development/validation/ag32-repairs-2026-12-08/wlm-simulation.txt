@@ -1,0 +1,2 @@
+PASS      156835 cycles, 100 transfers including address wrap and random waits
+docs/internal/development/firmware/ag32-streamer/tb.v:23: $finish called at 1568350 (1s)

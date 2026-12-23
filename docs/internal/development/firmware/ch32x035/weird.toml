@@ -1,0 +1,19 @@
+schema = 1
+default_env = "stall"
+
+[toolchain]
+version = "2026.11.02"
+
+# Uses the SDK's example custom board.
+[env.stall]
+board = "../../../../../examples/ch32x035/boards/splitflap-module.toml"
+framework = "rust"
+experimental = true
+executor = "embassy"
+boot = "ch32-internal-flash"
+manifest_path = "Cargo.toml"
+bin = "stall-check"
+
+[env.stall.flash.application]
+offset = 0
+size = 28672

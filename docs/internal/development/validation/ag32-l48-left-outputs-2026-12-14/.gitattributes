@@ -1,0 +1,3 @@
+*.gz binary
+*.bin binary
+*.log -diff -text

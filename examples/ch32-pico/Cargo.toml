@@ -1,0 +1,84 @@
+[package]
+license = "MIT OR Apache-2.0"
+name = "weird-hal-ch32-pico-examples"
+version = "0.1.0"
+edition = "2024"
+publish = false
+autobins = false
+
+[workspace]
+
+[features]
+default = ["ch32x035c8t6"]
+ch32x035c8t6 = ["weird-hal/ch32x035c8t6"]
+# Compact interrupt-driven sink in weird-hal.
+usb-pd = ["weird-hal/pd-sink"]
+# The `usbpd` crate's async policy engine over upstream's PHY.
+usb-pd-engine = ["weird-hal/usbpd", "dep:usbpd"]
+pioc = ["weird-hal/pioc"]
+usb-hid = ["weird-hal/usb-hid"]
+
+[[bin]]
+name = "board-io"
+path = "src/bin/board_io.rs"
+
+[[bin]]
+name = "i2c-scan"
+path = "src/bin/i2c_scan.rs"
+
+[[bin]]
+name = "spi-loopback"
+path = "src/bin/spi_loopback.rs"
+
+[[bin]]
+name = "motor-pwm"
+path = "src/bin/motor_pwm.rs"
+[[bin]]
+name = "analog"
+path = "src/bin/analog.rs"
+
+[[bin]]
+name = "usb-pd"
+path = "src/bin/usb_pd.rs"
+required-features = ["usb-pd"]
+
+[[bin]]
+name = "pioc-neopixel"
+path = "src/bin/pioc_neopixel.rs"
+required-features = ["pioc"]
+
+[[bin]]
+name = "pioc-custom"
+path = "src/bin/pioc_custom.rs"
+required-features = ["pioc"]
+
+[[bin]]
+name = "pioc-rust"
+path = "src/bin/pioc_rust.rs"
+required-features = ["pioc"]
+
+[[bin]]
+name = "usb-pd-engine"
+path = "src/bin/usb_pd_engine.rs"
+required-features = ["usb-pd-engine"]
+
+[[bin]]
+name = "usb-hid"
+path = "src/bin/usb_hid.rs"
+required-features = ["usb-hid"]
+
+[dependencies]
+weird-hal = { path = "../..", default-features = false, features = ["embassy-time-driver", "usb", "panic-handler"] }
+embassy-executor = { version = "0.10.0", features = ["platform-spin", "executor-thread"] }
+embassy-futures = "0.1"
+critical-section = "1.2"
+usbpd = { version = "3.0.0", optional = true }
+
+[build-dependencies]
+weird-board-config = { path = "../../crates/weird-board-config" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 2

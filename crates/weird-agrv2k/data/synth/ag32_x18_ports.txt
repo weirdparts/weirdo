@@ -1,0 +1,63 @@
+# Explicit simple dual-port profile. A reads while B writes on the same edge.
+ram block $__ALTA_BRAM9K_SDP18_ {
+    style "ag32_sdp18";
+    abits 9;
+    width 18;
+    cost 64;
+    init none;
+    port sr "R" {
+        clock posedge "C";
+    }
+    port sw "W" {
+        clock posedge "C";
+        wrtrans "R" old;
+    }
+}
+
+# B has write priority. The techmap suppresses a colliding physical A write.
+ram block $__ALTA_BRAM9K_2W1R18_ {
+    style "ag32_2w1r18";
+    abits 9;
+    width 18;
+    cost 64;
+    init none;
+    port srsw "R" {
+        clock posedge "C";
+        rdwr old;
+    }
+    port sw "W" {
+        clock posedge "C";
+        wrtrans "R" old;
+        wrprio "R";
+    }
+}
+ram block $__ALTA_BRAM9K_SDPMASK18_ {
+    style "ag32_sdp18_masked";
+    abits 9;
+    width 18;
+    byte 9;
+    cost 65;
+    init any;
+    port sr "R" {
+        clock posedge "C";
+    }
+    port sw "W" {
+        clock posedge "C";
+        wrtrans "R" old;
+    }
+}
+
+# Separate, positive-edge port clocks. No cross-clock collision guarantee.
+ram block $__ALTA_BRAM9K_SPLIT18_ {
+    style "ag32_split18";
+    abits 9;
+    width 18;
+    cost 64;
+    init none;
+    port sr "R" {
+        clock posedge;
+    }
+    port sw "W" {
+        clock posedge;
+    }
+}

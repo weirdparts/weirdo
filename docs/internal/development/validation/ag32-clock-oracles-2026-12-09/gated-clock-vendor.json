@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "mode": 0,
+      "source_sha256": "eb8450ab244e00f75303873d767df91d3c8e5c6e95e8e2e656387c2fd860b7e4",
+      "image_sha256": "9e03ed20502adcd00d7a4b268530be1ef5a73888077d2713d33246db4193e26d"
+    },
+    {
+      "mode": 1,
+      "source_sha256": "fcc170bc73200fdb78813eef1d6695503521d5535360525909219e1052f844cf",
+      "image_sha256": "9e03ed20502adcd00d7a4b268530be1ef5a73888077d2713d33246db4193e26d"
+    }
+  ],
+  "raw_length": 99936,
+  "differences": []
+}

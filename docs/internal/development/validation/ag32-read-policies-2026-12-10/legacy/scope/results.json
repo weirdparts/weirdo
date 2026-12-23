@@ -1,0 +1,186 @@
+{
+  "rounds": [
+    {
+      "clocks_per_sample": 1,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        0
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 1,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        0
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 1,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        0
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 1,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        0
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 1,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        0
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 1,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        0
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 1,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        0
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 1,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        0
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 1,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        0
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 1,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        0
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 3,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        8
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 3,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        8
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 3,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        8
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 3,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        8
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 3,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        8
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 3,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        8
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 3,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        8
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 3,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        8
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 3,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        8
+      ],
+      "wrong_duty_rejected": true
+    },
+    {
+      "clocks_per_sample": 3,
+      "samples": 512,
+      "trigger": 211,
+      "matching_phases": [
+        8
+      ],
+      "wrong_duty_rejected": true
+    }
+  ],
+  "fabric_sha256": "1f2e77fb347acb8ad29309edaffe55724471f1c80cd89a3210b75ad7729e8d77",
+  "firmware_sha256": "45a72abe11a2b844c3a78d76cf865a765e3cd9f71396264f1a1e993d6edc7bd8"
+}

@@ -1,0 +1,19 @@
+[package]
+name = "weird-pioc-programs"
+description = "Ready-made CH32X035 PIOC programs: WS2812, 1-Wire and NEC infrared"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+weird-pioc = { path = "../weird-pioc" }
+weird-pioc-macros = { path = "../weird-pioc-macros" }
+
+[dev-dependencies]
+weird-pioc = { path = "../weird-pioc", features = ["std"] }
+
+[lints]
+workspace = true

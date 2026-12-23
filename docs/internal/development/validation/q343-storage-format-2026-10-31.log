@@ -1,0 +1,126 @@
+
+MicroPython v1.29.0 on 2026-10-31; guition-jc4827q343 with D121BAV
+>>> 
+>>> 
+>>> print('REPL' + '_OK', 6 * 7)
+REPL_OK 42
+>>> 
+>>> print('BREAK' + '_OK')
+BREAK_OK
+>>> import gc; x = [list(range(64)) for _ in range(48)]; gc.collect(); print('GC' + '_OK', len(x)); del x; gc.collect()
+GC_OK 48
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> import time; print('LOOP' + '_START'); time.sleep_ms(60000)
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+KeyboardInterrupt: 
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> print('QUEUED' + '_OK')
+QUEUED_OK
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+>>> print(input('INPUT:'))
+INPUT:buffered text
+buffered text
+>>> import micropython; micropython.kbd_intr(4); print('ALT' + '_START'); exec('while True: pass')
+ALT_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> 
+raw REPL; CTRL-B to exit
+>OK
+MPY: soft reboot
+Filesystem not mounted; flash contents preserved.
+raw REPL; CTRL-B to exit
+>OKRAW_OK 56
+>
+MicroPython v1.29.0 on 2026-10-31; guition-jc4827q343 with D121BAV
+>>> 
+MPY: soft reboot
+Filesystem not mounted; flash contents preserved.
+Traceback (most recent call last):
+  File "main.py", in <module>
+KeyboardInterrupt: 
+MicroPython v1.29.0 on 2026-10-31; guition-jc4827q343 with D121BAV
+>>> print('DISPLAY' + '_OK', display.size())
+DISPLAY_OK (480, 272)
+>>> 
+MPY: soft reboot
+Filesystem not mounted; flash contents preserved.
+Traceback (most recent call last):
+  File "main.py", in <module>
+KeyboardInterrupt: 
+MicroPython v1.29.0 on 2026-10-31; guition-jc4827q343 with D121BAV
+>>> print('DISPLAY' + '_OK', display.size())
+DISPLAY_OK (480, 272)
+>>> 
+MPY: soft reboot
+Filesystem not mounted; flash contents preserved.
+Traceback (most recent call last):
+  File "main.py", in <module>
+KeyboardInterrupt: 
+MicroPython v1.29.0 on 2026-10-31; guition-jc4827q343 with D121BAV
+>>> print('DISPLAY' + '_OK', display.size())
+DISPLAY_OK (480, 272)
+>>> from weird import board; import gc; d = display; t = touch; print('OBJECTS' + '_OPEN')
+OBJECTS_OPEN
+>>> assert len(board.displays()) == 1; assert len(board.touches()) == 1; gc.collect(); assert d.size() == (480, 272); print('OWNERS' + '_OK')
+OWNERS_OK
+>>> import weird; d.deinit(); d = board.display() if hasattr(board, 'display') else weird.display.Display(0); t.deinit(); t = board.touch() if hasattr(board, 'touch') else weird.touch.Touch(0); print('DEVICES' + '_OK', d.size())
+DEVICES_OK (480, 272)
+>>> from weird.storage import Flash; import vfs; f = Flash(); print('FORMAT' + '_READY', f.ioctl(4, 0))
+FORMAT_READY 3520
+>>> vfs.VfsLfs2.mkfs(f); vfs.mount(vfs.VfsLfs2(f), '/'); print('FORMAT' + '_OK')
+FORMAT_OK
+>>> import os; out = open('/weird-validation.txt', 'w'); out.write('weird storage persistence\n' * 200); out.close(); print('WRITE' + '_OK')
+5200
+WRITE_OK
+>>> out = open('/weird_probe.py', 'w'); out.write('answer = 42\n'); out.close(); import weird_probe; assert weird_probe.answer == 42; print('IMPORT' + '_OK')
+12
+IMPORT_OK
+>>> out = open('/boot.py', 'w'); out.write('boot_marker = 41\n'); out.close(); print('BOOTFILE' + '_OK')
+17
+BOOTFILE_OK
+>>> out = open('/main.py', 'w'); out.write("assert boot_marker == 41\nprint('FILESYSTEM_START_OK')\n"); out.close(); print('MAINFILE' + '_OK')
+54
+MAINFILE_OK
+>>> unclosed = open('/finalizer.txt', 'w'); unclosed.write('flushed on soft reset'); print('FINALIZER' + '_READY')
+21
+FINALIZER_READY
+>>> 
+MPY: soft reboot
+FILESYSTEM_START_OK
+MicroPython v1.29.0 on 2026-10-31; guition-jc4827q343 with D121BAV
+>>> assert open('/finalizer.txt').read() == 'flushed on soft reset'; print('FINALIZER' + '_OK')
+FINALIZER_OK
+>>> 
+raw REPL; CTRL-B to exit
+>OK
+MPY: soft reboot
+raw REPL; CTRL-B to exit
+>OKFILESYSTEM_RAW_OK
+>
+MicroPython v1.29.0 on 2026-10-31; guition-jc4827q343 with D121BAV
+>>> import os; os.remove('/boot.py'); os.remove('/main.py'); os.remove('/weird_probe.py'); print('CLEANUP' + '_OK')
+CLEANUP_OK
+>>> checkfile = open('/weird-validation.txt'); assert checkfile.read() == 'weird storage persistence\n' * 200; checkfile.close(); print('PERSISTENCE' + '_OK')
+PERSISTENCE_OK
+>>> 

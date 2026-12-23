@@ -1,0 +1,99 @@
+---
+title: Diretta
+description: Build a circuit that blinks Diretta’s LED twice a second. Change one number to slow it down.
+---
+
+import OpenInIde from '../../../components/OpenInIde.astro';
+import BoardLab from '../../../components/BoardLab.astro';
+
+Diretta has a processor and an **FPGA** on the same chip. The processor
+runs your Rust program. The FPGA is a set of building blocks you can
+connect to make digital circuits.
+
+Build a circuit that blinks **D2** twice a second, even while the processor
+is busy reading a sensor. [Find D2 on Diretta](/reference/pinouts/#diretta).
+
+Try the circuit below or [build it in the terminal](#1-create-the-project).
+
+## Try it in your browser
+
+<BoardLab board="diretta" />
+
+## 1. Create the project
+
+[Install weirdo](/start/install/) and connect Diretta to your computer
+with a USB-C data cable. Diretta comes ready for USB uploads.
+
+Open a terminal in the folder where you keep your projects. Run both lines.
+
+```sh
+weirdo init diretta-led --board diretta
+cd diretta-led
+```
+
+Open the new `diretta-led` folder in a text editor. You'll see two files
+that matter for this project.
+
+- `src/main.rs` contains the Rust program. It already loads your circuit at startup.
+- `weird.toml` is where you choose the circuit. This is the only file you'll edit.
+
+## 2. Add the blink circuit
+
+Leave the existing `usb0` circuit in place. It lets weirdo upload your
+next change automatically. Paste these four lines at the end of
+`weird.toml` and save.
+
+```toml
+[env.prototype.fabric.cores.led]
+core = "blink"
+pins = { out = "IO18" }
+params = { hz = 2 }
+```
+
+`blink` is a ready-made circuit. You've connected its output to `IO18`,
+the pin wired to D2. The last line sets the speed to two blinks per second.
+
+## 3. Try it over USB
+
+In the terminal, run
+
+```sh
+weirdo run
+```
+
+The first run downloads tools, builds both parts of the project, and
+uploads them over USB. Look for **two blinks per second** on D2 near
+the bottom right of the board.
+
+This is a trial run. Pressing **RESET** or unplugging the cable clears
+the trial and leaves any previously saved program in place.
+
+## 4. Slow it down and save it
+
+Change `hz = 2` to `hz = 1` in `weird.toml` and save the file.
+To keep this version on the board, run
+
+```sh
+weirdo flash
+```
+
+Weirdo restarts Diretta automatically. Wait for it to verify the upload.
+You should see **one blink per second**. Unplug Diretta and plug it back
+in. D2 should start blinking again at the slower speed.
+
+If your board doesn't appear, see [USB uploads on Diretta](/hal/diretta-usb/).
+
+## What would you like to build next?
+
+{import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true' && <>
+  <p>Want to control D2 from a program instead? In the Arduino starter, the processor sets the speed. Change <code>halfPeriod</code> from <code>250</code> to <code>500</code> for one blink a second.</p>
+  <OpenInIde board="diretta" runtime="arduino" />
+</>}
+
+- [MicroPython](/programming/micropython/) — type a command and watch D2 respond.
+- [Arduino](/programming/arduino/) — control D2 from your keyboard.
+- [Rust](/programming/rust/) — switch D2 with a processor timer.
+- [Rust with Embassy](/programming/embassy/) — blink while answering USB messages.
+- [FPGA](/programming/fpga/) — build a dimmer and set the brightness from Rust.
+
+[Help me choose a language](/programming/)

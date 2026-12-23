@@ -1,0 +1,47 @@
+schema = 1
+default_env = "usb-echo"
+
+[toolchain]
+version = "2026.11.02"
+
+# Example custom board definition; see boards/splitflap-module.toml.
+[env.usb-echo]
+board = "boards/splitflap-module.toml"
+framework = "rust"
+experimental = true
+executor = "embassy"
+boot = "ch32-internal-flash"
+manifest_path = "Cargo.toml"
+bin = "usb-echo"
+
+# The example board keeps its original firmware layout: 28 KiB application,
+# then 28 KiB update staging and a settings page at 0x0800F700.
+[env.usb-echo.flash.application]
+offset = 0
+size = 28672
+
+[env.board-io]
+extends = "usb-echo"
+bin = "board-io"
+features = ["board-io"]
+
+# Raw data partition in the last 1 KiB of the board's original 28 KiB
+# application region; staging and settings above 0x7000 stay untouched.
+[env.storage]
+extends = "usb-echo"
+bin = "storage"
+[env.storage.flash.application]
+offset = 0
+size = 27648
+[env.storage.flash.filesystem]
+offset = 27648
+size = 1024
+
+[env.watchdog]
+extends = "usb-echo"
+bin = "watchdog"
+
+[env.crash]
+extends = "usb-echo"
+bin = "crash"
+features = ["crash"]

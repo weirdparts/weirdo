@@ -1,0 +1,7 @@
+{
+  "overuse": 371,
+  "tiles": 112,
+  "method": "Sum distinct net owners minus one per physical wire in the retained complete overuse report; total equals the captured router feedback",
+  "source_log": "/workspace/weirdo/docs/internal/development/validation/ag32-feedback-2026-12-10/candidate/wbig10n-seed7/replay/seed7-run1-attempt01.log.gz",
+  "source_log_sha256": "6581110a50d80e8eafaa455048a72475143b8ad7ffa90d48879bc5c96fc26211"
+}

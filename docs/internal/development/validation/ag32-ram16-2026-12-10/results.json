@@ -1,0 +1,14 @@
+{
+  "shared_comparisons": 128000,
+  "cycle_comparisons": 30001068,
+  "errors": 0,
+  "image_sha256": {
+    "shared": "d2233d6bfd53420a94c7f2d6a412feab9eaa7d2be6f7969387e7bb7a0eb8d215",
+    "cycle": "2e5a1dad97b870572170c17226c366f3287699a6fa922061d6619de5d31c7c22"
+  },
+  "overrides_present_during_followup_check": {
+    "WEIRDO_AG32_FABRIC": false,
+    "WEIRDO_AG32_OPENOCD": false,
+    "AG32_FABRIC_YOSYS": false
+  }
+}

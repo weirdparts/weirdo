@@ -1,0 +1,122 @@
+[build] routing-aware tile compaction enabled; uncompacted placement remains a fallback
+[build] clock enables: native line 0 with isolated register tiles
+[build] clock: timing target and emitted PLL = 10 MHz
+[build] synth: yosys -q -c synth_pads.tcl top.v
+[build] pcf-bind: pcf_bind_json top.json {"console_rx": "PIN_21", "console_tx": "PIN_20", "led_out": "PIN_18"} chipdb
+[build] qin: qin_pack top.json
+[build] pad-isolate: pad_isolate top.json
+[build] pad_isolate: 2 output pad(s), inserted 2 dedicated identity LUT driver(s)
+[build] bram-pin-buffer: bram_pin_buffer top.json
+[build] placer: placer_heap first for MCU-boundary/dense design
+[build] place&route (placer_heap, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1 --placer-heap-beta 0.7
+[build]   no safe route met the target; retrying deterministic seed
+[build] HeAP cannot fit the processor-fed cones into their regions; narrowing them to depth 4
+[build] place&route (placer_heap, seed=1, variant 1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 4294967297 --placer-heap-beta 0.5
+[build]   no safe route met the target; retrying deterministic seed
+[build] HeAP cannot fit the processor-fed cones into their regions; narrowing them to depth 2
+[build] place&route (placer_heap, seed=1, variant 2, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 8589934593 --placer-heap-beta 0.7
+[build]   no safe route met the target; retrying deterministic seed
+[build] HeAP cannot fit the processor-fed cones into their regions; narrowing them to depth 1
+[build] place&route (placer_heap, seed=1, variant 3, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 12884901889 --placer-heap-beta 0.5
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] place&route (cap=2, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] place&route (cap=4, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] place&route (cap=5, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] place&route (cap=8, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=16): fanout_split top.json 16
+[build] place&route (cap=5, seed=1, fanout maxfo=16): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=16): fanout_split top.json 16
+[build] place&route (cap=8, seed=1, fanout maxfo=16): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=8): fanout_split top.json 8
+[build] place&route (cap=5, seed=1, fanout maxfo=8): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=8): fanout_split top.json 8
+[build] place&route (cap=8, seed=1, fanout maxfo=8): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=4): fanout_split top.json 4
+[build] place&route (cap=5, seed=1, fanout maxfo=4): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=4): fanout_split top.json 4
+[build] place&route (cap=8, seed=1, fanout maxfo=4): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=2): fanout_split top.json 2
+[build] place&route (cap=5, seed=1, fanout maxfo=2): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=2): fanout_split top.json 2
+[build] place&route (cap=8, seed=1, fanout maxfo=2): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf_native_enable-8940a7f3c8b730d6 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build] escalation ladder: 16 attempts, 0 routed to completion
+[build] terminal failure signatures (most common first):
+    4x  placement failed before routing; inspect placement legality diagnostics  (attempts 1, 2, 3, 4)
+    4x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1620 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 5, 6, 7, 8)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1722 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 9, 10)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1892 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 11, 12)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 2254 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 13, 14)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 3737 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 15, 16)
+[build] most representative failure (recurs 4/16 failing attempts): placement failed before routing; inspect placement legality diagnostics, attempt 4 (cap=0 seed=1 fanout=off)
+[build] per-attempt logs: /tmp/ag32-next/wbig12-counter/seed-1/tmp/agrv2k_build_1/attempts
+t(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1639$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1639$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1636$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1636$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1633$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1633$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1336$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1336$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1249$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1249$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1159$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1159$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1075$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1075$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1000$1': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o1000$0': 16 register(s), 123 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: agrv2k: flexible enable cluster '$agrv2k_clken$$abc$49837$aiger$o355$0': 7 register(s), 7 legal tile assignment(s)
+Info: agrv2k:   0 tile assignment(s) excluded by enable-driver reachability
+Info: Placed 0 cells based on constraints.
+Info: Creating initial analytic placement for 1718 cells, random placement wirelen = 33459.
+Info:     at initial placer iter 0, wirelen = 605
+Info:     at initial placer iter 1, wirelen = 99
+Info:     at initial placer iter 2, wirelen = 97
+Info:     at initial placer iter 3, wirelen = 99
+Info: Running main analytical placer, max placement attempts per cell = 637320.
+ERROR: Unable to find legal placement for all cells, design is probably at utilisation limit.
+
+[build] escalation ladder: 16 attempts, 0 routed to completion
+[build] terminal failure signatures (most common first):
+    4x  placement failed before routing; inspect placement legality diagnostics  (attempts 1, 2, 3, 4)
+    4x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1620 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 5, 6, 7, 8)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1722 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 9, 10)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1892 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 11, 12)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 2254 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 13, 14)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 3737 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 15, 16)
+[build] most representative failure (recurs 4/16 failing attempts): placement failed before routing; inspect placement legality diagnostics, attempt 4 (cap=0 seed=1 fanout=off)
+[build] per-attempt logs: /tmp/ag32-next/wbig12-counter/seed-1/tmp/agrv2k_build_1/attempts
+error: implementation did not complete after cap/fanout escalation; see the per-attempt failure stages and diagnostics above
+hint: the default admission routes only through edges with a silicon witness at their exact position. `--tiered` also admits encoding-certain but unwitnessed edges; it may route this design, but such images have read 0 Hz on the board (2026-09-18). See docs/ROUTING_ADMISSION.md.
+[build] time: front 211.4 s, validate 0.3 s, pnr 24.4 s
+error: implementation did not complete after cap/fanout escalation; see the per-attempt failure stages and diagnostics above

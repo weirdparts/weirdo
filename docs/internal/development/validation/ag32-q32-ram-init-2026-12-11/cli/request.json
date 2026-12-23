@@ -1,0 +1,36 @@
+{
+  "attempt_timeout": 60,
+  "constraints": "board.pcf",
+  "core_instances": [],
+  "dense": false,
+  "device": "AGRV2KQ32",
+  "directory": "/private/tmp/ag32-init-tags-1211/cli/project/target/weirdo/prototype/fabric-f38eb44e89bdccda",
+  "format": 1,
+  "hard_carry": true,
+  "hse_mhz": 8,
+  "mcu_cone_depth": null,
+  "native_clock_enable": false,
+  "oscillator_calibration": null,
+  "pull_ups": [],
+  "seed_waves": [
+    [
+      1,
+      2,
+      3,
+      4
+    ],
+    [
+      5,
+      6,
+      7,
+      8
+    ]
+  ],
+  "sources": [
+    "top.v"
+  ],
+  "sysclk_mhz": 10,
+  "timing_mhz": null,
+  "top": "top",
+  "usb_divider": null
+}

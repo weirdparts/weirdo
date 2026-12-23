@@ -1,0 +1,38 @@
+Querying flash agent
+Detected NOR [85, 20, 18]
+Backing up all 16777216 bytes to reference-downloads/guition/factory/jc4827q343-full-20261027.bin
+Read 1/16 MiB
+Read 2/16 MiB
+Read 3/16 MiB
+Read 4/16 MiB
+Read 5/16 MiB
+Read 6/16 MiB
+Read 7/16 MiB
+Read 8/16 MiB
+Read 9/16 MiB
+Read 10/16 MiB
+Read 11/16 MiB
+Read 12/16 MiB
+Read 13/16 MiB
+Read 14/16 MiB
+Read 15/16 MiB
+Read 16/16 MiB
+Verifying backup with a second complete device read
+Read 1/16 MiB
+Read 2/16 MiB
+Read 3/16 MiB
+Read 4/16 MiB
+Read 5/16 MiB
+Read 6/16 MiB
+Read 7/16 MiB
+Read 8/16 MiB
+Read 9/16 MiB
+Read 10/16 MiB
+Read 11/16 MiB
+Read 12/16 MiB
+Read 13/16 MiB
+Read 14/16 MiB
+Read 15/16 MiB
+Read 16/16 MiB
+Backup verified: b10bde5e9c19587d174371fdb58cf5d4c0a70b59f2111c4876b759b18014829c
+Backup verified. Flash agent remains in SRAM at 460800 baud; use --attach to reuse it.

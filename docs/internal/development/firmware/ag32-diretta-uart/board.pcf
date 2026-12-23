@@ -1,0 +1,3 @@
+# UART0 of the processor on the header's U0_TX and U0_RX pins.
+set_io tx PIN_20
+set_io rx PIN_21

@@ -1,0 +1,12 @@
+{
+  "archive_sha256": "d0920bebbceb9687282287427a5f5a60b7271a9a8ac48657a24b669ac4c20ece",
+  "files": {
+    "Cargo.lock": "2705620275d81573971278907cb0b25e4e7c64915d68c9f4ebc76973f9b03a5b",
+    "Cargo.toml": "34b9e237eb9ea04bd00274a7fa3ca8280eee0383c2daaf0a558b7019186d39d7",
+    "boards/diretta.toml": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096",
+    "build.rs": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb",
+    "fabric/mix.v": "d6b2b528ad47b352664dbae30f3e2991d5c0d564e8cbe324173df85325cd114c",
+    "src/main.rs": "328c6b2201ab40cc9524aefc8b41b97cd808f5f589ce05404f7a053be5f3a2bf",
+    "weird.toml": "a8210bfbde72de65842e5523d4fcf0f1c774f892add19dbd846af41b490d4d18"
+  }
+}

@@ -1,0 +1,8 @@
+t=1 hall=idle edges=0 vref_raw=990 vdd_mv=4963 vbus_raw=384 vbus_mv=5115
+t=2 hall=idle edges=0 vref_raw=991 vdd_mv=4958 vbus_raw=385 vbus_mv=5126
+t=3 hall=idle edges=0 vref_raw=992 vdd_mv=4953 vbus_raw=382 vbus_mv=5082
+t=4 hall=idle edges=0 vref_raw=989 vdd_mv=4968 vbus_raw=387 vbus_mv=5159
+t=5 hall=idle edges=0 vref_raw=990 vdd_mv=4963 vbus_raw=387 vbus_mv=5159
+t=6 hall=idle edges=0 vref_raw=991 vdd_mv=4958 vbus_raw=384 vbus_mv=5104
+t=7 hall=idle edges=0 vref_raw=992 vdd_mv=4953 vbus_raw=387 vbus_mv=5148
+t=8 hall=idle edges=0 vref_raw=992 vdd_mv=4953 vbus_raw=382 vbus_mv=5082

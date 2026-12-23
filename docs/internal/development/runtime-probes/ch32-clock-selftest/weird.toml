@@ -1,0 +1,20 @@
+schema = 1
+default_env = "prototype"
+
+[toolchain]
+version = "2026.11.02"
+
+# The catalog ch32-pico. The probe picks its own HCLK at boot, so the board
+# definition stays at 48 MHz for USB.
+[env.prototype]
+board = "ch32-pico"
+framework = "rust"
+experimental = true
+executor = "none"
+boot = "ch32-internal-flash"
+manifest_path = "Cargo.toml"
+bin = "clock-selftest"
+
+[env.prototype.flash.application]
+offset = 0
+size = 61440

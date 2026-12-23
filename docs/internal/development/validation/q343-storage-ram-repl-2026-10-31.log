@@ -1,0 +1,54 @@
+Traceback (most recent call last):
+  File "main.py", in <module>
+KeyboardInterrupt: 
+MicroPython v1.29.0 on 2026-10-31; guition-jc4827q343 with D121BAV
+>>> 
+>>> print('REPL' + '_OK', 6 * 7)
+REPL_OK 42
+>>> 
+>>> print('BREAK' + '_OK')
+BREAK_OK
+>>> import gc; x = [list(range(64)) for _ in range(48)]; gc.collect(); print('GC' + '_OK', len(x)); del x; gc.collect()
+GC_OK 48
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> import time; print('LOOP' + '_START'); time.sleep_ms(60000)
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+KeyboardInterrupt: 
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> print('QUEUED' + '_OK')
+QUEUED_OK
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+>>> print(input('INPUT:'))
+INPUT:buffered text
+buffered text
+>>> import micropython; micropython.kbd_intr(4); print('ALT' + '_START'); exec('while True: pass')
+ALT_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> 
+raw REPL; CTRL-B to exit
+>OK
+MPY: soft reboot
+Filesystem not mounted; flash contents preserved.
+raw REPL; CTRL-B to exit
+>

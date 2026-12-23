@@ -1,0 +1,55 @@
+---
+title: FPGA
+description: Replace Diretta’s blink circuit with a dimmer and use Rust to set the brightness.
+---
+
+import BoardLab from '../../../components/BoardLab.astro';
+
+Diretta has a processor that runs instructions and an FPGA that lets you
+build digital circuits. Give the FPGA a repeating job and the processor
+can spend its time on something else.
+
+## Try a circuit
+
+Choose a speed and **Run in RAM**. Open serial and send a message.
+The processor echoes your words while the circuit keeps time for D2.
+
+<BoardLab board="diretta" />
+
+## Turn speed into brightness
+
+In your [Blink project](/boards/diretta/#2-add-the-blink-circuit), the
+`blink` circuit switches D2 at a speed you can see. A **PWM** circuit
+can switch it so quickly that the flashes blend together. The fraction
+of time D2 spends on sets how bright it looks.
+
+Replace the entire `led` section of `weird.toml` with this one. Keep
+the `usb` section.
+
+```toml
+[env.prototype.fabric.cores.led]
+core = "pwm"
+pins = { out = "IO18" }
+```
+
+In the starter `src/main.rs`, replace `let _ = board::init();` with
+
+```rust
+let mut led = board::init().fabric.led;
+led.set(1000, 250);
+```
+
+Keep the loop below those lines. Run `weirdo run`. D2 should look
+steady. One thousand times per second, the circuit turns D2 on for a
+quarter of a cycle. The processor only had to set those numbers once.
+
+## Make it yours
+
+Try `50` and `950` in place of `250`. Find a brightness you like and use
+`weirdo flash` to keep it. The browser buttons above always run the
+original blink example.
+
+Ready to design a circuit? [Write a counter in Verilog](/hal/verilog/).
+You'll give the processor a way to read the count and another to clear
+it. The [core catalog](/hal/ag32/) lists the circuits you can use without
+writing Verilog.

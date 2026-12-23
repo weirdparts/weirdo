@@ -1,0 +1,18 @@
+{
+  "capture_id": 656,
+  "sample_hz": 250000000,
+  "channel": 4,
+  "logic_voltage_setting": 3.3,
+  "periods": 12399,
+  "mean_period_nominal_ticks": 2399.950824421325,
+  "mean_high_nominal_ticks": 599.9311199999977,
+  "period_sample_bins": [
+    2419,
+    2420
+  ],
+  "high_sample_bins": [
+    604,
+    605
+  ],
+  "csv_sha256": "c04a17810c06dca16ccdf93fa07722620270f85e5ae65b44ce456ab2c486f952"
+}

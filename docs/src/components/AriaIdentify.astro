@@ -1,0 +1,60 @@
+<aria-identify class="not-content" hidden>
+    <img src="/pinouts/aria-v1.webp" alt="Aria V1 with USB-C at the top" width="76" height="114" />
+    <div>
+        <button type="button">Identify chip</button>
+        <p role="status">Open the picker first. Hold BOOT while plugging in Aria, then release it and select the WCH device.</p>
+    </div>
+</aria-identify>
+
+<script>
+    import { capabilities, identifyAria } from '../../../web/index.js';
+
+    class AriaIdentify extends HTMLElement {
+        connectedCallback() {
+            if (!capabilities().usb) return;
+            const button = this.querySelector('button')!;
+            const message = this.querySelector('p')!;
+            this.hidden = false;
+            button.onclick = async () => {
+                button.disabled = true;
+                message.textContent = 'Choose the WCH device. Chrome may call it “Unknown device from QinHeng Electronics”.';
+                try {
+                    const chip = await identifyAria();
+                    message.textContent = `${chip} detected. Check that the board says ARIA V1. Unplug and reconnect without BOOT to restart.`;
+                } catch (error) {
+                    message.textContent = error instanceof DOMException && error.name === 'NotFoundError'
+                        ? 'No device selected. Try again with BOOT held while connecting the cable.'
+                        : error instanceof Error ? error.message : 'Could not identify the chip. Reconnect and try again.';
+                } finally {
+                    button.disabled = false;
+                }
+            };
+        }
+    }
+    customElements.define('aria-identify', AriaIdentify);
+</script>
+
+<style>
+    aria-identify:not([hidden]) {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+        padding: 1rem;
+        border: 1px solid var(--sl-color-gray-5);
+        border-radius: 0.8rem;
+    }
+    img { object-fit: contain; flex: none; }
+    button {
+        font: inherit;
+        font-weight: 500;
+        padding: 0.45rem 0.85rem;
+        color: var(--weird-link-ink);
+        background: var(--weird-link-bg);
+        border: 0;
+        border-radius: 0.45rem;
+        cursor: pointer;
+    }
+    button:disabled { opacity: 0.55; cursor: wait; }
+    p { margin: 0.65rem 0 0; font-size: 0.9375rem; line-height: 1.45; overflow-wrap: anywhere; }
+    @media (max-width: 30rem) { img { display: none; } }
+</style>

@@ -1,0 +1,18 @@
+{
+  "shared": {
+    "comparisons": 138240,
+    "requests": 10,
+    "bad": 0,
+    "fabric_sha256": "dd08cd5e89ae7c1b5348208a32873c3226b89934f1a9720f63003a3a4bf87358",
+    "firmware_sha256": "da72d56ef9f9773db35dc6b39d6f3d667bcd46ebd82d935c1ea976497cf5a252",
+    "same_image_rebuilt_from_frozen_request": true
+  },
+  "cycle": {
+    "comparisons": 30001077,
+    "requests": 3,
+    "bad": 0,
+    "fabric_sha256": "476e3256e37f79eeb4371c9c5007a62a2f6e7d733246406e158971866e4c697f",
+    "firmware_sha256": "e352749906aa365303e63722e18be10d1c7c5150f31a17eb803a995600a5b78a",
+    "same_image_rebuilt_from_frozen_request": true
+  }
+}

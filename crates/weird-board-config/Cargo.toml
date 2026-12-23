@@ -1,0 +1,14 @@
+[package]
+license = "MIT OR Apache-2.0"
+name = "weird-board-config"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+
+[dependencies]
+weird-chip-config = { path = "../weird-chip-config" }
+anyhow = "1.0.103"
+serde = { version = "1.0", features = ["derive"] }
+toml = "1.1"
+sha2 = "0.11"

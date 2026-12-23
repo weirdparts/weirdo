@@ -1,0 +1,259 @@
+diff --git a/crates/weird-agrv2k/src/build/ladder.rs b/crates/weird-agrv2k/src/build/ladder.rs
+index 9cff2b7..3f992f2 100644
+--- a/crates/weird-agrv2k/src/build/ladder.rs
++++ b/crates/weird-agrv2k/src/build/ladder.rs
+@@ -531 +531,4 @@ pub fn any_timed_out(records: &[AttemptRecord]) -> bool {
+-pub const HEAP_VARIANTS: u64 = 12;
++pub const BASE_HEAP_VARIANTS: u64 = 12;
++/// After the baseline variants, retry the first four random streams with
++/// spatial routing feedback. Earlier successful placements keep their order.
++pub const HEAP_VARIANTS: u64 = BASE_HEAP_VARIANTS + 4;
+diff --git a/crates/weird-agrv2k/src/build/mod.rs b/crates/weird-agrv2k/src/build/mod.rs
+index f85b301..8b973df 100644
+--- a/crates/weird-agrv2k/src/build/mod.rs
++++ b/crates/weird-agrv2k/src/build/mod.rs
+@@ -1109 +1109,7 @@ impl Builder<'_> {
+-                ladder::HEAP_VARIANTS
++                if env.get("AGRV2K_ROUTING_FEEDBACK").map(String::as_str) == Some("0")
++                    || env.get("AGRV2K_ROUTING_SPREAD").map(String::as_str) == Some("0")
++                {
++                    ladder::BASE_HEAP_VARIANTS
++                } else {
++                    ladder::HEAP_VARIANTS
++                }
+@@ -1211 +1217,2 @@ impl Builder<'_> {
+-                    popts.seed = seed.parse::<u64>().ok().map(|s| s + (variant << 32));
++                    let random_variant = variant % ladder::BASE_HEAP_VARIANTS;
++                    popts.seed = seed.parse::<u64>().ok().map(|s| s + (random_variant << 32));
+@@ -1218 +1225 @@ impl Builder<'_> {
+-                    let beta = if variant >= 4 {
++                    let beta = if random_variant >= 4 {
+@@ -1220 +1227 @@ impl Builder<'_> {
+-                    } else if variant % 2 == 1 {
++                    } else if random_variant % 2 == 1 {
+@@ -1325,0 +1333,3 @@ impl Builder<'_> {
++                    if variant >= ladder::BASE_HEAP_VARIANTS {
++                        attempt_env.insert("AGRV2K_ROUTING_SPREAD".into(), "1".into());
++                    }
+diff --git a/crates/weird-agrv2k/src/place/congestion.rs b/crates/weird-agrv2k/src/place/congestion.rs
+index 61c8a65..9891799 100644
+--- a/crates/weird-agrv2k/src/place/congestion.rs
++++ b/crates/weird-agrv2k/src/place/congestion.rs
+@@ -13,0 +14 @@ pub struct RoutingHeat {
++    tiles: BTreeMap<(i32, i32), u64>,
+@@ -114 +115,11 @@ impl RoutingHeat {
+-        let report = serde_json::json!({"schema":2,"graph_sha256":graph,"unfinished":unfinished,"overuse":overuse,"eligible":eligible,"nets":rows});
++        let mut tiles = BTreeMap::<(i32, i32), u64>::new();
++        for (wire, &count) in ctx.dev.wires.iter().zip(usage) {
++            if count > 1 && ctx.s(wire.ty) != "LUTPERM" {
++                *tiles.entry((wire.x, wire.y)).or_default() += (count - 1) as u64;
++            }
++        }
++        let tiles: Vec<_> = tiles
++            .into_iter()
++            .map(|((x, y), n)| [i64::from(x), i64::from(y), n as i64])
++            .collect();
++        let report = serde_json::json!({"schema":2,"graph_sha256":graph,"unfinished":unfinished,"overuse":overuse,"eligible":eligible,"nets":rows,"tile_overuse":tiles});
+@@ -121,0 +133,5 @@ impl RoutingHeat {
++        let spread = ctx.env.get("AGRV2K_ROUTING_SPREAD");
++        ensure!(
++            spread.is_none_or(|s| s == "0" || s == "1"),
++            "AGRV2K_ROUTING_SPREAD must be 0 or 1"
++        );
+@@ -143,0 +160,37 @@ impl RoutingHeat {
++        if spread == Some("1")
++            && let Some(rows) = report.get("tile_overuse")
++        {
++            let sites: std::collections::BTreeSet<_> =
++                ctx.dev.wires.iter().map(|w| (w.x, w.y)).collect();
++            let mut total = 0u64;
++            for row in rows.as_array().context("invalid routing feedback tiles")? {
++                let row = row
++                    .as_array()
++                    .filter(|r| r.len() == 3)
++                    .context("invalid routing feedback tile")?;
++                let x = row[0]
++                    .as_i64()
++                    .and_then(|x| i32::try_from(x).ok())
++                    .context("invalid routing feedback x")?;
++                let y = row[1]
++                    .as_i64()
++                    .and_then(|y| i32::try_from(y).ok())
++                    .context("invalid routing feedback y")?;
++                let n = row[2]
++                    .as_u64()
++                    .filter(|&n| n > 0)
++                    .context("invalid routing feedback tile overuse")?;
++                ensure!(sites.contains(&(x, y)), "foreign routing feedback tile");
++                ensure!(
++                    heat.tiles.insert((x, y), n).is_none(),
++                    "duplicate routing feedback tile"
++                );
++                total = total
++                    .checked_add(n)
++                    .context("routing feedback tile overuse overflow")?;
++            }
++            ensure!(
++                total <= report["overuse"].as_u64().unwrap(),
++                "routing feedback tile overuse exceeds total"
++            );
++        }
+@@ -177 +230,3 @@ impl RoutingHeat {
+-            return Ok(Self::default());
++            heat.nets.clear();
++            heat.maximum = 0.0;
++            return Ok(heat);
+@@ -187,0 +243,35 @@ impl RoutingHeat {
++    /// Advisory spare slots for the spreader, without changing physical BELs.
++    /// Keep at least half the bucket's global spare capacity available, and
++    /// reserve at most a quarter of a tile. Rare resources are left alone.
++    pub fn spreading_reservations(
++        &self,
++        capacities: &[(i32, i32, i32)],
++        demand: i32,
++    ) -> BTreeMap<(i32, i32), i32> {
++        let Some(&maximum) = self.tiles.values().max() else {
++            return BTreeMap::new();
++        };
++        let total: i64 = capacities.iter().map(|c| i64::from(c.2)).sum();
++        let mut budget = (total - i64::from(demand)).max(0) / 2;
++        let mut candidates: Vec<_> = capacities
++            .iter()
++            .filter_map(|&(x, y, count)| {
++                let heat = self.tiles.get(&(x, y)).copied().unwrap_or(0);
++                (count >= 4 && heat > 0).then_some((heat, x, y, count))
++            })
++            .collect();
++        candidates.sort_by_key(|&(heat, x, y, _)| (std::cmp::Reverse(heat), x, y));
++        let mut reservations = BTreeMap::new();
++        for (heat, x, y, count) in candidates {
++            let numerator = count as u128 * u128::from(heat);
++            let denominator = 4 * u128::from(maximum);
++            let wanted = numerator.div_ceil(denominator) as i64;
++            let reserved = wanted.min(i64::from(count / 4)).min(budget);
++            if reserved > 0 {
++                reservations.insert((x, y), reserved as i32);
++                budget -= reserved;
++            }
++        }
++        reservations
++    }
++
+@@ -201,0 +292,73 @@ mod tests {
++
++    #[test]
++    fn spatial_feedback_preserves_spare_capacity_and_rejects_foreign_tiles() {
++        let mut ids = Interner::default();
++        let mut dev = Device::default();
++        let ty = ids.intern("RMUX");
++        for x in 1..=3 {
++            let name = ids.intern(&format!("wire{x}"));
++            dev.add_wire(name, ty, x, 1);
++        }
++        let mut ctx = Ctx::new(ids, dev);
++        let id = ctx.id("net");
++        ctx.create_net(id);
++        let path = std::env::temp_dir().join(format!(
++            "agrv2k-spatial-feedback-{}.json",
++            std::process::id()
++        ));
++        let _ = std::fs::remove_file(&path);
++        RoutingHeat::write(
++            &ctx,
++            &path,
++            &[301, 2, 1],
++            &BTreeMap::from([("net".into(), 301.0)]),
++            0,
++        )
++        .unwrap();
++        let capacities = [(1, 1, 8), (2, 1, 8), (3, 1, 8)];
++        ctx.env = Env::from_vars([(
++            "AGRV2K_ROUTING_HEAT".into(),
++            path.to_string_lossy().into_owned(),
++        )]);
++        assert!(
++            RoutingHeat::load(&ctx)
++                .unwrap()
++                .spreading_reservations(&capacities, 12)
++                .is_empty()
++        );
++        ctx.env = Env::from_vars([
++            (
++                "AGRV2K_ROUTING_HEAT".into(),
++                path.to_string_lossy().into_owned(),
++            ),
++            ("AGRV2K_ROUTING_SPREAD".into(), "1".into()),
++        ]);
++        let heat = RoutingHeat::load(&ctx).unwrap();
++        // Broad reports keep their spatial signal but must not enable the
++        // independently guarded targeted net attraction.
++        assert_eq!(heat.net_factor("net"), 1.0);
++        assert_eq!(
++            heat.spreading_reservations(&capacities, 12),
++            BTreeMap::from([((1, 1), 2), ((2, 1), 1)])
++        );
++        assert_eq!(
++            heat.spreading_reservations(&capacities, 22),
++            BTreeMap::from([((1, 1), 1)])
++        );
++        assert!(heat.spreading_reservations(&capacities, 24).is_empty());
++        assert!(heat.spreading_reservations(&[(1, 1, 2)], 0).is_empty());
++        let mut report: serde_json::Value =
++            serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
++        report["tile_overuse"][0][0] = serde_json::json!(99);
++        std::fs::write(&path, serde_json::to_vec(&report).unwrap()).unwrap();
++        assert!(RoutingHeat::load(&ctx).is_err());
++        report.as_object_mut().unwrap().remove("tile_overuse");
++        std::fs::write(&path, serde_json::to_vec(&report).unwrap()).unwrap();
++        assert!(
++            RoutingHeat::load(&ctx)
++                .unwrap()
++                .spreading_reservations(&capacities, 12)
++                .is_empty()
++        );
++        std::fs::remove_file(path).unwrap();
++    }
+diff --git a/crates/weird-agrv2k/src/place/heap.rs b/crates/weird-agrv2k/src/place/heap.rs
+index 53dd1ae..0baecb1 100644
+--- a/crates/weird-agrv2k/src/place/heap.rs
++++ b/crates/weird-agrv2k/src/place/heap.rs
+@@ -1238,0 +1239 @@ struct CutSpreader<'p, 'a, A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> {
++    routing_reservations: Vec<i32>,
+@@ -1263,0 +1265 @@ impl<'p, 'a, A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> CutSpreader<'p, 'a,
++            routing_reservations: vec![0; nx * ny * nb],
+@@ -1283,0 +1286,5 @@ impl<'p, 'a, A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> CutSpreader<'p, 'a,
++        self.physical_bels_at(x, y, t)
++            - self.routing_reservations[self.xy(x, y) * self.buckets.len() + t]
++    }
++
++    fn physical_bels_at(&self, x: i32, y: i32, t: usize) -> i32 {
+@@ -1409,0 +1417,29 @@ impl<'p, 'a, A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> CutSpreader<'p, 'a,
++        for t in 0..nb {
++            let mut capacities = Vec::new();
++            let mut demand = 0;
++            for x in 0..=mx {
++                for y in 0..=my {
++                    capacities.push((x, y, self.physical_bels_at(x, y, t)));
++                    demand += self.occ_at(x, y, t);
++                }
++            }
++            let reservations = self
++                .p
++                .routing_heat
++                .spreading_reservations(&capacities, demand);
++            for (&(x, y), &count) in &reservations {
++                let idx = self.xy(x, y) * nb + t;
++                self.routing_reservations[idx] = count;
++            }
++            if self.p.iter == 0 && !reservations.is_empty() {
++                info(
++                    self.p.arch.ctx(),
++                    format_args!(
++                        "HeAP: congestion spreading reserves {} advisory slots across {} tiles for {}",
++                        reservations.values().sum::<i32>(),
++                        reservations.len(),
++                        self.p.arch.ctx().s(self.buckets[t])
++                    ),
++                );
++            }
++        }

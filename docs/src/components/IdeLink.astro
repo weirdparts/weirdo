@@ -1,0 +1,29 @@
+---
+const { mobile = false } = Astro.props
+---
+{import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true' &&
+  <a class:list={["ide", {mobile}]} href="https://app.weirdware.net/">Open IDE <span aria-hidden="true">↗</span></a>
+}
+
+<style>
+  .ide {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    white-space: nowrap;
+    color: var(--weird-link-ink);
+    background: var(--weird-link-bg);
+    padding: .3rem .75rem;
+    text-decoration: none;
+    border-radius: .4rem;
+    font-size: .9rem;
+    font-weight: 500;
+  }
+  .ide:hover { text-decoration: underline; }
+  .mobile { margin-inline-start:.9rem; align-self:center; }
+  @media (min-width: 50rem) { .mobile {display:none;} }
+  @media (max-width: 23rem) {
+    .mobile {padding:.4rem .45rem;margin-inline-start:.55rem;font-size:.8rem;}
+    .mobile span {display:none;}
+  }
+</style>

@@ -1,0 +1,4 @@
+Checked 60968 flash bytes for ch32-pico: /workspace/worktrees/ch32-pico/examples/ch32-pico/target/weirdo/usb-pd/riscv32imc-unknown-none-elf/release/usb-pd
+Requesting USB ISP through /dev/cu.usbmodem101 at 1200 baud
+CH32X035C8T6[0x5123] UID a1b2c3d400000004: erase 61440 bytes, program/verify 60968 bytes
+{"chip":"CH32X035C8T6","reset_acknowledged":true,"uid":"a1b2c3d400000004","verified":true}

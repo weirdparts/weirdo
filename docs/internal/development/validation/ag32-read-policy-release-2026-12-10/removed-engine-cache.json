@@ -1,0 +1,5 @@
+{
+  "path": "/tmp/ag32-auto-place/target/release",
+  "bytes": 268631351,
+  "reason": "Completed engine unit, parity, golden and Clippy build cache; source helper binary, logs, firmware and images preserved separately."
+}

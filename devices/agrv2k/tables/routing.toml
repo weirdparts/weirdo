@@ -1,0 +1,34 @@
+[[csv]]
+header = "feeder_res,lo,hi,n_obs,n_variants"
+files = [
+    "chipdb/bbmuxe_fanin.csv",
+]
+
+[[csv]]
+header = "dst_res,dst_x,dst_y,src_res,src_x,src_y,gpio_bit,kind"
+files = [
+    "chipdb/exit_feeder_whitelist.csv",
+]
+
+[[csv]]
+header = "src_tile,src_x,src_y,src_res,dst_tile,dst_x,dst_y,dst_res,cfg,source,tier"
+files = [
+    "chipdb/rrg_edges_full.csv",
+    "chipdb/rrg_omux_imux_full.csv",
+    "chipdb/rrg_rmux_imux_full.csv",
+    "engine/async_control_edges.csv",
+    "engine/q32_control_edges.csv",
+    "engine/tile_control_edges.csv",
+]
+
+[[csv]]
+header = "tiletype_code,nodetype,localid,tile,x,y,resource"
+files = [
+    "chipdb/wires.csv",
+]
+
+[[csv]]
+header = "src_res,src_x,src_y,dst_res,dst_x,dst_y,source"
+files = [
+    "engine/async_feeder_wl.csv",
+]

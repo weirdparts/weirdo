@@ -1,0 +1,23 @@
+schema = 1
+default_env = "loader"
+
+[toolchain]
+version = "2026.12.10-r2"
+
+[env.loader]
+board = "diretta"
+framework = "rust"
+experimental = true
+executor = "none"
+boot = "ag32-usb-loader"
+manifest_path = "Cargo.toml"
+bin = "diretta-loader"
+
+[env.loader.memory]
+stack_size = 8192
+
+[env.loader.fabric]
+clock_mhz = 20
+
+[env.loader.fabric.cores.usb]
+core = "usb0"

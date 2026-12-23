@@ -1,0 +1,48 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/main.rs (target/debug/deps/weirdo-01b713178959c9ee)
+
+running 1 test
+MPY_CAPABILITIES_OK 774 1073741823
+
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+Deployed and verified 1 changed files; obsolete managed files removed.
+MicroPython is at the REPL. Use weirdo monitor to connect.
+
+MPY_IMPORT_OK 1
+
+test deploy::tests::hardware_mpy_compatibility has been running for over 60 seconds
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+Deployed and verified 1 changed files; obsolete managed files removed.
+MicroPython is at the REPL. Use weirdo monitor to connect.
+
+MPY_IMPORT_OK 2
+
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+Error: deployment stopped; application was not restarted. If files were staged, reconnect with `weirdo deploy --recover` before running Python: checking weirdo_mpy_probe/__init__.mpy: .mpy format version differs from the running VM
+
+PASS: version mismatch rejected before package writes
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+Error: deployment stopped; application was not restarted. If files were staged, reconnect with `weirdo deploy --recover` before running Python: checking weirdo_mpy_probe/__init__.mpy: native/architecture-specific .mpy files are not supported; compile portable bytecode
+
+PASS: native mismatch rejected before package writes
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+Error: deployment stopped; application was not restarted. If files were staged, reconnect with `weirdo deploy --recover` before running Python: checking weirdo_mpy_probe/__init__.mpy: .mpy small-integer width exceeds the running VM
+
+PASS: integer width mismatch rejected before package writes
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+Error: deployment stopped; application was not restarted. If files were staged, reconnect with `weirdo deploy --recover` before running Python: checking weirdo_mpy_probe/__init__.mpy: invalid .mpy header
+
+PASS: magic mismatch rejected before package writes
+MPY_RESTART_IMPORT_OK
+
+PASS: bytecode-only CLI install/update, nested imports, closures, classes, exceptions, GC, soft reset, invalid-file refusal and saved-file preservation; v2 retained for cold boot
+test deploy::tests::hardware_mpy_compatibility ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 66 filtered out; finished in 148.81s
+

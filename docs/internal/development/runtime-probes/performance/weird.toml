@@ -1,0 +1,16 @@
+schema = 1
+default_env = "inherited"
+[toolchain]
+version = "2026.10.31"
+[env.inherited]
+board = "guition-jc4827q343"
+framework = "micropython"
+experimental = true
+executor = "none"
+boot = "d121-rom-sram"
+source_dir = "src"
+features = ["display", "touch"]
+[env.cpu396]
+extends = "inherited"
+[env.cpu396.board_overrides.clocks]
+cpu_hz = 396000000

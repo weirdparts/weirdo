@@ -1,0 +1,79 @@
+[
+  {
+    "name": "55",
+    "baud": 115200,
+    "byte": 85,
+    "bytes": 320,
+    "expected_transitions": 1600,
+    "observed_transitions": 1600,
+    "csv_sha256": "ee8ef86fec6ab1561ba9566b0448e9ecd58a2deddf519720a14c01c0cd4a383d",
+    "first_transition_s": 6.590809,
+    "last_transition_s": 6.6185579
+  },
+  {
+    "name": "aa",
+    "baud": 115200,
+    "byte": 170,
+    "bytes": 320,
+    "expected_transitions": 1280,
+    "observed_transitions": 1280,
+    "csv_sha256": "17f6bbafdaaf60c594fdb0bedfb8883e09102a4d4dc8bcf2c702cc58b858ec1f",
+    "first_transition_s": 0.0705627,
+    "last_transition_s": 0.0982943
+  },
+  {
+    "name": "00",
+    "baud": 115200,
+    "byte": 0,
+    "bytes": 320,
+    "expected_transitions": 320,
+    "observed_transitions": 320,
+    "csv_sha256": "92f1d3f9b6b3457f866610612d06ecf0489180ff40c1eb22dc2d2d0f8a2a21ef",
+    "first_transition_s": 0.072812,
+    "last_transition_s": 0.1004915
+  },
+  {
+    "name": "ff",
+    "baud": 115200,
+    "byte": 255,
+    "bytes": 320,
+    "expected_transitions": 320,
+    "observed_transitions": 320,
+    "csv_sha256": "e051940d79acf27e8144908a963efe8faf2311a355e934bfe86f5b71cc519b9a",
+    "first_transition_s": 0.0777381,
+    "last_transition_s": 0.1054176
+  },
+  {
+    "name": "slow55",
+    "baud": 9600,
+    "byte": 85,
+    "bytes": 64,
+    "expected_transitions": 320,
+    "observed_transitions": 320,
+    "csv_sha256": "284c1abcb96204fd774dc49fae6fad9bfaf0f880d7e9588f407d0352d4f14a05",
+    "first_transition_s": 0.0742409,
+    "last_transition_s": 0.1406983
+  },
+  {
+    "name": "fast55",
+    "baud": 1000000,
+    "byte": 85,
+    "bytes": 1000,
+    "expected_transitions": 5000,
+    "observed_transitions": 5000,
+    "csv_sha256": "54252712294b6321b1bbb47f2605903774e7664de8b1905839e721d2fe6c5c09",
+    "first_transition_s": 0.075699,
+    "last_transition_s": 0.0856969
+  },
+  {
+    "name": "idle",
+    "baud": 115200,
+    "byte": 0,
+    "bytes": 0,
+    "expected_transitions": 0,
+    "observed_transitions": 0,
+    "csv_sha256": "ed77001c66c179f2f702f35e26990ca25e5c6714e34cb4a18200cbacd72a7f5c",
+    "first_transition_s": null,
+    "last_transition_s": null
+  }
+]

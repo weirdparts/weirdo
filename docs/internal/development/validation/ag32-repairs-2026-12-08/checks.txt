@@ -1,0 +1,15 @@
+Engine unit tests: 98 passed, 5 ignored.
+Golden image builds: 4 passed, image hashes unchanged.
+Parity: 1230 passed after teaching the cold-cache fixture to enumerate database directories rather than sibling lease files.
+CLI: 5 + 96 passed, 20 ignored.
+Release clippy --all-targets -- -D warnings: passed.
+Dependency audits: all workspace locks passed, no dependency changes.
+All four release archives reproduced byte-identically after moving only the test module. Archive digests are in archives.json.
+Repository Markdown links: passed.
+Docs site: 48 pages built; all internal links valid.
+Final package copier smoke: macOS ARM64/x86-64 and Linux ARM64/x86-64 passed with identical images.
+All four release archive hashes match the pinned manifest.
+Managed 2026.12.08 release download: passed without engine, Yosys or OpenOCD overrides.
+Managed wlm: strict 100 MHz build, ten board transfers and fresh 64-value capture passed.
+Managed PWM: 248 MHz build with explicit timing opt-in, board readback and fresh 27,737-period capture passed.
+Generated Diretta init selects 2026.12.08.

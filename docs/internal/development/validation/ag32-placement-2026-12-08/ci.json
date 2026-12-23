@@ -1,0 +1,12 @@
+{
+  "checked_at_utc": "2026-12-08T15:26:20.945979+00:00",
+  "head_sha": "0af4bde02e36febd4ba6607bc62e64c8db8ba747",
+  "check_run_id": 147329163451,
+  "status": "failure_before_job_start",
+  "reason": "GitHub reports failed account payments or a spending limit; no job execution",
+  "checks_run_locally": [
+    "cargo test --release -p weird-agrv2k",
+    "cargo clippy --release -p weird-agrv2k --all-targets -- -D warnings",
+    "sh scripts/check-docs.sh"
+  ]
+}

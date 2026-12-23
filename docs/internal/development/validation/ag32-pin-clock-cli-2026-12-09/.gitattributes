@@ -1,0 +1,3 @@
+# Preserve capture and patch bytes, including context-line spaces.
+*.csv -text -whitespace
+*.patch -text -whitespace

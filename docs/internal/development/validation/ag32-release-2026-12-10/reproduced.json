@@ -1,0 +1,15 @@
+{
+  "x86_64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-x86_64-unknown-linux-gnu.tar.xz",
+    "archive_sha256": "d4c150407d20084eecbeb3e2e921cd09ec06175a2be182f63a1a31a2ffecf81e",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true,
+    "recovered_stage": "Prior run passed its byte comparison and failed later at Docker capability execution; both package/repro log digests match the retained archive."
+  },
+  "aarch64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-aarch64-unknown-linux-gnu.tar.xz",
+    "archive_sha256": "0edcc5f3b8de40eb00e6a52422c04639c7ab36a4bb42c988d11989fd4b6ec139",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true
+  }
+}

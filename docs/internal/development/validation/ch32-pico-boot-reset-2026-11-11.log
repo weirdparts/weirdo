@@ -1,0 +1,20 @@
+09:40:55     Blocking waiting for file lock on package cache
+09:40:55     Blocking waiting for file lock on package cache
+09:40:55 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:40:55 Error: no USB ISP device appeared; no flash writes attempted
+09:41:56 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:41:56 Error: no USB ISP device appeared; no flash writes attempted
+09:42:56     Blocking waiting for file lock on package cache
+09:42:56     Blocking waiting for file lock on package cache
+09:42:56     Blocking waiting for file lock on package cache
+09:42:56 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:42:56 Error: no USB ISP device appeared; no flash writes attempted
+09:43:56 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:43:56 Error: no USB ISP device appeared; no flash writes attempted
+09:44:57 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:44:57 Error: no USB ISP device appeared; no flash writes attempted
+09:45:58 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:45:58 Error: no USB ISP device appeared; no flash writes attempted
+09:46:52 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:46:52 CH32X035C8T6[0x5123] UID a1b2c3d400000004: erase 25600 bytes, program/verify 25128 bytes
+09:46:52 {"chip":"CH32X035C8T6","reset_acknowledged":true,"uid":"a1b2c3d400000004","verified":true}

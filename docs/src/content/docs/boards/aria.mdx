@@ -1,0 +1,43 @@
+---
+title: Aria
+description: Find the buttons and LED on Aria V1 and check the chip over USB.
+---
+
+import AriaIdentify from '../../../components/AriaIdentify.astro';
+
+Aria is a small Bluetooth Low Energy board. Its CH572D chip includes a
+radio so it can communicate wirelessly with nearby devices.
+
+Weirdo can check which chip answers over USB. Building and uploading
+programs for Aria are still in development.
+
+## Find the buttons and LED
+
+Hold the board with the buttons facing you and the USB-C port at the top.
+
+| Where to look | What you'll find |
+| --- | --- |
+| Top right | Red light (D1). A high signal on PA11 turns it on. |
+| Left button | BOOT (SW1), connected to PA1 |
+| Right button | User button (SW2), connected to PA8. It can also act as reset. |
+| Top edge | USB-C connector for power and data |
+
+[Find the pins along each edge](/reference/pinouts/#aria).
+
+## Check the chip over USB
+
+This experimental check asks the chip for its model and leaves your
+saved program alone. Use a USB-C data cable. Start with Aria unplugged.
+
+<AriaIdentify />
+
+If your browser doesn't offer **Identify chip**, [install Weirdo](/start/install/)
+and run this command in a terminal.
+
+```sh
+weirdo --board aria info
+```
+
+Hold the left **BOOT** button while plugging in Aria, then release it.
+Look for **CH572**. Several boards use this chip, so check the **ARIA V1**
+marking too. To start your saved program again, reconnect without holding BOOT.

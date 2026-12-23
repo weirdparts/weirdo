@@ -1,0 +1,6 @@
+[       3 ms] sent "l"
+[     271 ms] disconnected 268 ms after the last send
+[  0.03 s] /dev/cu.usbmodem1101 USB 1209:d035;
+[     203 ms] TRAP mcause=0x00000002 mepc=0x000015ea mtval=0x00000000 crashes=3
+[    1525 ms] sent "x"
+[    1525 ms] crash example: p, t or l

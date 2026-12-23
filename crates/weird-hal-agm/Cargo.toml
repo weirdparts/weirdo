@@ -1,0 +1,32 @@
+[package]
+name = "weird-hal-agm"
+description = "Minimal AG32 RISC-V SRAM runtime for weird.parts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+ag32vf303kcu6 = []
+rt = []
+
+embassy-time-driver = ["rt", "dep:critical-section", "dep:riscv", "dep:embassy-time-driver", "dep:embassy-time-queue-utils", "dep:embedded-io-async", "dep:embassy-time"]
+
+[target.'cfg(target_arch = "riscv32")'.dependencies]
+riscv = { version = "0.16.1", default-features = false, features = ["critical-section-single-hart"], optional = true }
+
+[target.'cfg(not(target_has_atomic = "ptr"))'.dependencies]
+portable-atomic = { version = "1", default-features = false }
+
+[dependencies]
+critical-section = { version = "1.2.0", features = ["restore-state-bool"], optional = true }
+embassy-time-driver = { version = "0.2.2", features = ["tick-hz-4_000_000"], optional = true }
+embassy-time-queue-utils = { version = "0.3.2", optional = true }
+embedded-io-async = { version = "0.7.0", optional = true }
+embassy-time = { workspace = true, optional = true }
+
+[lints]
+workspace = true

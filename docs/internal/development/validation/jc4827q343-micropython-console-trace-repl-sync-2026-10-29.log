@@ -1,0 +1,69 @@
+
+>>> 
+>>> print('REPL' + '_OK', 6 * 7)
+REPL_OK 42
+>>> CONSOLE polls=1863025 rx=91 errors=9 ctrl=1 last=0d intr=-1
+IER LCR MCR USR RFL HALT PA1 CMU: 00000000 00000003 00000000 00000006 00000000 00000002 00000035 0000310a 
+
+>>> print('BREAK' + '_OK')
+BREAK_OK
+>>> import gc; x = [list(range(64)) for _ in range(48)]; gc.collect(); print('GC' + '_OK', len(x)); del x; gc.collect()
+GC_OK 48
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> import time; print('LOOP' + '_START'); time.sleep_ms(60000)
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+KeyboardInterrupt: 
+>>> import weird; print('LOOP' + '_START'); weird.sleep_ms(60000)
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+KeyboardInterrupt: 
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> print('QUEUED' + '_OK')
+QUEUED_OK
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxCONSOLE polls=1865941 rx=920 errors=10 ctrl=6 last=03 intr=-1
+IER LCR MCR USR RFL HALT PA1 CMU: 00000000 00000003 00000000 00000006 00000000 00000002 00000035 0000310a 
+xxxx
+>>> print(input('INPUT:'))
+INPUT:buffered text
+buffered text
+>>> import micropython; micropython.kbd_intr(4); print('ALT' + '_START'); exec('while True: pass')
+ALT_START
+Traceback (most recent call last):
+  File "<stdin>", in <module>
+  File "<string>", in <module>
+KeyboardInterrupt: 
+>>> 
+raw REPL; CTRL-B to exit
+>OK
+MPY: soft reboot
+STARTUP VM ready
+raw REPL; CTRL-B to exit
+>CONSOLE polls=1873739 rx=1055 errors=10 ctrl=7 last=04 intr=-1
+IER LCR MCR USR RFL HALT PA1 CMU: 00000000 00000003 00000000 00000006 00000000 00000002 00000035 0000310a 
+CONSOLE polls=1882632 rx=1055 errors=10 ctrl=7 last=04 intr=-1
+IER LCR MCR USR RFL HALT PA1 CMU: 00000000 00000003 00000000 00000006 00000000 00000002 00000035 0000310a 
+CONSOLE polls=1891524 rx=1055 errors=10 ctrl=7 last=04 intr=-1
+IER LCR MCR USR RFL HALT PA1 CMU: 00000000 00000003 00000000 00000006 00000000 00000002 00000035 0000310a 
+CONSOLE polls=1900417 rx=1055 errors=10 ctrl=7 last=04 intr=-1
+IER LCR MCR USR RFL HALT PA1 CMU: 00000000 00000003 00000000 00000006 00000000 00000002 00000035 0000310a 
+CONSOLE polls=1909310 rx=1055 errors=10 ctrl=7 last=04 intr=-1
+IER LCR MCR USR RFL HALT PA1 CMU: 00000000 00000003 00000000 00000006 00000000 00000002 00000035 0000310a 

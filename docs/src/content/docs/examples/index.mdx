@@ -1,0 +1,110 @@
+---
+title: Your next project
+description: Type a key to switch Chiare’s LED on and off, or use Rust to dim Diretta’s LED.
+---
+
+import BoardLab from '../../../components/BoardLab.astro';
+
+Keep your board connected as it was for the blink project. Pick the
+instructions for [Chiare](#chiare) or [Diretta](#diretta). If you'd like
+to keep your first program, save a copy of the project folder first.
+
+## Chiare
+
+**Use your keyboard as a light switch.** You'll send one character at a
+time over the same USB cable you used to upload your sketch.
+
+### Listen for two keys
+
+Open your [Chiare project](/boards/chiare/). Replace the contents of `src/main.cpp` with this sketch.
+
+```cpp
+#include <Arduino.h>
+
+void setup() {
+    Serial.begin(WEIRD_CONSOLE_BAUD);
+    pinMode(LED_BUILTIN, OUTPUT);
+    digitalWrite(LED_BUILTIN, LOW);
+}
+
+void loop() {
+    if (Serial.available()) {
+        int key = Serial.read();
+        if (key == '1') digitalWrite(LED_BUILTIN, HIGH);
+        if (key == '0') digitalWrite(LED_BUILTIN, LOW);
+    }
+}
+```
+
+`setup()` runs once. It opens the USB connection and turns the light off.
+Then `loop()` runs over and over. Each time a character arrives, the sketch
+checks whether it's a `1` or a `0`. Any other character leaves the light alone.
+
+### Try the switch
+
+Save the file. In a terminal in the `chiare-led` folder, upload the sketch.
+
+```sh
+weirdo flash
+```
+
+<BoardLab board="chiare" keyboard />
+
+To use the terminal, close any other serial monitor and run this command.
+
+```sh
+weirdo monitor
+```
+
+The terminal will look blank. Watch **D1** as you type **1** to turn it
+on and **0** to turn it off. Press **Ctrl+]** to close the connection.
+
+Try changing `'1'` and `'0'` in the sketch to `'y'` and `'n'`. Keep the
+single quotes. Save, upload and open the connection again.
+
+## Diretta
+
+**Dim the light with Rust.** What happens if you blink D2 a thousand
+times a second? Your eyes see a steady light. Leave it on for just a
+small part of each blink and it looks dimmer. That's how a technique
+called **pulse-width modulation** (PWM) controls brightness.
+
+### Change the circuit
+
+Open your [Diretta project](/boards/diretta/). In `weird.toml`, replace
+the four lines you added for `blink` with these three. Both circuits use
+the same pin, so only one can be in the file.
+
+```toml
+[env.prototype.fabric.cores.led]
+core = "pwm"
+pins = { out = "IO18" }
+```
+
+### Set the brightness
+
+The FPGA handles the blinking. Your Rust program tells it how fast to
+blink and how long to stay on.
+
+In `src/main.rs`, replace just the line `let _ = board::init();` with
+the following two lines. Keep the loop below them.
+
+```rust
+let mut led = board::init().fabric.led;
+led.set(1000, 100);
+```
+
+The first number sets the speed to 1,000 cycles per second. The second
+says how many thousandths of each cycle the LED stays on. Here, `100` means 10%.
+
+Save both files. In the `diretta-led` folder, run the project.
+
+```sh
+weirdo run
+```
+
+D2 should glow dimly. Change the second line to `led.set(1000, 900);`,
+save and run again. D2 now spends 90% of each cycle on. How much
+brighter does it look?
+
+For more projects, [choose a driver in the Rust HAL guide](/hal/#find-a-peripheral).

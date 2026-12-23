@@ -1,0 +1,17 @@
+[
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/parity_agrv2k_a",
+    "bytes": 188790625,
+    "reason": "completed regenerable parity-test device cache; preserves fixtures and images"
+  },
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/parity-agrv2k_b-devdb",
+    "bytes": 239389663,
+    "reason": "completed regenerable parity-test device cache; preserves fixtures and images"
+  },
+  {
+    "path": "/tmp/ag32-auto-place/target/tmp/fabric-cache",
+    "bytes": 232333402,
+    "reason": "golden/full parity run finished; remove completed and partially emitted regenerable device caches before rerunning four storage failures"
+  }
+]

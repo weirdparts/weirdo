@@ -1,0 +1,16 @@
+[
+  {
+    "path": "/build/user/.cache/weird-agrv2k/devdb/devdb_strict_pcf-0eb9fb64a42cd169",
+    "bytes": 38130934
+  },
+  {
+    "path": "/build/user/.cache/weird-agrv2k/devdb/devdb_strict_pcf-e5f4581c072cfb07",
+    "bytes": 38131193,
+    "reason": "Inactive completed generated cache; exclusive lease acquired. Managed qualifier uses a separate cache."
+  },
+  {
+    "path": "/build/user/.cache/weird-agrv2k/devdb/devdb_strict_pcf-e0f5a91f9622b5aa",
+    "bytes": 38130850,
+    "reason": "Inactive completed generated cache; exclusive lease acquired. Managed qualifier uses a separate cache."
+  }
+]

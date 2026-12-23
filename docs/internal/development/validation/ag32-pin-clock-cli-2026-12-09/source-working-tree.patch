@@ -1,0 +1,844 @@
+diff --git a/README.md b/README.md
+index dd0a54b..224502b 100644
+--- a/README.md
++++ b/README.md
+@@ -12,7 +12,7 @@ weirdware makes all of it.
+ Everything here is experimental. APIs can change, and the crates are not
+ published yet.
+ 
+-The documentation site will live at https://docs.weirdware.net. Until it goes
++The documentation site will live at <https://docs.weirdware.net>. Until it goes
+ live, read its sources in [`docs/src/content/docs/`](docs/src/content/docs/).
+ 
+ ## Supported boards
+diff --git a/crates/weird-agrv2k/src/agrv2k/flow.rs b/crates/weird-agrv2k/src/agrv2k/flow.rs
+index ba70f5a..0d7ff46 100644
+--- a/crates/weird-agrv2k/src/agrv2k/flow.rs
++++ b/crates/weird-agrv2k/src/agrv2k/flow.rs
+@@ -469,7 +469,7 @@ impl Arch {
+     }
+ 
+     /// `lock_fabric_ahb_haddr01_hsize_branches` (line 16774): extend the
+-    /// exact HSIZE[0]/HSIZE[2] nets to HADDR[0]/HADDR[1] along the retained
++    /// exact `HSIZE[0]`/`HSIZE[2]` nets to `HADDR[0]`/`HADDR[1]` along the retained
+     /// suffixes.
+     pub fn lock_fabric_ahb_haddr01_hsize_branches(&mut self) -> Result<()> {
+         let mut routes: BTreeMap<i32, Vec<Edge>> = BTreeMap::new();
+diff --git a/crates/weird-agrv2k/src/agrv2k/requirements.rs b/crates/weird-agrv2k/src/agrv2k/requirements.rs
+index 45f16e6..28c437c 100644
+--- a/crates/weird-agrv2k/src/agrv2k/requirements.rs
++++ b/crates/weird-agrv2k/src/agrv2k/requirements.rs
+@@ -1370,7 +1370,7 @@ pub fn init_depends_on(init: u64, input: i32) -> bool {
+     })
+ }
+ 
+-/// `direct_d_q_is_local_only`: Q drives exactly the same cell's I[3].
++/// `direct_d_q_is_local_only`: Q drives exactly the same cell's `I[3]`.
+ pub fn direct_d_q_is_local_only(ctx: &Ctx, cell: CellIdx) -> bool {
+     let Some(q_port) = ctx.cell(cell).ports.get(&ids::Q) else {
+         return false;
+diff --git a/crates/weird-agrv2k/src/bin/ag32-fabric.rs b/crates/weird-agrv2k/src/bin/ag32-fabric.rs
+index c59dd25..84ab6f7 100644
+--- a/crates/weird-agrv2k/src/bin/ag32-fabric.rs
++++ b/crates/weird-agrv2k/src/bin/ag32-fabric.rs
+@@ -1,6 +1,7 @@
+ //! The AG32 fabric toolchain as weirdo runs it.
+ //!
+ //! `ag32-fabric --version` prints the release date.
++//! `ag32-fabric --capabilities` reports supported optional request profiles as JSON.
+ //!
+ //! `ag32-fabric build REQUEST.json [--data DIR]` builds the design the request
+ //! describes (see [`weird_agrv2k::build::request`]), trying the placement
+@@ -62,6 +63,9 @@ fn start_seed<'s>(
+     build_request.no_native_clock_enable = !request.native_clock_enable;
+     build_request.no_hard_carry = !request.hard_carry;
+     build_request.env = request.options.clone();
++    if request.options.get("AGRV2K_PIN_CLOCK0").map(String::as_str) == Some("1") {
++        build_request.cap = 0;
++    }
+     build_request.cancel = Some(cancel.clone());
+     let sender = sender.clone();
+     scope.spawn(move || {
+@@ -262,6 +266,13 @@ fn main() -> Result<()> {
+             println!("ag32-fabric {}", weird_agrv2k::VERSION);
+             Ok(())
+         }
++        Some("--capabilities") => {
++            println!(
++                "{}",
++                serde_json::json!({"format":1,"pin_clock":{"device":"AGRV2KQ32","pin":21,"max_hz":500000}})
++            );
++            Ok(())
++        }
+         Some("build") => {
+             let path = args
+                 .get(1)
+diff --git a/crates/weird-agrv2k/src/build/mod.rs b/crates/weird-agrv2k/src/build/mod.rs
+index 636a767..457dae7 100644
+--- a/crates/weird-agrv2k/src/build/mod.rs
++++ b/crates/weird-agrv2k/src/build/mod.rs
+@@ -464,6 +464,14 @@ impl Builder<'_> {
+                 "AGRV2K_CORE_DIVIDER".into(),
+                 (sysclk / freq).max(1).to_string(),
+             );
++        } else if env.get("AGRV2K_PIN_CLOCK0").map(String::as_str) == Some("1") {
++            let rate = env
++                .get("AGRV2K_PIN_CLOCK_HZ")
++                .map(String::as_str)
++                .unwrap_or("unspecified");
++            lines.push(format!(
++                "[build] clock: emitted processor PLL = {freq} MHz, external PIN21 core limit = {rate} Hz"
++            ));
+         } else {
+             lines.push(format!(
+                 "[build] clock: timing target and emitted PLL = {freq} MHz"
+@@ -1310,7 +1318,16 @@ impl Builder<'_> {
+                 if let Some(stem) = &replay {
+                     write_replay(stem, &cmd, &devdb_s, &env, &synth_json);
+                 }
+-                let run = run_attempt(&popts, Env::from_vars(env.clone()));
++                let mut attempt_env = env.clone();
++                if generic_place
++                    && env.get("AGRV2K_ROUTING_FEEDBACK").map(String::as_str) != Some("0")
++                {
++                    attempt_env.insert(
++                        "AGRV2K_ROUTING_HEAT".into(),
++                        tmp.join("route-heat.json").to_string_lossy().into_owned(),
++                    );
++                }
++                let run = run_attempt(&popts, Env::from_vars(attempt_env));
+                 let pnr_secs = t_pnr.elapsed();
+                 if let Some(stem) = &replay {
+                     let mut text = run.log.clone();
+diff --git a/crates/weird-agrv2k/src/build/request.rs b/crates/weird-agrv2k/src/build/request.rs
+index d31ab6f..addf836 100644
+--- a/crates/weird-agrv2k/src/build/request.rs
++++ b/crates/weird-agrv2k/src/build/request.rs
+@@ -17,6 +17,9 @@
+ //! signals (a core instance); the pin delays name top-level ports.
+ //! ```
+ //! Files are named relative to `directory`. Unknown fields are refused.
++//! Optional `pin_clock_hz` selects the bounded Q32 PIN21/buffer-0 profile for
++//! autonomous cores. It is a maximum input rate in 1..500000 Hz, independent
++//! of the processor's `sysclk_mhz`, and cannot be combined with `timing_mhz`.
+ 
+ use super::Project;
+ use anyhow::{Context, Result, bail, ensure};
+@@ -37,6 +40,7 @@ const FIELDS: &[&str] = &[
+     "hse_mhz",
+     "sysclk_mhz",
+     "timing_mhz",
++    "pin_clock_hz",
+     "core_instances",
+     "pull_ups",
+     "usb_divider",
+@@ -208,6 +212,20 @@ impl FabricRequest {
+         };
+ 
+         let mut options = BTreeMap::new();
++        if let Some(hz) = number(m, "pin_clock_hz")? {
++            ensure!(
++                device == "AGRV2KQ32" && (1..=500_000).contains(&hz),
++                "pin_clock_hz requires Q32 and a rate in 1..500000"
++            );
++            ensure!(
++                number(m, "timing_mhz")?.is_none(),
++                "pin_clock_hz cannot be combined with timing_mhz"
++            );
++            options.insert("AGRV2K_PIN_CLOCK0".into(), "1".into());
++            options.insert("AGRV2K_PIN_CLOCK_HZ".into(), hz.to_string());
++            options.insert("AGRV2K_CLK_SEAM".into(), "0".into());
++        }
++
+         let pull_ups = strings(m.get("pull_ups").unwrap_or(&Value::Null), "pull_ups")?;
+         options.insert("AGRV2K_Q32_PULLUP".to_string(), pull_ups.join(","));
+         for (key, option) in [
+@@ -321,6 +339,22 @@ mod tests {
+     const MINIMAL: &str = r#"{"format": 1, "directory": "/d", "device": "AGRV2KQ32",
+         "sources": ["top.v"], "seed_waves": [[1]]}"#;
+ 
++    #[test]
++    fn bounded_pin_clock_request_is_checked() {
++        let with = |value: &str| MINIMAL.replacen('{', &format!("{{\"pin_clock_hz\":{value},"), 1);
++        let request = FabricRequest::parse(&with("500000")).unwrap();
++        assert_eq!(request.options["AGRV2K_PIN_CLOCK0"], "1");
++        assert_eq!(request.options["AGRV2K_PIN_CLOCK_HZ"], "500000");
++        assert_eq!(request.options["AGRV2K_CLK_SEAM"], "0");
++        for value in ["0", "500001", "0.5", "true", "\"500000\""] {
++            assert!(FabricRequest::parse(&with(value)).is_err());
++        }
++        assert!(FabricRequest::parse(&with("500000").replace("AGRV2KQ32", "AGRV2KL48")).is_err());
++        assert!(
++            FabricRequest::parse(&with("500000").replacen('{', "{\"timing_mhz\":10,", 1)).is_err()
++        );
++    }
++
+     #[test]
+     fn typed_fields_set_engine_options() {
+         let r = FabricRequest::parse(
+diff --git a/crates/weird-agrv2k/src/emit/meta.rs b/crates/weird-agrv2k/src/emit/meta.rs
+index 7ef4799..34ead5f 100644
+--- a/crates/weird-agrv2k/src/emit/meta.rs
++++ b/crates/weird-agrv2k/src/emit/meta.rs
+@@ -158,7 +158,7 @@ const SIDECAR_FIELDS: [&str; 13] = [
+ ];
+ 
+ /// `shared["routing_tier_records"]` as `(rows, meta)`: rows keyed by
+-/// [`SIDECAR_FIELDS`] with `str()`-formatted values, meta in Python insertion
++/// `SIDECAR_FIELDS` with `str()`-formatted values, meta in Python insertion
+ /// order.
+ pub type TierRecords = (Vec<IndexMap<String, String>>, IndexMap<String, Value>);
+ 
+diff --git a/crates/weird-agrv2k/src/front/buffers.rs b/crates/weird-agrv2k/src/front/buffers.rs
+index a51636d..e54c7a3 100644
+--- a/crates/weird-agrv2k/src/front/buffers.rs
++++ b/crates/weird-agrv2k/src/front/buffers.rs
+@@ -245,7 +245,7 @@ fn truthy(v: &Value) -> bool {
+ }
+ 
+ /// `bram_pin_buffer.py`: put an identity LUT between a non-LUT driver and
+-/// BRAM AddressA[4], whose qualified source slot splits F and Q.
++/// BRAM `AddressA[4]`, whose qualified source slot splits F and Q.
+ pub fn bram_pin_buffer(design: &mut Value) -> Result<Report> {
+     const SPLIT_PINS: [(&str, usize); 1] = [("AddressA", 4)];
+     let cells = top_cells(design)?;
+diff --git a/crates/weird-agrv2k/src/front/qin.rs b/crates/weird-agrv2k/src/front/qin.rs
+index 09a4795..c75b7bf 100644
+--- a/crates/weird-agrv2k/src/front/qin.rs
++++ b/crates/weird-agrv2k/src/front/qin.rs
+@@ -439,7 +439,7 @@ fn scalar_int(conns: &Map<String, Value>, port: &str) -> Option<i64> {
+     }
+ }
+ 
+-/// Lower own-Q feedback onto the internal Qin path at LUT input C (I[2]),
++/// Lower own-Q feedback onto the internal Qin path at LUT input C (`I[2]`),
+ /// keeping F observers on a combinational copy.
+ pub fn lower_local_qin_feedback(d: &mut Value, env: &QinEnv) -> Result<(usize, bool)> {
+     let mut count = 0;
+@@ -670,7 +670,7 @@ fn dff_q_by_d(cells: &Map<String, Value>) -> Result<HashMap<String, Value>> {
+     Ok(map)
+ }
+ 
+-/// Move registered self-feedback to direct D/I[3] and tag the native
++/// Move registered self-feedback to direct `D/I[3]` and tag the native
+ /// direct-D pool membership of one- to three-cell compositions.
+ pub fn permute_selffb_to_input_d(d: &mut Value) -> Result<(usize, bool)> {
+     const PIN: usize = 3;
+@@ -849,7 +849,7 @@ pub fn permute_selffb_to_input_d(d: &mut Value) -> Result<(usize, bool)> {
+     Ok((changed, dirty))
+ }
+ 
+-/// Move a LUT's single cell-to-cell read onto input D/I[3].
++/// Move a LUT's single cell-to-cell read onto input `D/I[3]`.
+ pub fn permute_reads_to_input_d(d: &mut Value) -> Result<(usize, bool)> {
+     const PIN: usize = 3;
+     let mut changed = 0;
+diff --git a/crates/weird-agrv2k/src/place/heap.rs b/crates/weird-agrv2k/src/place/heap.rs
+index 73e62e0..db4b956 100644
+--- a/crates/weird-agrv2k/src/place/heap.rs
++++ b/crates/weird-agrv2k/src/place/heap.rs
+@@ -273,6 +273,7 @@ struct Heap<'a, A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> {
+     offset: Vec<Loc>,
+     bucket: Vec<Id>,
+     crit: Vec<Vec<f32>>,
++    routing_heat: super::congestion::RoutingHeat,
+     solve_time: f64,
+     cl_time: f64,
+     sl_time: f64,
+@@ -300,6 +301,7 @@ pub fn place_heap<A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized>(
+         }
+     }
+     update_timing(arch, tmg);
++    let routing_heat = super::congestion::RoutingHeat::load(arch.ctx())?;
+     let mut p = Heap {
+         arch,
+         tmg,
+@@ -317,6 +319,7 @@ pub fn place_heap<A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized>(
+         offset,
+         bucket,
+         crit: Vec::new(),
++        routing_heat,
+         solve_time: 0.0,
+         cl_time: 0.0,
+         sl_time: 0.0,
+@@ -1707,6 +1710,18 @@ impl<'p, 'a, A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> CutSpreader<'p, 'a,
+         let mut right_cells = vec![0; nb];
+         let mut left_bels = vec![0; nb];
+         let mut right_bels = r.bels.clone();
++        let weighted_at = |s: &Self, i: i32, j: i32, t: usize| {
++            let (x, y) = if dir { (j, i) } else { (i, j) };
++            f64::from(s.bels_at(x, y, t)) * s.p.routing_heat.factor(x, y)
++        };
++        let mut left_weighted = vec![0.0f64; nb];
++        let mut right_weighted: Vec<f64> = (0..nb)
++            .map(|t| {
++                (lo..=hi)
++                    .map(|i| (olo..=ohi).map(|j| weighted_at(self, i, j, t)).sum::<f64>())
++                    .sum()
++            })
++            .collect();
+         for (i, &c) in cut.iter().enumerate() {
+             let t = self.type_index(c).unwrap();
+             if i as i32 <= pivot {
+@@ -1722,15 +1737,18 @@ impl<'p, 'a, A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> CutSpreader<'p, 'a,
+                 let slither: i32 = (olo..=ohi).map(|j| at(self, i, j, t)).sum();
+                 left_bels[t] += slither;
+                 right_bels[t] -= slither;
++                let weighted: f64 = (olo..=ohi).map(|j| weighted_at(self, i, j, t)).sum();
++                left_weighted[t] += weighted;
++                right_weighted[t] -= weighted;
+             }
+             if (i - trimmed_l) + 1 >= clearance_l && (trimmed_r - i) + 1 >= clearance_r {
+                 let mut au = 0.0;
+                 for t in 0..nb {
+                     // nextpnr's build contracts this into a fused multiply-add.
+                     au = ((left_cells[t] + right_cells[t]) as f64).mul_add(
+-                        (left_cells[t] as f64 / left_bels[t].max(1) as f64
+-                            - right_cells[t] as f64 / right_bels[t].max(1) as f64)
+-                            .abs(),
++                        (left_cells[t] as f64 / left_weighted[t].max(1.0)
++                            - right_cells[t] as f64 / right_weighted[t].max(1.0))
++                        .abs(),
+                         au,
+                     );
+                 }
+@@ -1745,10 +1763,14 @@ impl<'p, 'a, A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> CutSpreader<'p, 'a,
+         }
+         left_bels.fill(0);
+         right_bels.fill(0);
++        left_weighted.fill(0.0);
++        right_weighted.fill(0.0);
+         for x in r.x0..=(if dir { r.x1 } else { best_tgt_cut }) {
+             for y in r.y0..=(if dir { best_tgt_cut } else { r.y1 }) {
+                 for t in 0..nb {
+                     left_bels[t] += self.bels_at(x, y, t);
++                    left_weighted[t] +=
++                        f64::from(self.bels_at(x, y, t)) * self.p.routing_heat.factor(x, y);
+                 }
+             }
+         }
+@@ -1756,6 +1778,8 @@ impl<'p, 'a, A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> CutSpreader<'p, 'a,
+             for y in (if dir { best_tgt_cut + 1 } else { r.y0 })..=r.y1 {
+                 for t in 0..nb {
+                     right_bels[t] += self.bels_at(x, y, t);
++                    right_weighted[t] +=
++                        f64::from(self.bels_at(x, y, t)) * self.p.routing_heat.factor(x, y);
+                 }
+             }
+         }
+@@ -1765,8 +1789,8 @@ impl<'p, 'a, A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> CutSpreader<'p, 'a,
+         let part_overutil = |lc: &[i32], rc: &[i32], right: bool| {
+             let mut delta = 0.0;
+             for t in 0..nb {
+-                delta += lc[t] as f64 / left_bels[t].max(1) as f64
+-                    - rc[t] as f64 / right_bels[t].max(1) as f64;
++                delta += lc[t] as f64 / left_weighted[t].max(1.0)
++                    - rc[t] as f64 / right_weighted[t].max(1.0);
+             }
+             if right { delta < 0.0 } else { delta > 0.0 }
+         };
+diff --git a/crates/weird-agrv2k/src/place/mod.rs b/crates/weird-agrv2k/src/place/mod.rs
+index e929c8d..447a6b5 100644
+--- a/crates/weird-agrv2k/src/place/mod.rs
++++ b/crates/weird-agrv2k/src/place/mod.rs
+@@ -6,6 +6,7 @@
+ //! as [`RouteArch`]); legality checks take `&self`.
+ 
+ pub mod common;
++pub mod congestion;
+ pub mod fast_bels;
+ pub mod heap;
+ pub mod sa;
+diff --git a/crates/weird-agrv2k/src/route/router2.rs b/crates/weird-agrv2k/src/route/router2.rs
+index d6c079b..25e1e94 100644
+--- a/crates/weird-agrv2k/src/route/router2.rs
++++ b/crates/weird-agrv2k/src/route/router2.rs
+@@ -1595,6 +1595,27 @@ impl<'r, A: RouteArch + ?Sized> Router2<'r, A> {
+         }
+     }
+ 
++    fn save_placement_heat(&self) {
++        let Some(path) = self.arch.ctx().env.get("AGRV2K_ROUTING_HEAT") else {
++            return;
++        };
++        let usage: Vec<_> = self
++            .curr_cong
++            .iter()
++            .map(|count| count.load(Relaxed))
++            .collect();
++        if let Err(error) = crate::place::congestion::RoutingHeat::write(
++            self.arch.ctx(),
++            std::path::Path::new(path),
++            &self.hist_cong,
++            &usage,
++        ) {
++            self.arch.log_info(&format!(
++                "Warning: could not save placement congestion feedback: {error}\n"
++            ));
++        }
++    }
++
+     /// Each overused wire and the nets using it.
+     fn overuse_report(&mut self) -> String {
+         let ctx = self.arch.ctx();
+@@ -1741,7 +1762,10 @@ impl<'r, A: RouteArch + ?Sized> Router2<'r, A> {
+         let mut best_overuse = i64::MAX;
+         let mut best_iter = 0;
+         loop {
+-            self.arch.ctx().check_deadline()?;
++            if let Err(error) = self.arch.ctx().check_deadline() {
++                self.save_placement_heat();
++                return Err(error);
++            }
+             rng.sorted_shuffle(&mut self.route_queue);
+             if self.timing_driven && self.route_queue.len() >= 30 {
+                 for &n in &self.route_queue {
+@@ -1760,7 +1784,10 @@ impl<'r, A: RouteArch + ?Sized> Router2<'r, A> {
+                 self.route_queue
+                     .sort_by(|&a, &b| crit[b].partial_cmp(&crit[a]).unwrap_or(Ordering::Equal));
+             }
+-            self.do_route(rng)?;
++            if let Err(error) = self.do_route(rng) {
++                self.save_placement_heat();
++                return Err(error);
++            }
+             self.update_route_delays();
+             self.route_queue.clear();
+             self.update_congestion();
+@@ -1829,12 +1856,14 @@ impl<'r, A: RouteArch + ?Sized> Router2<'r, A> {
+             if let Some(stall) = self.cfg.stall_iterations
+                 && iter - best_iter >= stall
+             {
++                self.save_placement_heat();
+                 bail!(
+                     "router2 stalled: overuse {best_overuse} has not improved for {stall} iterations, so this placement is probably unroutable (try another seed); overused:{}",
+                     self.overuse_report()
+                 );
+             }
+             if self.cfg.max_iterations.is_some_and(|m| iter > m) {
++                self.save_placement_heat();
+                 bail!(
+                     "router2 gave up after {} iterations with {} nets failing; overused:{}",
+                     iter - 1,
+diff --git a/crates/weird-board-config/src/ag32.rs b/crates/weird-board-config/src/ag32.rs
+index 60c4cfa..c413621 100644
+--- a/crates/weird-board-config/src/ag32.rs
++++ b/crates/weird-board-config/src/ag32.rs
+@@ -153,6 +153,10 @@ pub fn validate_resolved(r: &Resolved) -> Result<()> {
+     );
+     if let Some(fabric) = &r.fabric {
+         fabric.validate()?;
++        ensure!(
++            fabric.external_clock.is_none() || r.boot == BOOT,
++            "external-clock fabric currently requires SRAM boot; persistent qualification is incomplete"
++        );
+         // The host stages the fabric image in SRAM under the stack.
+         ensure!(
+             r.boot != BOOT
+diff --git a/crates/weird-board-config/src/fabric.rs b/crates/weird-board-config/src/fabric.rs
+index 9ebe8f7..5cc9ff5 100644
+--- a/crates/weird-board-config/src/fabric.rs
++++ b/crates/weird-board-config/src/fabric.rs
+@@ -105,11 +105,25 @@ pub struct Fabric {
+     /// PLL and are timed at this rate.
+     #[serde(default, skip_serializing_if = "Option::is_none")]
+     pub core_mhz: Option<u32>,
++    /// External clock for autonomous project cores. The qualified Q32 profile
++    /// uses PIN21, buffer 0 and at most 500 kHz, with no processor connections.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub external_clock: Option<ExternalClock>,
+     /// Timing exceptions and pin delays.
+     #[serde(default, skip_serializing_if = "Timing::is_empty")]
+     pub timing: Timing,
+ }
+ 
++/// A bounded external source; `max_hz` is the fastest rate the driver may supply.
++#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
++#[serde(deny_unknown_fields)]
++pub struct ExternalClock {
++    /// Board pin name or alias, resolving to the qualified PIN21 input.
++    pub pin: String,
++    /// Maximum external input frequency in hertz, including frequency tolerance.
++    pub max_hz: u32,
++}
++
+ /// `[fabric.timing]`: what the router may relax or must add to its checks.
+ #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+ #[serde(deny_unknown_fields)]
+@@ -880,6 +894,9 @@ pub fn clock_hz(fabric: &Fabric) -> u32 {
+ 
+ /// The cores' clock: `core_mhz`, or the system clock.
+ pub fn core_hz(fabric: &Fabric) -> u32 {
++    if let Some(clock) = &fabric.external_clock {
++        return clock.max_hz;
++    }
+     fabric
+         .core_mhz
+         .map_or_else(|| clock_hz(fabric), |mhz| mhz * 1_000_000)
+@@ -893,6 +910,20 @@ fn has_usb(fabric: &Fabric) -> bool {
+ }
+ 
+ fn check_clock(fabric: &Fabric) -> Result<()> {
++    if let Some(clock) = &fabric.external_clock {
++        ensure!(
++            package_pin(&clock.pin)? == 21,
++            "[fabric.external_clock] supports PIN21 only"
++        );
++        ensure!(
++            (1..=500_000).contains(&clock.max_hz),
++            "[fabric.external_clock] max_hz must be 1..500000"
++        );
++        ensure!(
++            fabric.core_mhz.is_none(),
++            "external_clock and core_mhz cannot be combined"
++        );
++    }
+     if let Some(core) = fabric.core_mhz {
+         let system = clock_hz(fabric) / 1_000_000;
+         if core > system {
+@@ -931,6 +962,9 @@ fn instances(fabric: &Fabric) -> Result<Vec<Instance<'_>>> {
+     check_clock(fabric)?;
+     let clock_hz = core_hz(fabric);
+     let mut used = BTreeMap::new();
++    if fabric.external_clock.is_some() {
++        used.insert(21, "external clock");
++    }
+     for (name, core) in &fabric.cores {
+         let analog = ANALOG_PINS
+             .iter()
+@@ -1150,6 +1184,16 @@ fn instances(fabric: &Fabric) -> Result<Vec<Instance<'_>>> {
+         };
+         out.push(instance);
+     }
++    if fabric.external_clock.is_some() {
++        ensure!(
++            fabric.cores.values().all(|core| core.source.is_some())
++                && out.iter().all(|instance| instance.registers == 0
++                    && !instance.master
++                    && !instance.interrupt
++                    && instance.handle == Handle::Core),
++            "external_clock requires autonomous project cores without registers, bus masters, interrupts or processor peripherals"
++        );
++    }
+     ensure!(
+         out.iter().filter(|i| i.registers != 0).count() <= MAX_BUS_CORES,
+         "at most {MAX_BUS_CORES} fabric cores can have registers"
+@@ -1279,6 +1323,8 @@ pub struct Design {
+     pub clock_mhz: u32,
+     /// Rate to time the fabric at, when its cores run below `clock_mhz`.
+     pub timing_mhz: Option<u32>,
++    /// Maximum external clock rate for the bounded PIN21 profile.
++    pub pin_clock_hz: Option<u32>,
+     /// Seconds each place-and-route attempt may take.
+     pub route_seconds: u32,
+     /// Pack for size (see [`Fabric::dense`]).
+@@ -1419,7 +1465,7 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
+         (bus.is_empty() && !instances.iter().any(|i| i.master)) || system_mhz <= BUS_MAX_MHZ,
+         "[fabric] clock_mhz = {system_mhz}: cores the processor reaches over its bus (registers or `master = true`) work up to {BUS_MAX_MHZ} MHz"
+     );
+-    let split = core_hz(fabric) != clock_hz(fabric);
++    let split = fabric.external_clock.is_none() && core_hz(fabric) != clock_hz(fabric);
+     let mut verilog = String::new();
+     let mut seen = BTreeSet::new();
+     for instance in &instances {
+@@ -1452,10 +1498,15 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
+         )?;
+     }
+     let mut ports = Vec::new();
+-    if bus.is_empty() {
++    if fabric.external_clock.is_some() {
++        ports.push("input wire pin_clock".to_owned());
++    } else if bus.is_empty() {
+         ports.push("input wire clk".to_owned());
+     }
+     let mut pcf = String::new();
++    if fabric.external_clock.is_some() {
++        writeln!(pcf, "set_io pin_clock PIN_21")?;
++    }
+     for instance in &instances {
+         for (direction, list) in [
+             ("input", &instance.inputs),
+@@ -1473,6 +1524,11 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
+         "(* top *) module top(\n  {}\n);",
+         ports.join(",\n  ")
+     )?;
++    if fabric.external_clock.is_some() {
++        verilog.push_str(
++            "  wire clk;\n  AG32_PIN_CLKBUF0 external_clock_buffer(.I(pin_clock), .CLK(clk));\n",
++        );
++    }
+     if !bus.is_empty() {
+         // Up to WAITLESS_BUS_HZ a transfer takes one data phase: the address
+         // phase is registered, the write lands and the read is answered in the
+@@ -1659,6 +1715,7 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
+         usb: instances.iter().any(|i| i.handle == Handle::Usb),
+         clock_mhz: clock_hz(fabric) / 1_000_000,
+         timing_mhz: split.then(|| core_hz(fabric) / 1_000_000),
++        pin_clock_hz: fabric.external_clock.as_ref().map(|clock| clock.max_hz),
+         route_seconds: fabric.route_seconds.unwrap_or(120).max(1),
+         dense: fabric.dense,
+         lut_adders: fabric.lut_adders,
+@@ -1839,7 +1896,7 @@ pub fn board_source(fabric: &Fabric, image: u32, baud: u32) -> Result<String> {
+     let clock = clock_hz(fabric);
+     let core_clock = core_hz(fabric);
+     Ok(format!(
+-        "/// One handle per core in `[fabric.cores]`.\npub struct Fabric {{\n{fields}}}\n/// The chip and the cores loaded into its fabric.\npub struct Board {{\n    pub chip: weird_hal::chip::Peripherals,\n    pub fabric: Fabric,\n}}\n/// Fabric and bus clock in hertz, if the fabric PLL locks.\npub const FABRIC_CLOCK_HZ: u32 = {clock};\n/// Clock of the fabric cores in hertz (`core_mhz`, or the system clock).\npub const CORE_CLOCK_HZ: u32 = {core_clock};\n/// Load the fabric and take its cores. Call once.\npub fn init() -> Board {{\n    let chip = weird_hal::chip::init();\n    // SAFETY: a complete image for this part is at this address before the\n    // program starts, and the handles below match the cores built into it.\n    let fabric = unsafe {{\n        let clock_hz = weird_hal::chip::fabric::start({image:#x} as *const u32, {jtag}, FABRIC_CLOCK_HZ);\n        let _ = clock_hz;\n        Fabric {{\n{values}        }}\n    }};\n    Board {{ chip, fabric }}\n}}\n"
++        "/// One handle per core in `[fabric.cores]`.\npub struct Fabric {{\n{fields}}}\n/// The chip and the cores loaded into its fabric.\npub struct Board {{\n    pub chip: weird_hal::chip::Peripherals,\n    pub fabric: Fabric,\n}}\n/// Fabric and bus clock in hertz, if the fabric PLL locks.\npub const FABRIC_CLOCK_HZ: u32 = {clock};\n/// Configured core clock in hertz; maximum input rate for an external clock.\npub const CORE_CLOCK_HZ: u32 = {core_clock};\n/// Load the fabric and take its cores. Call once.\npub fn init() -> Board {{\n    let chip = weird_hal::chip::init();\n    // SAFETY: a complete image for this part is at this address before the\n    // program starts, and the handles below match the cores built into it.\n    let fabric = unsafe {{\n        let clock_hz = weird_hal::chip::fabric::start({image:#x} as *const u32, {jtag}, FABRIC_CLOCK_HZ);\n        let _ = clock_hz;\n        Fabric {{\n{values}        }}\n    }};\n    Board {{ chip, fabric }}\n}}\n"
+     ))
+ }
+ 
+@@ -1851,6 +1908,47 @@ mod tests {
+         toml::from_str(text).unwrap()
+     }
+ 
++    #[test]
++    fn external_clock_is_autonomous_and_reserves_its_pad() {
++        let mut fabric = parse(
++            "external_clock = { pin = \"U0_RX\", max_hz = 500000 }\n[cores.count]\nsource = \"count.v\"\nmodule = \"count\"\noutputs = { lo = \"IO14\", hi = \"IO7\" }\n",
++        );
++        fabric.cores.get_mut("count").unwrap().verilog = Some("module count(input clk, output lo, output hi); reg [7:0] n=0; always @(posedge clk) n<=n+1'b1; assign lo=n[0]; assign hi=n[7]; endmodule".into());
++        let generated = design(&fabric).unwrap();
++        assert_eq!(generated.pin_clock_hz, Some(500000));
++        assert_eq!(generated.clock_mhz, 10);
++        assert_eq!(generated.timing_mhz, None);
++        assert!(generated.pcf.contains("set_io pin_clock PIN_21"));
++        assert!(
++            generated
++                .verilog
++                .contains("AG32_PIN_CLKBUF0 external_clock_buffer")
++        );
++        let board = board_source(&fabric, 0x20002000, 115200).unwrap();
++        assert!(board.contains("CORE_CLOCK_HZ: u32 = 500000"));
++        let mut bad = fabric.clone();
++        bad.cores.get_mut("count").unwrap().registers = 1;
++        assert!(design(&bad).is_err());
++        let mut bad = fabric.clone();
++        bad.cores
++            .get_mut("count")
++            .unwrap()
++            .outputs
++            .insert("extra".into(), "U0_RX".into());
++        assert!(design(&bad).is_err());
++        let mut bad = fabric.clone();
++        bad.core_mhz = Some(10);
++        assert!(design(&bad).is_err());
++        for rate in [0, 500001] {
++            let mut bad = fabric.clone();
++            bad.external_clock.as_mut().unwrap().max_hz = rate;
++            assert!(design(&bad).is_err());
++        }
++        let mut bad = fabric;
++        bad.external_clock.as_mut().unwrap().pin = "IO14".into();
++        assert!(design(&bad).is_err());
++    }
++
+     #[test]
+     fn a_clocked_design_without_registers_takes_the_clock_as_a_port() {
+         let fabric = parse(
+diff --git a/crates/weird-hal-agm/src/flash.rs b/crates/weird-hal-agm/src/flash.rs
+index 44e7d5e..a14b691 100644
+--- a/crates/weird-hal-agm/src/flash.rs
++++ b/crates/weird-hal-agm/src/flash.rs
+@@ -50,7 +50,7 @@ pub struct Flash {
+ /// Start the operation set up in CR and wait for it. The controller must not
+ /// be fetching code when it starts, so this runs from SRAM after an idle of
+ /// 256 cycles per step of the flash clock divider, as AGM's SDK does.
+-#[unsafe(link_section = ".data.flash_start")]
++#[cfg_attr(target_arch = "riscv32", unsafe(link_section = ".data.flash_start"))]
+ #[inline(never)]
+ fn start_and_wait(extra: u32) {
+     // SAFETY: the flash controller's registers; no flash is read meanwhile.
+@@ -65,7 +65,7 @@ fn start_and_wait(extra: u32) {
+ }
+ 
+ /// Program one word and wait, from SRAM.
+-#[unsafe(link_section = ".data.flash_program")]
++#[cfg_attr(target_arch = "riscv32", unsafe(link_section = ".data.flash_program"))]
+ #[inline(never)]
+ fn program_word(address: u32, value: u32) {
+     // SAFETY: the caller has unlocked the controller and checked the address.
+diff --git a/crates/weirdo/src/backends/ag32.rs b/crates/weirdo/src/backends/ag32.rs
+index fa589fc..6dd690b 100644
+--- a/crates/weirdo/src/backends/ag32.rs
++++ b/crates/weirdo/src/backends/ag32.rs
+@@ -221,13 +221,35 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<PathB
+         return Ok(None);
+     };
+     let design = fabric::design(cores)?;
++    let pin_clock_identity = design
++        .pin_clock_hz
++        .map(|hz| format!("pin-clock:{hz}"))
++        .unwrap_or_default();
+     let engine = tools.ag32_fabric()?;
++    if let Some(hz) = design.pin_clock_hz {
++        let capability = Command::new(&engine.exe).arg("--capabilities").output()?;
++        let supported = capability.status.success()
++            && serde_json::from_slice::<serde_json::Value>(&capability.stdout).is_ok_and(|value| {
++                value["format"] == 1
++                    && value["pin_clock"]["device"] == "AGRV2KQ32"
++                    && value["pin_clock"]["pin"] == 21
++                    && value["pin_clock"]["max_hz"]
++                        .as_u64()
++                        .is_some_and(|max| u64::from(hz) <= max)
++            });
++        ensure!(
++            supported,
++            "the selected fabric engine does not support the PIN21 external clock; select a toolchain with pin-clock support or a current source engine"
++        );
++    }
++
+     let digest = Sha256::new()
+         .chain_update(&engine.identity)
+         .chain_update([0])
+         .chain_update(&design.verilog)
+         .chain_update([0])
+         .chain_update(&design.pcf)
++        .chain_update(pin_clock_identity.as_bytes())
+         .chain_update([0])
+         .chain_update(&design.pull_ups)
+         .chain_update(design.clock_mhz.to_le_bytes())
+@@ -298,6 +320,9 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<PathB
+         "attempt_timeout": design.route_seconds,
+     });
+     let mut request = request;
++    if let Some(hz) = design.pin_clock_hz {
++        request["pin_clock_hz"] = serde_json::json!(hz);
++    }
+     if design.allow_timing_failure {
+         request["timing_allow_fail"] = serde_json::Value::Bool(true);
+     }
+@@ -353,7 +378,7 @@ pub fn info(tools: &Tools) -> Result<()> {
+ ///
+ /// This is a single attempt. It never retries a failed write and never touches
+ /// flash or option bytes.
+-pub fn run(tools: &Tools, image: &[u8], fabric: Option<&Path>) -> Result<()> {
++pub fn run(tools: &Tools, image: &[u8], fabric: Option<&Path>, external_clock: bool) -> Result<()> {
+     ensure!(
+         image.len() <= (FABRIC_STAGE - SRAM_START) as usize,
+         "AG32 image exceeds the SRAM below the staged fabric"
+@@ -385,7 +410,9 @@ pub fn run(tools: &Tools, image: &[u8], fabric: Option<&Path>) -> Result<()> {
+             "the fabric image was not accepted: configuration status {:#010x}; the program stopped before using it",
+             words[4]
+         );
+-        if words[5] & 3 == 2 {
++        if external_clock {
++            println!("Fabric configured; autonomous cores use the external PIN21 clock");
++        } else if words[5] & 3 == 2 {
+             println!("Fabric configured, clocked from its PLL");
+         } else {
+             println!(
+diff --git a/crates/weirdo/src/main.rs b/crates/weirdo/src/main.rs
+index 8ae2595..f74de13 100644
+--- a/crates/weirdo/src/main.rs
++++ b/crates/weirdo/src/main.rs
+@@ -817,7 +817,12 @@ fn ag32_command(cli: &Cli, project: &Project) -> Result<bool> {
+             let bytes = ag32::validate_path(&project.resolved, &path)?;
+             let tools = ensure_tools()?;
+             let fabric = ag32::fabric(&tools, &project::output(project), &project.resolved)?;
+-            ag32::run(&tools, &bytes, fabric.as_deref())?;
++            let external_clock = project
++                .resolved
++                .fabric
++                .as_ref()
++                .is_some_and(|fabric| fabric.external_clock.is_some());
++            ag32::run(&tools, &bytes, fabric.as_deref(), external_clock)?;
+             if let Some(connection) = &mut connection {
+                 terminal::monitor(
+                     connection,
+diff --git a/scripts/check-ag32.sh b/scripts/check-ag32.sh
+index 537b383..8b40c4b 100755
+--- a/scripts/check-ag32.sh
++++ b/scripts/check-ag32.sh
+@@ -20,6 +20,8 @@ project="$tmp/project"
+     elf="target/weirdo/prototype/riscv32imac-unknown-none-elf/release/app"
+     test -s "$elf"
+     test -s "$elf.bin"
++    cp weird.toml "$tmp/base.toml"
++    cp src/main.rs "$tmp/base-main.rs"
+ 
+     # The fabric toolchain and OpenOCD are stand-ins: a fake ag32-fabric
+     # release that checks the design it is handed, and a fake OpenOCD that
+@@ -94,4 +96,58 @@ END
+     WEIRDO_AG32_OPENOCD="$tmp/no-openocd" "$cli" erase >"$tmp/erase.log" 2>&1 && exit 1 || true
+     grep -q 'pass --yes' "$tmp/erase.log"
+     test ! -e "$tmp/no-openocd"
++
++    # Autonomous external clocks share the board resolver and bundled SDK.
++    cp "$tmp/base.toml" weird.toml
++    cp "$tmp/base-main.rs" src/main.rs
++    mkdir -p fabric
++    cat >fabric/count.v <<'END'
++module count(input clk, output lo);
++  reg [7:0] n = 0;
++  always @(posedge clk) n <= n + 1'b1;
++  assign lo = n[0];
++endmodule
++END
++    cat >>weird.toml <<'END'
++
++[env.prototype.fabric]
++external_clock = { pin = "U0_RX", max_hz = 500000 }
++lut_adders = true
++[env.prototype.fabric.cores.count]
++source = "fabric/count.v"
++module = "count"
++outputs = { lo = "IO14" }
++END
++    # The old engine fails capability discovery before any probe access.
++    if WEIRDO_AG32_OPENOCD="$tmp/no-openocd" "$cli" run --no-monitor >"$tmp/old-clock.log" 2>&1; then
++        echo 'ERROR: external clock accepted an old engine' >&2
++        exit 1
++    fi
++    grep -q 'does not support the PIN21 external clock' "$tmp/old-clock.log"
++    cat >"$WEIRDO_AG32_FABRIC/bin/ag32-fabric" <<'END'
++#!/bin/sh
++set -eu
++if [ "$1" = --capabilities ]; then
++    echo '{"format":1,"pin_clock":{"device":"AGRV2KQ32","pin":21,"max_hz":500000}}'
++    exit 0
++fi
++[ "$1" = build ]
++grep -q '"pin_clock_hz": 500000' "$2"
++grep -q '"sysclk_mhz": 10' "$2"
++dir=$(sed -n 's/^  "directory": "\(.*\)",$/\1/p' "$2")
++grep -q 'AG32_PIN_CLKBUF0 external_clock_buffer' "$dir/top.v"
++grep -q '^set_io pin_clock PIN_21$' "$dir/board.pcf"
++head -c 99944 /dev/zero >"$dir/fabric.bin"
++END
++    "$cli" run --no-monitor | grep -q 'autonomous cores use the external PIN21 clock'
++    cd "$tmp"
++    mv project 'relocated clock project'
++    cd 'relocated clock project'
++    "$cli" build 2>&1 | grep -q 'Fabric image: '
++    sed -i.bak 's/boot = "ag32-dap-sram"/boot = "ag32-flash"/' weird.toml
++    if WEIRDO_AG32_OPENOCD="$tmp/no-openocd" "$cli" run --no-monitor >"$tmp/clock-flash.log" 2>&1; then
++        echo 'ERROR: external clock accepted unqualified persistent boot' >&2
++        exit 1
++    fi
++    grep -q 'external-clock fabric currently requires SRAM boot' "$tmp/clock-flash.log"
+ )
+diff --git a/scripts/check.sh b/scripts/check.sh
+index a81a785..bee8a23 100644
+--- a/scripts/check.sh
++++ b/scripts/check.sh
+@@ -39,7 +39,9 @@ for chip in d121bav d121bbv; do
+             --no-default-features --features "$features"
+         cargo clippy --locked -p weird-hal --target "$target" --features "$features" -- -D warnings
+     done
+-    cargo clippy --locked --workspace --all-targets --features "$chip,embassy,embedded-graphics" -- -D warnings
++    # AG32 is checked above with its exact part feature. Do not compile its
++    # standalone HAL with a D121-only feature set.
++    cargo clippy --locked --workspace --exclude weird-hal-agm --all-targets --features "$chip,embassy,embedded-graphics" -- -D warnings
+ done
+ 
+ sh scripts/check-dependency-boundaries.sh
+@@ -122,7 +124,8 @@ if cargo check --locked -p weird-hal --features ag32vf303kcu6,embassy >"$failure
+ fi
+ grep -q 'only the blocking SRAM runtime' "$failure_log"
+ 
+-RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --no-deps --features d121bav,embassy,embedded-graphics
++RUSTDOCFLAGS="-D warnings" cargo doc --locked --workspace --exclude weird-hal-agm --no-deps --features d121bav,embassy,embedded-graphics
++RUSTDOCFLAGS="-D warnings" cargo doc --locked -p weird-hal-agm --no-deps --features ag32vf303kcu6
+ cargo clippy --locked --manifest-path examples/embassy-host/Cargo.toml --all-targets -- -D warnings
+ cargo run --locked --manifest-path examples/embassy-host/Cargo.toml
+ cargo clippy --locked --manifest-path examples/graphics-simulator/Cargo.toml --all-targets -- -D warnings

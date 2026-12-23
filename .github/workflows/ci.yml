@@ -1,0 +1,160 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check tracked files and archives for private data
+        run: python3 scripts/check-publication.py
+      - name: Install pinned toolchain and targets
+        run: rustup show
+      - name: Check features, cross-builds, docs, and Embassy host example
+        run: sh scripts/check.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Compare the browser CLI with the native executable
+        working-directory: app
+        run: |
+          rustup target add wasm32-unknown-unknown
+          node build-cli.mjs
+          node --test test/cli.test.mjs
+
+  browser-ide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.15.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: rustup target add wasm32-unknown-unknown
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:app
+      - run: pnpm test:worker --api-only
+
+  agrv2k:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned toolchain
+        run: rustup show
+      - name: Check the AG32 fabric toolchain
+        run: sh scripts/check-agrv2k.sh
+
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: docs/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: docs/pnpm-lock.yaml
+      - name: Check the browser uploader against the shared Rust protocol
+        run: |
+          rustup target add wasm32-unknown-unknown
+          sh web/build.sh
+          git diff --exit-code -- web/weirdo.wasm
+      - name: Build the docs site and check Markdown links
+        run: sh scripts/check-docs.sh
+
+  ch32:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - run: |
+          rustup show
+          rustup target add riscv32imc-unknown-none-elf
+      - name: Check USB controller and relocated CH32 projects
+        run: sh scripts/check-ch32.sh
+
+  ffi:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust toolchain and C/C++ tools
+        run: |
+          rustup show
+          sudo apt-get update
+          sudo apt-get install -y clang-18 llvm-18
+          cargo install cbindgen --version 0.29.4 --locked
+      - name: Check C ABI and mixed-language firmware links
+        env:
+          FFI_LLVM_BIN: /usr/lib/llvm-18/bin
+        run: |
+          sh scripts/check-ffi.sh
+          sh scripts/check-symbols.sh
+          sh scripts/check-multitouch-examples.sh
+          sh scripts/check-loader.sh
+
+  foreign-projects:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build CLI with the development toolchain
+        run: rustup show
+      - name: Check native MicroPython device lifetimes over the Rust ABI
+        run: sh scripts/check-micropython-devices.sh
+      - name: Check Arduino files and shared LittleFS volumes
+        run: sh scripts/check-arduino-filesystem.sh
+      - name: Build relocated projects using managed tools
+        run: sh scripts/check-foreign-projects.sh
+      - name: Check image reproducibility across paths and tool stores
+        run: sh scripts/check-reproducibility.sh
+      - name: Verify installation is sufficient on a minimal host
+        run: |
+          docker run --rm \
+            -v "$PWD/target/release/weirdo:/opt/weirdo:ro" \
+            -v "$PWD/examples:/examples:ro" \
+            -v "$PWD/scripts/check-managed-install.sh:/check.sh:ro" \
+            ubuntu:24.04 sh /check.sh
+
+
+  dependencies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned toolchain
+        run: rustup show
+      - name: Cache cargo-deny
+        id: deny-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/cargo-deny
+          key: cargo-deny-0.20.2-${{ runner.os }}-${{ runner.arch }}
+      - name: Install dependency checker
+        if: steps.deny-cache.outputs.cache-hit != 'true'
+        run: cargo install cargo-deny --version 0.20.2 --locked
+      - name: Audit all lockfiles
+        run: sh scripts/check-dependencies.sh

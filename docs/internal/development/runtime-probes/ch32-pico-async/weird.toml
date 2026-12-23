@@ -1,0 +1,18 @@
+schema = 1
+default_env = "async-buses"
+
+[toolchain]
+version = "2026.11.02"
+
+[env.async-buses]
+board = "ch32-pico"
+framework = "rust"
+experimental = true
+executor = "embassy"
+boot = "ch32-internal-flash"
+manifest_path = "Cargo.toml"
+bin = "async-buses"
+
+[env.async-buses.flash.application]
+offset = 0
+size = 61440

@@ -1,0 +1,15 @@
+{
+  "aarch64-apple-darwin": {
+    "archive": "ag32-fabric-2026.12.10-r2-aarch64-apple-darwin.tar.xz",
+    "sha256": "dd7f4b8513bb29db476fca13a00baad3e94d44b9d2ade6a6e6dca2d74c6fe54f",
+    "image_sha256": {
+      "l48-left-quad": "4d86beb01727d9931628f5ea1639fed8ed596dc01b493b7943334a591df57c23",
+      "l64-top-pair": "a4a27e4a82475e57a53099d09824c3d6d0124782976f3cb328d3ba759b2969a8",
+      "l100-top-pair": "0f875e307d81a5703f4103deb837dd8e14b44eb7b8d0730e796868867a295025",
+      "l64-padfree": "77a02379f714c5b49b113bf6e5f2c9e2da649bc3df956705719046f73917ca1e",
+      "l100-padfree": "43b1043b64a2c675e943416d15febc6818196a003e845896495ad8de3b2c1a53",
+      "l64-top-bank": "75a5ed7d4021afcb6166369521693834f2706e2301cdb00be59175efd7e7412e",
+      "l100-top-bank": "82fc3705c73c557a30ea36df516797d5189fe1af5e140511615e3d35b41e5f78"
+    }
+  }
+}

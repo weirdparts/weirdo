@@ -1,0 +1,7 @@
+t=1 vdd_mv=3300 vbus_raw=596 vbus_mv=5280
+t=2 vdd_mv=3358 vbus_raw=593 vbus_mv=5346
+t=3 vdd_mv=3342 vbus_raw=595 vbus_mv=5335
+t=4 vdd_mv=3379 vbus_raw=590 vbus_mv=5346
+t=5 vdd_mv=3313 vbus_raw=594 vbus_mv=5280
+t=6 vdd_mv=3320 vbus_raw=593 vbus_mv=5280
+t=7 vdd_mv=3388 vbus_raw=588 vbus_mv=5346

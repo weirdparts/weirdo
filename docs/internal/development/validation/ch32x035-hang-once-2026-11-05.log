@@ -1,0 +1,6 @@
+[     510 ms] sent "h"
+[    1800 ms] disconnected 1290 ms after the last send
+[    2115 ms] reopened after 315 ms
+[    2315 ms] WATCHDOG reset crashes=1
+[    3130 ms] sent "x"
+[    3130 ms] crash example: p, t, l, h or H

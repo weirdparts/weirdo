@@ -1,0 +1,42 @@
+{
+  "native_model": "read-first, zero-initialized 4-word reduction; positive edge and active-high clock enable; no cross-port collision claim",
+  "map": "/workspace/weirdo/crates/weird-agrv2k/data/synth/ag32_brams_map.v",
+  "cases": [
+    {
+      "port": "A",
+      "mode": "OLD",
+      "steps": 8,
+      "passed": true
+    },
+    {
+      "port": "A",
+      "mode": "NEW",
+      "steps": 8,
+      "passed": true
+    },
+    {
+      "port": "A",
+      "mode": "NO_CHANGE",
+      "steps": 8,
+      "passed": true
+    },
+    {
+      "port": "B",
+      "mode": "OLD",
+      "steps": 8,
+      "passed": true
+    },
+    {
+      "port": "B",
+      "mode": "NEW",
+      "steps": 8,
+      "passed": true
+    },
+    {
+      "port": "B",
+      "mode": "NO_CHANGE",
+      "steps": 8,
+      "passed": true
+    }
+  ]
+}

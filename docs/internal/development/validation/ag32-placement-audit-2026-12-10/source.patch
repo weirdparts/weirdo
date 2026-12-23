@@ -1,0 +1,54 @@
+diff --git a/crates/weird-agrv2k/src/place/heap.rs b/crates/weird-agrv2k/src/place/heap.rs
+index 88ebcb8..53dd1ae 100644
+--- a/crates/weird-agrv2k/src/place/heap.rs
++++ b/crates/weird-agrv2k/src/place/heap.rs
+@@ -224 +224,3 @@ impl AxisInput<'_> {
+-                    if let Some(ui) = user_idx {
++                    if self.cfg.timing_driven
++                        && let Some(ui) = user_idx
++                    {
+@@ -337,0 +340,3 @@ impl<A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> Heap<'_, A, T> {
++        if !self.cfg.timing_driven {
++            return;
++        }
+diff --git a/crates/weird-agrv2k/src/place/tests.rs b/crates/weird-agrv2k/src/place/tests.rs
+index fbdb35d..6a745cd 100644
+--- a/crates/weird-agrv2k/src/place/tests.rs
++++ b/crates/weird-agrv2k/src/place/tests.rs
+@@ -301,0 +302,36 @@ fn heap_places_vertical_chains() {
++#[test]
++fn heap_without_timing_ignores_criticality() {
++    struct CriticalTiming(std::cell::Cell<usize>);
++    impl PlaceTiming for CriticalTiming {
++        fn update<A: PlaceArch + ?Sized>(&mut self, _arch: &A) {}
++        fn criticality(&self, user: PortRef) -> f32 {
++            self.0.set(self.0.get() + 1);
++            (user.cell.0 % 7) as f32 / 6.0
++        }
++    }
++
++    let build = |timing_driven| {
++        let mut ctx = grid_ctx(10, 10, 8);
++        let nl = netlist(&mut ctx, "SLICE", 120, 12, 3, 4, false);
++        let key = ctx.id("timing_driven");
++        ctx.settings.insert(key, Property::int(timing_driven, 32));
++        let key = ctx.id("placer");
++        ctx.settings.insert(key, Property::string("heap"));
++        (ClockArch::new(ctx), nl)
++    };
++    let (mut untimed, nl) = build(0);
++    let mut timing = CriticalTiming(std::cell::Cell::new(0));
++    place(&mut untimed, &mut timing).unwrap();
++    check_placement(&untimed, &nl);
++    assert_eq!(timing.0.get(), 0, "disabled placement queried criticality");
++
++    let (mut zero_criticality, _) = build(0);
++    place(&mut zero_criticality, &mut NoTiming).unwrap();
++    assert_eq!(placement(&untimed.ctx), placement(&zero_criticality.ctx));
++
++    let (mut timed, nl) = build(1);
++    place(&mut timed, &mut timing).unwrap();
++    check_placement(&timed, &nl);
++    assert!(timing.0.get() > 0, "enabled placement ignored criticality");
++}
++

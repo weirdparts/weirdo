@@ -1,0 +1,17 @@
+{
+  "scope": {
+    "source": "/tmp/ag32-release-1210/corpus/scope",
+    "seed": 3,
+    "sha256": "adfc283ca644d6a98ef1f38cf1e1504a5068a8ee0f4d75acbf06aae9b0c999ec"
+  },
+  "pin-clock": {
+    "source": "/tmp/ag32-release-1210/corpus/pin-clock",
+    "seed": 1,
+    "sha256": "8c12c39d093f38c96493135e0a6a9cc6bb018086d5911febde77785b8e252691"
+  },
+  "pin-gate": {
+    "source": "/tmp/ag32-release-1210/corpus/pin-gate",
+    "seed": 1,
+    "sha256": "6e357c31cd021d91e654cfd8712b49f50f6f741f9cd5a6c91b906f65ac5613c3"
+  }
+}

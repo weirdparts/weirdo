@@ -1,0 +1,18 @@
+09:27:53 Checked 24624 flash bytes for ch32-pico: /workspace/worktrees/ch32-pico/examples/ch32-pico/target/weirdo/board-io/riscv32imc-unknown-none-elf/release/board-io
+09:27:53 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:27:53 Error: no USB ISP device appeared; no flash writes attempted
+09:28:53 Checked 24624 flash bytes for ch32-pico: /workspace/worktrees/ch32-pico/examples/ch32-pico/target/weirdo/board-io/riscv32imc-unknown-none-elf/release/board-io
+09:28:53 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:28:53 Error: no USB ISP device appeared; no flash writes attempted
+09:29:54 Checked 24624 flash bytes for ch32-pico: /workspace/worktrees/ch32-pico/examples/ch32-pico/target/weirdo/board-io/riscv32imc-unknown-none-elf/release/board-io
+09:29:54 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:29:54 Error: no USB ISP device appeared; no flash writes attempted
+09:30:54 Checked 24624 flash bytes for ch32-pico: /workspace/worktrees/ch32-pico/examples/ch32-pico/target/weirdo/board-io/riscv32imc-unknown-none-elf/release/board-io
+09:30:54 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:30:54 Error: no USB ISP device appeared; no flash writes attempted
+09:31:54 Checked 24624 flash bytes for ch32-pico: /workspace/worktrees/ch32-pico/examples/ch32-pico/target/weirdo/board-io/riscv32imc-unknown-none-elf/release/board-io
+09:31:54 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:31:54 Error: no USB ISP device appeared; no flash writes attempted
+09:32:55 Checked 24624 flash bytes for ch32-pico: /workspace/worktrees/ch32-pico/examples/ch32-pico/target/weirdo/board-io/riscv32imc-unknown-none-elf/release/board-io
+09:32:55 Waiting up to 60s for USB ISP: enter the ROM loader now (on boards with a BOOT button, hold it while connecting USB)
+09:32:55 Error: no USB ISP device appeared; no flash writes attempted

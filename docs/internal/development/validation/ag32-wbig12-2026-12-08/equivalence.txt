@@ -1,0 +1,2 @@
+PASS 5000 bus cycles and 160000 register comparisons
+/tmp/ag32-next/mix-tb.v:12: $finish called at 500083 (1s)

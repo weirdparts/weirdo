@@ -1,0 +1,22 @@
+riscv_examine() reads the ADIv5 configuration nested in riscv_private_config
+
+Change 9590 keeps the DAP configuration as `adi_pc` inside
+`riscv_private_config`, but riscv_examine() still passes the start of the
+enclosing struct to adiv5_verify_config(). That reads the ebreak flags as a
+pointer, rejects the DAP configuration and falls back to a JTAG scan on an
+SWD transport, so the AG32 is never examined.
+
+diff --git a/src/target/riscv/riscv.c b/src/target/riscv/riscv.c
+index cfe1c2ee1..3e07f0f1b 100644
+--- a/src/target/riscv/riscv.c
++++ b/src/target/riscv/riscv.c
+@@ -2482,7 +2482,8 @@ static int riscv_examine(struct target *target)
+ 	RISCV_INFO(info);
+ 	uint32_t dtm_version;
+ 
+-	struct adiv5_private_config *pc = target->private_config;
++	struct riscv_private_config *config = target->private_config;
++	struct adiv5_private_config *pc = &config->adi_pc;
+ 	if (adiv5_verify_config(pc) == ERROR_OK) {
+ 		dtm_version = 1;
+ 		info->alternative_dmi = true;

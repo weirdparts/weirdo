@@ -1,0 +1,14 @@
+[package]
+license.workspace = true
+name = "weird-hal-portable-example"
+description = "Portable no_std example code for weird-hal"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+weird-hal = { workspace = true, features = ["async"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,27 @@
+schema = 1
+default_env = "q343"
+
+[toolchain]
+version = "2026.10.31"
+
+[env.q343]
+board = "guition-jc4827q343"
+framework = "arduino"
+experimental = true
+executor = "none"
+boot = "d121-rom-sram"
+source_dir = "src"
+features = []
+
+# Must match the installed firmware's partition layout, even for a RAM sketch.
+[env.q343.flash.application]
+offset = 0x40000
+size = 0x200000
+
+[env.q343.flash.filesystem]
+offset = 0x240000
+size = 0xdc0000
+
+[env.q343-flash]
+extends = "q343"
+boot = "d121-spi-nor"

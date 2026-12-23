@@ -1,0 +1,31 @@
+[package]
+license = "MIT OR Apache-2.0"
+name = "weird-ch32x035-probes"
+version = "0.1.0"
+edition = "2024"
+publish = false
+autobins = false
+
+[workspace]
+
+[features]
+default = ["ch32x035g8u6"]
+ch32x035g8u6 = ["weird-hal/ch32x035g8u6"]
+
+[[bin]]
+name = "stall-check"
+path = "src/bin/stall_check.rs"
+
+[dependencies]
+weird-hal = { path = "../../../../..", default-features = false, features = ["embassy-time-driver", "usb"] }
+embassy-executor = { version = "0.10.0", features = ["platform-spin", "executor-thread"] }
+panic-halt = "1.0"
+
+[build-dependencies]
+weird-board-config = { path = "../../../../../crates/weird-board-config" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 2

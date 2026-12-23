@@ -1,0 +1,17 @@
+{
+  "release": "2026.12.08-r1",
+  "source_commit": "8dd72c7",
+  "image_sha256": "52363c2eca47f36c84e64c40223fb3c0fdadbafa5d7e22f41e3a01862ce4a3ff",
+  "top_sha256": "d5a6d4f7025ce3b133fe281c8551c947623f92bf78d14c206b26efbd748d6992",
+  "pcf_sha256": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43",
+  "seed": 3,
+  "board_rounds": 10,
+  "updates_per_lane_per_round": 1000,
+  "lane_count": 12,
+  "errors": 0,
+  "source_engine_override": false,
+  "external_yosys_override": false,
+  "openocd_override": false,
+  "research_overrides": false,
+  "probe_config": "ag32/agrv2k-tigard.cfg"
+}

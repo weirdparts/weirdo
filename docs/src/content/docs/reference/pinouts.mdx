@@ -1,0 +1,46 @@
+---
+title: Board pinouts
+description: Match the pads on Chiare, Diretta and Aria to their signal names, with a top view of each board.
+---
+
+import BoardPinout from '~/components/BoardPinout.astro';
+
+Choose [Chiare](#chiare), [Diretta](#diretta) or [Aria](#aria). Hold the
+board with the **USB-C port at the top** and the components facing you.
+
+**Keep the top two pads separate.** LP carries 3.3 V (3V3). RP carries USB
+power (VBUS). GND means ground. A dash marks an unconnected pad.
+
+## Chiare
+
+<BoardPinout board="chiare" />
+
+Look for **LOGICA V1** on [Chiare](/boards/chiare/). To use the pad
+marked L4, put `PA0` in your board file. The onboard LED uses `PB12`.
+
+For a WCH-Link, count the small bottom pads from the left. Use **3** for
+data (PC18), **4** for clock (PC19) and **7** for ground.
+
+USB uses PC16 and PC17. The pins for USB Power Delivery go to L0 and L1
+on this board, so leave USB Power Delivery disabled.
+
+## Diretta
+
+<BoardPinout board="diretta" />
+
+On [Diretta](/boards/diretta/), use `IO7` in your circuit settings to
+send a signal to R1. The onboard LED uses `IO18`.
+
+Use the USB-C connector for [uploads](/hal/diretta-usb/). Leave the
+bottom pads free. For a board marked v0, use the
+[v0 header map](https://github.com/weirdparts/weirdo/blob/main/boards/diretta/README.md).
+
+## Aria
+
+<BoardPinout board="aria" />
+
+**Bottom pads 3 and 4 carry USB data** (D− and D+). Do not connect a
+programming probe to these pads.
+
+On [Aria](/boards/aria/), the right button shares PA8 with L1.
+The red light shares PA11 with R2.

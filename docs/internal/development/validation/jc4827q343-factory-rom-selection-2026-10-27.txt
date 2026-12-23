@@ -1,0 +1,91 @@
+
+/tmp/weird-hal-factory-pbp.elf:	file format elf32-littleriscv
+
+Disassembly of section .text:
+
+00000000 <_binary_reference_downloads_guition_factory_flash_00000000_00010000_bin_start>:
+     e48: 1101         	addi	sp, sp, -0x20
+     e4a: cc22         	sw	s0, 0x18(sp)
+     e4c: 840a         	mv	s0, sp
+     e4e: 4641         	li	a2, 0x10
+     e50: 4581         	li	a1, 0x0
+     e52: 8522         	mv	a0, s0
+     e54: ce06         	sw	ra, 0x1c(sp)
+     e56: 3e4d         	jal	0xa08 <_binary_reference_downloads_guition_factory_flash_00000000_00010000_bin_start+0xa08>
+     e58: 300005b7     	lui	a1, 0x30000
+     e5c: 4629         	li	a2, 0xa
+     e5e: 06058593     	addi	a1, a1, 0x60
+     e62: 8522         	mv	a0, s0
+     e64: 3ed9         	jal	0xa3a <_binary_reference_downloads_guition_factory_flash_00000000_00010000_bin_start+0xa3a>
+     e66: 4629         	li	a2, 0xa
+     e68: 00003597     	auipc	a1, 0x3
+     e6c: 6ac58593     	addi	a1, a1, 0x6ac
+     e70: 8522         	mv	a0, s0
+     e72: 3ea9         	jal	0x9cc <_binary_reference_downloads_guition_factory_flash_00000000_00010000_bin_start+0x9cc>
+     e74: 87aa         	mv	a5, a0
+     e76: 4505         	li	a0, 0x1
+     e78: cb91         	beqz	a5, 0xe8c <_binary_reference_downloads_guition_factory_flash_00000000_00010000_bin_start+0xe8c>
+     e7a: 4629         	li	a2, 0xa
+     e7c: 00003597     	auipc	a1, 0x3
+     e80: 6a458593     	addi	a1, a1, 0x6a4
+     e84: 8522         	mv	a0, s0
+     e86: 3699         	jal	0x9cc <_binary_reference_downloads_guition_factory_flash_00000000_00010000_bin_start+0x9cc>
+     e88: 00a03533     	snez	a0, a0
+     e8c: 40f2         	lw	ra, 0x1c(sp)
+     e8e: 4462         	lw	s0, 0x18(sp)
+     e90: 6105         	addi	sp, sp, 0x20
+     e92: 8082         	ret
+     e94: 1141         	addi	sp, sp, -0x10
+     e96: c606         	sw	ra, 0xc(sp)
+     e98: 3f45         	jal	0xe48 <_binary_reference_downloads_guition_factory_flash_00000000_00010000_bin_start+0xe48>
+     e9a: 00004797     	auipc	a5, 0x4
+     e9e: ca67a783     	lw	a5, -0x35a(a5)
+     ea2: 00004717     	auipc	a4, 0x4
+     ea6: b6270713     	addi	a4, a4, -0x49e
+     eaa: e509         	bnez	a0, 0xeb4 <_binary_reference_downloads_guition_factory_flash_00000000_00010000_bin_start+0xeb4>
+     eac: 00004717     	auipc	a4, 0x4
+     eb0: ad870713     	addi	a4, a4, -0x528
+     eb4: c398         	sw	a4, 0x0(a5)
+     eb6: 40b2         	lw	ra, 0xc(sp)
+     eb8: 0141         	addi	sp, sp, 0x10
+
+/tmp/weird-hal-factory-pbp.elf:	file format elf32-littleriscv
+
+Disassembly of section .text:
+
+00000000 <_binary_reference_downloads_guition_factory_flash_00000000_00010000_bin_start>:
+    3fc2: 1141         	addi	sp, sp, -0x10
+    3fc4: c606         	sw	ra, 0xc(sp)
+    3fc6: 00001797     	auipc	a5, 0x1
+    3fca: b7a7a783     	lw	a5, -0x486(a5)
+    3fce: 439c         	lw	a5, 0x0(a5)
+    3fd0: 5ffc         	lw	a5, 0x7c(a5)
+    3fd2: 300432b7     	lui	t0, 0x30043
+    3fd6: f0028293     	addi	t0, t0, -0x100
+    3fda: 0082a023     	sw	s0, 0x0(t0)
+    3fde: 0092a223     	sw	s1, 0x4(t0)
+    3fe2: 0122a423     	sw	s2, 0x8(t0)
+    3fe6: 0132a623     	sw	s3, 0xc(t0)
+    3fea: 0142a823     	sw	s4, 0x10(t0)
+    3fee: 0152aa23     	sw	s5, 0x14(t0)
+    3ff2: 0162ac23     	sw	s6, 0x18(t0)
+    3ff6: 0172ae23     	sw	s7, 0x1c(t0)
+    3ffa: 0382a023     	sw	s8, 0x20(t0)
+    3ffe: 0392a223     	sw	s9, 0x24(t0)
+    4002: 03a2a423     	sw	s10, 0x28(t0)
+    4006: 03b2a623     	sw	s11, 0x2c(t0)
+    400a: 0222a823     	sw	sp, 0x30(t0)
+    400e: 0212aa23     	sw	ra, 0x34(t0)
+    4012: 02a2ac23     	sw	a0, 0x38(t0)
+    4016: 02b2ae23     	sw	a1, 0x3c(t0)
+    401a: 30043137     	lui	sp, 0x30043
+    401e: 7111         	addi	sp, sp, -0x100
+    4020: 9782         	jalr	a5
+00004a04: 88640030 d0010430 b0060030 e2060030  .d.0...0...0...0
+00004a14: 4e080030 14080030 ca070030 56050030  N..0...0...0V..0
+00004a24: 52050030 0e050030 00000000 c4050030  R..0...0.......0
+00004a34: 00000000 920c0030 f60c0030 420d0030  .......0...0B..0
+00004a44: a60d0030 c00d0030 14110030 5e140030  ...0...0...0^..0
+00004a54: c8150030 9e2b0030 1c280030 3e280030  ...0.+.0.(.0>(.0
+00004a64: 3e2b0030 7e0a0030 f20a0030 9a0b0030  >+.0~..0...0...0
+00004a74: 1a0c0030 fc0b0030 320b0030 504f0030  ...0...02..0PO.0

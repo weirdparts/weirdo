@@ -1,0 +1,14 @@
+[
+  {
+    "requested_mhz": 177,
+    "observed_mhz": 177.00374126434326,
+    "rising_edges": 1484816,
+    "error_ppm": 21.137086685163453
+  },
+  {
+    "requested_mhz": 199,
+    "observed_mhz": 199.0041732788086,
+    "rising_edges": 2086711,
+    "error_ppm": 20.97125029454361
+  }
+]

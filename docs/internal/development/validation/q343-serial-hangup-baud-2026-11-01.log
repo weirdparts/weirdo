@@ -1,0 +1,30 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/weirdo-070b2ea57136a7b7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/weirdo-145a8e934b0cc00c)
+
+running 1 test
+   Compiling weird-chip-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/38f9a3233788dd6ac462987be7f7c834e01b34df49dfb4fce1e8aea0be3efff0/crates/weird-chip-config)
+   Compiling weird-hal-macros v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/38f9a3233788dd6ac462987be7f7c834e01b34df49dfb4fce1e8aea0be3efff0/crates/weird-hal-macros)
+   Compiling weird-board-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/38f9a3233788dd6ac462987be7f7c834e01b34df49dfb4fce1e8aea0be3efff0/crates/weird-board-config)
+   Compiling weird-hal-artinchip v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/38f9a3233788dd6ac462987be7f7c834e01b34df49dfb4fce1e8aea0be3efff0/crates/weird-hal-artinchip)
+   Compiling weird-app-image v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/38f9a3233788dd6ac462987be7f7c834e01b34df49dfb4fce1e8aea0be3efff0/crates/weird-app-image)
+   Compiling weird-hal v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/38f9a3233788dd6ac462987be7f7c834e01b34df49dfb4fce1e8aea0be3efff0)
+   Compiling weirdo-d121-payloads v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/38f9a3233788dd6ac462987be7f7c834e01b34df49dfb4fce1e8aea0be3efff0/crates/weirdo/firmware/d121)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.14s
+Packed 15120 bytes for guition-jc4827q343 / q343: /workspace/weird-hal/examples/micropython/framebuffer/target/weirdo/q343/riscv32imac-unknown-none-elf/release/d121bav-ram-loader.aic
+Error: no D121 ROM handshake; hold BOOT, tap RESET, release BOOT, then retry with --initiate
+test deploy::tests::hardware_ram_reset_identity ... FAILED
+
+failures:
+
+failures:
+    deploy::tests::hardware_ram_reset_identity
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 79 filtered out; finished in 6.23s
+
+error: test failed, to rerun pass `-p weirdo --bin weirdo`

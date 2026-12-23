@@ -1,0 +1,17 @@
+{
+  "timing-base": {
+    "sha256": "3a2e1851da887f85b0665ecdbbae6d9e4ec25c00fad67629ff461f7ce01be84c",
+    "path": "/private/tmp/ag32-parity-1209/managed-r2/timing-base/target/weirdo/prototype/fabric-86054382df1b0616/fabric.bin",
+    "source_specific": false
+  },
+  "timing-multi": {
+    "sha256": "adfc283ca644d6a98ef1f38cf1e1504a5068a8ee0f4d75acbf06aae9b0c999ec",
+    "path": "/private/tmp/ag32-parity-1209/managed-r2/timing-multi/target/weirdo/prototype/fabric-1ce6370c0635edda/fabric.bin",
+    "source_specific": true
+  },
+  "timing-false": {
+    "sha256": "78d14d9c6badc66bb2cbae013b74fcd67c4267da0490fdd96da47b9d0a70b541",
+    "path": "/private/tmp/ag32-parity-1209/managed-r2/timing-false/target/weirdo/prototype/fabric-dff5f6e2d204d8b7/fabric.bin",
+    "source_specific": true
+  }
+}

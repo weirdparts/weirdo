@@ -1,0 +1,16 @@
+L64 input-clock Error: the fabric did not build: error: typed clock pre-nextpnr validation failed: GCLK0 route: clock owner bit 6 must have exactly one typed source driver
+L64 unbound-readback Error: the fabric did not build: error: AGRV2KL64 requires a PCF assignment for each scalar port
+L64 unmapped-tristate Error: the fabric did not build: error: AGRV2KL64 PCF assigns package pins outside its I/O profile or repeats a pin: PIN_32
+L64 duplicate Error: the fabric did not build: error: ./seed-1/board.pcf:2: PIN_33 is assigned to both q and r; one package pin carries one port
+L64 outside Error: the fabric did not build: error: AGRV2KL64 PCF assigns package pins outside its I/O profile or repeats a pin: PIN_101
+L64 gap Error: the fabric did not build: error: AGRV2KL64 PCF assigns package pins outside its I/O profile or repeats a pin: PIN_32
+L64 unassigned Error: the fabric did not build: error: AGRV2KL64 requires a PCF for package I/O; external port 'q' needs a package pad
+L64 wrong-port Error: the fabric did not build: error: pcf_bind_json: signal missing matched 0 GENERIC_IOB cells
+L100 input-clock Error: the fabric did not build: error: typed clock pre-nextpnr validation failed: GCLK0 route: clock owner bit 6 must have exactly one typed source driver
+L100 unbound-readback Error: the fabric did not build: error: AGRV2KL100 requires a PCF assignment for each scalar port
+L100 unmapped-tristate Error: the fabric did not build: error: AGRV2KL100 PCF assigns package pins outside its I/O profile or repeats a pin: PIN_50
+L100 duplicate Error: the fabric did not build: error: ./seed-1/board.pcf:2: PIN_51 is assigned to both q and r; one package pin carries one port
+L100 outside Error: the fabric did not build: error: AGRV2KL100 PCF assigns package pins outside its I/O profile or repeats a pin: PIN_101
+L100 gap Error: the fabric did not build: error: AGRV2KL100 PCF assigns package pins outside its I/O profile or repeats a pin: PIN_50
+L100 unassigned Error: the fabric did not build: error: AGRV2KL100 requires a PCF for package I/O; external port 'q' needs a package pad
+L100 wrong-port Error: the fabric did not build: error: pcf_bind_json: signal missing matched 0 GENERIC_IOB cells

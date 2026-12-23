@@ -1,0 +1,3 @@
+set_io console_rx PIN_21
+set_io console_tx PIN_20
+set_io tick_out PIN_14

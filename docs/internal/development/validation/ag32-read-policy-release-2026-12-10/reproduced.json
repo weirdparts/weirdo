@@ -1,0 +1,26 @@
+{
+  "aarch64-apple-darwin": {
+    "archive": "ag32-fabric-2026.12.10-r2-aarch64-apple-darwin.tar.xz",
+    "archive_sha256": "db9239732736c7af4dc9049dc88e9a88edcb6f3e0daeaf5a5878d815654b5d22",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true
+  },
+  "x86_64-apple-darwin": {
+    "archive": "ag32-fabric-2026.12.10-r2-x86_64-apple-darwin.tar.xz",
+    "archive_sha256": "0e678a27fe1ca705a1b8ab93146a78ab5acc55da40258aabb5165c7eac591b03",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true
+  },
+  "x86_64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-r2-x86_64-unknown-linux-gnu.tar.xz",
+    "archive_sha256": "38ef11563ced2f18d744936f2afc50dbca4dd1f4b48ef0848934558494e4ee9f",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true
+  },
+  "aarch64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-r2-aarch64-unknown-linux-gnu.tar.xz",
+    "archive_sha256": "9cf2b8ef9616e94b0ea76cad603ff5a626a717eccc6e35a547522a83a4d44ecd",
+    "engine_recompiled": true,
+    "byte_identical_rebuild": true
+  }
+}

@@ -1,0 +1,16 @@
+   Compiling weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+   Compiling weird-hal v0.1.0 (/workspace/weird-hal)
+   Compiling d121bav-bringup v0.1.0 (/workspace/weird-hal/firmware/d121bav)
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.50s
+Packed 16144 bytes for guition-jc4827q343 / q343-flash-flash-agent: /workspace/weird-hal/target/weirdo/q343-flash-flash-agent/riscv32imac-unknown-none-elf/release/d121bav-flash-agent.aic
+Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+Verified 1024/16144 SRAM bytesVerified 2048/16144 SRAM bytesVerified 3072/16144 SRAM bytesVerified 4096/16144 SRAM bytesVerified 5120/16144 SRAM bytesVerified 6144/16144 SRAM bytesVerified 7168/16144 SRAM bytesVerified 8192/16144 SRAM bytesVerified 9216/16144 SRAM bytesVerified 10240/16144 SRAM bytesVerified 11264/16144 SRAM bytesVerified 12288/16144 SRAM bytesVerified 13312/16144 SRAM bytesVerified 14336/16144 SRAM bytesVerified 15360/16144 SRAM bytesVerified 16144/16144 SRAM bytes; executing.
+Querying flash agent
+Detected NOR [85, 20, 18]
+Switching flash transport to 460800 baud
+Flash baud handshake passed
+Verified sector 0x001000
+Verified sector 0x002000
+Verified sector 0x003000
+Verified sector 0x000000
+Flash verified. Tap RESET without BOOT to boot it.

@@ -1,0 +1,14 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.05s
+Packed 14096 bytes for guition-jc4827q343 / q343-flash: /workspace/weird-hal/examples/micropython/multitouch/target/weirdo/q343-flash/riscv32imac-unknown-none-elf/release/d121bav-nor-loader.aic
+   Compiling weird-chip-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/795e060bacde50d9e8b1cdc09b2172de154f34d6abb2de4719826e073fbc45de/crates/weird-chip-config)
+   Compiling weird-flash-protocol v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/795e060bacde50d9e8b1cdc09b2172de154f34d6abb2de4719826e073fbc45de/crates/weird-flash-protocol)
+   Compiling weird-hal-macros v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/795e060bacde50d9e8b1cdc09b2172de154f34d6abb2de4719826e073fbc45de/crates/weird-hal-macros)
+   Compiling weird-nor v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/795e060bacde50d9e8b1cdc09b2172de154f34d6abb2de4719826e073fbc45de/crates/weird-nor)
+   Compiling weird-board-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/795e060bacde50d9e8b1cdc09b2172de154f34d6abb2de4719826e073fbc45de/crates/weird-board-config)
+   Compiling weird-hal-artinchip v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/795e060bacde50d9e8b1cdc09b2172de154f34d6abb2de4719826e073fbc45de/crates/weird-hal-artinchip)
+   Compiling weird-hal v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/795e060bacde50d9e8b1cdc09b2172de154f34d6abb2de4719826e073fbc45de)
+   Compiling weirdo-d121-payloads v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/795e060bacde50d9e8b1cdc09b2172de154f34d6abb2de4719826e073fbc45de/crates/weirdo/firmware/d121)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.79s
+Packed 15376 bytes for guition-jc4827q343 / q343-flash-flash-agent: /workspace/weird-hal/examples/micropython/multitouch/target/weirdo/q343-flash-flash-agent/riscv32imac-unknown-none-elf/release/d121bav-flash-agent.aic
+Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+Error: no D121 ROM handshake; hold BOOT, tap RESET, release BOOT, then retry with --initiate

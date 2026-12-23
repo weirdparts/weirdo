@@ -1,0 +1,32 @@
+{
+  "aarch64-apple-darwin": {
+    "data_files": 287,
+    "data_tree_sha256": "9bfa2b2be7fcbeffb5ec15f5fdac5ea6e31a83276f196190a2c69781da8afa32",
+    "binary_sha256": "ef4534bd9cf0f5bc6f2704e3a39ccfb4c539f861e0ed0eb8fdb8f9f9f3ed643a",
+    "version": "ag32-fabric 2026.12.10-r2",
+    "file": "/workspace/.tools/ag32-package-smoke-1210-r2/binary-check/ag32-fabric: Mach-O 64-bit executable arm64"
+  },
+  "x86_64-apple-darwin": {
+    "data_files": 287,
+    "data_tree_sha256": "9bfa2b2be7fcbeffb5ec15f5fdac5ea6e31a83276f196190a2c69781da8afa32",
+    "binary_sha256": "cd7ace2baeea84a89d2d02b541be7907eaf2c89c2b82f11f357170a363d40064",
+    "version": "ag32-fabric 2026.12.10-r2",
+    "file": "/workspace/.tools/ag32-package-smoke-1210-r2/binary-check/ag32-fabric: Mach-O 64-bit executable x86_64"
+  },
+  "x86_64-unknown-linux-gnu": {
+    "data_files": 287,
+    "data_tree_sha256": "9bfa2b2be7fcbeffb5ec15f5fdac5ea6e31a83276f196190a2c69781da8afa32",
+    "binary_sha256": "c1e8fee19a79efce0ea09de7aae2650b2453bec5fdca6206dde8c107ad60e147",
+    "version": "ag32-fabric 2026.12.10-r2",
+    "file": "/workspace/.tools/ag32-package-smoke-1210-r2/binary-check/ag32-fabric: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, for GNU/Linux 2.0.0, stripped",
+    "newest_glibc": "2.28"
+  },
+  "aarch64-unknown-linux-gnu": {
+    "data_files": 287,
+    "data_tree_sha256": "9bfa2b2be7fcbeffb5ec15f5fdac5ea6e31a83276f196190a2c69781da8afa32",
+    "binary_sha256": "e690cb333958c6ced41731883109c2ea098ed69165def6a90cc0f425cd370dd9",
+    "version": "ag32-fabric 2026.12.10-r2",
+    "file": "/workspace/.tools/ag32-package-smoke-1210-r2/binary-check/ag32-fabric: ELF 64-bit LSB pie executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, for GNU/Linux 2.0.0, stripped",
+    "newest_glibc": "2.28"
+  }
+}

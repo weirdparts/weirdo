@@ -1,0 +1,4 @@
+set_location_assignment PIN_25 -to PIN_25
+set_location_assignment PIN_26 -to PIN_26
+set_location_assignment PIN_27 -to PIN_27
+set_location_assignment PIN_28 -to PIN_28

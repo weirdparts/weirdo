@@ -1,0 +1,25 @@
+---
+import { Icon } from '@astrojs/starlight/components';
+
+const { editUrl } = Astro.locals.starlightRoute;
+---
+
+{editUrl && (
+	<a href={editUrl} class="edit-link print:hidden">
+		<Icon name="pencil" size="1.1em" />
+		Edit this page
+	</a>
+)}
+
+<style>
+	.edit-link {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		text-decoration: none;
+		color: var(--sl-color-gray-3);
+	}
+	.edit-link:hover {
+		color: var(--sl-color-text-accent);
+	}
+</style>

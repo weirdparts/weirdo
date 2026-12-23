@@ -1,0 +1,317 @@
+[
+  {
+    "file": ".gitattributes",
+    "bytes": 62,
+    "sha256": "26831a0db917f06a87fec5af3b85a2e2b6edf56109193a942e7d9571d508801f"
+  },
+  {
+    "file": "README.md",
+    "bytes": 5550,
+    "sha256": "70d0f82ef25b5d94655c0ef04a9c33aacd4a7107369194a46a71586d75b8bbc3"
+  },
+  {
+    "file": "check-hardware.py",
+    "bytes": 750,
+    "sha256": "838600b550b7518599451dea9ee08f6674b7430ff86313eef73899f01902c5d7"
+  },
+  {
+    "file": "check-results.py",
+    "bytes": 1462,
+    "sha256": "95959f182b732e6ef055b6fe3e8866dbef99f9312b2626b71e0af2055c3dcfd0"
+  },
+  {
+    "file": "diagnostic-main.rs",
+    "bytes": 1418,
+    "sha256": "b78f63e493f177e759537e806016998b6aacfa9d9b89d8dd7a3402471d8495d9"
+  },
+  {
+    "file": "diagnostic-unregistered.v",
+    "bytes": 910,
+    "sha256": "a3679057d25b9289bd16f285eb5e55e9bd718111980f115d26e8912a00d26199"
+  },
+  {
+    "file": "inferred/app",
+    "bytes": 45352,
+    "sha256": "3dd220bf5de4f312f131c6a70811bcd244c5f24fc987f453858ebe2a6e4e4e5e"
+  },
+  {
+    "file": "inferred/app.bin",
+    "bytes": 4200,
+    "sha256": "b6bb117a4d4fd49ecd06f3ba60f52fe5c1b0c3faf176a37fab115e4094187bbc"
+  },
+  {
+    "file": "inferred/board.pcf",
+    "bytes": 50,
+    "sha256": "a905d21569b0cb301166a7da9d83cd40aa2478403b7e64ff9df4154fd836bc04"
+  },
+  {
+    "file": "inferred/build.log",
+    "bytes": 3352,
+    "sha256": "2ff484aac81ae4d6e76f124a7977cc5eaf5f630c47151f8ccb3e69ec8a84748c"
+  },
+  {
+    "file": "inferred/fabric.bin",
+    "bytes": 99944,
+    "sha256": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7"
+  },
+  {
+    "file": "inferred/project/Cargo.lock",
+    "bytes": 21980,
+    "sha256": "b13ee3fe0c24500667c786c7b64d14b5de9bf84dba1e20850fe66132486c3b1e"
+  },
+  {
+    "file": "inferred/project/Cargo.toml",
+    "bytes": 495,
+    "sha256": "10160cdb741c4fab04f4022efda12fcc45f5d2967dcbfb4f1b5e59864c62c218"
+  },
+  {
+    "file": "inferred/project/boards/diretta.toml",
+    "bytes": 253,
+    "sha256": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096"
+  },
+  {
+    "file": "inferred/project/build.rs",
+    "bytes": 85,
+    "sha256": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb"
+  },
+  {
+    "file": "inferred/project/fabric/ram18.v",
+    "bytes": 927,
+    "sha256": "9d80524d1ced5482791bc1832dbed33e8dc3509ab30225854f139974e7e82a6a"
+  },
+  {
+    "file": "inferred/project/src/main.rs",
+    "bytes": 1758,
+    "sha256": "cfa1a46214c31c4749be5d5d31bbd476971cd6a230b1c12640d3e29f05037800"
+  },
+  {
+    "file": "inferred/project/weird.toml",
+    "bytes": 741,
+    "sha256": "c087780244af2a5e458ae92506ff68e7ce6445f0a90eaa0304b5092f30fa8369"
+  },
+  {
+    "file": "inferred/request.json",
+    "bytes": 620,
+    "sha256": "a1028afbf17c600120c6cbed3368a1af78576a8cc1c1c1bde1ab817fcda0cd13"
+  },
+  {
+    "file": "inferred/results.json",
+    "bytes": 483,
+    "sha256": "f4d765c08238d184bc1b0ebdaf7c54f5fb15f4872f527113e84d38f3ce0ef6b9"
+  },
+  {
+    "file": "inferred/rounds.txt",
+    "bytes": 290,
+    "sha256": "c7cc68f1efb16865b5373755f7d9f8a6a3d604e05d79bf7347cf2bd7ba3bcd70"
+  },
+  {
+    "file": "inferred/top.v",
+    "bytes": 10746,
+    "sha256": "e01a651cd3a7b52ca3ba1e3d736595af9df337dc8a72f4fbbdca42cd66a4a86a"
+  },
+  {
+    "file": "logs/clippy-release.log",
+    "bytes": 164,
+    "sha256": "9fd5e8dd4cf14849fe87d7b0d528b5d02ecc699623afa39cd84e58864beb7fe9"
+  },
+  {
+    "file": "logs/full-tests.log",
+    "bytes": 107459,
+    "sha256": "10213ee2d73913aa16f616f6dab15f0470b37c96ab0b302bfda3165850019f8a"
+  },
+  {
+    "file": "logs/inferred-accept-final.log",
+    "bytes": 38669,
+    "sha256": "5497a5f3e423728c0cc0ff8f19dc58fa9f2a44ec1b92d23fda975143610ee64a"
+  },
+  {
+    "file": "logs/inferred-build-accepted.log",
+    "bytes": 452,
+    "sha256": "cc1a0d1e115c139badd698921fdaa955f4fe42343f7aeb7579123f625486df2a"
+  },
+  {
+    "file": "logs/inferred-build-fixed.log",
+    "bytes": 605,
+    "sha256": "9aae42896976d2054f168e6dd3460cbddf3830435543022c64bc9aa9198f4ca7"
+  },
+  {
+    "file": "logs/inferred-build-qualified.log",
+    "bytes": 605,
+    "sha256": "f80a198da0127844ed347f06f038d642ee0d5c92af086b345a429f298114c43f"
+  },
+  {
+    "file": "logs/inferred-build.log",
+    "bytes": 2140,
+    "sha256": "d8a7040e6419f1ddad87992797e5efef20639b7c30bc94a6e3dfbbc8ce6f28bb"
+  },
+  {
+    "file": "logs/inferred-results.log",
+    "bytes": 330,
+    "sha256": "63eb29030e121f81236ee19733fe93f2cfe19797015b7647e7cd5de6900b3089"
+  },
+  {
+    "file": "logs/inferred-run.log",
+    "bytes": 111,
+    "sha256": "c317fee896643046e10483124c3c8f528233f68b88b67d90001d9ce3d3ec63af"
+  },
+  {
+    "file": "logs/mask-diagnostic-build.log",
+    "bytes": 1944,
+    "sha256": "01aadac657eef3687190645c342adf09b863e60049141c320de2670cba42221e"
+  },
+  {
+    "file": "logs/mask-diagnostic-run.log",
+    "bytes": 111,
+    "sha256": "c317fee896643046e10483124c3c8f528233f68b88b67d90001d9ce3d3ec63af"
+  },
+  {
+    "file": "logs/record-golden.log",
+    "bytes": 454,
+    "sha256": "4ae9d4418962ff4c87eaf08d21d82b6678a86c655133cea1a2840e6ef6af095a"
+  },
+  {
+    "file": "logs/registered-build.log",
+    "bytes": 538,
+    "sha256": "b3498fe633d54b252682120e1b1d85047be747f63f5436d8f9cd9ee18d756d0c"
+  },
+  {
+    "file": "logs/registered-results.log",
+    "bytes": 330,
+    "sha256": "63eb29030e121f81236ee19733fe93f2cfe19797015b7647e7cd5de6900b3089"
+  },
+  {
+    "file": "logs/registered-run.log",
+    "bytes": 111,
+    "sha256": "c317fee896643046e10483124c3c8f528233f68b88b67d90001d9ce3d3ec63af"
+  },
+  {
+    "file": "logs/release-tests.log",
+    "bytes": 107501,
+    "sha256": "c02e284cb547f120d013cd0b7b7e8a7ecc49dea152036fc1d24d856ba3c64e4d"
+  },
+  {
+    "file": "logs/unit.log",
+    "bytes": 9473,
+    "sha256": "9d5eb65b4f4f662aaf15804069c300a1815b680ce09e9250df073e1c74c9a180"
+  },
+  {
+    "file": "mask-diagnostic-rows.txt",
+    "bytes": 1638,
+    "sha256": "e1e5130cfce9c2e5df614b7cb9614ae08ffc7c533f19a9cf674ddd50f859b985"
+  },
+  {
+    "file": "native/app",
+    "bytes": 45352,
+    "sha256": "940b13d4bb7fe9b194972c2f1a42fedaa43612b5165c5173be542cf80764939b"
+  },
+  {
+    "file": "native/app.bin",
+    "bytes": 4200,
+    "sha256": "2a1ffb4d16ce3ec3ce789a27bd73e1c7497a05d2bcb72307a59e5ab30f68c085"
+  },
+  {
+    "file": "native/board.pcf",
+    "bytes": 50,
+    "sha256": "a905d21569b0cb301166a7da9d83cd40aa2478403b7e64ff9df4154fd836bc04"
+  },
+  {
+    "file": "native/build.log",
+    "bytes": 3402,
+    "sha256": "9627757cb46c6d61975c0c3beef206d7fd00b01555036c743b859681e498395c"
+  },
+  {
+    "file": "native/fabric.bin",
+    "bytes": 99944,
+    "sha256": "e50587ac59dc314b59eceac532e2934e13ef407847e1548c9b488dccf848cb2a"
+  },
+  {
+    "file": "native/project/Cargo.lock",
+    "bytes": 21980,
+    "sha256": "b13ee3fe0c24500667c786c7b64d14b5de9bf84dba1e20850fe66132486c3b1e"
+  },
+  {
+    "file": "native/project/Cargo.toml",
+    "bytes": 495,
+    "sha256": "10160cdb741c4fab04f4022efda12fcc45f5d2967dcbfb4f1b5e59864c62c218"
+  },
+  {
+    "file": "native/project/boards/diretta.toml",
+    "bytes": 253,
+    "sha256": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096"
+  },
+  {
+    "file": "native/project/build.rs",
+    "bytes": 85,
+    "sha256": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb"
+  },
+  {
+    "file": "native/project/fabric/ram18.v",
+    "bytes": 1024,
+    "sha256": "f7f5ec6706267951238bb099de359c8202dae11e540ec30211a3a722ab0aaa5d"
+  },
+  {
+    "file": "native/project/src/main.rs",
+    "bytes": 1758,
+    "sha256": "cfa1a46214c31c4749be5d5d31bbd476971cd6a230b1c12640d3e29f05037800"
+  },
+  {
+    "file": "native/project/weird.toml",
+    "bytes": 741,
+    "sha256": "c087780244af2a5e458ae92506ff68e7ce6445f0a90eaa0304b5092f30fa8369"
+  },
+  {
+    "file": "native/request.json",
+    "bytes": 628,
+    "sha256": "487ee273ebd7d0b82c57e869565630a4087482c1b03b2a1a5ee02e28c6c87224"
+  },
+  {
+    "file": "native/results.json",
+    "bytes": 483,
+    "sha256": "f4d765c08238d184bc1b0ebdaf7c54f5fb15f4872f527113e84d38f3ce0ef6b9"
+  },
+  {
+    "file": "native/rounds.txt",
+    "bytes": 290,
+    "sha256": "c7cc68f1efb16865b5373755f7d9f8a6a3d604e05d79bf7347cf2bd7ba3bcd70"
+  },
+  {
+    "file": "native/top.v",
+    "bytes": 10843,
+    "sha256": "3f2d55decdb5af34dd5a863184667d4dfb6022be5ce71fffc763d96b80701ec9"
+  },
+  {
+    "file": "prepack-results.json",
+    "bytes": 421,
+    "sha256": "cb01ebe04b4373852fc25513a2e207d5221771fef96d02bc453e9971a60ef56f"
+  },
+  {
+    "file": "replay/accepted/seed1-run1-attempt01.json.gz",
+    "bytes": 17721,
+    "sha256": "d48d639f45fbdbf84e02a8490b88f6369ddcae5f9a03a8b072d1de303369e14c"
+  },
+  {
+    "file": "replay/accepted/seed1-run1-attempt01.log",
+    "bytes": 38095,
+    "sha256": "a8f33e9ca0d654bc9c629a3803742f463822ba2e1d12ec6009053be431a447bc"
+  },
+  {
+    "file": "replay/accepted/seed1-run1-attempt01.meta.json",
+    "bytes": 1280,
+    "sha256": "d3d3cd0d3c9ca3036ff82ba5c4355e7d78e74e9fe1e33ae473802bc5a9a468d5"
+  },
+  {
+    "file": "replay/rejected/seed1-run1-attempt01.json.gz",
+    "bytes": 17721,
+    "sha256": "065afb8b59806bd17f912444e31ce2afcab628fed74f9dee040f07801a9550fd"
+  },
+  {
+    "file": "replay/rejected/seed1-run1-attempt01.log",
+    "bytes": 2484,
+    "sha256": "f19ff7e5c36727c057baad08a4c2ae2f527e0e2531a258b49d1ddc989ed3ceb8"
+  },
+  {
+    "file": "replay/rejected/seed1-run1-attempt01.meta.json",
+    "bytes": 1280,
+    "sha256": "56f7ad3772baa6e358372c22dffbee048dc6d69913fa79e589e1228b65372071"
+  }
+]

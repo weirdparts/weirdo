@@ -1,0 +1,2 @@
+set_location_assignment PIN_73 -to a
+set_location_assignment PIN_76 -to q

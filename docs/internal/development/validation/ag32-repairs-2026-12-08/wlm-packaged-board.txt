@@ -1,0 +1,12 @@
+run (44s): Building fabric (placement seeds 1, 2, 3, 4, 5, 6, 7, 8, 4 at a time) | Fabric built with placement seed 1 | Fabric image: /workspace/.tools/projects/wlm/target/weirdo/prototype/fabric-ecd7b48c0383aee1/fabric.bin
+boot: b'\x00lm up\r\n'
+g 00000040
+g 00000040
+g 00000040
+g 00000040
+g 00000040
+g 00000040
+g 00000040
+g 00000040
+g 00000040
+g 00000040

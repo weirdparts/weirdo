@@ -1,0 +1,7 @@
+{
+  "target": "aarch64-apple-darwin",
+  "archive_sha256": "3f6b408482f59bb56417386d6e7a2c23cac998e054b541e045eab576e9aa6cd4",
+  "engine_sha256": "0ef0c5b232caa265b8e20d79573473dda5e931d88b8126c93de97f91473a91d6",
+  "managed_pin": "2026.12.10-r2",
+  "source_override": true
+}

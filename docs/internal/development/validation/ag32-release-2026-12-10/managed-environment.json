@@ -1,0 +1,13 @@
+{
+  "cleared": [
+    "WEIRDO_SDK",
+    "WEIRDO_AG32_FABRIC",
+    "WEIRDO_AG32_OPENOCD",
+    "YOSYS",
+    "YOSYS_DIR",
+    "CARGO_TARGET_DIR"
+  ],
+  "probe_cfg": "ag32/agrv2k-tigard.cfg",
+  "release": "2026.12.10",
+  "cli_sha256": "512e9602db4b0dbea00a04b5de19e87412e4949bdbe98eb819bc76a31e302102"
+}

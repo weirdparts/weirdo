@@ -1,0 +1,31 @@
+---
+import IdeLink from './IdeLink.astro';
+import { socials } from './social';
+---
+
+<IdeLink />
+{socials.map(({ label, href, viewBox, path }) => (
+	<a href={href} rel="me" class="social" data-label={label}>
+		<span class="sr-only">{label}</span>
+		<svg viewBox={viewBox} aria-hidden="true"><path d={path} fill="currentColor" /></svg>
+	</a>
+))}
+
+<style>
+	.social {
+		display: inline-flex;
+		color: var(--sl-color-white);
+	}
+	.social:hover {
+		color: var(--sl-color-text-accent);
+	}
+	svg {
+		display: block;
+		width: 18px;
+		height: 18px;
+	}
+	[data-label='Are.na'] svg {
+		width: 27px;
+		height: 16px;
+	}
+</style>

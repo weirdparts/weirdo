@@ -1,0 +1,52 @@
+# Historical checksums for the dated validation projects in this directory.
+# These pins describe the measurements and are not active CLI releases.
+# For a new run, copy the project and use the current Diretta toolchain.
+# Fabric archive SHA-256 by host. All other artifacts come from 2026.12.10-r2.toml.
+
+["2026.12.07"]
+aarch64-apple-darwin = "d45f06698c617611e8f6b29c45282d5e6d0529a96ca53a1cf1896200c7e9b264"
+x86_64-apple-darwin = "d2156be537cba4efd8b159b39045f413512b44bef93a1e9d992e87d7eb24e0c0"
+aarch64-unknown-linux-gnu = "4f3139026b52789b8391c44d576abe84d0e2c197fbac11ea2fffe89dda264439"
+x86_64-unknown-linux-gnu = "11dfdd1fe5eb82b361de4049f6cfb2693215e04119876115e40aed31af927028"
+
+["2026.12.08"]
+aarch64-apple-darwin = "b00b7e9790c7f83a253cff91d7919fd0c87af8275ebbb9ea188448c551bc73f0"
+x86_64-apple-darwin = "06a81a2608156c04fdaf2da2e05108337c2e5fbc311d645f65690bb891c51ad6"
+aarch64-unknown-linux-gnu = "4ec6e430300929dd1316da72f5511332478beda73f824b4063836d5f48d52092"
+x86_64-unknown-linux-gnu = "5506769a7332c21ef40d44b0447ebb476900c368d05865b933d5ce471fd89774"
+
+["2026.12.08-r1"]
+aarch64-apple-darwin = "072f2b88ef36f498e9b1a0f2c7d07d604005832ded95cf72026fd433262b8244"
+x86_64-apple-darwin = "092b3c364de031506498b6953a17f29ed3b9cf7196b4f864fab37034f92bb080"
+aarch64-unknown-linux-gnu = "7a2a3121706f005b402dd4cb85d87bfcaf93e58ba74624692ba63e3d91dd5512"
+x86_64-unknown-linux-gnu = "b26a5bfeb2935669e373a0a395fbf4c41272da312150b171f4daa1c9b6e41fba"
+
+["2026.12.09"]
+aarch64-apple-darwin = "910770810733ee6c832a23c8dc46fa8c540915be9a4f0b8d086eb0783d6fa101"
+x86_64-apple-darwin = "f6771978bf3153a3bacdbfb08f738f7d607da282e7c8e2cd7361307c7c1d2b57"
+aarch64-unknown-linux-gnu = "4022a1376b9f2315ff666c34c9083f17c14a3eda17ce20a62cc3d25e6747d300"
+x86_64-unknown-linux-gnu = "45c9b27467fa2181d174ca99c1fc0d1a80e40d4f021ef2f7ba7cce2574fcedff"
+
+["2026.12.09-r1"]
+aarch64-apple-darwin = "e159cae7ad3e2262bfa0556ffdb8f2e822ddd9a5e5ff1043ee99da86bea24590"
+x86_64-apple-darwin = "34c7deeffbfff0650cda37d7114c1b7ab0eec6af70e5bc775ff3b934f55a258f"
+aarch64-unknown-linux-gnu = "a957a740417733f81dde7d5538849bff9ff6eb40f1e9279bb49320d2bf82719f"
+x86_64-unknown-linux-gnu = "506344e89c389c3a7853a6927487580ff6b260ae1e68a8e15049262addd20687"
+
+["2026.12.09-r2"]
+aarch64-apple-darwin = "9539bc9ad3ad8c430728978f88f87587811a8840e9af3c2b6ab00d79d03c6aa3"
+x86_64-apple-darwin = "189d0d4f47a7d650a71916dd0b9a6b1e8910ece5f20a1af629c13834262c9f2f"
+aarch64-unknown-linux-gnu = "b9a5c78576a3d019575cd793aaef407084d465f6e7603241a486389ad1d43728"
+x86_64-unknown-linux-gnu = "cee4eb1cffa4ef9cbbd0e29f3cfbee2b920273e13e2ab6eed65b89935ef74f7f"
+
+["2026.12.10"]
+aarch64-apple-darwin = "fa6d92476f87140631c845fde016a7bdc459a4e1f5c230f4b1872ac5baef5910"
+x86_64-apple-darwin = "86562166ab84a7f2d798c0b54eca9c2d4f3ba0dcf386e9946a46956dcaec5c4a"
+aarch64-unknown-linux-gnu = "0edcc5f3b8de40eb00e6a52422c04639c7ab36a4bb42c988d11989fd4b6ec139"
+x86_64-unknown-linux-gnu = "d4c150407d20084eecbeb3e2e921cd09ec06175a2be182f63a1a31a2ffecf81e"
+
+["2026.12.10-r1"]
+aarch64-apple-darwin = "6d768676e08665e32e356711052f29bd9a56f9f993338f784fbde1c12b7035d2"
+x86_64-apple-darwin = "67627d7c4e6ca92f6f85f1a0e39af023f019edd7c7ad2383e4eca92901812af5"
+aarch64-unknown-linux-gnu = "fb45dbabccb7908c9d1c9deae285d8bed2f491a051fed912ed08c8c00786be93"
+x86_64-unknown-linux-gnu = "e9061a6deddbdda6befc9b89f660d554d54256ce5efe5c701b4d5a48ec2f0326"

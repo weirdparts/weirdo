@@ -1,0 +1,18 @@
+[package]
+name = "weird-pioc"
+description = "Assembler, disassembler and cycle-level simulator for the CH32X035 PIOC (WCH RISC8B eMCU)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+# The assembler and text listings allocate; the ISA tables and simulator do not.
+alloc = []
+std = ["alloc"]
+
+[lints]
+workspace = true

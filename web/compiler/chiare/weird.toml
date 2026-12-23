@@ -1,0 +1,23 @@
+schema = 1
+default_env = "prototype"
+
+[toolchain]
+version = "2026.11.02"
+
+[env.prototype]
+board = "boards/chiare.toml"
+framework = "arduino"
+experimental = true
+executor = "none"
+boot = "ch32-internal-flash"
+source_dir = "src"
+features = []
+
+# The catalog board reserves no flash: the whole chip is application and data.
+[env.prototype.flash.application]
+offset = 0
+size = 61440
+
+[env.prototype.flash.filesystem]
+offset = 61440
+size = 2048

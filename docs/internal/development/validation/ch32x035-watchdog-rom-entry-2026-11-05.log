@@ -1,0 +1,10 @@
+[       3 ms] sent "w"
+[       3 ms] watchdog started=true
+[     754 ms] t_ms=23000 reset=0x20000000 power_on=false software=false watchdog=true pin=false dog=fed
+    Finished `release` profile [optimized] target(s) in 0.03s
+Requesting USB ISP through /dev/cu.usbmodem1101 at 1200 baud
+{"chip":"CH32X035G8U6","flash_bytes":63488,"uid":"a1b2c3d400000001"}
+[  1.00 s] USB ISP 1a86:55e0;
+[     156 ms] t_ms=12000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off
+[    1221 ms] t_ms=13065 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off
+[    2155 ms] t_ms=14000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off

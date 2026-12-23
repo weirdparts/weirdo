@@ -1,0 +1,24 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+exclude = ["vendor/weird-hal"]
+
+[features]
+default = ["ag32vf303kcu6"]
+ag32vf303kcu6 = ["weird-hal/ag32vf303kcu6"]
+
+[dependencies]
+weird-hal = { path = "vendor/weird-hal", default-features = false, features = ["ag32vf303kcu6", "rt"] }
+
+[build-dependencies]
+weird-board-config = { path = "vendor/weird-hal/crates/weird-board-config" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 2
+panic = "abort"

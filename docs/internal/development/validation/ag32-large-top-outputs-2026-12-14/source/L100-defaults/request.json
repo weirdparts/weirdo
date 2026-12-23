@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "directory": ".",
+  "sources": [
+    "top.v"
+  ],
+  "top": "top",
+  "constraints": "board.pcf",
+  "device": "AGRV2KL100",
+  "sysclk_mhz": 10,
+  "hse_mhz": 8,
+  "attempt_timeout": 90,
+  "seed_waves": [
+    [
+      1
+    ]
+  ]
+}

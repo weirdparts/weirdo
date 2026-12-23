@@ -1,0 +1,37 @@
+[
+  {
+    "case": "55",
+    "expected": 1600,
+    "observed": 1600
+  },
+  {
+    "case": "aa",
+    "expected": 1280,
+    "observed": 1280
+  },
+  {
+    "case": "00",
+    "expected": 320,
+    "observed": 320
+  },
+  {
+    "case": "ff",
+    "expected": 320,
+    "observed": 320
+  },
+  {
+    "case": "slow",
+    "expected": 320,
+    "observed": 320
+  },
+  {
+    "case": "fast",
+    "expected": 5000,
+    "observed": 5000
+  },
+  {
+    "case": "idle",
+    "expected": 0,
+    "observed": 0
+  }
+]

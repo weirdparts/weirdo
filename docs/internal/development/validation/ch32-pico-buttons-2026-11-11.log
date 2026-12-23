@@ -1,0 +1,24 @@
+04:29:35 start app=True isp=False
+09:11:42 start app=False isp=False
+09:19:12 app up
+09:19:18   0 info 67108864
+09:19:18   1 ok 0
+09:19:18   2 ok 4
+09:19:18   3 ok 300
+09:19:18   PASSED 0
+09:19:22 app gone
+09:19:24 app up
+09:19:26 check failed: [Errno 6] Device not configured
+09:19:26 app gone
+09:19:28 app up
+09:19:34   0 info 67108864
+09:19:34   1 ok 0
+09:19:34   2 ok 5
+09:19:34   3 ok 300
+09:19:34   PASSED 0
+09:20:08 app gone
+09:20:11 app up
+09:20:54 manual check: port opened, 't' sent, no reply (CDC unresponsive)
+09:21:xx weirdo info --initiate: first 1200-baud request got no ISP; Weirdo reset the
+         application USB device and retried; ROM ISP answered (CH32X035C8T6, a1b2c3d400000004)
+09:22:xx reflashed examples/ch32-pico board-io from ROM; reports VDD/VBUS again

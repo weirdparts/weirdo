@@ -1,0 +1,34 @@
+
+PSRAM EXEC START mhcr=00000000 mstatus=00000000
+PSRAM Clock(198000000)
+PSRAM Id(0, 13172937)
+PSRAM Trained(0, 1023, 4)
+PSRAM EXEC CALL phase=0 address=40000040
+PSRAM EXEC RETURN phase=0 calls=64 guards=ok
+PSRAM EXEC CALL phase=1 address=40000040
+PSRAM EXEC RETURN phase=1 calls=64 guards=ok
+PSRAM EXEC CALL phase=0 address=40001040
+PSRAM EXEC RETURN phase=0 calls=64 guards=ok
+PSRAM EXEC CALL phase=1 address=40001040
+PSRAM EXEC RETURN phase=1 calls=64 guards=ok
+PSRAM EXEC CALL phase=0 address=403fff80
+PSRAM EXEC RETURN phase=0 calls=64 guards=ok
+PSRAM EXEC CALL phase=1 address=403fff80
+PSRAM EXEC RETURN phase=1 calls=64 guards=ok
+PSRAM EXEC PASS calls=384 bytes=4194304; code/stack owner remains SRAM
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive
+PSRAM EXEC SRAM alive

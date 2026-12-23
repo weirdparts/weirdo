@@ -1,0 +1,57 @@
+[package]
+name = "weirdo-d121-payloads"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+autobins = false
+
+[workspace]
+
+[features]
+default = ["d121bav"]
+d121bav = ["weird-hal/d121bav"]
+d121bbv = ["weird-hal/d121bbv"]
+flash-agent = ["weird-hal/nor", "dep:weird-nor", "dep:weird-flash-protocol"]
+rom-recovery = []
+ram-loader = ["dep:weird-app-image"]
+nor-loader = ["ram-loader", "weird-hal/nor", "dep:weird-nor"]
+
+[[bin]]
+name = "d121bav-nor-loader"
+path = "src/bin/nor-loader.rs"
+required-features = ["nor-loader"]
+
+[[bin]]
+name = "d121bav-ram-loader"
+path = "src/bin/ram-loader.rs"
+required-features = ["ram-loader"]
+
+[[bin]]
+name = "d121bav-rom-recovery"
+path = "src/bin/rom-recovery.rs"
+required-features = ["rom-recovery"]
+
+[[bin]]
+name = "d121bav-flash-agent"
+path = "src/bin/flash-agent.rs"
+required-features = ["flash-agent"]
+
+[dependencies]
+weird-app-image = { path = "../../../weird-app-image", optional = true }
+weird-hal = { path = "../../../..", default-features = false, features = ["rt"] }
+weird-nor = { path = "../../../../crates/weird-nor", optional = true }
+weird-flash-protocol = { path = "../../../../crates/weird-flash-protocol", optional = true }
+
+[build-dependencies]
+weird-board-config = { path = "../../../../crates/weird-board-config" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 2
+panic = "abort"
+
+[profile.dev]
+panic = "abort"

@@ -1,0 +1,5 @@
+   Compiling wchisp v0.3.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/951194a69663e93c992a559bc6bae96d5f04634a0937e21e98f7e88fa21282e4/crates/weirdo/helpers/wch/vendor/wchisp)
+   Compiling weirdo-wch v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/951194a69663e93c992a559bc6bae96d5f04634a0937e21e98f7e88fa21282e4/crates/weirdo/helpers/wch)
+    Finished `release` profile [optimized] target(s) in 1.29s
+Requesting USB ISP through /dev/cu.usbmodemx0351 at 1200 baud
+{"chip":"CH32X035G8U6","flash_bytes":63488,"uid":"a1b2c3d400000002"}

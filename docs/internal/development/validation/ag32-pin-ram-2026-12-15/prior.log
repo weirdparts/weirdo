@@ -1,0 +1,43 @@
+    Updating git repository `https://github.com/ch32-rs/ch32-hal`
+    Updating crates.io index
+     Locking 96 packages to latest Rust 1.95.0 compatible versions
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling serde_core v1.0.230
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.191
+   Compiling cpufeatures v0.3.2
+   Compiling serde v1.0.230
+   Compiling anyhow v1.0.105
+   Compiling winnow v1.0.5
+   Compiling const-oid v0.10.3
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling cfg-if v1.0.5
+   Compiling weird-chip-config v0.1.0 (./cli/vendor/weird-hal/crates/weird-chip-config)
+   Compiling embedded-hal v1.0.0
+   Compiling embedded-io v0.7.1
+   Compiling hybrid-array v0.4.16
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.2
+   Compiling weird-hal-agm v0.1.0 (./cli/vendor/weird-hal/crates/weird-hal-agm)
+   Compiling digest v0.11.3
+   Compiling sha2 v0.11.3
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling serde_spanned v1.1.3
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling serde_derive v1.0.230
+   Compiling weird-hal-macros v0.1.0 (./cli/vendor/weird-hal/crates/weird-hal-macros)
+   Compiling weird-hal v0.1.0 (./cli/vendor/weird-hal)
+   Compiling weird-board-config v0.1.0 (./cli/vendor/weird-hal/crates/weird-board-config)
+   Compiling app v0.1.0 (./cli)
+    Finished `release` profile [optimized + debuginfo] target(s) in 15.63s
+Checked 724 SRAM bytes for diretta: ./cli/target/weirdo/prototype/riscv32imac-unknown-none-elf/release/app
+Building fabric (1 cores)
+Building fabric (placement seeds 1, 2, 3, 4, 5, 6, 7, 8, 4 at a time)
+Error: the fabric did not build: error: typed clock pre-nextpnr validation failed: GCLK0 route: PIN21 clock profile requires ordinary FFs on Q32 logic tiles
+logs: ./cli/target/weirdo/prototype/fabric-24f6e6d607aac701/seed-*/build.log
+Error: the fabric did not build

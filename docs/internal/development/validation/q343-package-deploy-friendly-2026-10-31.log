@@ -1,0 +1,10 @@
+   Compiling weirdo v0.1.0 (/workspace/weird-hal/crates/weirdo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.92s
+     Running unittests src/main.rs (target/debug/deps/weirdo-01b713178959c9ee)
+
+running 1 test
+PASS: CLI-deployed package imports after friendly startup; /lib precedes frozen defaults; demo restart requested
+test deploy::tests::hardware_friendly_boot_import ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 59 filtered out; finished in 0.14s
+

@@ -1,0 +1,44 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.20s
+     Running unittests src/main.rs (target/debug/deps/weirdo-01b713178959c9ee)
+
+running 1 test
+MPY_CAPABILITIES_OK 774 1073741823
+
+test deploy::tests::hardware_mpy_compatibility has been running for over 60 seconds
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+Deployed and verified 2 changed files; obsolete managed files removed.
+MicroPython is at the REPL. Use weirdo monitor to connect.
+
+MPY_IMPORT_OK 1
+
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+Deployed and verified 1 changed files; obsolete managed files removed.
+MicroPython is at the REPL. Use weirdo monitor to connect.
+
+MPY_IMPORT_OK 2
+
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+Error: deployment stopped; application was not restarted. If files were staged, reconnect with `weirdo deploy --recover` before running Python: checking weirdo_mpy_probe/__init__.mpy: .mpy format version differs from the running VM
+
+PASS: version mismatch rejected before package writes
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+Error: deployment stopped; application was not restarted. If files were staged, reconnect with `weirdo deploy --recover` before running Python: checking weirdo_mpy_probe/__init__.mpy: native/architecture-specific .mpy files are not supported; compile portable bytecode
+
+Error: reading MicroPython REPL
+
+Caused by:
+    serial read deadline exceeded
+test deploy::tests::hardware_mpy_compatibility ... FAILED
+
+failures:
+
+failures:
+    deploy::tests::hardware_mpy_compatibility
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 127.02s
+
+error: test failed, to rerun pass `-p weirdo --bin weirdo`

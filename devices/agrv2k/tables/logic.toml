@@ -1,0 +1,29 @@
+[[csv]]
+header = "x,y,evidence"
+files = [
+    "chipdb/carry_qualified_sites.csv",
+]
+
+[[csv]]
+header = "src_x,src_y,dst_x,dst_y,n_designs,example_route_tx"
+files = [
+    "chipdb/carry_seam_corpus.csv",
+]
+
+[[csv]]
+header = "x,y,z,omux_src,imux_fb,cfg_omux_sels,cfg_imux_group,cfg_imux_sels"
+files = [
+    "chipdb/ff_feedback_map.csv",
+]
+
+[[csv]]
+header = "x,y,z,init,source_wire,dest_wire,byte,value,write_mask,selector_mask,sparse_policy"
+files = [
+    "chipdb/route_through_footprints.csv",
+]
+
+[[csv]]
+header = "scope,x_min,x_max,y_min,y_max,decoded_builds,chain_stages,max_slices_per_tile,provenance"
+files = [
+    "chipdb/soft_ripple_region_witness.csv",
+]

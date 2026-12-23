@@ -1,0 +1,3 @@
+CH32X035C8T6[0x5123] UID a1b2c3d400000004: erase 22528 bytes, program/verify 21664 bytes
+{"chip":"CH32X035C8T6","reset_acknowledged":true,"uid":"a1b2c3d400000004","verified":true}
+{"chip":"CH32X035C8T6","reset_acknowledged":true,"uid":"a1b2c3d400000004","verified":true}

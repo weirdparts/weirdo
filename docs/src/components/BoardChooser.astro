@@ -1,0 +1,86 @@
+---
+const boards = [
+  { id: 'chiare', name: 'Chiare', goal: 'Make the light blink', task: 'Change one number in an Arduino sketch to make D1 blink faster.' },
+  { id: 'diretta', name: 'Diretta', goal: 'Build a circuit', task: 'Use the programmable hardware (FPGA) to blink D2 on its own.' },
+  { id: 'aria', name: 'Aria', goal: 'Identify your board', task: 'Check the Bluetooth chip over USB and find the buttons and pins.' },
+]
+const ide = import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true'
+---
+<div class="board-chooser not-content">
+  <p>You can try the first lesson without installing anything. For USB, use Chrome or Edge on a computer.</p>
+  <div class="boards">
+    {boards.map(board => (
+      <a href={`/boards/${board.id}/`} class={board.id}>
+        <div class="photo"><img src={`/pinouts/${board.id}-v1.webp`} alt="" /></div>
+        <div class="copy">
+          <strong>{board.name}</strong>
+          <span>{board.task}</span>
+          <b>{board.goal} <span aria-hidden="true">→</span></b>
+        </div>
+      </a>
+    ))}
+  </div>
+  <p>Using your own hardware? <a href="/boards/custom-boards/">Set up a custom board</a>.</p>
+  <div class="next">
+    <section>
+      <h2>Write code</h2>
+      {ide && <a href="https://app.weirdware.net/">Open the browser IDE <span aria-hidden="true">↗</span></a>}
+      <a href="/start/install/">Install weirdo for the terminal</a>
+      <a href="/programming/">Choose a language</a>
+    </section>
+    <section>
+      <h2>Find a project</h2>
+      <a href="/examples/#chiare">Control Chiare from your keyboard</a>
+      <a href="/examples/#diretta">Build a dimmer on Diretta</a>
+      <a href="/examples/">Browse examples</a>
+    </section>
+    <section>
+      <h2>Look something up</h2>
+      <a href="/reference/pinouts/">Board pinouts</a>
+      <a href="/hal/">Rust HAL reference</a>
+    </section>
+  </div>
+</div>
+
+<style>
+  .board-chooser { font-size:1rem; letter-spacing:-.015em; }
+  .boards, .next { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1.25rem; margin:1.25rem 0; }
+  .boards a {
+    display:flex;
+    flex-direction:column;
+    border:1px solid var(--weird-rule);
+    border-radius:.9rem;
+    overflow:hidden;
+    color:var(--weird-ink);
+    text-decoration:none;
+  }
+  .boards a:hover, .boards a:focus-visible {border-color:var(--weird-link-text)}
+  .boards a:hover b {text-decoration:underline}
+  .chiare {--wash:#5fc596}
+  .diretta {--wash:#839ced}
+  .aria {--wash:#eea456}
+  .photo {
+    display:grid;
+    place-items:center;
+    background:radial-gradient(color-mix(in srgb,var(--weird-muted) 16%,transparent) .75px, transparent .9px) 0 0 / 13px 13px,
+      color-mix(in srgb,var(--wash) 14%,var(--weird-paper));
+  }
+  .photo img {height:9.5rem;width:auto;margin:1rem 0;filter:drop-shadow(1px 4px 3px #142a2133)}
+  .copy { display:flex; flex-direction:column; flex:1; gap:.5rem; padding:1.25rem; line-height:1.45; }
+  .copy strong {font-size:1.5rem;line-height:1.2;font-weight:600;letter-spacing:-.035em}
+  .copy b {margin-top:auto;padding-top:.5rem;font-weight:500;color:var(--weird-link-text)}
+  .next { border-top:1px solid var(--weird-rule); padding-top:1.5rem; margin-top:2rem; }
+  .next h2 {font-size:1.15rem;margin:0 0 .5rem}
+  .next a {display:block;width:fit-content;padding:.2rem 0}
+  .next a, p a {color:var(--weird-link-text); text-underline-offset:.2em}
+  @media (max-width: 48rem) {
+    .boards, .next {grid-template-columns:1fr;gap:.8rem}
+    .boards a {flex-direction:row}
+    .photo {width:26%}
+    .photo img {width:68%;max-height:8rem;object-fit:contain}
+    .copy {padding:.85rem;gap:.3rem;font-size:.95rem}
+    .copy strong {font-size:1.25rem}
+    .next {gap:1.5rem}
+    .next a {padding:.45rem 0}
+  }
+</style>

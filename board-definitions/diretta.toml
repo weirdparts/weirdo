@@ -1,0 +1,15 @@
+schema = 1
+id = "diretta"
+chip = "ag32vf303kcu6"
+recovery = "swd"
+
+[upload]
+reset = "swd"
+
+[console]
+peripheral = "none"
+baud = 115200
+
+[pins.status_led]
+pin = "IO18"
+active_high = true

@@ -1,0 +1,17 @@
+[04:07:21 open]
+
+[send 'p']
+
+[04:07:23 disconnected]
+[04:07:24 open]
+PANIC at src/bin/crash.rs:91 crashes=1
+
+[send 't']
+
+[04:07:27 disconnected]
+[04:07:28 open]
+TRAP mcause=0x00000002 mepc=0x00001f5c mtval=0x00000000 crashes=1
+
+[send 'l']
+
+[04:07:31 disconnected]

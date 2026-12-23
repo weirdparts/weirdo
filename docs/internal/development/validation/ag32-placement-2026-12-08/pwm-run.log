@@ -1,0 +1,2 @@
+run (21s): No placement seed met timing; seed 6 came closest (81% of its target) | Fabric built with placement seed 6 | Fabric image: <workspace>/.tools/projects/wpwf/target/weirdo/prototype/fabric-e5586b22b529020c/fabric.bin
+boot: b'\x00clk up\r\n00000960 00000258 00000960 00000258 \r\n'

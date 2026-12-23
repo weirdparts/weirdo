@@ -1,0 +1,79 @@
+[
+  {
+    "name": "55",
+    "byte": 85,
+    "length": 320,
+    "baud": 115200,
+    "expected": 1600,
+    "observed": 1600,
+    "file": "55/digital.csv",
+    "sha256": "6a9b2fafc1f46e4f9adf74be96b62e0988e0b2137afe9e46472ef88a9932f471",
+    "image_sha256": "0b188d0bf3f2668614575e54230fd819530743ca302dda86bbf0a7f7074c28b3"
+  },
+  {
+    "name": "aa",
+    "byte": 170,
+    "length": 320,
+    "baud": 115200,
+    "expected": 1280,
+    "observed": 1280,
+    "file": "aa/digital.csv",
+    "sha256": "b9be425982a86da5f526a673101b19b82f8b5167812fcf12aa09e095212f5a23",
+    "image_sha256": "0b188d0bf3f2668614575e54230fd819530743ca302dda86bbf0a7f7074c28b3"
+  },
+  {
+    "name": "00",
+    "byte": 0,
+    "length": 320,
+    "baud": 115200,
+    "expected": 320,
+    "observed": 320,
+    "file": "00/digital.csv",
+    "sha256": "da8ba23fed64dc7717b62fe73129f9a8b495759ea0476e8ffa28350c190314ad",
+    "image_sha256": "0b188d0bf3f2668614575e54230fd819530743ca302dda86bbf0a7f7074c28b3"
+  },
+  {
+    "name": "ff",
+    "byte": 255,
+    "length": 320,
+    "baud": 115200,
+    "expected": 320,
+    "observed": 320,
+    "file": "ff/digital.csv",
+    "sha256": "d49f2aff97a6fbe7e29b21520254dfcedff2a936f1c9119913472df5e1c52cb8",
+    "image_sha256": "0b188d0bf3f2668614575e54230fd819530743ca302dda86bbf0a7f7074c28b3"
+  },
+  {
+    "name": "slow",
+    "byte": 85,
+    "length": 64,
+    "baud": 9600,
+    "expected": 320,
+    "observed": 320,
+    "file": "slow/digital.csv",
+    "sha256": "8111232db60d297cb1cd49511d2aca766edf6d0f424864b6be389892497f7fa6",
+    "image_sha256": "0b188d0bf3f2668614575e54230fd819530743ca302dda86bbf0a7f7074c28b3"
+  },
+  {
+    "name": "fast",
+    "byte": 85,
+    "length": 1000,
+    "baud": 1000000,
+    "expected": 5000,
+    "observed": 5000,
+    "file": "fast/digital.csv",
+    "sha256": "e44b3a7da9f78ea19e5951cca11286e7269eb01af84638178c1f996b23fb91fb",
+    "image_sha256": "0b188d0bf3f2668614575e54230fd819530743ca302dda86bbf0a7f7074c28b3"
+  },
+  {
+    "name": "idle",
+    "byte": 0,
+    "length": 0,
+    "baud": 115200,
+    "expected": 0,
+    "observed": 0,
+    "file": "idle/digital.csv",
+    "sha256": "eb13903f5b5439294ff801cba778823989f3a193ac5039f43d092b8e100271d7",
+    "image_sha256": "0b188d0bf3f2668614575e54230fd819530743ca302dda86bbf0a7f7074c28b3"
+  }
+]

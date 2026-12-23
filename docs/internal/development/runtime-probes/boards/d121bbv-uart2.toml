@@ -1,0 +1,27 @@
+# Synthetic build fixture, not a real PCB or a hardware-qualified profile.
+schema = 1
+id = "development-d121bbv-uart2"
+chip = "d121bbv"
+
+[console]
+peripheral = "uart2"
+tx = "PA4"
+rx = "PA5"
+baud = 57600
+
+[clocks]
+cpu_hz = 240000000
+
+[psram]
+max_clock_hz = 80000000
+
+[boot_button]
+pin = "PE0"
+active_high = false
+
+[upload]
+reset = "manual-boot-reset"
+
+[nor]
+route = "qspi0-pb0-pb5"
+device = "p25q128"

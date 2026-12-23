@@ -1,0 +1,49 @@
+# Only sources with a known edge interpretation participate in the joined graph.
+# An observation is a claim from a specific source, never permission to route.
+[edges]
+pip_usage = "usage"
+rrg_edges_full = "by_source"
+rrg_rmux_imux_full = "by_source"
+rrg_omux_imux_full = "by_source"
+async_control_edges = "by_source"
+tile_control_edges = "by_source"
+q32_control_edges = "by_source"
+bram_site_route_corpus = "corpus"
+bram9k_edges = "architecture"
+physical_iob_edges_L48 = "by_source"
+corpus_conduction = "corpus"
+vendor_recovered_edges = "vendor"
+bram_vendor_recovered_exits = "vendor"
+ring_witness_conduction = "silicon"
+master_conduction = "by_source"
+ff2_conduction = "silicon"
+harvest_conduction = "silicon"
+bram_wl = "by_source"
+codeword_board_witness = "silicon"
+conduction_retired_by_conviction = "retired"
+q32_vendor_hops = "vendor"
+dead_edges_silicon = "dead"
+unsupported_selector_edges = "unsupported"
+afexe_absent_edges = "absent"
+
+# Mixed-source files must declare every source. Unknown labels fail validation.
+[labels]
+observed = ["observed"]
+inferred = ["enumerated", "enum_xbar", "derived-formula"]
+silicon = [
+    "silicon", "silicon_x9_data5", "silicon_ring_20260925", "ahb-write-silicon",
+    "hwdata6-capture-silicon", "ahb-write-qualifier-silicon", "posted-capture16-silicon",
+]
+vendor = [
+    "vendor-route", "vendor-oracle", "vendor", "vendor_recon", "vendor-portb-rom", "vendor_cnt24", "vendor_passing_image",
+    "vendor-dual-port-oracle", "vendor-dual-port-shared-oracle",
+]
+open = ["open_passing_image"]
+
+# Baseline at 2131d78. These sets preserve discrepancies for investigation.
+# Hash sorted "SRC.DST\n" keys. See README.md before accepting a changed set.
+[review]
+# 534 vendor/dead overlaps and two witnessed hops without resolved selectors.
+conflicts = "f6b775761dfac4d3d88d13fa0872dcb69655ec0de20fed67329e3c86187ec46e"
+# 835 observed hops with no matching usage, vendor, corpus or silicon record.
+uncorroborated = "733f048cfbfa6d99a4d3a05fc270a69c2d3e1739d346a95137c92f2d92710dab"

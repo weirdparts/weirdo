@@ -1,0 +1,28 @@
+# Local board snapshot; SDK updates do not change this definition.
+chip = "ch32x035g8u6"
+id = "chiare"
+recovery = "swd"
+schema = 1
+
+[boot_button]
+active_high = true
+pin = "PC17"
+
+[console]
+baud = 115200
+peripheral = "usb-cdc"
+
+[pins.status_led]
+active_high = true
+pin = "PB12"
+
+[upload]
+pid = 1
+reset = "usb-cdc-1200"
+vid = 4617
+
+[usb]
+pid = 1
+product = "Chiare"
+supply_mv = 3300
+vid = 4617

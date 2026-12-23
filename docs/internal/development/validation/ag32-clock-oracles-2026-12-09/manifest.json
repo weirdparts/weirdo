@@ -1,0 +1,57 @@
+{
+  "cases": {
+    "parity1209_pin14": {
+      "top.v": "7ba1bbd2df428e8c7d4048d42873a7eb37cfecfbc78d49882501b7402c18e4dd",
+      "batch.log": "a7d60406531d79a7ee0f9a2bf004d206d7e77b0fef53b29918b8ead8bc7bc109",
+      "top_routed.v": "1322e4ca8d2142154eeeb37b6fd1ebd77df6b5215c985e0718c8129badecd5f7",
+      "image_sha256": "b63e866e02a3e0b24c35cc8e3ef223e6e97788cb7c109a8f0b80587ce0d8847d"
+    },
+    "parity1209_gate0": {
+      "top.v": "eb8450ab244e00f75303873d767df91d3c8e5c6e95e8e2e656387c2fd860b7e4",
+      "batch.log": "d4ce219bb8e3289615ccf8b9c69db12e5287700631d18bec1e71ada5d6a874ed",
+      "top_routed.v": "1de6ffcd602d1a73d2525559536655217f70a8653b2880cf1d2515635cda111e",
+      "image_sha256": "9e03ed20502adcd00d7a4b268530be1ef5a73888077d2713d33246db4193e26d"
+    },
+    "parity1209_gate1": {
+      "top.v": "fcc170bc73200fdb78813eef1d6695503521d5535360525909219e1052f844cf",
+      "batch.log": "d4ce219bb8e3289615ccf8b9c69db12e5287700631d18bec1e71ada5d6a874ed",
+      "top_routed.v": "ed852a869a4339d719406a1c8f9af1e4438423c84219ee612dc61589344be7d4",
+      "image_sha256": "9e03ed20502adcd00d7a4b268530be1ef5a73888077d2713d33246db4193e26d"
+    },
+    "uart-pin-clock": {
+      ".gitattributes": "78d8e06e05ab430f1a4a42b6a88cbd25498abfa2bab12a09cc066db7201c703f",
+      "00.csv": "92f1d3f9b6b3457f866610612d06ecf0489180ff40c1eb22dc2d2d0f8a2a21ef",
+      "55.csv": "ee8ef86fec6ab1561ba9566b0448e9ecd58a2deddf519720a14c01c0cd4a383d",
+      "aa.csv": "17f6bbafdaaf60c594fdb0bedfb8883e09102a4d4dc8bcf2c702cc58b858ec1f",
+      "app": "c698e569d441f046303c2e22db2f7f6a4c2cfce0042ab07ef114c499d2010f8b",
+      "app.bin": "6f3a417588659265ba47f6bb7577dfb997ae8d1f4acdda99f06875caa606b8d4",
+      "batch.log": "96b071fd148b263d28476f9a7d8c3f1e90ea6736ba58dc4b114bef9d3831ffb5",
+      "check-captures.py": "cb530f9bd44d8bed7ab33d8523397d05ba7d38a369cbf0eed8197bd8b43c10bb",
+      "fast55.csv": "54252712294b6321b1bbb47f2605903774e7664de8b1905839e721d2fe6c5c09",
+      "ff.csv": "e051940d79acf27e8144908a963efe8faf2311a355e934bfe86f5b71cc519b9a",
+      "idle.csv": "ed77001c66c179f2f702f35e26990ca25e5c6714e34cb4a18200cbacd72a7f5c",
+      "load-pin-clock.py": "97edfd798db4c36f05ae94b1d3aa90a2a01b3837abeeb3169de7939100e32dcf",
+      "loader/Cargo.lock": "0e806dd07ded2b73fd7999edbe8810342260e93880672763dec6cb580d4974c0",
+      "loader/Cargo.toml": "10160cdb741c4fab04f4022efda12fcc45f5d2967dcbfb4f1b5e59864c62c218",
+      "loader/boards/diretta.toml": "54f2a39846aee563f1a673d2433347785b1ac4bccc8433f63e973c7507ba8096",
+      "loader/build.rs": "edc86ef4e672a970047d547f36b2ccca4fa17c017c4b7b978a5deabbb8179dfb",
+      "loader/src/main.rs": "1051875e60f1bcfd144e1deb0a1824eb9f965fbee78af2b6e2c4ee6039ae1df5",
+      "loader/weird.toml": "7f4cab279e5bb048ccd155f089a2d5b7e1add66b0ad96314fbe046a38b9d3174",
+      "map.log": "26bde518927e81396625f01544b2f1d4ced246373b3768c78977bef04289e521",
+      "pin-clock-build2.log": "2d72bb021c6e66507c2950077cc74e1fc98d31d317ad6a27aeffb0b03a79d057",
+      "pin-clock-load2.log": "6808397518ba7d9c9689bedaafbe45c35bc35da331e5828137b5e6387c135309",
+      "pin-clock-results.json": "09f0c202c476a221721fdce5eac04c0d2fd4532f7b3e2614c8cb1c1538c457e1",
+      "slow55.csv": "284c1abcb96204fd774dc49fae6fad9bfaf0f880d7e9588f407d0352d4f14a05",
+      "top.asf": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "top.qsf": "e0cc525a5a7c852a39aa2c8a9b0c88228795733459aa6d0411161e5b5ea72878",
+      "top.sdc": "4cea93cd356b707f652508bd470ea9ee6a9af24542881270ae72aefd0625f34f",
+      "top.v": "c651b7a123f174328d48f0abd926e415a6ffaf0f997b45f784f21ebe9d678118",
+      "top_routed.v": "411ada155d03bc3bd02fad3afcf021acc6293403c7d95c424aff801306f35a71",
+      "vendor-raw.bin": "8942cf3563fb0058fc5cf61ae17a10fffa30e3b03f7c24eeb3c524031829c9bb"
+    }
+  },
+  "hardware_scope": "Only uart-pin-clock on Diretta Q32; gate0/gate1 and pin14 remain untested on hardware.",
+  "hardware_tested_cases": [
+    "uart-pin-clock"
+  ]
+}

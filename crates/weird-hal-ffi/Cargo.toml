@@ -1,0 +1,65 @@
+[package]
+name = "weird-hal-ffi"
+description = "Allocation-free C ABI for weird-hal runtime integrations"
+license.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+ag32vf303kcu6 = ["dep:weird-hal", "weird-hal/ag32vf303kcu6", "weird-hal/rt"]
+d121bav = ["dep:weird-hal", "weird-hal/d121bav"]
+d121bbv = ["dep:weird-hal", "weird-hal/d121bbv"]
+# Experimental CH32X035: USB CDC console, bonded GPIO, USART1-4, SysTick time and
+# IWDG; ADC/PWM, EXTI callbacks and flash storage with `analog`, `irq` and
+# `storage`; I2C1 master, I2C1 target and SPI1 (DMA) with `i2c`, `i2c-target`
+# and `spi` on LQFP48 only. `x035` is the shared backend; select one part.
+x035 = ["dep:weird-hal", "weird-hal/usb", "weird-hal/embassy-time-driver", "weird-hal/buffered-uart"]
+ch32x035g8u6 = ["x035", "weird-hal/ch32x035g8u6"]
+ch32x035c8t6 = ["x035", "weird-hal/ch32x035c8t6"]
+display = ["weird-hal?/embedded-graphics"]
+touch = ["dep:weird-gt911"]
+i2c = ["weird-hal?/i2c-probe"]
+i2c-target = ["i2c", "weird-hal?/i2c-irq"]
+spi = []
+analog = []
+# CH32X035 op-amps, comparators and touch keys; needs `analog` for the ADC.
+analog-front = ["analog"]
+irq = ["weird-hal?/gpio-irq"]
+soft-spi = ["dep:bitbang-hal-ng"]
+# CH32X035 PIOC co-processor: program loading, mailbox and NeoPixel output.
+pioc = ["pioc-abi", "weird-hal?/pioc"]
+# The PIOC exports without a hardware backend; the host fixture uses it.
+pioc-abi = []
+storage = ["weird-hal?/nor"]
+# CH32X035 composite USB functions and the compact USB-PD sink. The board
+# configuration selects which are present; others return WEIRD_NOT_SUPPORTED.
+usb-hid = ["usb-hid-abi", "weird-hal?/usb-hid"]
+usb-midi = ["usb-midi-abi", "weird-hal?/usb-midi"]
+pd-sink = ["pd-sink-abi", "weird-hal?/pd-sink"]
+# Internal: the exports alone, for the host fixture backend.
+usb-hid-abi = []
+usb-midi-abi = []
+pd-sink-abi = []
+# Internal conformance testing only. Rejected for bare-metal targets.
+host-test = ["dep:critical-section", "dep:weird-pioc", "dep:weird-pioc-programs", "i2c", "i2c-target", "spi", "analog", "analog-front", "irq", "soft-spi", "storage", "usb-hid-abi", "usb-midi-abi", "pd-sink-abi", "pioc-abi"]
+
+[dependencies]
+weird-hal = { workspace = true, optional = true }
+weird-gt911 = { path = "../weird-gt911", optional = true }
+bitbang-hal-ng = { version = "0.5.0", optional = true }
+# The host-test PIOC fixture runs programs in the simulator.
+weird-pioc = { path = "../weird-pioc", optional = true }
+weird-pioc-programs = { path = "../weird-pioc-programs", optional = true }
+
+[target.'cfg(target_os = "none")'.dependencies]
+critical-section = "1.2.0"
+
+[target.'cfg(not(target_os = "none"))'.dependencies]
+critical-section = { version = "1.2.0", optional = true, features = ["std"] }
+
+[lints]
+workspace = true

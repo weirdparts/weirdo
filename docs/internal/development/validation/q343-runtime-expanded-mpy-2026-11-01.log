@@ -1,0 +1,542 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/weirdo-070b2ea57136a7b7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/weirdo-145a8e934b0cc00c)
+
+running 1 test
+deploy: read size /.weirdo-packages.json
+deploy: 567 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 491 ms, ok
+deploy: read size /weird-validation.txt
+deploy: 623 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 762 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 783 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 782 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 782 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 855 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 763 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 784 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 783 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 783 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 851 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 762 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 783 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 783 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 784 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 866 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 763 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 783 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 783 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 783 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 851 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 414 ms, ok
+deploy: read size /finalizer.txt
+deploy: 639 ms, ok
+deploy: read chunk /finalizer.txt
+deploy: 318 ms, ok
+MPY_CAPABILITIES_OK 774 2147483647
+
+test deploy::tests::hardware_mpy_compatibility has been running for over 60 seconds
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+deploy: read size /.weirdo-deploy/owner
+deploy: 553 ms, ok
+deploy: create directory /.weirdo-deploy
+deploy: 853 ms, ok
+deploy: list directory /.weirdo-deploy
+deploy: 543 ms, ok
+deploy: remove directory /.weirdo-deploy
+deploy: 512 ms, ok
+deploy: read size /.weirdo-packages.json
+deploy: 603 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 503 ms, ok
+deploy: read size /boot.mpy
+deploy: 582 ms, ok
+deploy: read size /weirdo_mpy_probe.py
+deploy: 579 ms, ok
+deploy: read size /weirdo_mpy_probe.mpy
+deploy: 582 ms, ok
+deploy: read size /weirdo_mpy_probe/__init__.py
+deploy: 588 ms, ok
+deploy: read size /weirdo_mpy_probe/__init__.mpy
+deploy: 591 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/__init__.py
+deploy: 704 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/arithmetic.py
+deploy: 705 ms, ok
+deploy: read size /boot.py
+deploy: 634 ms, ok
+deploy: read chunk /boot.py
+deploy: 520 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 718 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/arithmetic.mpy
+deploy: 704 ms, ok
+deploy: create directory /.weirdo-deploy
+deploy: 619 ms, ok
+deploy: list directory /.weirdo-deploy
+deploy: 580 ms, ok
+deploy: create file /.weirdo-deploy/owner
+deploy: 136 ms, ok
+deploy: append chunk /.weirdo-deploy/owner
+deploy: 186 ms, ok
+deploy: read size /.weirdo-deploy/owner
+deploy: 616 ms, ok
+deploy: read chunk /.weirdo-deploy/owner
+deploy: 283 ms, ok
+deploy: create file /.weirdo-deploy/n0
+deploy: 138 ms, ok
+deploy: append chunk /.weirdo-deploy/n0
+deploy: 244 ms, ok
+deploy: read size /.weirdo-deploy/n0
+deploy: 617 ms, ok
+deploy: read chunk /.weirdo-deploy/n0
+deploy: 405 ms, ok
+deploy: create file /.weirdo-deploy/n1
+deploy: 145 ms, ok
+deploy: append chunk /.weirdo-deploy/n1
+deploy: 471 ms, ok
+deploy: append chunk /.weirdo-deploy/n1
+deploy: 379 ms, ok
+deploy: read size /.weirdo-deploy/n1
+deploy: 618 ms, ok
+deploy: read chunk /.weirdo-deploy/n1
+deploy: 742 ms, ok
+deploy: read chunk /.weirdo-deploy/n1
+deploy: 528 ms, ok
+deploy: create file /.weirdo-deploy/b2
+deploy: 153 ms, ok
+deploy: append chunk /.weirdo-deploy/b2
+deploy: 357 ms, ok
+deploy: read size /.weirdo-deploy/b2
+deploy: 624 ms, ok
+deploy: read chunk /.weirdo-deploy/b2
+deploy: 542 ms, ok
+deploy: create file /.weirdo-deploy/n2
+deploy: 148 ms, ok
+deploy: append chunk /.weirdo-deploy/n2
+deploy: 476 ms, ok
+deploy: append chunk /.weirdo-deploy/n2
+deploy: 486 ms, ok
+deploy: read size /.weirdo-deploy/n2
+deploy: 628 ms, ok
+deploy: read chunk /.weirdo-deploy/n2
+deploy: 742 ms, ok
+deploy: read chunk /.weirdo-deploy/n2
+deploy: 725 ms, ok
+deploy: create file /.weirdo-deploy/journal.tmp
+deploy: 174 ms, ok
+deploy: append chunk /.weirdo-deploy/journal.tmp
+deploy: 490 ms, ok
+deploy: append chunk /.weirdo-deploy/journal.tmp
+deploy: 488 ms, ok
+deploy: read size /.weirdo-deploy/journal.tmp
+deploy: 642 ms, ok
+deploy: read chunk /.weirdo-deploy/journal.tmp
+deploy: 756 ms, ok
+deploy: read chunk /.weirdo-deploy/journal.tmp
+deploy: 716 ms, ok
+deploy: rename /.weirdo-deploy/journal.tmp
+deploy: 856 ms, ok
+deploy: create directory /lib
+deploy: 656 ms, ok
+deploy: create directory /lib/weirdo_mpy_probe
+deploy: 789 ms, ok
+deploy: rename /.weirdo-deploy/n0
+deploy: 993 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 735 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 559 ms, ok
+deploy: create directory /lib
+deploy: 656 ms, ok
+deploy: create directory /lib/weirdo_mpy_probe
+deploy: 798 ms, ok
+deploy: rename /.weirdo-deploy/n1
+deploy: 981 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/arithmetic.mpy
+deploy: 737 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/arithmetic.mpy
+deploy: 861 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/arithmetic.mpy
+deploy: 650 ms, ok
+deploy: rename /.weirdo-deploy/n2
+deploy: 873 ms, ok
+deploy: read size /.weirdo-packages.json
+deploy: 622 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 720 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 704 ms, ok
+deploy: create file /.weirdo-deploy/committed
+deploy: 182 ms, ok
+deploy: append chunk /.weirdo-deploy/committed
+deploy: 186 ms, ok
+deploy: read size /.weirdo-deploy/committed
+deploy: 663 ms, ok
+deploy: read chunk /.weirdo-deploy/committed
+deploy: 247 ms, ok
+deploy: list directory /.weirdo-deploy
+deploy: 802 ms, ok
+deploy: remove file /.weirdo-deploy/b2
+deploy: 598 ms, ok
+deploy: remove file /.weirdo-deploy/journal
+deploy: 605 ms, ok
+deploy: remove file /.weirdo-deploy/committed
+deploy: 608 ms, ok
+deploy: remove file /.weirdo-deploy/owner
+deploy: 647 ms, ok
+deploy: remove directory /.weirdo-deploy
+deploy: 617 ms, ok
+Deployed and verified 2 changed files; obsolete managed files removed.
+MicroPython is at the REPL. Use weirdo monitor to connect.
+
+deploy: read size /lib/weirdo_mpy_probe/__init__.py
+deploy: 777 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/arithmetic.py
+deploy: 778 ms, ok
+MPY_IMPORT_OK 1
+
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+deploy: read size /.weirdo-deploy/owner
+deploy: 644 ms, ok
+deploy: create directory /.weirdo-deploy
+deploy: 1018 ms, ok
+deploy: list directory /.weirdo-deploy
+deploy: 642 ms, ok
+deploy: remove directory /.weirdo-deploy
+deploy: 622 ms, ok
+deploy: read size /.weirdo-packages.json
+deploy: 696 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 738 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 709 ms, ok
+deploy: read size /boot.mpy
+deploy: 689 ms, ok
+deploy: read size /weirdo_mpy_probe.py
+deploy: 680 ms, ok
+deploy: read size /weirdo_mpy_probe.mpy
+deploy: 683 ms, ok
+deploy: read size /weirdo_mpy_probe/__init__.py
+deploy: 689 ms, ok
+deploy: read size /weirdo_mpy_probe/__init__.mpy
+deploy: 691 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/__init__.py
+deploy: 822 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/arithmetic.py
+deploy: 823 ms, ok
+deploy: read size /boot.py
+deploy: 752 ms, ok
+deploy: read chunk /boot.py
+deploy: 550 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 847 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 542 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/arithmetic.mpy
+deploy: 836 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/arithmetic.mpy
+deploy: 864 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/arithmetic.mpy
+deploy: 658 ms, ok
+deploy: create directory /.weirdo-deploy
+deploy: 767 ms, ok
+deploy: list directory /.weirdo-deploy
+deploy: 672 ms, ok
+deploy: create file /.weirdo-deploy/owner
+deploy: 145 ms, ok
+deploy: append chunk /.weirdo-deploy/owner
+deploy: 196 ms, ok
+deploy: read size /.weirdo-deploy/owner
+deploy: 708 ms, ok
+deploy: read chunk /.weirdo-deploy/owner
+deploy: 293 ms, ok
+deploy: create file /.weirdo-deploy/b0
+deploy: 148 ms, ok
+deploy: append chunk /.weirdo-deploy/b0
+deploy: 255 ms, ok
+deploy: read size /.weirdo-deploy/b0
+deploy: 708 ms, ok
+deploy: read chunk /.weirdo-deploy/b0
+deploy: 412 ms, ok
+deploy: create file /.weirdo-deploy/n0
+deploy: 155 ms, ok
+deploy: append chunk /.weirdo-deploy/n0
+deploy: 258 ms, ok
+deploy: read size /.weirdo-deploy/n0
+deploy: 712 ms, ok
+deploy: read chunk /.weirdo-deploy/n0
+deploy: 415 ms, ok
+deploy: create file /.weirdo-deploy/b1
+deploy: 159 ms, ok
+deploy: append chunk /.weirdo-deploy/b1
+deploy: 492 ms, ok
+deploy: append chunk /.weirdo-deploy/b1
+deploy: 507 ms, ok
+deploy: read size /.weirdo-deploy/b1
+deploy: 715 ms, ok
+deploy: read chunk /.weirdo-deploy/b1
+deploy: 747 ms, ok
+deploy: read chunk /.weirdo-deploy/b1
+deploy: 729 ms, ok
+deploy: create file /.weirdo-deploy/n1
+deploy: 171 ms, ok
+deploy: append chunk /.weirdo-deploy/n1
+deploy: 497 ms, ok
+deploy: append chunk /.weirdo-deploy/n1
+deploy: 514 ms, ok
+deploy: read size /.weirdo-deploy/n1
+deploy: 719 ms, ok
+deploy: read chunk /.weirdo-deploy/n1
+deploy: 751 ms, ok
+deploy: read chunk /.weirdo-deploy/n1
+deploy: 801 ms, ok
+deploy: create file /.weirdo-deploy/journal.tmp
+deploy: 171 ms, ok
+deploy: append chunk /.weirdo-deploy/journal.tmp
+deploy: 510 ms, ok
+deploy: append chunk /.weirdo-deploy/journal.tmp
+deploy: 436 ms, ok
+deploy: read size /.weirdo-deploy/journal.tmp
+deploy: 730 ms, ok
+deploy: read chunk /.weirdo-deploy/journal.tmp
+deploy: 766 ms, ok
+deploy: read chunk /.weirdo-deploy/journal.tmp
+deploy: 575 ms, ok
+deploy: rename /.weirdo-deploy/journal.tmp
+deploy: 958 ms, ok
+deploy: create directory /lib
+deploy: 765 ms, ok
+deploy: create directory /lib/weirdo_mpy_probe
+deploy: 927 ms, ok
+deploy: rename /.weirdo-deploy/n0
+deploy: 1112 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 842 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 545 ms, ok
+deploy: rename /.weirdo-deploy/n1
+deploy: 964 ms, ok
+deploy: read size /.weirdo-packages.json
+deploy: 724 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 733 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 717 ms, ok
+deploy: create file /.weirdo-deploy/committed
+deploy: 195 ms, ok
+deploy: append chunk /.weirdo-deploy/committed
+deploy: 231 ms, ok
+deploy: read size /.weirdo-deploy/committed
+deploy: 764 ms, ok
+deploy: read chunk /.weirdo-deploy/committed
+deploy: 260 ms, ok
+deploy: list directory /.weirdo-deploy
+deploy: 954 ms, ok
+deploy: remove file /.weirdo-deploy/b0
+deploy: 699 ms, ok
+deploy: remove file /.weirdo-deploy/b1
+deploy: 701 ms, ok
+deploy: remove file /.weirdo-deploy/journal
+deploy: 706 ms, ok
+deploy: remove file /.weirdo-deploy/committed
+deploy: 709 ms, ok
+deploy: remove file /.weirdo-deploy/owner
+deploy: 758 ms, ok
+deploy: remove directory /.weirdo-deploy
+deploy: 728 ms, ok
+Deployed and verified 1 changed files; obsolete managed files removed.
+MicroPython is at the REPL. Use weirdo monitor to connect.
+
+deploy: read size /lib/weirdo_mpy_probe/__init__.py
+deploy: 888 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/arithmetic.py
+deploy: 889 ms, ok
+MPY_IMPORT_OK 2
+
+deploy: read size /.weirdo-packages.json
+deploy: 750 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 738 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 712 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 915 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 551 ms, ok
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+deploy: read size /.weirdo-deploy/owner
+deploy: 744 ms, ok
+deploy: create directory /.weirdo-deploy
+deploy: 1166 ms, ok
+deploy: list directory /.weirdo-deploy
+deploy: 739 ms, ok
+deploy: remove directory /.weirdo-deploy
+deploy: 728 ms, ok
+Error: deployment stopped; application was not restarted. If files were staged, reconnect with `weirdo deploy --recover` before running Python: checking weirdo_mpy_probe/__init__.mpy: .mpy format version differs from the running VM
+
+deploy: read size /.weirdo-packages.json
+deploy: 794 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 747 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 721 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 957 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 559 ms, ok
+PASS: version mismatch rejected before package writes
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+deploy: read size /.weirdo-deploy/owner
+deploy: 781 ms, ok
+deploy: create directory /.weirdo-deploy
+deploy: 1225 ms, ok
+deploy: list directory /.weirdo-deploy
+deploy: 779 ms, ok
+deploy: remove directory /.weirdo-deploy
+deploy: 772 ms, ok
+Error: deployment stopped; application was not restarted. If files were staged, reconnect with `weirdo deploy --recover` before running Python: checking weirdo_mpy_probe/__init__.mpy: native/architecture-specific .mpy files are not supported; compile portable bytecode
+
+deploy: read size /.weirdo-packages.json
+deploy: 841 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 759 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 733 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 1001 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 566 ms, ok
+PASS: native mismatch rejected before package writes
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+deploy: read size /.weirdo-deploy/owner
+deploy: 821 ms, ok
+deploy: create directory /.weirdo-deploy
+deploy: 1292 ms, ok
+deploy: list directory /.weirdo-deploy
+deploy: 812 ms, ok
+deploy: remove directory /.weirdo-deploy
+deploy: 808 ms, ok
+Error: deployment stopped; application was not restarted. If files were staged, reconnect with `weirdo deploy --recover` before running Python: checking weirdo_mpy_probe/__init__.mpy: .mpy small-integer width exceeds the running VM
+
+deploy: read size /.weirdo-packages.json
+deploy: 880 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 770 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 745 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 1033 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 572 ms, ok
+PASS: integer width mismatch rejected before package writes
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application (no BOOT/reset sequence).
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+deploy: read size /.weirdo-deploy/owner
+deploy: 853 ms, ok
+deploy: create directory /.weirdo-deploy
+deploy: 1349 ms, ok
+deploy: list directory /.weirdo-deploy
+deploy: 852 ms, ok
+deploy: remove directory /.weirdo-deploy
+deploy: 853 ms, ok
+Error: deployment stopped; application was not restarted. If files were staged, reconnect with `weirdo deploy --recover` before running Python: checking weirdo_mpy_probe/__init__.mpy: invalid .mpy header
+
+deploy: read size /.weirdo-packages.json
+deploy: 928 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 782 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 756 ms, ok
+deploy: read size /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 1078 ms, ok
+deploy: read chunk /lib/weirdo_mpy_probe/__init__.mpy
+deploy: 580 ms, ok
+PASS: magic mismatch rejected before package writes
+MPY_RESTART_IMPORT_OK
+
+deploy: read size /weird-validation.txt
+deploy: 1017 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 859 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 871 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 870 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 870 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 870 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 934 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 849 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 870 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 870 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 870 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 937 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 850 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 870 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 870 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 870 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 938 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 850 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 870 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 871 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 870 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 536 ms, ok
+deploy: read size /finalizer.txt
+deploy: 1081 ms, ok
+deploy: read chunk /finalizer.txt
+deploy: 458 ms, ok
+PASS: bytecode-only CLI install/update, nested imports, closures, classes, exceptions, GC, soft reset, invalid-file refusal and saved-file preservation; v2 retained for cold boot
+test deploy::tests::hardware_mpy_compatibility ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 84 filtered out; finished in 179.79s
+

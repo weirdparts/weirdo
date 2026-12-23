@@ -1,0 +1,62 @@
+[
+  {
+    "file": "README.md",
+    "bytes": 3621,
+    "sha256": "b2689f93762be8fa03f862500774e259243a7106d2b0a723307323aed5b4b390"
+  },
+  {
+    "file": "cache-cleanup.json",
+    "bytes": 1015,
+    "sha256": "5d4c3ff30a15009681ce32a389935ff751211077cd5f8db7c0720ca2eb4293a2"
+  },
+  {
+    "file": "check-results.py",
+    "bytes": 1991,
+    "sha256": "c53fd911d5b4241d5dfe6da962b2e10c536ca758e6e88903e4794668eb15ca2c"
+  },
+  {
+    "file": "clippy.log",
+    "bytes": 176,
+    "sha256": "c73e0c9dd8b89df7179da42f50dd9bc2f6fde8c26b789715a420b78006407c31"
+  },
+  {
+    "file": "docs.log",
+    "bytes": 4252,
+    "sha256": "1bfdfd06dab17fea8f97c17821600a2d5618c77a94bbefe2964f1abe1756ef4c"
+  },
+  {
+    "file": "fmt.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "file": "links.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "file": "regression-before.log",
+    "bytes": 988,
+    "sha256": "4f72515fc437ce88122f31f1c1663d37a9a3338efb5264b32249e6b1d66b04b6"
+  },
+  {
+    "file": "regressions-after.log",
+    "bytes": 98453,
+    "sha256": "2580e2ec989c38ead74b8f344e4326d052ad5a95d4c2a817cf728f2ed570a8ef"
+  },
+  {
+    "file": "results.json",
+    "bytes": 1664,
+    "sha256": "57a1ea1e212e240be840cc49c2457adb1ecfd035d13320a747f08a034adb08c5"
+  },
+  {
+    "file": "source.patch",
+    "bytes": 2280,
+    "sha256": "eee7727982dcb52c7a93b3c1ca941d3954f6498d66a0a1c11228f8f4fcb16853"
+  },
+  {
+    "file": "unit-after.log",
+    "bytes": 9618,
+    "sha256": "1627a439cc929b70150f5c94b826baeb62a4d75df8f0a263e72d105ddf47015f"
+  }
+]

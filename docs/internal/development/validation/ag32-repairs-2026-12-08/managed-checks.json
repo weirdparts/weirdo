@@ -1,0 +1,24 @@
+{
+  "release_tag": "ag32-fabric-2026.12.08",
+  "source_commit": "e85de2d",
+  "overrides_unset": [
+    "WEIRDO_AG32_FABRIC",
+    "AG32_FABRIC_YOSYS",
+    "WEIRDO_AG32_OPENOCD"
+  ],
+  "probe_config": "ag32/agrv2k-tigard.cfg",
+  "projects": {
+    "wlm": {
+      "cache": "fabric-d017b0ce502aae13",
+      "image_sha256": "8a388995adacb5b0e46ee5ebe81063f3f9dc6553c5473a57eb39e3b5d98489ab",
+      "top_sha256": "032eb9efebe1b5cf62355c5f4dea285d3d7d5ae33654036c9de5878f1b1f4077",
+      "pcf_sha256": "f6e6944ca287436893eb7998662a7b34a1051ddaafe18b2d689a0c5431b8c1b2"
+    },
+    "wpwf": {
+      "cache": "fabric-78fd506a1331568b",
+      "image_sha256": "8dbb3f6172060f6ebd31a79b9b9532af13e49713d884bf7ddfda0c6a5939a6c6",
+      "top_sha256": "100b769962c8160abc550d46e0d6506644104d4a1655fc0afe8f705297f84eb4",
+      "pcf_sha256": "a8f3603f119b63a44ff648825be43da108fbc9c045e4e4dd1202b1b0e42dabe0"
+    }
+  }
+}

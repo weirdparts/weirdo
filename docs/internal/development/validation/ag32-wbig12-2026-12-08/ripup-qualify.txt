@@ -1,0 +1,5 @@
+loaded 665139 block-clean physical edge sel pairs
+derived 61145 unanimous tile-relative sel pairs (31355 conflicting keys rejected)
+data pips: 18405 total, 18287 mapped (0 groups exact, 10916 block-clean, 564 relative-clean, 0 legacy-abs, 0 predicted), 0 unmapped -> 34450 bits
+Q32 pad state: PIN_18=out, PIN_20=out, PIN_21=in
+PASS: all pre-emission guards, 99944 image bytes

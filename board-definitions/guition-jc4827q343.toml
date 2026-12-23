@@ -1,0 +1,54 @@
+schema = 1
+id = "guition-jc4827q343"
+chip = "d121bav"
+
+# Factory PBP private resource at flash offset 0x5f4c.
+# Sample before UART0 claims PA0. This is a software boot button.
+[boot_button]
+pin = "PA0"
+active_high = false
+
+[upload]
+vid = 0x1a86
+pid = 0x7523
+reset = "manual-boot-reset"
+
+[console]
+peripheral = "uart0"
+tx = "PA0"
+rx = "PA1"
+baud = 115200
+
+[buses.i2c1]
+scl = "PA2"
+sda = "PA3"
+frequency_hz = 100000
+
+[touch]
+driver = "gt911"
+bus = "i2c1"
+reset = "PD23"
+interrupt = "PD22"
+address = 0x5d
+
+[display]
+route = "rgb565-high"
+width = 480
+height = 272
+stride_words = 480
+pixel_clock_hz = 9000000
+hfront = 2
+hback = 2
+hsync = 41
+vfront = 2
+vback = 2
+vsync = 10
+hsync_high = false
+vsync_high = false
+clock_phase = 270
+backlight = "PE12"
+backlight_active_high = true
+
+[nor]
+route = "qspi0-pb0-pb5"
+device = "p25q128"

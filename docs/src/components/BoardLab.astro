@@ -1,0 +1,188 @@
+---
+type Props = { board: 'chiare'; keyboard?: boolean; lesson?: never }
+    | { board: 'diretta'; lesson?: 'blink' | 'switch' | 'embassy' | 'micropython'; keyboard?: never };
+const { board, keyboard = false, lesson = 'blink' } = Astro.props;
+const python = lesson === 'micropython';
+const blink = lesson === 'blink';
+const title = { blink: 'Blink D2', switch: 'Control D2', embassy: 'Blink and echo', micropython: 'Python console' }[lesson];
+const diretta = board === 'diretta';
+const name = diretta ? 'Diretta' : 'Chiare';
+---
+<weirdo-lab class="not-content" data-board={board} data-lesson={lesson} data-keyboard={keyboard || undefined} hidden>
+    {!blink ? <p class="intro">Plug in Diretta. Select <strong>Connect Diretta</strong>, choose
+        <strong> Diretta</strong> or <strong>Diretta Boot</strong>, then install the lesson.
+        This replaces your saved project. {python && 'Already running MicroPython? Just open serial.'}</p> :
+        diretta ? <p class="intro">Plug in Diretta with a USB-C data cable. Choose a speed, connect,
+        then select <strong>Run in RAM</strong>. To keep it after reset, connect again and
+        select <strong>Save to board</strong>.</p> :
+        !keyboard ? <div class="intro" data-setup>
+            <p data-auto>Plug in Chiare with a USB-C data cable. Select <strong>Connect Chiare</strong>, choose <strong>Chiare</strong>, then select <strong>Start loader</strong>. Choose the WCH device as soon as it appears.</p>
+            <details>
+                <summary>First upload or no Chiare in the list?</summary>
+                <p>Unplug Chiare. Select <strong>Use BOOT</strong> and hold the left button while plugging it back in. Release the button and choose the WCH device. Chrome may call it <strong>Unknown device from QinHeng Electronics</strong>.</p>
+            </details>
+        </div> :
+        <p class="intro">Try the buttons after uploading the sketch. It listens without sending
+        anything back, so watch D1.</p>}
+    <div class="panel">
+        <div class="topline">
+            <strong>{diretta ? title : 'Control D1'}</strong>
+            <span class="indicator" data-state>Disconnected</span>
+        </div>
+        <div class="body">
+            <img src={`/pinouts/${board}-v1.webp`} alt="" width="76" height="114" />
+            <div class="controls">
+                {diretta && blink && (
+                    <label>Blinks per second
+                        <select data-rate>
+                            <option value="1">1</option>
+                            <option value="2" selected>2</option>
+                        </select>
+                    </label>
+                )}
+                {!keyboard && <div class="buttons" data-upload>
+                    <button data-connect class="primary">Connect {name}</button>
+                    {!diretta && <button data-boot>Use BOOT</button>}
+                    {diretta && blink && <button data-run class="primary" hidden>Run in RAM</button>}
+                    <button data-save class:list={{primary: !diretta}} hidden>{diretta && blink ? 'Save to board…' : 'Install lesson…'}</button>
+                    <button data-disconnect hidden>Disconnect</button>
+                </div>}
+                {(!diretta || lesson === 'switch') && <div class="buttons">
+                    {!diretta && !keyboard && <button data-slow disabled>1 blink/s</button>}
+                    {!keyboard && <button data-fast disabled>2 blinks/s</button>}
+                    <button data-on disabled>Turn on</button>
+                    <button data-off disabled>Turn off</button>
+                </div>}
+                <p data-message role="status">{diretta
+                    ? 'Choose Diretta or Diretta Boot. Connecting stops the running program. Your saved project stays on the board.'
+                    : keyboard ? 'Upload the switch sketch first, then open the serial port and choose Chiare.'
+                    : 'Installing replaces the program on Chiare. If the lesson is already running, select Open serial.'}</p>
+                <progress aria-label="Upload progress" max="1" value="0" hidden></progress>
+            </div>
+        </div>
+        {!keyboard && (
+            <div data-confirm hidden role="group" aria-labelledby={`warning-${board}-${lesson}`}>
+                <p id={`warning-${board}-${lesson}`}>{!blink ? 'Install this lesson in flash? This erases your saved program and circuit. The USB bootloader stays installed.'
+                    : diretta ? 'Saving replaces the program and circuit in flash. There’s no undo. You can try the lesson in RAM first.'
+                    : 'Replace the program on Chiare? USB can’t back it up. If you need the current program, cancel now.'}</p>
+                <div class="buttons">
+                    <button data-replace class="destructive">Replace saved project</button>
+                    <button data-cancel>Cancel</button>
+                </div>
+            </div>
+        )}
+        <div class="serial">
+            <div class="topline">
+                <span>Serial monitor <small>115200 baud</small></span>
+                <button data-monitor>Open serial</button>
+            </div>
+            <div data-terminal hidden>
+                <pre data-log tabindex="0" aria-label={`Serial output from ${name}`}></pre>
+                {python && <div class="buttons">
+                    <button data-interrupt>Interrupt (Ctrl-C)</button>
+                    <button data-reboot>Restart Python (Ctrl-D)</button>
+                </div>}
+                <form>
+                    <input maxlength="512" aria-label={python ? 'Python command' : 'Message to send'} autocomplete="off"
+                        placeholder={python ? 'led.on()' : lesson === 'switch' ? 'Send 1 or 0' : diretta ? 'Send a message to Diretta' : keyboard ? 'Send 1 or 0' : 'Send s, f, 1 or 0'} required={!python} />
+                    <button type="submit">Send</button>
+                    <button type="button" data-clear>Clear</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {!diretta && !keyboard && <p class="after">Once D1 blinks, select <strong>Open serial</strong> and choose
+        <strong> Chiare</strong>. The speed buttons send <code>s</code> and <code>f</code>.
+        Send <code>1</code> for steady light or <code>0</code> to turn it off.</p>}
+    {diretta && blink && <p class="after">This prebuilt example also echoes text. After uploading,
+        select <strong>Open serial</strong>, choose <strong>Diretta</strong>, and send a message.
+        To change the circuit, follow the terminal steps below.</p>}
+</weirdo-lab>
+{!keyboard && <p class="no-device">Browser uploads need USB access. Try a recent desktop version of
+    Chrome or Edge over HTTPS, or follow the terminal steps below.</p>}
+
+<script>
+    import './board-lab.js';
+</script>
+
+<style>
+    weirdo-lab { display: block; margin-block: 1.25rem; font-size: 1rem; }
+    weirdo-lab [hidden], weirdo-lab[hidden] { display: none; }
+    weirdo-lab:not([hidden]) + .no-device { display: none; }
+    .intro, .after { font-size: var(--sl-text-body); color: var(--sl-color-text); }
+    .intro { margin-bottom: 1rem; }
+    .intro p { font: inherit; color: inherit; }
+    .intro details { margin-top: .5rem; }
+    .intro summary { cursor:pointer; font-weight:500; color:var(--weird-link-text); }
+    .intro details p { margin-top:.5rem; }
+    .after { margin-top: 1rem; }
+    .panel {
+        border: 1px solid var(--sl-color-gray-5);
+        border-radius: 0.8rem;
+        overflow: hidden;
+        background: var(--sl-color-black);
+    }
+    .topline, .buttons, form, label {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        flex-wrap: wrap;
+    }
+    .topline { justify-content: space-between; }
+    .panel > .topline { padding: 0.85rem 1.1rem; border-bottom: 1px solid var(--weird-rule); }
+    .panel strong { font-size: 1.125rem; }
+    .indicator, small { font: 0.8125rem var(--sl-font-mono); color: var(--sl-color-gray-2); }
+    .indicator::before {
+        content: '';
+        display: inline-block;
+        margin-inline-end: 0.5rem;
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 100%;
+        background: var(--sl-color-gray-3);
+    }
+    .indicator[data-online]::before { background: #54b57c; }
+    .body { display: flex; padding: 1.2rem; align-items: center; gap: 1.3rem; }
+    img { object-fit: contain; flex: none; }
+    .controls { flex: 1; min-width: 0; }
+    .controls > * + *, form, [data-confirm] .buttons { margin-top: 0.85rem; }
+    label { gap: 0.8rem; }
+    p { margin: 0; font-size: 0.9375rem; color: var(--sl-color-gray-2); line-height: 1.45; overflow-wrap: anywhere; }
+    button, select, input {
+        color: inherit;
+        font: inherit;
+        border-radius: 0.45rem;
+        background: var(--sl-color-black);
+        padding: 0.45rem 0.85rem;
+        border: 1px solid var(--sl-color-gray-4);
+        min-height: 2.55rem;
+    }
+    button, select { cursor: pointer; }
+    button { font-size: 0.9375rem; font-weight: 500; }
+    button:disabled, select:disabled { opacity: 0.55; cursor: default; }
+    button:hover:not(:disabled) { border-color: currentColor; }
+    .primary { background: var(--weird-link-bg); color: var(--weird-link-ink); border-color: transparent; }
+    .destructive { background: var(--weird-buy-bg); color: var(--weird-buy-ink); border-color: transparent; }
+    progress { display: block; width: 100%; accent-color: var(--sl-color-accent); }
+    .serial, [data-confirm] { padding: 0.9rem 1.1rem; background: var(--sl-color-gray-6); border-top: 1px solid var(--weird-rule); }
+    .serial small { margin-left: 0.25rem; }
+    pre {
+        padding: 0.8rem;
+        margin: 0.8rem 0 0;
+        background: var(--weird-term-bg);
+        color: var(--weird-term-ink);
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        overflow-y: auto;
+        font: 0.9rem/1.45 var(--sl-font-mono);
+        min-height: 6rem;
+        max-height: 15rem;
+        border-radius: 0.4rem;
+    }
+    input { flex: 1; min-width: 6rem; }
+    @media (max-width: 32rem) {
+        img { display: none; }
+        .body, .serial, [data-confirm], .panel > .topline { padding: 0.9rem; }
+        .serial small { display: none; }
+    }
+</style>

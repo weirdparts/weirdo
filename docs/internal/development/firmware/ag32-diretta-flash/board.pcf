@@ -1,0 +1,5 @@
+# Diretta D2: active-high LED on QFN-32 package pin 18 through 1 kohm.
+set_io led PIN_18
+# IO7 / package pin 7 on the same physical pad site as the qualified L48 PIN_10
+# left-output route; Pico GP10 captures it in analyzer mode.
+set_io mirror PIN_7

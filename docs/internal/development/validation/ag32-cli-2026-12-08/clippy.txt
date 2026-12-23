@@ -1,0 +1,29 @@
+    Blocking waiting for file lock on build directory
+    Checking typenum v1.20.1
+   Compiling libc v0.2.191
+    Checking memchr v2.8.3
+   Compiling serde_core v1.0.229
+    Checking equivalent v1.0.3
+   Compiling serde_json v1.0.157
+    Checking hashbrown v0.17.1
+   Compiling libm v0.2.16
+    Checking const-oid v0.10.2
+    Checking regex-syntax v0.8.12
+    Checking zmij v1.0.23
+    Checking foldhash v0.2.0
+   Compiling weird-agrv2k v0.1.0 (/workspace/weirdo/crates/weird-agrv2k)
+    Checking itoa v1.0.18
+    Checking cfg-if v1.0.5
+    Checking anyhow v1.0.104
+    Checking rustc-hash v2.1.4
+    Checking aho-corasick v1.1.5
+    Checking indexmap v2.14.2
+    Checking hybrid-array v0.4.15
+    Checking block-buffer v0.12.1
+    Checking crypto-common v0.2.2
+    Checking cpufeatures v0.3.1
+    Checking digest v0.11.3
+    Checking sha2 v0.11.1
+    Checking regex-automata v0.4.19
+    Checking regex v1.13.2
+    Finished `release` profile [optimized] target(s) in 1m 17s

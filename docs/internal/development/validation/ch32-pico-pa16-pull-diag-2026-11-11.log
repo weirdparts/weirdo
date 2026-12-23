@@ -1,0 +1,21 @@
+[04:21:44 open]
+
+[send 't']
+pinMode-down pin=16 in=0 outdr=0 cfg=0x8
+pinMode-up pin=16 in=1 outdr=1 cfg=0x8
+outdr-clear pin=16 in=1 outdr=0 cfg=0x8
+bsxr-br pin=16 in=1 outdr=0 cfg=0x8
+bsxr-bs pin=16 in=1 outdr=1 cfg=0x8
+pinMode-down pin=17 in=0 outdr=0 cfg=0x8
+pinMode-up pin=17 in=1 outdr=1 cfg=0x8
+outdr-clear pin=17 in=1 outdr=0 cfg=0x8
+bsxr-br pin=17 in=1 outdr=0 cfg=0x8
+bsxr-bs pin=17 in=1 outdr=1 cfg=0x8
+pinMode-down pin=22 in=0 outdr=0 cfg=0x8
+pinMode-up pin=22 in=1 outdr=1 cfg=0x8
+outdr-clear pin=22 in=1 outdr=0 cfg=0x8
+bsxr-br pin=22 in=1 outdr=0 cfg=0x8
+bsxr-bs pin=22 in=1 outdr=1 cfg=0x8
+pa12 down in=0
+pa12 up in=1
+done

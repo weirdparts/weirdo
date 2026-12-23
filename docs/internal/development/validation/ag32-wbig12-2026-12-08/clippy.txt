@@ -1,0 +1,2 @@
+    Checking weird-agrv2k v0.1.0 (/workspace/weirdo/crates/weird-agrv2k)
+    Finished `release` profile [optimized + debuginfo] target(s) in 8.75s

@@ -1,0 +1,61 @@
+---
+title: Use the Rust HAL
+description: Take control of pins, timers, sensors, displays and FPGA circuits with weird-hal on CH32X035, AG32 and D121.
+---
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+**Weirdo** creates your project and builds it. **weird-hal** is the Rust
+library your program uses to control the chip. HAL stands for *hardware
+abstraction layer*. It lets you say `led.set_high()` without knowing
+which register switches the pin on.
+
+## Start with your board
+
+Each example starts in a fresh folder. You can compile all three before
+connecting hardware.
+
+<CardGrid>
+  <LinkCard title="Chiare · CH32X035" href="/hal/chiare/" description="Blink D1 in Rust. Then turn it into a level indicator for an analog signal." />
+  <LinkCard title="Diretta · AG32" href="/hal/diretta/" description="Connect the processor to the FPGA and use a timer to switch D2." />
+  <LinkCard title="Custom board · D121" href="/hal/d121/" description="Print button presses over serial, measure an input or control an output with PWM." />
+  <LinkCard title="Your own wiring" href="/hal/board-files/" description="Name the pins on a custom board, choose buses and share settings between revisions." />
+</CardGrid>
+
+[Aria](/boards/aria/) uses a CH572D. The HAL has no driver for that chip yet.
+
+## Find a peripheral
+
+| I want to… | CH32X035 | AG32 | D121 |
+| --- | --- | --- | --- |
+| Read or change a pin | [GPIO](/chips/ch32x035/pins-and-buses/) | [FPGA GPIO](/hal/diretta/) | [Button](/hal/d121/#read-a-button) |
+| Connect a sensor | [SPI](/chips/ch32x035/pins-and-buses/#spi) · [I2C on C8T6](/chips/ch32x035/pins-and-buses/#i2c) | [I2C](/hal/ag32/#read-a-sensor-over-i2c) · [SPI](/hal/ag32/#read-a-device-over-spi) | [Bus routes](/hal/d121-buses/) |
+| Print messages | [USB](/chips/ch32x035/usb/) · [UART](/chips/ch32x035/pins-and-buses/#uart) | [UART](/hal/ag32/#console) · [USB](/hal/ag32/#usb-serial) | [Serial console](/hal/d121/#start-with-the-console) |
+| Read a voltage | [ADC and touch](/chips/ch32x035/analog/) | [ADC and DMA](/hal/ag32/#adc-sequences-and-dma) | [ADC](/hal/d121/#read-an-analog-signal) |
+| Set a pulse width | [Timers](/chips/ch32x035/timers-and-pwm/) | [LED dimmer](/examples/#diretta) | [PWM](/hal/d121/#drive-a-pwm-output) |
+
+## How a program finds the hardware
+
+1. **Choose the chip.** `weirdo init` sets the Rust target and the chip
+   feature. The package matters. For example, Chiare's chip has fewer pins
+   than the larger CH32X035C8T6.
+2. **Describe the wiring.** Edit the file in `boards/`. On Diretta,
+   also list the circuits you want in `weird.toml`.
+3. **Use the generated board module.** Each build generates `board.rs`
+   from your settings. Call `board::init()` once in `src/main.rs` and pass
+   the pins and devices it gives you to drivers. Edit the settings to
+   change the generated code.
+4. **Build and run.** `weirdo build` runs on your computer. Follow your
+   board's guide for uploading. On Diretta, `weirdo run` tries the program
+   in RAM and `weirdo flash` saves it. Chiare writes flash. The D121
+   examples run in temporary memory.
+
+## Go deeper
+
+- [Run two tasks on Chiare](/hal/embassy/) shows how to blink an LED while waiting for USB input.
+- [Rust and Embassy](/rust/) explains entry points, features and asynchronous programs.
+- [CH32X035](/chips/ch32x035/) covers USB devices, low power and the programmable I/O processor.
+- [USB uploads on Diretta](/hal/diretta-usb/) explains when to use `weirdo run` and `weirdo flash`.
+- [AG32](/hal/ag32/) covers available circuits, clocks, memory and Verilog.
+- [D121](/chips/d121/) covers external devices, graphics, touch and memory.
+- [Rust API lookup](/hal/api/) shows how to find the exact methods available for your chip.

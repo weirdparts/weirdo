@@ -1,0 +1,32 @@
+[10:01:10 open]
+
+[send 't']
+300 ok 0
+301 ok 255
+302 ok 0
+303 info 5523
+307 ok 0
+304 ok 0
+305 ok 0
+306 ok 64
+310 ok 1
+311 ok 2
+312 ok 65280
+313 ok 4000
+314 ok 1
+315 ok 0
+320 ok 1
+321 ok 1
+322 FAIL 3
+323 FAIL 0
+324 FAIL 0
+325 ok 1
+326 FAIL -65536
+327 ok -1
+328 FAIL 0
+329 FAIL -1
+330 FAIL -1
+331 FAIL 0
+332 FAIL 3
+333 ok 0
+FAILED 9

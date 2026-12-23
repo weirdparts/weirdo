@@ -1,0 +1,806 @@
+HWINFO: 4857494e464f0000323032342d30312d30382031393a33333a303613000000000000000000000000000000008480d0b8152ea504030b200107002d0407002d040000000000000000000005160000000000000000000000000000000000000000000000000000000000000000
+Boot stage: 0 (0 = ROM)
+Verified 14864 SRAM bytes; requesting ROM EXEC at 0x30043000
+
+weird-hal GT911 SRAM diagnostic
+GT911 ID [39, 31, 31, 00, 60, 10, e0, 01, 10, 01, 00]
+GT911 CONFIG version=65 width=480 height=272 contacts=5
+TOUCH READY; tap corners, drag, then release; display stays disabled
+RELEASE
+RELEASE
+RELEASE
+TOUCH POLL 100 events=3 heartbeat=98 int=1
+TOUCH POLL 200 events=3 heartbeat=198 int=1
+TOUCH POLL 300 events=3 heartbeat=298 int=1
+TOUCH POLL 400 events=3 heartbeat=398 int=1
+TOUCH POLL 500 events=3 heartbeat=498 int=1
+TOUCH POLL 600 events=3 heartbeat=598 int=1
+TOUCH POLL 700 events=3 heartbeat=698 int=1
+TOUCH id=0 x=120 y=262 area=37
+TOUCH POLL 800 events=4 heartbeat=798 int=1
+TOUCH id=0 x=120 y=262 area=37
+TOUCH id=0 x=120 y=262 area=37
+TOUCH id=0 x=120 y=262 area=37
+TOUCH id=0 x=120 y=262 area=48
+TOUCH id=0 x=120 y=262 area=48
+TOUCH id=0 x=120 y=262 area=48
+TOUCH id=0 x=120 y=262 area=52
+TOUCH id=0 x=123 y=259 area=56
+TOUCH id=0 x=130 y=252 area=65
+TOUCH id=0 x=135 y=247 area=70
+TOUCH id=0 x=139 y=243 area=80
+TOUCH id=0 x=139 y=242 area=80
+TOUCH id=0 x=139 y=242 area=101
+TOUCH id=0 x=140 y=241 area=101
+TOUCH id=0 x=140 y=240 area=101
+TOUCH id=0 x=140 y=239 area=101
+TOUCH id=0 x=141 y=239 area=102
+TOUCH id=0 x=141 y=238 area=102
+TOUCH id=0 x=141 y=238 area=102
+TOUCH id=0 x=142 y=236 area=102
+TOUCH id=0 x=142 y=236 area=105
+TOUCH id=0 x=143 y=234 area=106
+TOUCH id=0 x=143 y=234 area=106
+TOUCH id=0 x=144 y=233 area=106
+TOUCH id=0 x=144 y=232 area=106
+TOUCH id=0 x=145 y=232 area=109
+TOUCH id=0 x=145 y=231 area=111
+TOUCH id=0 x=145 y=230 area=119
+TOUCH id=0 x=145 y=230 area=119
+TOUCH id=0 x=145 y=230 area=119
+TOUCH id=0 x=145 y=230 area=119
+TOUCH id=0 x=145 y=229 area=119
+TOUCH id=0 x=144 y=229 area=119
+TOUCH id=0 x=145 y=229 area=119
+TOUCH id=0 x=145 y=229 area=116
+TOUCH id=0 x=145 y=228 area=117
+TOUCH id=0 x=145 y=228 area=128
+TOUCH id=0 x=145 y=227 area=128
+TOUCH id=0 x=144 y=227 area=140
+TOUCH id=0 x=144 y=227 area=131
+TOUCH id=0 x=143 y=227 area=131
+TOUCH id=0 x=143 y=227 area=131
+TOUCH id=0 x=143 y=227 area=131
+TOUCH id=0 x=143 y=227 area=125
+TOUCH id=0 x=143 y=227 area=125
+TOUCH id=0 x=143 y=227 area=125
+TOUCH id=0 x=143 y=227 area=125
+TOUCH id=0 x=143 y=227 area=125
+TOUCH id=0 x=143 y=227 area=125
+TOUCH id=0 x=143 y=227 area=125
+TOUCH id=0 x=142 y=227 area=125
+TOUCH id=0 x=142 y=228 area=132
+TOUCH id=0 x=142 y=228 area=126
+TOUCH id=0 x=142 y=228 area=126
+TOUCH id=0 x=141 y=229 area=123
+TOUCH id=0 x=141 y=229 area=123
+TOUCH id=0 x=138 y=230 area=123
+TOUCH id=0 x=137 y=231 area=122
+TOUCH id=0 x=136 y=232 area=122
+TOUCH id=0 x=135 y=232 area=122
+TOUCH id=0 x=135 y=233 area=122
+TOUCH id=0 x=134 y=234 area=122
+TOUCH id=0 x=133 y=234 area=122
+TOUCH id=0 x=133 y=235 area=122
+TOUCH id=0 x=132 y=235 area=122
+TOUCH id=0 x=132 y=235 area=122
+TOUCH id=0 x=132 y=236 area=122
+TOUCH id=0 x=131 y=236 area=120
+TOUCH id=0 x=131 y=236 area=120
+TOUCH id=0 x=131 y=236 area=119
+TOUCH id=0 x=130 y=237 area=119
+TOUCH id=0 x=130 y=238 area=101
+TOUCH id=0 x=129 y=238 area=95
+TOUCH id=0 x=128 y=240 area=86
+TOUCH id=0 x=128 y=241 area=80
+TOUCH id=0 x=128 y=243 area=69
+RELEASE
+RELEASE
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=252 area=47
+TOUCH id=0 x=133 y=253 area=47
+TOUCH id=0 x=136 y=254 area=47
+TOUCH id=0 x=137 y=255 area=47
+TOUCH id=0 x=140 y=256 area=47
+TOUCH id=0 x=141 y=256 area=47
+TOUCH id=0 x=142 y=256 area=47
+TOUCH id=0 x=142 y=256 area=47
+TOUCH id=0 x=142 y=256 area=47
+TOUCH id=0 x=142 y=256 area=47
+TOUCH POLL 900 events=104 heartbeat=898 int=0
+TOUCH id=0 x=142 y=256 area=47
+TOUCH id=0 x=142 y=256 area=47
+TOUCH id=0 x=142 y=256 area=47
+TOUCH id=0 x=142 y=257 area=47
+TOUCH id=0 x=143 y=257 area=47
+TOUCH id=0 x=143 y=258 area=47
+TOUCH id=0 x=143 y=258 area=47
+TOUCH id=0 x=143 y=258 area=47
+TOUCH id=0 x=143 y=258 area=47
+TOUCH id=0 x=143 y=259 area=47
+TOUCH id=0 x=143 y=259 area=47
+TOUCH id=0 x=141 y=260 area=47
+RELEASE
+RELEASE
+RELEASE
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=135 y=269 area=25
+TOUCH id=0 x=136 y=268 area=25
+TOUCH id=0 x=138 y=267 area=25
+TOUCH id=0 x=142 y=266 area=25
+TOUCH id=0 x=143 y=266 area=25
+TOUCH id=0 x=143 y=266 area=25
+TOUCH id=0 x=143 y=266 area=25
+TOUCH id=0 x=144 y=266 area=25
+TOUCH id=0 x=144 y=266 area=27
+TOUCH id=0 x=144 y=266 area=27
+TOUCH id=0 x=144 y=266 area=29
+TOUCH id=0 x=144 y=265 area=29
+TOUCH id=0 x=145 y=265 area=29
+TOUCH id=0 x=145 y=264 area=29
+TOUCH id=0 x=146 y=264 area=29
+TOUCH id=0 x=146 y=264 area=30
+TOUCH id=0 x=146 y=264 area=30
+TOUCH id=0 x=146 y=264 area=32
+TOUCH id=0 x=146 y=264 area=32
+TOUCH id=0 x=146 y=263 area=38
+TOUCH id=0 x=146 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=263 area=38
+TOUCH id=0 x=147 y=262 area=38
+TOUCH id=0 x=148 y=262 area=38
+TOUCH id=0 x=148 y=262 area=38
+TOUCH id=0 x=148 y=262 area=38
+TOUCH id=0 x=148 y=262 area=38
+TOUCH id=0 x=148 y=262 area=38
+TOUCH POLL 1000 events=173 heartbeat=998 int=0
+TOUCH id=0 x=148 y=262 area=38
+TOUCH id=0 x=148 y=262 area=38
+TOUCH id=0 x=148 y=262 area=38
+TOUCH id=0 x=148 y=262 area=38
+TOUCH id=0 x=148 y=262 area=38
+TOUCH id=0 x=148 y=262 area=38
+TOUCH id=0 x=149 y=262 area=38
+TOUCH id=0 x=149 y=262 area=38
+TOUCH id=0 x=149 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=262 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=150 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=151 y=261 area=38
+TOUCH id=0 x=152 y=261 area=38
+TOUCH id=0 x=152 y=261 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH POLL 1100 events=273 heartbeat=1098 int=0
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=262 area=38
+TOUCH id=0 x=152 y=263 area=38
+TOUCH id=0 x=152 y=263 area=38
+TOUCH id=0 x=153 y=263 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+TOUCH id=0 x=153 y=264 area=38
+RELEASE
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH POLL 1200 events=373 heartbeat=1198 int=0
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=0 x=151 y=263 area=46
+TOUCH id=1 x=434 y=203 area=13
+TOUCH id=1 x=434 y=203 area=13
+TOUCH id=1 x=433 y=202 area=13
+TOUCH id=1 x=433 y=202 area=13
+TOUCH id=1 x=433 y=202 area=13
+TOUCH id=1 x=433 y=202 area=13
+TOUCH id=1 x=433 y=202 area=15
+TOUCH id=1 x=433 y=202 area=15
+TOUCH id=1 x=433 y=202 area=15
+TOUCH POLL 1300 events=473 heartbeat=1298 int=0
+TOUCH id=1 x=433 y=202 area=15
+TOUCH id=1 x=433 y=203 area=15
+TOUCH id=1 x=433 y=204 area=15
+TOUCH id=1 x=432 y=205 area=15
+TOUCH id=1 x=432 y=206 area=15
+TOUCH id=1 x=431 y=206 area=15
+TOUCH id=1 x=430 y=207 area=15
+TOUCH id=1 x=430 y=208 area=15
+TOUCH id=1 x=429 y=208 area=19
+TOUCH id=1 x=429 y=208 area=23
+TOUCH id=1 x=429 y=208 area=23
+TOUCH id=1 x=429 y=208 area=23
+TOUCH id=1 x=429 y=208 area=23
+TOUCH id=1 x=429 y=208 area=23
+TOUCH id=1 x=429 y=209 area=23
+TOUCH id=1 x=429 y=210 area=23
+TOUCH id=1 x=429 y=211 area=23
+TOUCH id=1 x=429 y=212 area=23
+TOUCH id=1 x=429 y=212 area=23
+RELEASE
+RELEASE
+RELEASE
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH POLL 1400 events=500 heartbeat=1398 int=0
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=61
+TOUCH id=0 x=22 y=29 area=56
+RELEASE
+RELEASE
+RELEASE
+TOUCH POLL 1500 events=514 heartbeat=1498 int=1
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+TOUCH id=0 x=83 y=264 area=40
+RELEASE
+RELEASE
+RELEASE
+TOUCH POLL 1600 events=538 heartbeat=1598 int=1
+TOUCH POLL 1700 events=538 heartbeat=1698 int=1
+TOUCH POLL 1800 events=538 heartbeat=1798 int=1
+TOUCH POLL 1900 events=538 heartbeat=1898 int=1
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+TOUCH id=0 x=18 y=20 area=48
+RELEASE
+RELEASE
+RELEASE
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH POLL 2000 events=568 heartbeat=1998 int=0
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+TOUCH id=0 x=454 y=37 area=56
+RELEASE
+RELEASE
+RELEASE
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+TOUCH id=0 x=421 y=270 area=17
+RELEASE
+RELEASE
+RELEASE
+TOUCH POLL 2100 events=612 heartbeat=2098 int=1
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=21
+TOUCH id=0 x=51 y=268 area=22
+TOUCH id=0 x=51 y=268 area=22
+TOUCH id=0 x=51 y=268 area=22
+TOUCH id=0 x=51 y=268 area=22
+TOUCH id=0 x=51 y=268 area=22
+RELEASE
+RELEASE
+RELEASE
+TOUCH POLL 2200 events=637 heartbeat=2198 int=1
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=154 area=51
+TOUCH id=0 x=40 y=153 area=51
+TOUCH id=0 x=44 y=152 area=51
+TOUCH id=0 x=65 y=149 area=51
+TOUCH id=0 x=73 y=149 area=51
+TOUCH id=0 x=85 y=148 area=51
+TOUCH id=0 x=92 y=147 area=51
+TOUCH id=0 x=99 y=147 area=51
+TOUCH id=0 x=115 y=147 area=51
+TOUCH id=0 x=123 y=147 area=51
+TOUCH id=0 x=141 y=147 area=51
+TOUCH id=0 x=150 y=147 area=51
+TOUCH id=0 x=169 y=147 area=51
+TOUCH id=0 x=180 y=146 area=51
+TOUCH id=0 x=205 y=146 area=51
+TOUCH id=0 x=219 y=146 area=51
+TOUCH id=0 x=234 y=146 area=51
+TOUCH id=0 x=263 y=147 area=51
+TOUCH id=0 x=278 y=147 area=51
+TOUCH id=0 x=306 y=149 area=51
+TOUCH id=0 x=321 y=151 area=51
+TOUCH id=0 x=351 y=153 area=51
+TOUCH POLL 2300 events=679 heartbeat=2298 int=0
+TOUCH id=0 x=366 y=155 area=51
+TOUCH id=0 x=396 y=158 area=51
+TOUCH id=0 x=411 y=159 area=51
+TOUCH id=0 x=442 y=161 area=51
+TOUCH id=0 x=456 y=162 area=51
+TOUCH id=0 x=473 y=163 area=49
+RELEASE
+RELEASE
+RELEASE
+TOUCH POLL 2400 events=688 heartbeat=2398 int=1
+TOUCH POLL 2500 events=688 heartbeat=2498 int=1
+TOUCH POLL 2600 events=688 heartbeat=2598 int=1
+TOUCH POLL 2700 events=688 heartbeat=2698 int=1
+TOUCH POLL 2800 events=688 heartbeat=2798 int=1
+TOUCH POLL 2900 events=688 heartbeat=2898 int=1
+TOUCH POLL 3000 events=688 heartbeat=2998 int=1
+TOUCH POLL 3100 events=688 heartbeat=3098 int=1
+TOUCH POLL 3200 events=688 heartbeat=3198 int=1
+TOUCH POLL 3300 events=688 heartbeat=3298 int=1
+TOUCH POLL 3400 events=688 heartbeat=3398 int=1
+TOUCH POLL 3500 events=688 heartbeat=3498 int=1
+TOUCH POLL 3600 events=688 heartbeat=3598 int=1
+TOUCH POLL 3700 events=688 heartbeat=3698 int=1
+TOUCH POLL 3800 events=688 heartbeat=3798 int=1
+TOUCH POLL 3900 events=688 heartbeat=3898 int=1
+TOUCH POLL 4000 events=688 heartbeat=3998 int=1
+TOUCH POLL 4100 events=688 heartbeat=4098 int=1
+TOUCH POLL 4200 events=688 heartbeat=4198 int=1
+TOUCH POLL 4300 events=688 heartbeat=4298 int=1
+TOUCH POLL 4400 events=688 heartbeat=4398 int=1
+TOUCH POLL 4500 events=688 heartbeat=4498 int=1
+TOUCH POLL 4600 events=688 heartbeat=4598 int=1
+TOUCH POLL 4700 events=688 heartbeat=4698 int=1
+TOUCH POLL 4800 events=688 heartbeat=4798 int=1
+TOUCH POLL 4900 events=688 heartbeat=4898 int=1
+TOUCH POLL 5000 events=688 heartbeat=4998 int=1
+TOUCH POLL 5100 events=688 heartbeat=5098 int=1
+TOUCH POLL 5200 events=688 heartbeat=5198 int=1
+TOUCH POLL 5300 events=688 heartbeat=5298 int=1
+TOUCH POLL 5400 events=688 heartbeat=5398 int=1
+TOUCH POLL 5500 events=688 heartbeat=5498 int=1
+TOUCH POLL 5600 events=688 heartbeat=5598 int=1
+TOUCH POLL 5700 events=688 heartbeat=5698 int=1
+TOUCH POLL 5800 events=688 heartbeat=5798 int=1
+TOUCH POLL 5900 events=688 heartbeat=5898 int=1
+TOUCH POLL 6000 events=688 heartbeat=5998 int=1
+TOUCH POLL 6100 events=688 heartbeat=6098 int=1
+TOUCH POLL 6200 events=688 heartbeat=6198 int=1
+TOUCH POLL 6300 events=688 heartbeat=6298 int=1
+TOUCH POLL 6400 events=688 heartbeat=6398 int=1
+TOUCH POLL 6500 events=688 heartbeat=6498 int=1
+TOUCH POLL 6600 events=688 heartbeat=6598 int=1
+TOUCH POLL 6700 events=688 heartbeat=6698 int=1
+TOUCH POLL 6800 events=688 heartbeat=6798 int=1
+TOUCH POLL 6900 events=688 heartbeat=6898 int=1
+TOUCH POLL 7000 events=688 heartbeat=6998 int=1
+TOUCH POLL 7100 events=688 heartbeat=7098 int=1
+TOUCH POLL 7200 events=688 heartbeat=7198 int=1
+TOUCH POLL 7300 events=688 heartbeat=7298 int=1
+TOUCH POLL 7400 events=688 heartbeat=7398 int=1
+TOUCH POLL 7500 events=688 heartbeat=7498 int=1
+TOUCH POLL 7600 events=688 heartbeat=7598 int=1
+TOUCH POLL 7700 events=688 heartbeat=7698 int=1
+TOUCH POLL 7800 events=688 heartbeat=7798 int=1
+TOUCH POLL 7900 events=688 heartbeat=7898 int=1
+TOUCH POLL 8000 events=688 heartbeat=7998 int=1
+TOUCH POLL 8100 events=688 heartbeat=8098 int=1
+TOUCH POLL 8200 events=688 heartbeat=8198 int=1
+TOUCH POLL 8300 events=688 heartbeat=8298 int=1
+TOUCH POLL 8400 events=688 heartbeat=8398 int=1
+TOUCH POLL 8500 events=688 heartbeat=8498 int=1
+TOUCH POLL 8600 events=688 heartbeat=8598 int=1
+TOUCH POLL 8700 events=688 heartbeat=8698 int=1
+TOUCH POLL 8800 events=688 heartbeat=8798 int=1
+TOUCH POLL 8900 events=688 heartbeat=8898 int=1
+TOUCH POLL 9000 events=688 heartbeat=8998 int=1
+TOUCH POLL 9100 events=688 heartbeat=9098 int=1
+TOUCH POLL 9200 events=688 heartbeat=9198 int=1
+TOUCH POLL 9300 events=688 heartbeat=9298 int=1
+TOUCH POLL 9400 events=688 heartbeat=9398 int=1
+TOUCH POLL 9500 events=688 heartbeat=9498 int=1
+TOUCH POLL 9600 events=688 heartbeat=9598 int=1
+TOUCH POLL 9700 events=688 heartbeat=9698 int=1
+TOUCH POLL 9800 events=688 heartbeat=9798 int=1
+TOUCH POLL 9900 events=688 heartbeat=9898 int=1
+TOUCH POLL 10000 events=688 heartbeat=9998 int=1
+TOUCH POLL 10100 events=688 heartbeat=10098 int=1
+TOUCH POLL 10200 events=688 heartbeat=10198 int=1
+TOUCH POLL 10300 events=688 heartbeat=10298 int=1
+TOUCH POLL 10400 events=688 heartbeat=10398 int=1
+TOUCH POLL 10500 events=688 heartbeat=10498 int=1
+TOUCH POLL 10600 events=688 heartbeat=10598 int=1
+TOUCH POLL 10700 events=688 heartbeat=10698 int=1
+TOUCH POLL 10800 events=688 heartbeat=10798 int=1
+TOUCH POLL 10900 events=688 heartbeat=10898 int=1
+TOUCH POLL 11000 events=688 heartbeat=10998 int=1

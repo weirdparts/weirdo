@@ -1,0 +1,46 @@
+{
+  "rounds": [
+    {
+      "comparisons": 13824,
+      "bad": 0
+    },
+    {
+      "comparisons": 13824,
+      "bad": 0
+    },
+    {
+      "comparisons": 13824,
+      "bad": 0
+    },
+    {
+      "comparisons": 13824,
+      "bad": 0
+    },
+    {
+      "comparisons": 13824,
+      "bad": 0
+    },
+    {
+      "comparisons": 13824,
+      "bad": 0
+    },
+    {
+      "comparisons": 13824,
+      "bad": 0
+    },
+    {
+      "comparisons": 13824,
+      "bad": 0
+    },
+    {
+      "comparisons": 13824,
+      "bad": 0
+    },
+    {
+      "comparisons": 13824,
+      "bad": 0
+    }
+  ],
+  "fabric_sha256": "592744e6186f3791af2355d40ab1b6693d0c913e5cec56307faad6879bc09554",
+  "firmware_sha256": "da72d56ef9f9773db35dc6b39d6f3d667bcd46ebd82d935c1ea976497cf5a252"
+}

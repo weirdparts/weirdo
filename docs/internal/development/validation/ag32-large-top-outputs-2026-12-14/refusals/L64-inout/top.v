@@ -1,0 +1,1 @@
+module top(inout q); wire a; (* keep *) MCU_DIN mcu_haddr2(.DIN(a)); assign q=a?1'b1:1'bz; endmodule

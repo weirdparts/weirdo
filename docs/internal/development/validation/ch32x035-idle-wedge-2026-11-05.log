@@ -1,0 +1,8 @@
+# Transcribed sequence, 2026-11-05 (host timestamps EST)
+22:27  usb-echo (ELF 17840 bytes, with crash::boot) flashed via 1200-baud entry; echo PASS
+       board then idle with the port closed for ~54 minutes
+23:21  weirdo --port /dev/cu.usbmodem1101 --device a1b2c3d400000001 flash <arduino ELF> --initiate
+       -> "USB ISP did not enumerate; no flash writes attempted"
+23:22  weird-usb-echo-check /dev/cu.usbmodem1101 -> "Operation timed out" (device still enumerated, address 2)
+23:24  host-side USB port reset (nusb Device::reset) -> re-enumerated at address 1
+23:24  weird-usb-echo-check -> PASS: binary echo, USB packet boundaries and three port reopen cycles

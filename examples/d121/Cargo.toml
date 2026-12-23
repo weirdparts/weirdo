@@ -1,0 +1,50 @@
+[package]
+license = "MIT OR Apache-2.0"
+name = "weird-hal-d121-examples"
+version = "0.1.0"
+edition = "2024"
+publish = false
+autobins = false
+
+[workspace]
+
+[features]
+default = ["d121bav"]
+d121bav = ["weird-hal/d121bav"]
+d121bbv = ["weird-hal/d121bbv"]
+embassy-runtime = ["weird-hal/embassy-time-driver", "dep:embassy-executor"]
+console-demo = ["embassy-runtime", "dep:embassy-futures"]
+multitouch = ["dep:weird-gt911", "weird-hal/embedded-graphics"]
+interactive-demo = ["multitouch", "embassy-runtime"]
+
+[[bin]]
+name = "d121bav-bringup"
+path = "src/bin/console.rs"
+required-features = ["console-demo"]
+
+[[bin]]
+name = "d121bav-interactive"
+path = "src/bin/interactive.rs"
+required-features = ["interactive-demo"]
+
+[dependencies]
+weird-gt911 = { path = "../../crates/weird-gt911", optional = true }
+weird-hal = { path = "../..", default-features = false }
+embassy-executor = { version = "0.10.0", features = ["platform-riscv32", "executor-thread"], optional = true }
+embassy-futures = { version = "0.1.2", optional = true }
+
+[target.'cfg(target_os = "none")'.dependencies]
+weird-hal = { path = "../..", default-features = false, features = ["rt"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 2
+panic = "abort"
+
+[profile.dev]
+panic = "abort"
+
+[build-dependencies]
+weird-board-config = { path = "../../crates/weird-board-config" }

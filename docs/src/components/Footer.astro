@@ -1,0 +1,45 @@
+---
+import Default from '@astrojs/starlight/components/Footer.astro';
+import SocialIcons from './SocialIcons.astro';
+---
+
+<Default />
+
+<div class="site-footer">
+	<p>© 2026 weirdware</p>
+	<div class="right">
+		<p class="brooklyn">made w/ ❤&#xFE0E; in brooklyn</p>
+		<div class="socials"><SocialIcons /></div>
+	</div>
+</div>
+
+<style>
+	.site-footer {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 1rem;
+		margin-top: 4.5rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--sl-color-hairline-light);
+		font-size: 0.9em;
+		color: var(--sl-color-gray-3);
+	}
+	.site-footer p {
+		margin: 0;
+	}
+	.right {
+		display: flex;
+		align-items: center;
+		gap: 1.5rem;
+	}
+	.brooklyn {
+		color: var(--sl-color-white);
+	}
+	.socials {
+		display: flex;
+		align-items: center;
+		gap: 0.875rem;
+	}
+</style>

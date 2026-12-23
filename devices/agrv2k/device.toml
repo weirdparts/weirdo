@@ -1,0 +1,30 @@
+schema = 1
+device = "AGRV2K"
+# Fabric grid includes the I/O perimeter. Coordinates are zero-based.
+columns = 23
+rows = 14
+# Raw configuration payload, excluding the eight-byte header and four-byte CRC.
+payload_bytes = 99932
+
+[packages]
+Q32 = "bondmap_Q32"
+L48 = "bondmap_L48"
+L64 = "bondmap_L64"
+L100 = "bondmap_L100"
+
+[bitstream]
+# Each key (x, y, mux, selector) owns one byte and single-bit mask per table.
+cells = ["pips_full", "pips_io", "pips_mcuedge", "bram_cell", "pips_bram_pll"]
+# Each clock hop requires a group of bit assignments, including cleared bits.
+clock_bits = [
+    "q32_pin21_clock_entry", "q32_pin21_clock_alternates", "q32_pin5_clock_entry",
+    "q32_pin5_clock_pairs", "q32_pin5_clock_enable", "q32_pin5_gate_alternates",
+]
+
+[qualification]
+record = "chipdb/qualification/q32_pin21_clock_buffer0.json"
+profile = "Q32_PIN21_BUF0_V1"
+package = "Q32"
+pin = "PIN_21"
+buffer = 0
+maximum_input_hz = 6000000

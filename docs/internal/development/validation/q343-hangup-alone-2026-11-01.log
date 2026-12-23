@@ -1,0 +1,47 @@
+   Compiling weirdo v0.1.0 (/workspace/weird-hal/crates/weirdo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.16s
+     Running unittests src/lib.rs (target/debug/deps/weirdo-070b2ea57136a7b7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/weirdo-145a8e934b0cc00c)
+
+running 1 test
+   Compiling weird-chip-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/c7c31ec60273d18f48138c9b74a6259011c955ac8ac01042d9ccf6628e44dab8/crates/weird-chip-config)
+   Compiling weird-hal-macros v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/c7c31ec60273d18f48138c9b74a6259011c955ac8ac01042d9ccf6628e44dab8/crates/weird-hal-macros)
+   Compiling weird-board-config v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/c7c31ec60273d18f48138c9b74a6259011c955ac8ac01042d9ccf6628e44dab8/crates/weird-board-config)
+   Compiling weird-hal-artinchip v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/c7c31ec60273d18f48138c9b74a6259011c955ac8ac01042d9ccf6628e44dab8/crates/weird-hal-artinchip)
+   Compiling weird-app-image v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/c7c31ec60273d18f48138c9b74a6259011c955ac8ac01042d9ccf6628e44dab8/crates/weird-app-image)
+   Compiling weird-hal v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/c7c31ec60273d18f48138c9b74a6259011c955ac8ac01042d9ccf6628e44dab8)
+   Compiling weirdo-d121-payloads v0.1.0 (/build/user/Library/Caches/parts.weird.weirdo/sdk/c7c31ec60273d18f48138c9b74a6259011c955ac8ac01042d9ccf6628e44dab8/crates/weirdo/firmware/d121)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.18s
+Packed 15120 bytes for guition-jc4827q343 / q343: /workspace/weird-hal/examples/micropython/framebuffer/target/weirdo/q343/riscv32imac-unknown-none-elf/release/d121bav-ram-loader.aic
+PORT OPEN: waiting up to 10 minutes for physical BOOT/RESET
+test deploy::tests::hardware_ram_reset_identity has been running for over 60 seconds
+Verified 1024/15120 SRAM bytesVerified 2048/15120 SRAM bytesVerified 3072/15120 SRAM bytesVerified 4096/15120 SRAM bytesVerified 5120/15120 SRAM bytesVerified 6144/15120 SRAM bytesVerified 7168/15120 SRAM bytesVerified 8192/15120 SRAM bytesVerified 9216/15120 SRAM bytesVerified 10240/15120 SRAM bytesVerified 11264/15120 SRAM bytesVerified 12288/15120 SRAM bytesVerified 13312/15120 SRAM bytesVerified 14336/15120 SRAM bytesVerified 15120/15120 SRAM bytes; executing.
+Verified and handed off 215456 PSRAM application bytes
+STARTUP PSRAM RUNTIME OK
+PSRAM ADOPT OK
+FRAMEBUF TIMER PASS 160
+MicroPython v1.29.0 on 2026-08-24; guition-jc4827q343 with D121BAV
+>>> 
+LIVE -1073480884 <class 'Timer'>
+
+RESET -1073480884 <class 'Timer'>
+
+Error: MicroPython: Traceback (most recent call last):
+  File "<stdin>", in <module>
+ImportError: module not found
+
+test deploy::tests::hardware_ram_reset_identity ... FAILED
+
+failures:
+
+failures:
+    deploy::tests::hardware_ram_reset_identity
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 79 filtered out; finished in 270.40s
+
+error: test failed, to rerun pass `-p weirdo --bin weirdo`

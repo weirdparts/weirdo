@@ -1,0 +1,54 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.05s
+Packed 14096 bytes for guition-jc4827q343 / q343-flash: /workspace/weird-hal/examples/micropython/multitouch/target/weirdo/q343-flash/riscv32imac-unknown-none-elf/release/d121bav-nor-loader.aic
+   Compiling weird-chip-config v0.1.0 (/workspace/weird-hal/crates/weird-chip-config)
+   Compiling weird-flash-protocol v0.1.0 (/workspace/weird-hal/crates/weird-flash-protocol)
+   Compiling weird-hal-macros v0.1.0 (/workspace/weird-hal/crates/weird-hal-macros)
+   Compiling weird-nor v0.1.0 (/workspace/weird-hal/crates/weird-nor)
+   Compiling weird-board-config v0.1.0 (/workspace/weird-hal/crates/weird-board-config)
+   Compiling weird-hal-artinchip v0.1.0 (/workspace/weird-hal/crates/weird-hal-artinchip)
+   Compiling weird-hal v0.1.0 (/workspace/weird-hal)
+   Compiling weirdo-d121-payloads v0.1.0 (/workspace/weird-hal/crates/weirdo/firmware/d121)
+    Finished `release` profile [optimized + debuginfo] target(s) in 1.66s
+Packed 15376 bytes for guition-jc4827q343 / q343-flash-flash-agent: /workspace/weird-hal/examples/micropython/multitouch/target/weirdo/q343-flash-flash-agent/riscv32imac-unknown-none-elf/release/d121bav-flash-agent.aic
+Hold BOOT, tap RESET, release BOOT. ROM uses UART0 PA0/PA1 at 115200; no automatic reset.
+Verified 1024/15376 SRAM bytesVerified 2048/15376 SRAM bytesVerified 3072/15376 SRAM bytesVerified 4096/15376 SRAM bytesVerified 5120/15376 SRAM bytesVerified 6144/15376 SRAM bytesVerified 7168/15376 SRAM bytesVerified 8192/15376 SRAM bytesVerified 9216/15376 SRAM bytesVerified 10240/15376 SRAM bytesVerified 11264/15376 SRAM bytesVerified 12288/15376 SRAM bytesVerified 13312/15376 SRAM bytesVerified 14336/15376 SRAM bytesVerified 15360/15376 SRAM bytesVerified 15376/15376 SRAM bytes; executing.
+Querying flash agent
+Detected NOR [85, 20, 18]
+Switching flash transport to 460800 baud
+Flash baud handshake passed
+Programming first stage at 0 and application at 0x40000; filesystem and secondary ROM slot are preserved
+Verified sector 0x041000
+Verified sector 0x042000
+Verified sector 0x043000
+Verified sector 0x044000
+Verified sector 0x045000
+Verified sector 0x046000
+Verified sector 0x047000
+Verified sector 0x048000
+Verified sector 0x049000
+Verified sector 0x04a000
+Verified sector 0x04b000
+Verified sector 0x04c000
+Verified sector 0x04d000
+Verified sector 0x04e000
+Verified sector 0x04f000
+Verified sector 0x050000
+Verified sector 0x051000
+Verified sector 0x052000
+Verified sector 0x053000
+Verified sector 0x054000
+Verified sector 0x055000
+Verified sector 0x056000
+Verified sector 0x057000
+Verified sector 0x058000
+Verified sector 0x059000
+Verified sector 0x05a000
+Verified sector 0x05b000
+Verified sector 0x05c000
+Verified sector 0x05d000
+Verified sector 0x040000
+Verified sector 0x001000
+Verified sector 0x002000
+Verified sector 0x003000
+Verified sector 0x000000
+Flash verified. Tap RESET without BOOT to boot it.

@@ -1,0 +1,45 @@
+   Compiling weirdo v0.1.0 (/workspace/weird-hal/crates/weirdo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.66s
+     Running unittests src/main.rs (target/debug/deps/weirdo-01b713178959c9ee)
+
+running 1 test
+raw-paste round 0, payload 31
+raw-paste round 0, payload 32
+raw-paste round 0, payload 127
+raw-paste round 0, payload 128
+raw-paste round 0, payload 255
+raw-paste round 0, payload 256
+raw-paste round 0, payload 511
+raw-paste round 0, payload 1024
+raw-paste round 0, payload 4096
+raw-paste round 1, payload 31
+raw-paste round 1, payload 32
+raw-paste round 1, payload 127
+raw-paste round 1, payload 128
+raw-paste round 1, payload 255
+raw-paste round 1, payload 256
+raw-paste round 1, payload 511
+raw-paste round 1, payload 1024
+raw-paste round 1, payload 4096
+raw-paste round 2, payload 31
+raw-paste round 2, payload 32
+raw-paste round 2, payload 127
+raw-paste round 2, payload 128
+raw-paste round 2, payload 255
+raw-paste round 2, payload 256
+raw-paste round 2, payload 511
+raw-paste round 2, payload 1024
+raw-paste round 2, payload 4096
+raw-paste round 3, payload 31
+raw-paste round 3, payload 32
+raw-paste round 3, payload 127
+raw-paste round 3, payload 128
+raw-paste round 3, payload 255
+raw-paste round 3, payload 256
+raw-paste round 3, payload 511
+raw-paste round 3, payload 1024
+raw-paste round 3, payload 4096
+test deploy::tests::hardware_raw_paste_stress ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 67 filtered out; finished in 19.65s
+

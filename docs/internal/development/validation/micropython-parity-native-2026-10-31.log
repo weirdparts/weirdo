@@ -1,0 +1,16 @@
+    Finished `release` profile [optimized] target(s) in 0.03s
+Use make V=1 or set BUILD_VERBOSE in your environment to increase build verbosity.
+Including User C Module from /workspace/weird-hal/runtimes/micropython
+Including User C Module from /workspace/weird-hal/docs/internal/development/runtime-probes/micropython-devices
+PASS: explicit owners, discovery, isolation, types, GC, deinit and reset revocation
+PASS: machine.Pin ownership, modes, values, reserved pins and GC
+PASS: UART isolation, partial transfers, stream protocol, deinit and GC
+PASS: I2C ownership, buffers, repeated-start memory reads, errors and GC
+PASS: SoftSPI buffers, all configurations, ownership and GC
+PASS: hardware SPI buffers/configuration, ADC normalization, PWM units/reconfiguration and GC
+PASS: I2C scan, empty probes, held segments, cancellation and clock changes
+PASS: deferred IRQs, edge triggers, rooting, detach and reset cancellation
+PASS: partition bounds, NOR erase rules, LittleFS format/remount and GC
+PASS: upstream arbitrary-precision integers
+Use make V=1 or set BUILD_VERBOSE in your environment to increase build verbosity.
+PASS: deployed portable .mpy bytecode import

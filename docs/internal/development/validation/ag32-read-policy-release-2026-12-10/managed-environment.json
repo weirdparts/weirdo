@@ -1,0 +1,5 @@
+{
+  "development_overrides": false,
+  "probe_config": "ag32/agrv2k-tigard.cfg",
+  "engine_cache": "/tmp/ag32-release-1210-r2/managed-devdb-cache"
+}

@@ -1,0 +1,6 @@
+from pathlib import Path
+import os,subprocess,sys
+root=Path('/tmp/ag32-release-1210-r1b');project=sys.argv[1];assert project in ['masked','stream','wbig12']
+env={k:v for k,v in os.environ.items() if not k.startswith(('AGRV2K_','AG32_FABRIC_','NPR_','NEXTPNR_','WEIRDO_AG32_')) and k not in ['WEIRDO_SDK','YOSYS','YOSYS_DIR','WEIRD_AGRV2K_YOSYS','CARGO_TARGET_DIR']}
+env['WEIRDO_AG32_PROBE_CFG']='ag32/agrv2k-tigard.cfg'
+raise SystemExit(subprocess.run([str(root/'weirdo-tested')]+sys.argv[2:],cwd=root/'managed'/project,env=env).returncode)

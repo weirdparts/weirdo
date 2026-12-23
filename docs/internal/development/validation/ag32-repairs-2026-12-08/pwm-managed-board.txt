@@ -1,0 +1,11 @@
+Managed toolchain 2026.12.08. Source engine, external Yosys and OpenOCD overrides unset.
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.05s
+Checked 4188 SRAM bytes for diretta: /workspace/.tools/projects/wpwf/target/weirdo/prototype/riscv32imac-unknown-none-elf/release/app
+Building fabric (2 cores)
+Building fabric (placement seeds 1, 2, 3, 4, 5, 6, 7, 8, 4 at a time)
+No placement seed met timing; seed 6 came closest (81% of its target)
+Fabric built with placement seed 6
+Fabric image: /workspace/.tools/projects/wpwf/target/weirdo/prototype/fabric-78fd506a1331568b/fabric.bin
+AG32 RISC-V running: device 0x40200001, misa 0x40801125, PC 0x20000122
+Fabric configured, clocked from its PLL
+boot: b'\x00clk up\r\n00000960 00000258 00000960 00000258 \r\n'

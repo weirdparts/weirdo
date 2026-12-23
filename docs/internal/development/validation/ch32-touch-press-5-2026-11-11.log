@@ -1,0 +1,114 @@
+[11:19:08 open]
+
+[send 'k']
+touch: keep header pin 31 (PA0) untouched
+600 ok 0
+602 info 0 45 1656
+601 ok 0
+603 info 1661 44 176
+touch: TOUCH and hold header pin 31 (PA0) now
+610 info 1667 0
+610 info 1655 0
+610 info 1680 0
+610 info 1652 0
+610 info 1651 0
+610 info 1650 0
+610 info 1679 0
+610 info 1657 0
+610 info 1668 0
+610 info 1663 0
+610 info 1681 0
+610 info 1654 0
+610 info 1663 0
+610 info 1660 0
+610 info 1664 0
+610 info 1677 0
+610 info 1647 0
+610 info 1677 0
+610 info 1669 0
+610 info 1645 0
+610 info 1675 0
+610 info 1657 0
+610 info 1648 0
+610 info 1673 0
+610 info 1672 0
+610 info 1670 0
+610 info 1660 0
+610 info 1657 0
+610 info 1656 0
+610 info 1645 0
+610 info 1675 0
+610 info 1658 0
+610 info 1652 0
+610 info 1665 0
+610 info 1648 0
+610 info 1653 0
+610 info 1649 0
+610 info 1662 0
+610 info 1665 0
+610 info 1661 0
+610 info 1669 0
+610 info 1676 0
+610 info 1647 0
+610 info 1658 0
+610 info 1669 0
+610 info 1655 0
+610 info 1651 0
+610 info 1661 0
+610 info 1656 0
+610 info 1670 0
+610 info 1676 0
+610 info 1682 0
+610 info 1651 0
+610 info 1648 0
+610 info 1671 0
+610 info 1666 0
+610 info 1641 0
+610 info 1645 0
+610 info 1678 0
+610 info 1645 0
+610 info 1669 0
+610 info 1657 0
+610 info 1678 0
+610 info 1663 0
+610 info 1675 0
+610 info 1656 0
+610 info 1649 0
+610 info 1675 0
+610 info 1639 0
+610 info 1644 0
+610 info 1653 0
+610 info 1646 0
+610 info 1664 0
+610 info 1650 0
+610 info 1655 0
+610 info 1675 0
+610 info 1645 0
+610 info 1649 0
+610 info 1656 0
+610 info 1659 0
+610 info 1679 0
+610 info 1670 0
+610 info 1679 0
+610 info 1668 0
+610 info 1670 0
+610 info 1682 0
+610 info 1680 0
+610 info 1656 0
+610 info 1664 0
+610 info 1673 0
+610 info 1660 0
+610 info 1653 0
+610 info 1675 0
+610 info 1675 0
+610 info 1669 0
+610 info 1643 0
+610 info 1670 0
+610 info 1648 0
+610 info 1657 0
+610 info 1647 0
+604 info 0 -1661
+606 FAIL 0
+touch: RELEASE header pin 31 (PA0)
+607 FAIL 0
+FAILED 2

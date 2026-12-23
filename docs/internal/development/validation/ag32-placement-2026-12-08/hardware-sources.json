@@ -1,0 +1,19 @@
+{
+  "wbig10": {
+    "src/main.rs": "bcb7b616bc60df2578e6da17e3c738b99bcc286d35af4e17fd13522ba7cc9e90",
+    "weird.toml": "62f8111a694324ef7d70abad03e4529d0cf8f0d9cb9a34958a0a15558673ce33",
+    "fabric/mix.v": "5713522555286e8ff6f9cbb9d0f80c7ba84fb886c763a07f690f14e4c2b06ca3",
+    "app_elf_sha256": "3759d04e47df412ea9ca2ca209f5b26a9c110375fadc76ce433ef49cc93aaf91"
+  },
+  "wbig8": {
+    "src/main.rs": "b79d511b5ee304872169c58a7aa4d1c7da6d249da17dc3e5ea7672ede1332bbc",
+    "weird.toml": "0567ecba1bcc5b43674edf3866905529aa3feaf84b535047ecc43db6e68efe42",
+    "fabric/mix.v": "ce620e28877108a4eaf6b8fb546747c187ef8ea6d5d2248b91f39ed097e2065c",
+    "app_elf_sha256": "e5a5801822e61f98e48a66909fea3c590ebc8ddb2ab6f1d35dc77b1a58c59a14"
+  },
+  "wpwf": {
+    "src/main.rs": "3e0c425a4d613649344b215fd34f8e9427f150b8e93659c8ca08ef7064f978ea",
+    "weird.toml": "487ecfa48a68649c09f536b657af569a7cb114e60583fb2afd8a43fa77cc69e9",
+    "app_elf_sha256": "c77456c4f6a0447671e3a73191a62bc4038e151e1aac94f867ed1a425ed7ce59"
+  }
+}

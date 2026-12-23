@@ -1,0 +1,6 @@
+[    1020 ms] sent "x"
+[    1020 ms] crash example: p, t or l
+[    2039 ms] sent "p"
+[    2312 ms] disconnected 272 ms after the last send
+[    2624 ms] reopened after 312 ms
+[    2831 ms] PANIC at src/bin/crash.rs:70 crashes=1

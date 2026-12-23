@@ -1,0 +1,26 @@
+module top(input wire i2, input wire i9, input wire i11, input wire i15, input wire i17, input wire i21, input wire i23, input wire i25, input wire i27, input wire i29, input wire i31, input wire i34, input wire i36, input wire i38, input wire i40, input wire i42, input wire i44, input wire i46, input wire i49, input wire i51, input wire i53, input wire i55, input wire i57, input wire i59, input wire i62, output wire q8, output wire q10, output wire q14, output wire q16, output wire q20, output wire q22, output wire q24, output wire q26, output wire q28, output wire q30, output wire q33, output wire q35, output wire q37, output wire q39, output wire q41, output wire q43, output wire q45, output wire q47, output wire q50, output wire q52, output wire q54, output wire q56, output wire q58, output wire q61);
+assign q8 = i2 ^ i9;
+assign q10 = i9 ^ i11;
+assign q14 = i11 ^ i15;
+assign q16 = i15 ^ i17;
+assign q20 = i17 ^ i21;
+assign q22 = i21 ^ i23;
+assign q24 = i23 ^ i25;
+assign q26 = i25 ^ i27;
+assign q28 = i27 ^ i29;
+assign q30 = i29 ^ i31;
+assign q33 = i31 ^ i34;
+assign q35 = i34 ^ i36;
+assign q37 = i36 ^ i38;
+assign q39 = i38 ^ i40;
+assign q41 = i40 ^ i42;
+assign q43 = i42 ^ i44;
+assign q45 = i44 ^ i46;
+assign q47 = i46 ^ i49;
+assign q50 = i49 ^ i51;
+assign q52 = i51 ^ i53;
+assign q54 = i53 ^ i55;
+assign q56 = i55 ^ i57;
+assign q58 = i57 ^ i59;
+assign q61 = i59 ^ i62;
+endmodule

@@ -1,0 +1,20 @@
+   Compiling weirdo v0.1.0 (/workspace/weird-hal/crates/weirdo)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.97s
+     Running unittests src/main.rs (target/debug/deps/weirdo-01b713178959c9ee)
+
+running 1 test
+('micropython', (1, 29, 0, ''), 'guition-jc4827q343 with D121BAV', 774)
+['', '_slash_lib', '.frozen']
+
+IMPORT_MS 2
+
+DISPLAY_MS 2
+
+TOUCH_MS 1
+
+DRAW_MS 255
+
+test deploy::tests::hardware_mpy_startup_timing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 65 filtered out; finished in 1.27s
+

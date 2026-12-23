@@ -1,0 +1,16 @@
+L64 input Error: the fabric did not build: error: AGRV2KL64 package pin PIN_33 requires a scalar output
+L64 bidirectional Error: the fabric did not build: error: pcf_bind_json: bidirectional pin PIN_33 is not characterized for AGRV2KL64
+L64 tristate Error: the fabric did not build: error: pcf_bind_json: dynamic-output pin PIN_33 is not characterized for AGRV2KL64
+L64 duplicate Error: the fabric did not build: error: ./seed-1/board.pcf:2: PIN_33 is assigned to both q and r; one package pin carries one port
+L64 outside Error: the fabric did not build: error: AGRV2KL64 PCF assigns package pins outside its fixed output profile or repeats a pin: PIN_37
+L64 gap Error: the fabric did not build: error: AGRV2KL64 PCF assigns package pins outside its fixed output profile or repeats a pin: PIN_32
+L64 unassigned Error: the fabric did not build: error: AGRV2KL64 requires a PCF for supported package outputs; external port 'q' needs a package pad
+L64 wrong-port Error: the fabric did not build: error: pcf_bind_json: signal missing matched 0 GENERIC_IOB cells
+L100 input Error: the fabric did not build: error: AGRV2KL100 package pin PIN_51 requires a scalar output
+L100 bidirectional Error: the fabric did not build: error: pcf_bind_json: bidirectional pin PIN_51 is not characterized for AGRV2KL100
+L100 tristate Error: the fabric did not build: error: pcf_bind_json: dynamic-output pin PIN_51 is not characterized for AGRV2KL100
+L100 duplicate Error: the fabric did not build: error: ./seed-1/board.pcf:2: PIN_51 is assigned to both q and r; one package pin carries one port
+L100 outside Error: the fabric did not build: error: AGRV2KL100 PCF assigns package pins outside its fixed output profile or repeats a pin: PIN_55
+L100 gap Error: the fabric did not build: error: AGRV2KL100 PCF assigns package pins outside its fixed output profile or repeats a pin: PIN_50
+L100 unassigned Error: the fabric did not build: error: AGRV2KL100 requires a PCF for supported package outputs; external port 'q' needs a package pad
+L100 wrong-port Error: the fabric did not build: error: pcf_bind_json: signal missing matched 0 GENERIC_IOB cells

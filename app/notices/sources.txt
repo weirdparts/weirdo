@@ -1,0 +1,58 @@
+Weirdware IDE • software notices and source downloads
+
+The browser interface's bundled JavaScript dependencies are listed separately
+at /client-licenses.txt. Individual tools keep their own licenses below.
+
+RISC-V compiler and linker
+
+The Wasm package uses GCC 15.2.0, GNU binutils 2.44, GMP 6.3.0, MPFR 4.2.1,
+MPC 1.3.1 and newlib 4.5.0.20241231. These downloads include the upstream
+sources, build script, patches and build workflow for the published toolchain.
+
+https://github.com/NoNamedCat/riscv-wasm-toolchain/archive/refs/tags/v0.1.0.tar.gz
+https://ftp.gnu.org/gnu/gcc/gcc-15.2.0/gcc-15.2.0.tar.xz
+https://ftp.gnu.org/gnu/binutils/binutils-2.44.tar.xz
+https://ftp.gnu.org/gnu/gmp/gmp-6.3.0.tar.xz
+https://ftp.gnu.org/gnu/mpfr/mpfr-4.2.1.tar.xz
+https://ftp.gnu.org/gnu/mpc/mpc-1.3.1.tar.gz
+https://sourceware.org/ftp/newlib/newlib-4.5.0.20241231.tar.gz
+https://github.com/emscripten-core/emscripten
+
+Packaging change, 2026-12-22. Weirdo uses the unmodified cc1plus, riscv-as
+and riscv-ld Wasm files. To reproduce the module wrappers, unpack v0.1.0 and
+apply this command to each corresponding JavaScript file.
+
+    sed '1d' tool.js > module.js
+    printf '\nexport default createModule;\n' >> module.js
+
+Concatenate the parts of a split asset in the order listed in /offline.js.
+The original filenames and SHA-256 checksums are in /manifest.json.
+
+Rust compiler, standard library and builtins
+
+https://github.com/oligamiq/rust_wasm/tree/v0.2.1-release
+https://github.com/oligamiq/rust
+https://github.com/oligamiq/rust_wasm/releases/download/v0.2.1-release/rust-src.tar.gz
+https://static.crates.io/crates/compiler_builtins/compiler_builtins-0.1.125.crate
+https://github.com/llvm/llvm-project
+https://github.com/rust-lang/rust/tree/1.95.0
+
+Firmware libraries
+
+ArduinoCore-API uses the LGPL. The compiler pack provides the core archive
+and runtime objects separately so you can replace the library and relink.
+The Arduino build selects Print.cpp, Stream.cpp, String.cpp and Common.cpp
+and ships the API headers. MicroPython includes littlefs. The frozen module
+tables in frozen_content.o have local linkage for browser builds.
+
+https://codeload.github.com/arduino/ArduinoCore-API/tar.gz/cd91833d90b4fe50e428021ba5051e2b7ceafc84
+https://codeload.github.com/micropython/micropython/tar.gz/0fd6c573ea815774668bbb16b8e197c8822368b2
+https://codeload.github.com/micropython/micropython-lib/tar.gz/ee4bb8ff139e24c42b739935fbd8ec7c4d061e02
+https://sourceware.org/pub/newlib/newlib-4.6.0.20260123.tar.gz
+
+FPGA synthesis
+
+https://github.com/YoWASP/yosys
+https://registry.npmjs.org/@yowasp/yosys/-/yosys-0.70.1258.tgz
+https://github.com/YosysHQ/yosys/archive/refs/tags/v0.70.tar.gz
+https://github.com/YosysHQ/abc

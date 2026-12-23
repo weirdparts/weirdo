@@ -1,0 +1,3 @@
+    Finished `release` profile [optimized] target(s) in 0.12s
+Requesting USB ISP through /dev/cu.usbmodemx0351 at 1200 baud
+{"chip":"CH32X035G8U6","flash_bytes":63488,"uid":"a1b2c3d400000001"}

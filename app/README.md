@@ -1,0 +1,464 @@
+# Weirdware IDE
+
+Build Arduino, Rust and Embassy projects for Chiare and Diretta, or try
+MicroPython on Diretta. Rust, Embassy and MicroPython builds are experimental.
+No source goes to a compiler service. The generated pack contains the compiler,
+assembler, linker, Arduino headers, Weirdo runtime objects and ELF checker.
+See the hardware records for
+[Chiare](../docs/internal/development/validation/chiare-catalog.md#physical-chiare)
+and [Diretta](../docs/internal/development/validation/diretta-browser-compiler.md)
+for the tested configurations. The [product proposal](../docs/internal/development/browser-ide.md)
+covers the wider design.
+
+## Run locally
+
+On a development Mac with the repository Rust toolchain, Python 3.11+, curl,
+Node 24+ and pnpm, run the following from the repository root. The preparation
+step downloads the managed Chiare and Diretta tools as needed and builds the static pack.
+Use `WEIRDO=/absolute/path/to/weirdo` if Cargo puts the CLI elsewhere.
+
+```sh
+rustup target add wasm32-unknown-unknown
+cargo build --locked -p weirdo
+cd app
+pnpm install --frozen-lockfile
+pnpm prepare:compiler
+pnpm build
+pnpm preview --host 127.0.0.1
+```
+
+Open the printed address in desktop Chrome. Choose a starter or reopen a recent
+project. Each compiler downloads on first use. Select **Download offline tools**
+to cache the firmware compilers for all supported boards and wait for **Offline
+ready**. Yosys downloads separately the first time you synthesize Verilog. Use `pnpm dev` for
+hot reload on a separate port. The development server skips offline installation.
+The origin, including the port, identifies the browser's draft storage.
+
+Use `pnpm test` after `pnpm build` with Chrome installed. The tests start a
+local preview on a free port. They disconnect the browser from the network,
+edit real source, inspect the firmware and exercise simulated USB and folder
+permissions. They never select a physical board.
+
+## Choose a runtime
+
+Open the project menu next to **weird** and choose **New Chiare project**
+or **New Diretta project**. Pick a runtime, name the project and select
+**Create**. You can also click the runtime under **Target board** to start
+another project for the same board. The original stays in **Recent projects**.
+
+| Runtime              | Boards             | Start editing  | Build          |
+| -------------------- | ------------------ | -------------- | -------------- |
+| Arduino              | Chiare and Diretta | `src/main.cpp` | Browser        |
+| Rust                 | Chiare and Diretta | `src/main.rs`  | Browser        |
+| Embassy (async Rust) | Chiare and Diretta | `src/main.rs`  | Browser        |
+| MicroPython          | Diretta            | `src/main.py`  | Browser        |
+
+## Build Rust and Embassy projects
+
+Choose **Rust** or **Embassy** in **New project**. Edit `src/main.rs` and
+select **Build**, or type `weirdo build` in the terminal. Check **Problems**
+for errors. You can add Rust modules next to `main.rs` and use `mod`
+to include them. Try the [D1 blink program](../docs/src/content/docs/hal/chiare.md#drive-an-output)
+or [two-task example](../docs/src/content/docs/hal/embassy.md#give-each-task-its-own-device)
+on Chiare. In Diretta's Embassy starter, change both delays from `500`
+to `250` to blink D2 twice as fast.
+
+| Project | Upload command | What changes |
+| --- | --- | --- |
+| Chiare Rust or Embassy | `weirdo flash` | Replaces the program in flash |
+| Diretta Rust (default) | `weirdo run` | Runs in RAM with the USB circuit. Reset returns to your saved program. |
+| Diretta Rust with **Build for flash** | `weirdo flash` | Saves the program and USB circuit across resets |
+| Diretta Embassy | `weirdo flash` | Replaces the program and the USB and D2 circuit in flash |
+
+For an existing Diretta Rust project, add `boot = "ag32-usb"` under
+`[env.prototype]` in `weird.toml` to build for flash. Remove it to build for RAM.
+Review the upload in **Serial**. Finish or cancel any loader session in
+another IDE tab before starting one here. Both starters have run on
+[physical Chiare and Diretta boards](../docs/internal/development/validation/browser-cli.md#physical-rust-and-embassy-tests).
+The browser compiles your code against a fixed
+subset of the HAL. It includes the starter USB, delay, crash report and
+LED APIs where present. Embassy supports timers and up to eight active
+tasks including main, with one instance per task. Keep the entry and
+task attributes in the same form as the starter. Keep task definitions
+at the top level of a source file.
+
+Use **Export ZIP** or **Save in new folder** for additional HAL APIs,
+Cargo dependencies, build scripts or procedural macros. Both exports
+contain the original Rust source, Cargo project and desktop SDK. Run
+`weirdo build` in that folder. To reopen a folder for browser builds,
+use the original SDK, Cargo manifest, Cargo configuration and build script.
+The browser cannot check a desktop-generated `Cargo.lock`.
+
+## Navigate the workspace
+
+Use the **Go to file** box or press Ctrl+P (Cmd+P on Mac). Type part of a
+filename, add a line and column such as `main.cpp:12:4`, or type `>` to
+find a command. Use the arrow keys and Enter to choose. Escape returns to
+your previous editor or terminal.
+
+In **Explorer**, click once to preview a file in an italic tab. Double-click
+or edit it to keep the tab open. Drag tabs to reorder them. Middle-click
+to close one. Use **Reopen Closed Editor** in the command palette to get
+it back. A dot means the file has changes waiting to be saved to disk.
+
+To add a file, select **New source file** next to **Explorer**. Type its
+name under `src` and press Enter. Escape cancels. The **New project** tab
+also lets you switch back to your code before you finish choosing a board
+and runtime.
+
+Drag the sidebar or panel divider to resize it. Double-click to reset.
+Hide the panel to give the editor more space. Your terminal stays open.
+
+| Action                 | Windows and Linux  | Mac               |
+| ---------------------- | ------------------ | ----------------- |
+| Show commands          | F1 or Ctrl+Shift+P | F1 or Cmd+Shift+P |
+| Show Explorer          | Ctrl+Shift+E       | Cmd+Shift+E       |
+| Search project files   | Ctrl+Shift+F       | Cmd+Shift+F       |
+| Go to line             | Ctrl+G             | Ctrl+G            |
+| Toggle sidebar         | Ctrl+B             | Cmd+B             |
+| Toggle panel           | Ctrl+J             | Cmd+J             |
+| Toggle terminal        | Ctrl+backtick      | Ctrl+backtick     |
+| Build                  | Ctrl+Enter         | Cmd+Enter         |
+| Show problems          | Ctrl+Shift+M       | Cmd+Shift+M       |
+| Next or previous error | F8 or Shift+F8     | F8 or Shift+F8    |
+
+If the browser takes a shortcut, use the command palette or the on-screen
+control. The terminal keeps its Ctrl shortcuts for line editing and serial.
+
+## Work on an Arduino sketch
+
+- Edit `src/main.cpp`. The file button beside **Explorer** adds
+  a file directly under `src`. Build with **Build** or Cmd/Ctrl+Enter.
+  **Problems** jumps to compiler errors. Download ELF and binary from **Output**.
+- Open the project menu next to **weird** to create a project, reopen a draft,
+  export a ZIP or save to an empty folder. **Open folder** expects an extracted
+  Chiare or Diretta project with its board file and sources. In folder mode use
+  Cmd/Ctrl+S to write to disk. The editor caches drafts in IndexedDB as you
+  type. Clearing site data removes the browser copy. Keep a separate backup.
+
+## Edit the project configuration
+
+Open `weird.toml` or the file under `boards/` in Explorer. The IDE checks
+your edits as you type. Select an entry in **Problems** to jump to its
+location. You can save a draft or export a ZIP even while fixing an error.
+
+For example, to rename the active environment to `bench`, replace
+`prototype` with `bench` in `default_env` and every `[env.prototype...]`
+heading. If you have Arduino libraries, run `weirdo lock` in the terminal
+to refresh the lock for that environment. Build with **Build** or
+`weirdo --env bench build`. You can keep other environments in the same
+file. The browser uses the default one.
+
+The browser checks the resolved settings against its bundled SDK.
+Comments, formatting, equivalent values and compatible overrides are fine.
+Changing the memory layout, pins, USB settings, toolchain or FPGA cores
+can require a different SDK. These changes stay in your files and block
+browser builds and uploads until resolved. Export the ZIP to work with
+desktop Weirdo. Use **New project** to choose a different board or runtime.
+
+## Use the terminal
+
+Open **Terminal** and type `weirdo` for the same help as desktop Weirdo.
+The browser runs the shared Rust command parser in WebAssembly. The available
+hardware and compilers depend on your project. Try
+`weirdo board list`, then `weirdo build`. Compiler messages appear at the
+prompt. **Output** keeps the build log and downloads, and **Problems** links
+to the source. Press Ctrl+C to stop a build.
+
+- `weirdo init blink --board diretta` creates a new browser project.
+  Add `--runtime rust`, `--runtime embassy` or `--runtime micropython` to choose a different starter.
+  `ls`, `cd`, `pwd`, `cat` and `open` work on the current project draft.
+- `weirdo ports` lists devices already shared with the site. `weirdo info`
+  checks a board in loader mode. Aria supports identification only with
+  `weirdo --board aria info`.
+- `weirdo monitor` sends keystrokes directly to the board. Ctrl+C closes
+  the port. For a short read-only session, try `weirdo monitor --no-input --seconds 5`.
+- `weirdo flash` builds the draft if needed and opens **Serial** for review.
+  Choose the loader and confirm the replacement there. To review a local
+  executable, use `weirdo flash app.elf` and choose that file in the picker.
+  The browser checks its board and layout before offering an upload.
+- On Diretta, `weirdo run app.elf` accepts a compatible USB SRAM executable
+  up to 8 KiB of load data. Reset returns to the saved program. Ordinary
+  Diretta executables use the bundled USB serial and D2 circuit. A packed
+  MicroPython ELF supplies both the program and VM. Check both in **Serial**.
+- `weirdo monitor --log serial.txt` downloads the captured bytes on exit.
+  The monitor stops at 8 MiB when logging.
+- `weirdo info flash` shows Chiare's configured layout after identification.
+  `weirdo option-bytes` reads its settings. `weirdo erase --yes` requires a
+  second confirmation after identifying the loader. Erasing deletes the
+  saved program and data. Neither USB loader can back up the whole chip.
+
+Ghostty renders the terminal. The shell can access the open draft, files
+you choose and devices you grant it. Use the desktop CLI for SWD operations,
+bootloader installation and custom projects.
+
+Press Up and Down to browse commands, Ctrl+R to search, Right to accept a
+suggestion and Tab to complete commands or paths. Ctrl+L clears the screen.
+The last 100 commands stay in this tab across reloads, separately for each
+project. Use `history -c` to forget them. Serial input stays out of history.
+
+## Add an Arduino library
+
+Try a small C++ library in the terminal.
+
+```sh
+weirdo add Arduino_CRC32@1.0.0
+weirdo tree --locked
+weirdo build
+```
+
+The first command downloads the Arduino index and checks the ZIP against its
+SHA-256 entry. Add `--offline` to use cached downloads only. A direct
+`--url` takes a trusted HTTPS ZIP and bypasses registry verification.
+For a local library, put `library.properties` and `src/` inside
+`libraries/Blink/` and run `weirdo add Blink --path libraries/Blink`.
+
+The IDE copies selected sources into the draft and records editable paths in
+`weird.toml`. Registry dependencies with exact or unspecified versions become
+path declarations too. Use the desktop resolver for complex constraints.
+The browser accepts UTF-8 C++ sources and headers under each library's `src/`.
+After changing metadata, run `weirdo lock`, then `weirdo sync --locked --offline`.
+A build never downloads a missing library. Save or export the whole project,
+including `weird.lock` and `libraries/`, to continue on desktop.
+
+`weirdo remove Arduino_CRC32` stops linking the library and keeps its files.
+`weirdo cache prune` clears cached library downloads and keeps project files
+and the offline compiler.
+
+## Assemble a Chiare PIOC program
+
+Create `src/led.asm` and enter your assembly. Run
+`weirdo pioc asm src/led.asm -o src/led.h` to generate a header. A
+`#[pioc::program]` Rust subset file can also be used as input.
+`weirdo pioc asm src/led.asm --format bin -o led.bin` downloads a binary.
+`weirdo pioc disasm led.bin` can read it during the same terminal session.
+
+## Program Chiare
+
+Choose **New Chiare project** or open a project from
+`weirdo init blink --board chiare --runtime arduino`. D1, BOOT and USB serial
+are already configured in `boards/chiare.toml`.
+
+- Use **Connect** to select Chiare's running serial port. **Serial** opens the
+  monitor. Send `s`, `f`, `0` or `1` to the starter. Close serial before uploading.
+- **Flash…** opens the programming controls. With the Chiare port selected,
+  use **Start loader** and choose the WCH USB device promptly. For manual
+  recovery choose **Use BOOT**, then hold BOOT while connecting the USB cable.
+  Confirm replacement only on the intended Chiare. Programming erases the
+  previous sketch and USB cannot back it up. Select the application again
+  after verification. See [Weirdo Web](../web/README.md) for picker behavior.
+
+## Program Diretta
+
+1. Open the project menu next to **weird** and choose **New Diretta project**.
+   Select **Arduino** and click **Create**. The starter blinks D2 twice a second. Change `halfPeriod` to `500` for one
+   blink a second. Select **Build**. You can download the program and its
+   matching **FPGA circuit** separately from **Output**.
+2. Connect Diretta over USB. Select **Flash…**, **Select Diretta**, then
+   **Diretta** in the browser picker. Check the name carefully if Chiare is
+   also connected. Close any open serial monitor and select **Start loader**.
+3. If the USB port changes, use **Select Diretta Boot** and choose **Diretta Boot**.
+   If neither port appears, double-tap RESET and select **Diretta Boot**.
+4. Check the program and circuit details before confirming replacement. Both
+   stay on the board after power-off. The USB bootloader stays installed.
+   Leave the board plugged in until the IDE reports verification.
+5. Choose **Select Diretta** again, then **Open serial**. Send `?` to see
+   `Hello from Diretta`.
+
+### Try MicroPython on Diretta
+
+Choose **New Diretta project**, select **MicroPython** and click **Create**,
+or run the following command.
+
+```sh
+weirdo init blink --board diretta --runtime micropython
+```
+
+Edit `src/main.py` and select **Build**. The starter flashes D2 three times.
+To import another module, create `helpers.py` beside `main.py` and use
+`import helpers`. Keep up to 64 modules directly in `src/`. The browser
+embeds their UTF-8 source in the firmware and links the MicroPython VM.
+The board compiles the code at startup, so Python syntax and runtime errors
+appear on serial. Build verification covers the firmware layout.
+
+This path is experimental. An edited program ran on Diretta after a power cycle and a soft reset.
+The REPL and 1200-baud return to the loader worked. To try it, follow the
+USB steps above and check both payloads before choosing **Install MicroPython
+on Diretta**. Open serial for the Python prompt. Editing a file requires
+another build and flash because this runtime has no writable filesystem.
+Use the desktop CLI for precompiled bytecode and third-party Python packages.
+
+## Compiler boundaries
+
+[prepare.py](../web/compiler/prepare.py) runs during packaging. It captures
+LLD's link inputs from the native tutorial build, removes the sketch object,
+checks the remaining entry points and packages the generated linker scripts.
+It pins the checksum of the [RISC-V Wasm toolchain](https://github.com/NoNamedCat/riscv-wasm-toolchain/releases/tag/v0.1.0).
+The [Rust pack](../web/compiler/rust/pack.py) pins a
+[WASI build of rustc 1.83.0-dev](https://github.com/oligamiq/rust_wasm/releases/tag/v0.2.1-release)
+and its library sources. It builds matching RISC-V core libraries and
+links through a small C ABI to the native HAL and Embassy executor.
+The desktop compiler is newer, so some Rust syntax and APIs differ.
+Rust builds require shared Wasm memory. Vite sets
+`Cross-Origin-Opener-Policy: same-origin` and
+`Cross-Origin-Embedder-Policy: require-corp`. Set both headers on your
+HTTPS server as well. The tool pack and distribution are ignored by Git. Regenerate after changing
+the SDK or CLI. Before distributing a pack, review the compiler, binutils,
+headers and runtime licenses and provide corresponding sources and notices.
+
+At build time [the worker](../web/compiler/worker.js) verifies file hashes and
+runs GCC C++17, GNU as and ld in fresh Wasm instances. Each receives only its
+in-memory inputs. The [Wasm checker](../web/compiler/src/lib.rs) reuses the
+CLI's CH32 and AG32 ELF validation and rejects unavailable Chiare drivers.
+The hashes detect a mismatched download. They do not authenticate a compromised
+origin.
+
+Both profiles support up to 64 source files, including nested C++ folders. Chiare uses
+the CH32X035G8U6 core and IRQ profile with 60 KiB of application flash and
+2 KiB reserved for storage. The compiler pack checks the starter files
+against `weirdo init --board chiare --runtime arduino` at packaging time.
+Diretta uses the experimental AG32 Arduino runtime, 36 KiB of application
+flash and a fixed FPGA circuit for USB serial and D2 on IO18. The native
+packaging step builds the circuit once. Editing the sketch recompiles C++.
+Use the native Weirdo toolchain for custom FPGA designs.
+
+Arduino tabs under `src/` are combined with `main.ino` first, then in filename
+order. The IDE adds Arduino.h and simple prototypes. Declare more complex
+functions explicitly. Define setup and loop only once across the sketch.
+
+For a synthesis experiment, add `src/top.v` to a Diretta project and define
+a module named `top`. **Synthesize** runs Yosys locally and downloads a JSON
+LUT4 netlist. Firmware builds and uploads are blocked while Verilog files are
+present. Placement, routing and bitstream generation still require desktop
+Weirdo. The browser can't build arbitrary Cargo projects or program Aria.
+See the
+[browser CLI validation record](../docs/internal/development/validation/browser-cli.md).
+
+## Configure GitHub on Cloudflare
+
+The [Weirdware IDE GitHub App](https://github.com/apps/weirdware-ide) is registered
+under `weirdparts`. It uses the OAuth web flow. Check these [registration settings](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app).
+
+| Field | Value |
+| --- | --- |
+| Homepage URL | `https://app.weirdware.net` |
+| Callback URL | `https://app.weirdware.net/api/auth/callback/github` |
+| Expire user authorization tokens | On |
+| Request user authorization during installation | Off |
+| Enable Device Flow | Off |
+| Setup URL | Leave empty |
+| Redirect on update | Off |
+| Webhook Active | Off |
+| Where can this GitHub App be installed? | Any account |
+| Account permissions | Email addresses read-only |
+| Repository permissions | Contents read and write, Metadata read-only |
+| Required for Create private repository | Repository creation write for [creating private repositories](https://docs.github.com/en/rest/repos/repos#create-a-repository-for-the-authenticated-user) |
+| All other permissions, including Administration | No access |
+
+[Install the app](https://github.com/apps/weirdware-ide/installations/new) on a single test repository first. GitHub uses the callback above to return to the draft that initiated sign-in.
+
+### Create a private repository from a draft
+
+In **Source Control**, expand **Create private repository**. Check the
+account above the name field. The IDE creates repositories under the signed-in
+personal account. Installing the app on an organization only covers that
+organization.
+
+If prompted, install Weirdware IDE on your personal account or review
+[pending permissions in GitHub](https://github.com/settings/installations).
+Approve **Repository creation** and return to the draft. Select **Check
+access again**. GitHub [grants the app access to repositories it creates](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/choosing-permissions-for-a-github-app),
+so you can keep access to your other repositories limited.
+
+If GitHub created the repository but the connection failed, select **Retry
+connection** in the same panel. It reads the new repository without creating
+another one. Review and stage your files before committing.
+
+### Configure the Worker
+
+Run these commands from `app/`. Use `pnpm db:local` for a local D1 database.
+The production `DB` binding points at the existing `weirdware-ide` database in
+the Weirdware account. Use `pnpm exec wrangler d1 migrations list DB --remote`
+to check for pending migrations and `pnpm db:remote` to apply them. To change the
+schema, edit `worker/schema.ts`, run `pnpm db:generate` and review the SQL
+in `migrations/` before applying it.
+
+The production Worker already has its three secrets. Use the following
+commands only for initial setup or a planned rotation. Routine deployments
+use `pnpm exec wrangler deploy --strict` and keep the existing values.
+
+```sh
+pnpm exec wrangler secret put GITHUB_CLIENT_ID
+pnpm exec wrangler secret put GITHUB_CLIENT_SECRET
+pnpm exec wrangler secret put BETTER_AUTH_SECRET
+```
+
+Use the GitHub App's client ID and client secret. Generate a separate random
+Better Auth secret with at least 32 bytes of entropy and keep it stable across
+deployments. Better Auth uses it to protect the stored provider credentials.
+Keep secrets out of Vite, Git and request logs. Vite alone serves the offline
+IDE. The account and assistant features run on the Worker.
+
+### Accounts and the API
+
+Open **Source Control** and sign in. The GitHub App installation controls
+which repositories the IDE can access. Better Auth stores sessions and encrypted
+GitHub access and refresh tokens in D1. The browser gets an HttpOnly session
+cookie. Sessions last 30 days and renew on use after a day. **Sign out** ends
+one session. **Disconnect everywhere** ends all sessions and clears stored tokens
+even if GitHub cannot confirm remote revocation.
+
+Choose **Color mode** on the welcome page or in **Settings**. **System** is
+the default and follows your device as it changes. **Light** and **Dark** stay
+fixed. **Save to account** and **Load from account** share the selected mode,
+font size and build shortcut across devices. Disconnecting keeps these settings. Drafts
+and staged edits stay in the browser. You can build without an account.
+
+Hono serves the signed-in API under `/api/v1`. Open `/api/docs` on the Worker
+for Scalar or fetch the generated OpenAPI description at `/api/openapi.json`.
+Only the GitHub sign-in, callback and sign-out routes are exposed under
+`/api/auth`. The assistant uses its own short-lived Durable Object.
+
+Test by opening a project, creating a branch,
+staging one edit, then editing again. **Commit & push staged** should send
+only the staged version. A moved branch requires a pull and review.
+
+Leave callback wildcard matching off. The local test below simulates GitHub
+and requires no additional callback or real credentials.
+
+## Connect an MCP client
+
+Open **Assistant (MCP)** in the activity bar. Select the permissions you
+want to grant for this tab and choose **Pair assistant**. Use **Copy bearer
+token** to supply the token privately to a trusted Streamable HTTP client.
+Set its endpoint to the IDE origin followed by `/mcp`. The token grants
+access for up to an hour. **Revoke access**, a closed tab or a workspace
+change ends the session. Reconnect after a Worker restart.
+
+The assistant can list and read source files, build and read diagnostics
+according to the selected permissions. Requests to replace a file or read
+recent serial output need approval each time. A program request can only
+open the local upload review. Only you can choose the device, confirm a
+write, save to disk or publish a GitHub commit. The relay forwards authorized
+data to the client, including potentially sensitive source and serial text.
+Check the project before granting read access. Excluding common credential
+filenames cannot detect embedded secrets.
+
+## Check the Worker and deployment
+
+Use `pnpm test:worker --api-only` to test sign-in, D1 storage and GitHub writes
+without building the IDE or downloading compilers. After `pnpm build`, run `pnpm check:worker`, `pnpm test:worker` and
+`pnpm exec wrangler deploy --dry-run`. The local test uses dummy credentials
+and Chrome on loopback port 8816. It checks the OAuth redirect, state
+rejection, token rotation, session revocation, saved settings, staged commits, branch conflicts,
+MCP permissions, editing, browser builds and revocation without
+contacting a repository. It does not exercise a live token exchange.
+
+The Worker serves the IDE and both services on `app.weirdware.net`. Assets
+larger than 12 MiB are split into hash-checked chunks for Cloudflare.
+The build serves the client dependency licenses at `/client-licenses.txt` and
+the tool notices and upstream source downloads at `/licenses.txt`. Update
+`notices/` when changing any tool or runtime. Verify the source versions,
+license terms and archive links before each release. Enable
+`PUBLIC_WEIRDWARE_IDE=true` in the documentation build only after the
+production starter links work. Opening a starter creates a fresh draft.

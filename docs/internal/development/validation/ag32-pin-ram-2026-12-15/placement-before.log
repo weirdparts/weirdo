@@ -1,0 +1,97 @@
+[build] routing-aware tile compaction enabled; uncompacted placement remains a fallback
+[build] clock enables: register data logic (--no-native-clock-enable)
+[build] clock: emitted processor PLL = 10 MHz, external PIN21 core limit = 6000000 Hz
+[build] synth: yosys -q -c synth_pads.tcl top.v
+[build] pcf-bind: pcf_bind_json top.json {"PIN_14": "PIN_14", "PIN_21": "PIN_21"} chipdb
+[build] qin: qin_pack top.json
+[build] pad-isolate: pad_isolate top.json
+[build] pad_isolate: 1 output pad(s), inserted 1 dedicated identity LUT driver(s)
+[build] bram-pin-buffer: bram_pin_buffer top.json
+[build] bram_pin_buffer: 1 split-presentation BRAM pin(s), inserted 1 identity LUT driver(s)
+[build] device database devdb_strict_pcf: emitting
+[build] placer: placer_heap first for MCU-boundary/dense design
+[build] place&route (placer_heap, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] place&route (cap=2, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] place&route (cap=4, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] place&route (cap=8, seed=1, fanout off): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=16): fanout_split top.json 16
+[build] place&route (placer_heap, seed=1, fanout maxfo=16): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=16): fanout_split top.json 16
+[build] place&route (cap=8, seed=1, fanout maxfo=16): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=8): fanout_split top.json 8
+[build] place&route (placer_heap, seed=1, fanout maxfo=8): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=8): fanout_split top.json 8
+[build] place&route (cap=8, seed=1, fanout maxfo=8): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=4): fanout_split top.json 4
+[build] place&route (placer_heap, seed=1, fanout maxfo=4): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=4): fanout_split top.json 4
+[build] place&route (cap=8, seed=1, fanout maxfo=4): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=2): fanout_split top.json 2
+[build] place&route (placer_heap, seed=1, fanout maxfo=2): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --placer heap --seed 1
+[build]   no safe route met the target; retrying deterministic seed
+[build]   no safe route met the target; escalating
+[build] fanout-split(maxfo=2): fanout_split top.json 2
+[build] place&route (cap=8, seed=1, fanout maxfo=2): agrv2k-pnr --uarch agrv2k -o devdb_strict_pcf-7f4142b60d725990 --json top.json --write top_routed.json --router router2 --top top --freq 10 --seed 1
+defaulted 18 and localized 1 BRAM constant input(s)
+Info: agrv2k: BRAM-pin packed WeB driver '$BRAM_CONST_0'.F (FF_USED=0) -> X12Y4_SLICE14
+Info: agrv2k: BRAM-pin packed DataInB[17] driver '$abc$696$blif$696$55_LC'.F (FF_USED=0) -> X12Y4_SLICE13
+Info: agrv2k: BRAM-pin packed DataInB[16] driver '$abc$696$blif$696$72_LC'.F (FF_USED=0) -> X14Y4_SLICE12
+Info: agrv2k: BRAM-pin packed DataInB[15] driver '$abc$696$blif$696$25_LC'.F (FF_USED=0) -> X12Y4_SLICE12
+Info: agrv2k: BRAM-pin packed DataInB[14] driver '$abc$696$blif$696$70_LC'.F (FF_USED=0) -> X12Y4_SLICE11
+Info: agrv2k: BRAM-pin packed DataInB[13] driver '$abc$696$blif$696$69_LC'.F (FF_USED=0) -> X12Y4_SLICE10
+Info: agrv2k: BRAM-pin packed DataInB[12] driver '$abc$696$blif$696$22_LC'.F (FF_USED=0) -> X12Y4_SLICE9
+Info: agrv2k: BRAM-pin packed DataInB[11] driver '$abc$696$blif$696$21_LC'.F (FF_USED=0) -> X12Y4_SLICE8
+Info: agrv2k: BRAM-pin packed DataInB[10] driver '$abc$696$blif$696$19_LC'.F (FF_USED=0) -> X12Y4_SLICE7
+Info: agrv2k: BRAM-pin packed DataInB[9] driver '$abc$696$blif$696$17_LC'.F (FF_USED=0) -> X12Y4_SLICE6
+Info: agrv2k: BRAM-pin packed DataInB[8] driver '$abc$696$blif$696$64_LC'.F (FF_USED=0) -> X14Y4_SLICE5
+Info: agrv2k: BRAM-pin packed DataInB[7] driver '$abc$696$blif$696$63_LC'.F (FF_USED=0) -> X12Y4_SLICE5
+Info: agrv2k: BRAM-pin packed DataInB[6] driver '$abc$696$blif$696$10_LC'.F (FF_USED=0) -> X12Y4_SLICE4
+Info: agrv2k: BRAM-pin packed DataInB[5] driver '$abc$696$blif$696$61_LC'.F (FF_USED=0) -> X12Y4_SLICE3
+Info: agrv2k: BRAM-pin packed DataInB[4] driver '$abc$696$blif$696$7_LC'.F (FF_USED=0) -> X14Y4_SLICE2
+Info: agrv2k: BRAM-pin packed DataInB[3] driver '$abc$696$blif$696$59_LC'.F (FF_USED=0) -> X12Y4_SLICE2
+Info: agrv2k: BRAM-pin packed DataInB[2] driver '$abc$696$blif$696$58_LC'.F (FF_USED=0) -> X14Y4_SLICE1
+Info: agrv2k: BRAM-pin packed DataInB[1] driver '$abc$696$blif$696$57_LC'.F (FF_USED=0) -> X12Y4_SLICE1
+Info: agrv2k: BRAM-pin packed DataInB[0] driver '$abc$696$blif$696$2_LC'.F (FF_USED=0) -> X12Y4_SLICE0
+Info: agrv2k: BRAM-pin packed AddressB[12] driver '$abc$696$blif$696$36_LC'.Q (FF_USED=1) -> X14Y4_SLICE15
+Info: agrv2k: BRAM-pin packed AddressB[11] driver '$abc$696$blif$696$34_LC'.Q (FF_USED=1) -> X14Y4_SLICE14
+Info: agrv2k: BRAM-pin packed AddressB[10] driver '$agrv2k$bram_terminal_buffer$5_LC'.F (FF_USED=0) -> X14Y4_SLICE11
+Info: agrv2k: BRAM-pin packed AddressB[9] driver '$agrv2k$bram_terminal_buffer$2_LC'.F (FF_USED=0) -> X14Y4_SLICE10
+Info: agrv2k: BRAM-pin packed AddressB[8] driver '$agrv2k$bram_terminal_buffer$4_LC'.F (FF_USED=0) -> X14Y10_SLICE15
+Info: agrv2k: BRAM-pin packed AddressB[7] driver '$agrv2k$bram_terminal_buffer$0_LC'.F (FF_USED=0) -> X14Y10_SLICE4
+Info: agrv2k: BRAM-pin packed AddressB[6] driver '$agrv2k$bram_terminal_buffer$6_LC'.F (FF_USED=0) -> X14Y4_SLICE3
+Info: agrv2k: BRAM-pin packed AddressB[5] driver '$agrv2k$bram_terminal_buffer$3_LC'.F (FF_USED=0) -> X14Y4_SLICE6
+Info: agrv2k: BRAM-pin packed AddressB[4] driver '$agrv2k$bram_terminal_buffer$1_LC'.F (FF_USED=0) -> X14Y4_SLICE7
+Info: agrv2k: BRAM-pin packed AddressA[10] driver '$abc$696$blif$696$33_LC'.Q (FF_USED=1) -> X14Y4_SLICE4
+Info: agrv2k: BRAM-pin packed AddressA[9] driver '$abc$696$blif$696$32_LC'.Q (FF_USED=1) -> X14Y4_SLICE13
+Info: agrv2k: BRAM-pin packed AddressA[8] driver '$abc$696$blif$696$30_LC'.Q (FF_USED=1) -> X14Y10_SLICE8
+Info: agrv2k: BRAM-pin packed AddressA[7] driver '$abc$696$blif$696$29_LC'.Q (FF_USED=1) -> X14Y10_SLICE0
+Info: agrv2k: BRAM-pin packed AddressA[6] driver '$abc$696$blif$696$28_LC'.Q (FF_USED=1) -> X14Y4_SLICE8
+Info: agrv2k: BRAM-pin packed AddressA[5] driver '$abc$696$blif$696$27_LC'.Q (FF_USED=1) -> X14Y4_SLICE9
+Info: agrv2k: BRAM-pin packed AddressA[4] driver '$bram_pin_buf$1_LC'.F (FF_USED=0) -> X14Y4_SLICE0
+Info: agrv2k: BRAM-pin packed 35 dynamic input driver(s)
+ERROR: agrv2k: BRAM output DataOutA[12] reaches slice input pins in only 1 tile(s) and none of them is free for an identity bridge
+ERROR: Packing design failed.
+
+[build] escalation ladder: 12 attempts, 0 routed to completion
+[build] terminal failure signatures (most common first):
+    12x  packing failed before routing: ERROR: agrv2k: BRAM output DataOutA[12] reaches slice input pins in only 1 tile(s) and none of them is free for an identity bridge  (attempts 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12)
+[build] most representative failure (recurs 12/12 failing attempts): packing failed before routing: ERROR: agrv2k: BRAM output DataOutA[12] reaches slice input pins in only 1 tile(s) and none of them is free for an identity bridge, attempt 12 (cap=8 seed=1 fanout=2)
+[build] per-attempt logs: ./always-before/seed-1/tmp/agrv2k_build_1/attempts
+error: implementation did not complete after cap/fanout escalation; see the per-attempt failure stages and diagnostics above
+hint: the default admission routes only through edges with a silicon witness at their exact position. `--tiered` also admits encoding-certain but unwitnessed edges; it may route this design, but such images have read 0 Hz on the board (2026-09-18). See docs/ROUTING_ADMISSION.md.
+[build] time: front 2.6 s, validate 0.3 s, pnr 8.5 s
+error: implementation did not complete after cap/fanout escalation; see the per-attempt failure stages and diagnostics above

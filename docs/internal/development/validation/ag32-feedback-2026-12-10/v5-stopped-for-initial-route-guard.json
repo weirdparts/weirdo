@@ -1,0 +1,14 @@
+{
+  "processes": [
+    [
+      6343,
+      "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/Resources/Python.app/Contents/MacOS/Python /tmp/ag32-placement-feedback/bench.py --corpus /tmp/ag32-placement-feedback/paired-corpus --baseline /tmp/ag32-placement-feedback/baseline-source-pin --candidate /tmp/ag32-placement-feedback/candidate-v5 --data /tmp/ag32-placement-feedback/data-v2 --yosys /build/user/.weirdo/toolchains/2026.12.09-r2/aarch64-apple-darwin/ag32-fabric/bin/ag32-fabric --output /tmp/ag32-placement-feedback/paired-v5"
+    ],
+    [
+      6764,
+      "/private/tmp/ag32-placement-feedback/candidate-v5 build /private/tmp/ag32-placement-feedback/paired-v5/candidate/wbig10n-seed7/request.json --data /private/tmp/ag32-placement-feedback/data-v2"
+    ]
+  ],
+  "reason": "Partial seed7 exceeds its 440s baseline; bounded feedback activated on a later retry and lost the baseline sequence. Retain completed candidate3/4 results; stop partial seed7, not a routing-failure result.",
+  "cleanup_note": "The first cleanup wrapper also matched its own command text and terminated before applying edits. A separate patch/build applied V6; process matching now checks executable and script argument positions."
+}

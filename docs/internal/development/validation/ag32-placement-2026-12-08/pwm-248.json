@@ -1,0 +1,20 @@
+{
+  "sample_rate_hz": 250000000,
+  "counter_clock_hz": 248000000,
+  "processor_clock_hz": 124000000,
+  "requested_period_ticks": 2400,
+  "requested_high_ticks": 600,
+  "periods": 10402,
+  "mean_period_seconds": 9.677217842722552e-06,
+  "mean_high_seconds": 2.4191986156508294e-06,
+  "nominal_period_ticks": 2399.950024995193,
+  "nominal_high_ticks": 599.9612566814056,
+  "frequency_hz": 103335.48507973483,
+  "high_min_ns": 2415.999999991203,
+  "high_max_ns": 2420.0000000029754,
+  "fabric_sha256": "8dbb3f6172060f6ebd31a79b9b9532af13e49713d884bf7ddfda0c6a5939a6c6",
+  "period_histogram_ns": {
+    "9676": 7235,
+    "9680": 3167
+  }
+}

@@ -1,0 +1,23 @@
+[[csv]]
+header = "clock_domain,sysclk_mhz,hse_mhz,x,y,defect,observations,provenance"
+files = [
+    "chipdb/clock_reach_silicon_negative.csv",
+]
+
+[[csv]]
+header = "schema,device,package,profile,source_class,version,admitted,cell_type,bel,port,root_wire,entry_src,entry_dst,rate_policy,evidence"
+files = [
+    "chipdb/clock_source_profiles_l48.csv",
+    "chipdb/clock_source_profiles_q32_pin0.csv",
+]
+
+[[csv]]
+header = "source,destination,byte,mask,value"
+files = [
+    "chipdb/q32_pin21_clock_alternates.csv",
+    "chipdb/q32_pin21_clock_entry.csv",
+    "chipdb/q32_pin5_clock_enable.csv",
+    "chipdb/q32_pin5_clock_entry.csv",
+    "chipdb/q32_pin5_clock_pairs.csv",
+    "chipdb/q32_pin5_gate_alternates.csv",
+]

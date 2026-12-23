@@ -1,0 +1,33 @@
+[package]
+name = "weird-loader-dev"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "weird-repl-check"
+path = "../runtime-probes/repl-check.rs"
+
+[[bin]]
+name = "weird-power-capture"
+path = "../runtime-probes/power-capture.rs"
+
+[[bin]]
+name = "weird-usb-echo-check"
+path = "../runtime-probes/usb-echo-check.rs"
+
+[[bin]]
+name = "weird-ch32-reset-check"
+path = "../runtime-probes/ch32-reset-check.rs"
+
+[workspace]
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+toml = "1.1"
+weird-app-image = { path = "../../../../crates/weird-app-image" }
+weird-board-config = { path = "../../../../crates/weird-board-config" }
+serialport = { version = "4.9", default-features = false }
+weirdo = { path = "../../../../crates/weirdo" }

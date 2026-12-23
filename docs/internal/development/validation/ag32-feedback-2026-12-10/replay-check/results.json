@@ -1,0 +1,10 @@
+{
+  "meta": "seed3-run1-attempt02.meta.json",
+  "meta_sha256": "d9199548e49ff31239b9be697cde5574b611cbb84886ba8a1a55dd94d4869c4f",
+  "embedded_feedback_restored": true,
+  "metadata_unchanged": true,
+  "fabric_sha256": "3c857de726b1d7457348f20fbf9ce78c7cb7c7d97d48ea603229c77944c47f45",
+  "matches_accepted_image": true,
+  "pnr_sha256": "675a9a0685d5d348fb8a5189b1aa35233719d4a05ac66b3d02272357fc2cc23b",
+  "bitgen_sha256": "c3bd0b00ea593aed6bebf81d80219f33b481b274acbb48ec0ed03ab53dccbeb4"
+}

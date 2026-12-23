@@ -1,0 +1,56 @@
+[package]
+name = "weird-runtime-ch32"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+autobins = false
+
+[workspace]
+
+# Experimental Arduino runtime. Weirdo links the compiled sketch, core and
+# libraries as one whole archive through `-C link-arg`.
+[[bin]]
+name = "weird-runtime-ch32"
+path = "src/main.rs"
+
+[features]
+default = []
+ch32x035g8u6 = ["weird-hal/ch32x035g8u6", "weird-hal-ffi/ch32x035g8u6"]
+ch32x035c8t6 = ["weird-hal/ch32x035c8t6", "weird-hal-ffi/ch32x035c8t6"]
+# C ABI groups. Weirdo enables the ones the linked sketch calls (see
+# FFI_FEATURES in crates/weirdo/src/foreign/ch32.rs); the others link as
+# WEIRD_NOT_SUPPORTED stubs only if nothing calls them. i2c, i2c-target and spi
+# are LQFP48-only.
+analog = ["weird-hal-ffi/analog"]
+analog-front = ["weird-hal-ffi/analog-front"]
+irq = ["weird-hal-ffi/irq"]
+storage = ["weird-hal-ffi/storage"]
+i2c = ["weird-hal-ffi/i2c"]
+i2c-target = ["weird-hal-ffi/i2c-target"]
+spi = ["weird-hal-ffi/spi"]
+# Also enabled from the board's [usb] hid/midi, whose functions enumerate even
+# when the sketch does not call them. The -abi entries name the gates the
+# exports use, so the coverage test sees them.
+usb-hid = ["weird-hal-ffi/usb-hid", "weird-hal-ffi/usb-hid-abi"]
+usb-midi = ["weird-hal-ffi/usb-midi", "weird-hal-ffi/usb-midi-abi"]
+# Only when the sketch calls weird_usbpd_*; the board's [usb_pd] supplies the PHY.
+pd-sink = ["weird-hal-ffi/pd-sink", "weird-hal-ffi/pd-sink-abi"]
+# Only when the sketch calls weird_pioc_*; the board's [pioc] supplies the pins
+# and reserves the PIOC SRAM.
+pioc = ["weird-hal-ffi/pioc", "weird-hal-ffi/pioc-abi"]
+
+[dependencies]
+embedded-alloc = { version = "0.7.0", default-features = false, features = ["llff"] }
+critical-section = "1.2.0"
+weird-hal = { path = "../..", default-features = false, features = ["rt", "usb", "panic-handler", "embassy-time-driver"] }
+weird-hal-ffi = { path = "../../crates/weird-hal-ffi" }
+
+[build-dependencies]
+weird-board-config = { path = "../../crates/weird-board-config" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 1

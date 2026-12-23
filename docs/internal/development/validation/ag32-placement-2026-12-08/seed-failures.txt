@@ -1,0 +1,32 @@
+Seed 3
+[build] escalation ladder: 16 attempts, 0 routed to completion
+[build] terminal failure signatures (most common first):
+    4x  routing stalled on overused wires; the placement is probably unroutable  (attempts 1, 2, 3, 4)
+    4x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1295 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 5, 6, 7, 8)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1386 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 9, 10)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1537 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 11, 12)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1826 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 13, 14)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 3043 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 15, 16)
+[build] most representative failure (recurs 4/16 failing attempts): routing stalled on overused wires; the placement is probably unroutable, attempt 4 (cap=0 seed=3 fanout=off)
+
+Seed 4
+[build] escalation ladder: 16 attempts, 0 routed to completion
+[build] terminal failure signatures (most common first):
+    4x  routing stalled on overused wires; the placement is probably unroutable  (attempts 1, 2, 3, 4)
+    4x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1295 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 5, 6, 7, 8)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1386 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 9, 10)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1537 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 11, 12)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1826 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 13, 14)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 3043 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 15, 16)
+[build] most representative failure (recurs 4/16 failing attempts): routing stalled on overused wires; the placement is probably unroutable, attempt 4 (cap=0 seed=4 fanout=off)
+
+Seed 7
+[build] escalation ladder: 16 attempts, 0 routed to completion
+[build] terminal failure signatures (most common first):
+    4x  routing stalled on overused wires; the placement is probably unroutable  (attempts 1, 2, 3, 4)
+    4x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1295 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 5, 6, 7, 8)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1386 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 9, 10)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1537 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 11, 12)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 1826 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 13, 14)
+    2x  packing failed before routing: ERROR: agrv2k: CONDPLACE could not embed 3043 cells within the search budget (raise AGRV2K_CONDPLACE_CAP / AGRV2K_CONDPLACE_BUDGET, or the design exceeds the conducting graph's capacity)  (attempts 15, 16)
+[build] most representative failure (recurs 4/16 failing attempts): routing stalled on overused wires; the placement is probably unroutable, attempt 4 (cap=0 seed=7 fanout=off)

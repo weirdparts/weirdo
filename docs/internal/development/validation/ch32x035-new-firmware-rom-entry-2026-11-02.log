@@ -1,0 +1,3 @@
+    Finished `release` profile [optimized] target(s) in 0.03s
+Requesting USB ISP through /dev/cu.usbmodem101 at 1200 baud
+Error: USB ISP did not enumerate; no flash writes attempted. The 1200-baud trigger requires working application firmware; use independent recovery if needed

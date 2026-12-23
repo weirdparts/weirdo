@@ -1,0 +1,33 @@
+schema = 1
+default_env = "prototype"
+
+[toolchain]
+version = "2026.12.10"
+
+[env.prototype]
+board = "boards/diretta.toml"
+framework = "rust"
+experimental = true
+executor = "none"
+boot = "ag32-dap-sram"
+manifest_path = "Cargo.toml"
+bin = "app"
+
+[env.prototype.fabric]
+route_seconds = 1800
+dense = true
+lut_adders = true
+
+[env.prototype.fabric.cores.console]
+core = "uart0"
+pins = { tx = "U0_TX", rx = "U0_RX" }
+
+
+[env.prototype.fabric.cores.mix]
+source = "fabric/mix.v"
+module = "mix"
+registers = 32
+
+[env.prototype.fabric.cores.led]
+core = "blink"
+pins = { out = "IO18" }

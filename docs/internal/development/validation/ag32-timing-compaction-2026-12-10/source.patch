@@ -1,0 +1,353 @@
+diff --git a/crates/weird-agrv2k/src/agrv2k/arch_api.rs b/crates/weird-agrv2k/src/agrv2k/arch_api.rs
+index 5a4ae0a..383dd37 100644
+--- a/crates/weird-agrv2k/src/agrv2k/arch_api.rs
++++ b/crates/weird-agrv2k/src/agrv2k/arch_api.rs
+@@ -11 +11 @@ use crate::id::Id;
+-use crate::place::PlaceArch;
++use crate::place::{PlaceArch, PlacementTimingCost};
+@@ -131,0 +132,7 @@ impl PlaceArch for Arch {
++    fn post_place_needs_timing(&self) -> bool {
++        self.ctx.env.get("AGRV2K_TILE_COMPACT_TIMING") == Some("1")
++            && self.ctx.env.get("AGRV2K_TILE_COMPACT") == Some("1")
++    }
++    fn post_place_with_timing(&mut self, timing: &PlacementTimingCost) -> Result<()> {
++        self.ua_post_place_with_timing(Some(timing))
++    }
+diff --git a/crates/weird-agrv2k/src/agrv2k/flow.rs b/crates/weird-agrv2k/src/agrv2k/flow.rs
+index 0d7ff46..d6c2582 100644
+--- a/crates/weird-agrv2k/src/agrv2k/flow.rs
++++ b/crates/weird-agrv2k/src/agrv2k/flow.rs
+@@ -9,0 +10 @@ use crate::id::{Id, ids};
++use crate::place::PlacementTimingCost;
+@@ -17,0 +19,14 @@ const LUT_INPUTS: [Id; 4] = [ids::I0, ids::I1, ids::I2, ids::I3];
++#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
++struct CompactScore {
++    tiles: i32,
++    concentration: i64,
++    timing: i64,
++    wirelength: i64,
++}
++
++struct CompactNetCost<'a> {
++    nets: &'a [NetIdx],
++    wirelength: i64,
++    timing: i64,
++}
++
+@@ -2136,0 +2152,7 @@ impl Arch {
++        self.ua_post_place_with_timing(None)
++    }
++
++    pub(crate) fn ua_post_place_with_timing(
++        &mut self,
++        timing: Option<&PlacementTimingCost>,
++    ) -> Result<()> {
+@@ -2138 +2160 @@ impl Arch {
+-        self.compact_placed_tiles()?;
++        self.compact_placed_tiles_with_timing(timing)?;
+@@ -2163,2 +2185,6 @@ impl Arch {
+-    /// Compaction cost: occupied tiles, then concentration, then HPWL.
+-    fn compact_score(&self, slices: &[CellIdx]) -> (i32, i64, i64) {
++    /// Compaction cost: tiles, concentration, optional timing, then HPWL.
++    fn compact_score(
++        &self,
++        slices: &[CellIdx],
++        timing: Option<&PlacementTimingCost>,
++    ) -> CompactScore {
+@@ -2176 +2202,13 @@ impl Arch {
+-        (occupied.len() as i32, -concentration, wirelength)
++        let timing = timing.map_or(0, |t| {
++            self.ctx
++                .net_list()
++                .into_iter()
++                .map(|n| t.net_cost(self, n))
++                .sum()
++        });
++        CompactScore {
++            tiles: occupied.len() as i32,
++            concentration: -concentration,
++            timing,
++            wirelength,
++        }
+@@ -2208 +2246 @@ impl Arch {
+-        base: (i32, i64, i64),
++        base: CompactScore,
+@@ -2212,3 +2250,3 @@ impl Arch {
+-        nets: &[NetIdx],
+-        before: i64,
+-    ) -> (i32, i64, i64) {
++        before: &CompactNetCost<'_>,
++        timing: Option<&PlacementTimingCost>,
++    ) -> CompactScore {
+@@ -2227 +2265 @@ impl Arch {
+-        let (mut tiles, mut concentration) = (base.0, -base.1);
++        let (mut tiles, mut concentration) = (base.tiles, -base.concentration);
+@@ -2233,2 +2271,10 @@ impl Arch {
+-        let after: i64 = nets.iter().map(|&n| self.compact_net_hpwl(n)).sum();
+-        (tiles, -concentration, base.2 - before + after)
++        let after: i64 = before.nets.iter().map(|&n| self.compact_net_hpwl(n)).sum();
++        let after_timing = timing.map_or(0, |t| {
++            before.nets.iter().map(|&n| t.net_cost(self, n)).sum()
++        });
++        CompactScore {
++            tiles,
++            concentration: -concentration,
++            timing: base.timing - before.timing + after_timing,
++            wirelength: base.wirelength - before.wirelength + after,
++        }
+@@ -2239,2 +2285,3 @@ impl Arch {
+-    /// atomically; every move must improve packing and keep every placement
+-    /// predicate.
++    /// atomically; every move must improve the packing/timing score and keep
++    /// every placement predicate. Timing mode also forbids a weighted-delay
++    /// increase relative to the placement before each cluster move.
+@@ -2241,0 +2289,14 @@ impl Arch {
++        self.compact_placed_tiles_with_timing(None)
++    }
++
++    fn compact_placed_tiles_with_timing(
++        &mut self,
++        timing: Option<&PlacementTimingCost>,
++    ) -> Result<()> {
++        let option = self.ctx.env.get("AGRV2K_TILE_COMPACT_TIMING");
++        anyhow::ensure!(
++            option.is_none_or(|v| v == "0" || v == "1"),
++            "agrv2k: AGRV2K_TILE_COMPACT_TIMING must be 0 or 1"
++        );
++        let needs_timing =
++            option == Some("1") && crate::place::setting_bool(&self.ctx, "timing_driven", true);
+@@ -2250,0 +2312,5 @@ impl Arch {
++        anyhow::ensure!(
++            !needs_timing || timing.is_some(),
++            "agrv2k: timing-aware tile compaction needs placement timing weights"
++        );
++        let timing = if needs_timing { timing } else { None };
+@@ -2275 +2341,3 @@ impl Arch {
+-        let initial = self.compact_score(&slices);
++        let initial = self.compact_score(&slices, timing);
++        let mut current = initial;
++        let mut timing_rejected = 0;
+@@ -2337 +2405,5 @@ impl Arch {
+-                let base = self.compact_score(&slices);
++                let base = if timing.is_some() {
++                    current
++                } else {
++                    self.compact_score(&slices, None)
++                };
+@@ -2347 +2419,6 @@ impl Arch {
+-                let moved_hpwl: i64 = moved_nets.iter().map(|&n| self.compact_net_hpwl(n)).sum();
++                let moved_cost = CompactNetCost {
++                    nets: &moved_nets,
++                    wirelength: moved_nets.iter().map(|&n| self.compact_net_hpwl(n)).sum(),
++                    timing: timing
++                        .map_or(0, |t| moved_nets.iter().map(|&n| t.net_cost(self, n)).sum()),
++                };
+@@ -2419,2 +2496,2 @@ impl Arch {
+-                        &moved_nets,
+-                        moved_hpwl,
++                        &moved_cost,
++                        timing,
+@@ -2421,0 +2499,7 @@ impl Arch {
++                    if cost < best_score && cost.timing > base.timing {
++                        timing_rejected += 1;
++                        for &(_, bel) in &candidate {
++                            self.unbind_bel(bel);
++                        }
++                        continue;
++                    }
+@@ -2451,0 +2536 @@ impl Arch {
++                    current = best_score;
+@@ -2459 +2544,8 @@ impl Arch {
+-        let final_score = self.compact_score(&slices);
++        let final_score = self.compact_score(&slices, timing);
++        if timing.is_some() {
++            anyhow::ensure!(
++                final_score == current && final_score.timing <= initial.timing,
++                "agrv2k: incremental compaction timing cost mismatch"
++            );
++            self.ctx.log.info(format!("agrv2k: compaction timing cost {} -> {} weighted ps; {timing_rejected} timing-worsening candidates rejected; fixed criticalities", initial.timing, final_score.timing));
++        }
+@@ -2462 +2554 @@ impl Arch {
+-            initial.0, final_score.0
++            initial.tiles, final_score.tiles
+diff --git a/crates/weird-agrv2k/src/build/mod.rs b/crates/weird-agrv2k/src/build/mod.rs
+index 8b973df..867ea13 100644
+--- a/crates/weird-agrv2k/src/build/mod.rs
++++ b/crates/weird-agrv2k/src/build/mod.rs
+@@ -1334,0 +1335,3 @@ impl Builder<'_> {
++                        attempt_env
++                            .entry("AGRV2K_TILE_COMPACT_TIMING".into())
++                            .or_insert_with(|| "1".into());
+diff --git a/crates/weird-agrv2k/src/place/mod.rs b/crates/weird-agrv2k/src/place/mod.rs
+index 447a6b5..e11fe05 100644
+--- a/crates/weird-agrv2k/src/place/mod.rs
++++ b/crates/weird-agrv2k/src/place/mod.rs
+@@ -93,0 +94,58 @@ pub trait PlaceArch: RouteArch {
++    /// Whether the post-placement refinement needs fresh timing weights.
++    fn post_place_needs_timing(&self) -> bool {
++        false
++    }
++    /// Refine using a snapshot of the placer's current timing analysis.
++    fn post_place_with_timing(&mut self, _timing: &PlacementTimingCost) -> Result<()> {
++        self.post_place()
++    }
++}
++
++/// Fixed criticality weights for incremental post-placement refinement.
++/// Costs are rounded per arc to criticality-weighted picoseconds. They are
++/// optimization costs, not a replacement for final path timing analysis.
++pub struct PlacementTimingCost {
++    arcs: Vec<Vec<(PortRef, f64)>>,
++}
++
++impl PlacementTimingCost {
++    /// Refresh the existing oracle, preserving its constraints and exceptions.
++    pub fn new<A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized>(
++        arch: &A,
++        timing: &mut T,
++    ) -> Result<Self> {
++        timing.update(arch);
++        let mut arcs = vec![Vec::new(); arch.ctx().net_capacity()];
++        for &net in arch.ctx().nets.values() {
++            let info = arch.ctx().net(net);
++            let Some(driver) = info.driver else { continue };
++            if timing.is_ignored_driver(arch, driver) {
++                continue;
++            }
++            for (_, &user) in info.users.iter() {
++                if user.port == ids::CLK {
++                    continue;
++                }
++                let criticality = timing.criticality(user);
++                anyhow::ensure!(
++                    criticality.is_finite() && (0.0..=1.0).contains(&criticality),
++                    "invalid placement criticality"
++                );
++                if criticality > 0.0 {
++                    arcs[net.0 as usize].push((user, f64::from(criticality).powi(2)));
++                }
++            }
++        }
++        Ok(Self { arcs })
++    }
++
++    /// Predicted weighted routing cost of a net at the current BEL locations.
++    pub fn net_cost<A: PlaceArch + ?Sized>(&self, arch: &A, net: NetIdx) -> i64 {
++        self.arcs[net.0 as usize]
++            .iter()
++            .map(|&(user, weight)| {
++                (f64::from(arch.predict_arc_delay(net, user)).max(0.0) * weight * 1000.0).round()
++                    as i64
++            })
++            .sum()
++    }
+@@ -421 +479,6 @@ pub fn place<A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized>(
+-    arch.post_place()?;
++    if legal && arch.post_place_needs_timing() && setting_bool(arch.ctx(), "timing_driven", true) {
++        let timing = PlacementTimingCost::new(arch, tmg)?;
++        arch.post_place_with_timing(&timing)?;
++    } else {
++        arch.post_place()?;
++    }
+diff --git a/crates/weird-agrv2k/src/place/tests.rs b/crates/weird-agrv2k/src/place/tests.rs
+index 6a745cd..4428ab0 100644
+--- a/crates/weird-agrv2k/src/place/tests.rs
++++ b/crates/weird-agrv2k/src/place/tests.rs
+@@ -337,0 +338,38 @@ fn heap_without_timing_ignores_criticality() {
++#[test]
++fn post_place_timing_detects_a_shorter_net_with_a_longer_critical_arc() {
++    let mut ctx = grid_ctx(8, 8, 1);
++    let ty = ctx.id("SLICE");
++    let mut cells = Vec::new();
++    for (name, x) in [("driver", 1), ("critical", 2), ("excepted", 6)] {
++        let name = ctx.id(name);
++        let cell = ctx.create_cell(name, ty);
++        ctx.add_port(cell, ids::I0, PortType::In);
++        ctx.add_port(cell, ids::F, PortType::Out);
++        let bel = ctx.bel_by_name_str(&format!("X{x}Y3Z0"));
++        ctx.bind_bel(bel, cell, Strength::Weak);
++        cells.push(cell);
++    }
++    let name = ctx.id("data");
++    let net = ctx.create_net(name);
++    ctx.connect_port(cells[0], ids::F, net);
++    ctx.connect_port(cells[1], ids::I0, net);
++    ctx.connect_port(cells[2], ids::I0, net);
++    struct CriticalOnly(CellIdx);
++    impl PlaceTiming for CriticalOnly {
++        fn update<A: PlaceArch + ?Sized>(&mut self, _arch: &A) {}
++        fn criticality(&self, user: PortRef) -> f32 {
++            if user.cell == self.0 { 1.0 } else { 0.0 }
++        }
++    }
++    let timing = PlacementTimingCost::new(&ctx, &mut CriticalOnly(cells[1])).unwrap();
++    let old_wirelength = hpwl(&ctx);
++    let old_timing = timing.net_cost(&ctx, net);
++    assert_eq!(old_timing, 100);
++    let old = ctx.cell(cells[0]).bel;
++    ctx.unbind_bel(old);
++    let new = ctx.bel_by_name_str("X5Y3Z0");
++    ctx.bind_bel(new, cells[0], Strength::Weak);
++    assert!(hpwl(&ctx) < old_wirelength);
++    assert_eq!(timing.net_cost(&ctx, net), 300);
++}
++
+diff --git a/crates/weird-agrv2k/tests/parity/agrv2k_b_control.rs b/crates/weird-agrv2k/tests/parity/agrv2k_b_control.rs
+index f2cd16d..a7a2938 100644
+--- a/crates/weird-agrv2k/tests/parity/agrv2k_b_control.rs
++++ b/crates/weird-agrv2k/tests/parity/agrv2k_b_control.rs
+@@ -689,0 +690,54 @@ fn compaction_rejects_malformed_option() {
++#[test]
++fn timed_compaction_preserves_locked_bel_and_parameters() {
++    let original = placed(&fixed_none(), &[("AGRV2K_TILE_COMPACT", "1")]);
++    original.assert_ok();
++    let timed = placed(
++        &fixed_none(),
++        &[
++            ("AGRV2K_TILE_COMPACT", "1"),
++            ("AGRV2K_TILE_COMPACT_TIMING", "1"),
++        ],
++    );
++    timed.assert_ok();
++    timed.assert_log("compaction timing cost");
++    assert_eq!(original.cell("state"), timed.cell("state"));
++}
++
++#[test]
++fn timed_compaction_rejects_malformed_option() {
++    placed(
++        &fixed_none(),
++        &[
++            ("AGRV2K_TILE_COMPACT", "1"),
++            ("AGRV2K_TILE_COMPACT_TIMING", "yes"),
++        ],
++    )
++    .assert_fails_with("AGRV2K_TILE_COMPACT_TIMING must be 0 or 1");
++}
++
++#[test]
++fn untimed_compaction_does_not_query_criticality_when_timing_mode_is_requested() {
++    use weird_agrv2k::place::{PlaceArch, PlaceTiming};
++    struct Untimed;
++    impl PlaceTiming for Untimed {
++        fn update<A: PlaceArch + ?Sized>(&mut self, _arch: &A) {}
++        fn criticality(&self, _user: weird_agrv2k::ctx::PortRef) -> f32 {
++            panic!("disabled timing queried criticality");
++        }
++    }
++    let mut run = packed(
++        &fixed_none(),
++        &[
++            ("AGRV2K_TILE_COMPACT", "1"),
++            ("AGRV2K_TILE_COMPACT_TIMING", "1"),
++        ],
++    );
++    run.assert_ok();
++    let arch = run.arch.as_mut().unwrap();
++    let key = arch.ctx.id("timing_driven");
++    arch.ctx
++        .settings
++        .insert(key, weird_agrv2k::property::Property::int(0, 32));
++    weird_agrv2k::place::place(arch, &mut Untimed).unwrap();
++}
++

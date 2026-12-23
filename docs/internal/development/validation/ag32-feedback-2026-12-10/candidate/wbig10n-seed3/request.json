@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "directory": "/private/tmp/ag32-placement-feedback/paired-v6/candidate/wbig10n-seed3",
+  "sources": [
+    "top.v"
+  ],
+  "top": "top",
+  "constraints": "board.pcf",
+  "device": "AGRV2KQ32",
+  "hse_mhz": 8,
+  "sysclk_mhz": 10,
+  "timing_mhz": null,
+  "core_instances": [],
+  "pull_ups": [],
+  "usb_divider": null,
+  "oscillator_calibration": null,
+  "dense": true,
+  "native_clock_enable": true,
+  "hard_carry": false,
+  "mcu_cone_depth": null,
+  "seed_waves": [
+    [
+      3
+    ]
+  ],
+  "attempt_timeout": 300
+}

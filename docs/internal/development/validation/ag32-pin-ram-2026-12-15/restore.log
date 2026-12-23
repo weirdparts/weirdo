@@ -1,0 +1,57 @@
+Open On-Chip Debugger 0.12.0+dev-g9aa0f97-dirty (2026-12-07-00:00)
+Licensed under GNU GPL v2
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+Info : FTDI SWD mode enabled
+Warn : libusb_detach_kernel_driver() failed with LIBUSB_ERROR_ACCESS, trying to continue anyway
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x2ba01477
+Info : [agrv2k.cpu] datacount=1 progbufsize=16
+Info : [agrv2k.cpu] Examined RISC-V core
+Info : [agrv2k.cpu]  XLEN=32, misa=0x40801125
+Info : [agrv2k.cpu] Examination succeed
+Info : [agrv2k.cpu] starting gdb server on 3333
+Info : Listening on port 3333 for gdb connections
+agrv2k.cpu halted due to debug-request.
+0x03000100: 40200001 
+shutdown command invoked
+
+Open On-Chip Debugger 0.12.0+dev-g9aa0f97-dirty (2026-12-07-00:00)
+Licensed under GNU GPL v2
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+Info : FTDI SWD mode enabled
+Warn : libusb_detach_kernel_driver() failed with LIBUSB_ERROR_ACCESS, trying to continue anyway
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x2ba01477
+Info : [agrv2k.cpu] datacount=1 progbufsize=16
+Info : [agrv2k.cpu] Examined RISC-V core
+Info : [agrv2k.cpu]  XLEN=32, misa=0x40801125
+Info : [agrv2k.cpu] Examination succeed
+Info : [agrv2k.cpu] starting gdb server on 3333
+Info : Listening on port 3333 for gdb connections
+99944 bytes written at address 0x20002000
+downloaded 99944 bytes in 7.621708s (12.806 KiB/s)
+4236 bytes written at address 0x20000000
+downloaded 4236 bytes in 0.328645s (12.587 KiB/s)
+pc (/32): 0x00000000
+sp (/32): 0x20020000
+shutdown command invoked
+
+Open On-Chip Debugger 0.12.0+dev-g9aa0f97-dirty (2026-12-07-00:00)
+Licensed under GNU GPL v2
+For bug reports, read
+	http://openocd.org/doc/doxygen/bugs.html
+Info : FTDI SWD mode enabled
+Warn : libusb_detach_kernel_driver() failed with LIBUSB_ERROR_ACCESS, trying to continue anyway
+Info : clock speed 1000 kHz
+Info : SWD DPIDR 0x2ba01477
+Info : [agrv2k.cpu] datacount=1 progbufsize=16
+Info : [agrv2k.cpu] Examined RISC-V core
+Info : [agrv2k.cpu]  XLEN=32, misa=0x40801125
+Info : [agrv2k.cpu] Examination succeed
+Info : [agrv2k.cpu] starting gdb server on 3333
+Info : Listening on port 3333 for gdb connections
+agrv2k.cpu halted due to debug-request.
+0x40010010: 000f0002 
+shutdown command invoked

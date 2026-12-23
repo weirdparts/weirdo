@@ -1,0 +1,543 @@
+//! Parse the same arguments as the native CLI, then request explicit browser
+//! operations. The core never owns a browser handle or opens a host path.
+mod config;
+mod packages;
+use crate::{BoardCommand, Cli, Command, PiocCommand, init::Runtime, pioc};
+use anyhow::{Context, Result, bail, ensure};
+use clap::{CommandFactory, Parser};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, path::Path};
+use weird_board_config::{BOARDS, Board, ProjectFile};
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct Request {
+    args: Vec<String>,
+    files: BTreeMap<String, String>,
+    cwd: String,
+    target: String,
+    catalog: bool,
+    inspect: bool,
+    validate: bool,
+    base: String,
+    imported: Vec<String>,
+    inputs: bool,
+    erase_response: Option<Vec<u8>>,
+    binary: BTreeMap<String, Vec<u8>>,
+}
+
+impl Request {
+    fn rust_project(&self) -> Result<bool> {
+        let Some(text) = self.files.get("weird.toml") else {
+            return Ok(false);
+        };
+        let (_, env) = ProjectFile::parse(text)?.select(None)?;
+        Ok(env.framework == weird_board_config::Framework::Rust)
+    }
+
+    fn rust_ram(&self) -> Result<bool> {
+        if self.target != "diretta" || !self.rust_project()? {
+            return Ok(false);
+        }
+        let (_, env) = ProjectFile::parse(&self.files["weird.toml"])?.select(None)?;
+        Ok(env.runtime == "none" && env.boot != weird_board_config::ag32::BOOT_USB)
+    }
+
+    fn path(&self, name: &Path) -> Result<String> {
+        let mut parts = Vec::new();
+        let text = name.to_str().context("Expected a UTF-8 workspace path")?;
+        ensure!(!text.contains(['\\', ':']), "Expected a workspace path");
+        if !text.starts_with('/') {
+            parts.extend(self.cwd.split('/').filter(|s| !s.is_empty()));
+        }
+        for p in text.split('/') {
+            match p {
+                "" | "." => (),
+                ".." => {
+                    parts.pop().context("Path outside the project")?;
+                }
+                _ => parts.push(p),
+            }
+        }
+        Ok(parts.join("/"))
+    }
+    fn read(&self, path: &Path) -> Result<String> {
+        let key = self.path(path)?;
+        self.files
+            .get(&key)
+            .cloned()
+            .with_context(|| format!("No such project file: {key}"))
+    }
+    fn board(&self, name: &str) -> Result<Board> {
+        match BOARDS.iter().find(|entry| entry.id == name) {
+            Some(entry) => Board::parse(entry.definition),
+            None => Board::parse(&self.read(Path::new(name))?),
+        }
+    }
+}
+fn catalog(cmd: &clap::Command) -> Value {
+    let mut children = serde_json::Map::new();
+    for child in cmd.get_subcommands().filter(|c| !c.is_hide_set()) {
+        children.insert(child.get_name().into(), catalog(child));
+    }
+    let flags: Vec<_> = cmd
+        .get_arguments()
+        .filter(|a| !a.is_hide_set())
+        .filter_map(|a| a.get_long().map(|v| format!("--{v}")))
+        .collect();
+    json!({"commands":children,"flags":flags})
+}
+fn print(text: impl AsRef<str>) -> Value {
+    json!({"text":text.as_ref().trim_end()})
+}
+
+pub fn execute(bytes: &[u8]) -> Result<Value> {
+    let mut req: Request = serde_json::from_slice(bytes)?;
+    if let Some(response) = req.erase_response {
+        use weird_flash_protocol::diretta as wire;
+        let p = wire::Packet::decode(wire::RESPONSE, &response)
+            .context("Invalid USB erase acknowledgement.")?;
+        ensure!(
+            p.seq == 1 && p.offset == 0x4020_0001 && p.data.is_empty(),
+            "Wrong Diretta identity or sequence."
+        );
+        ensure!(
+            p.op == wire::OK,
+            "Loader refused the erase or failed to verify it (status {}).",
+            p.op
+        );
+        return Ok(print(
+            "Erased the saved program and circuit. Diretta Boot is ready for upload.",
+        ));
+    }
+    if req.inspect {
+        return config::inspect(&req);
+    }
+    if req.validate {
+        return config::validate(&req);
+    }
+    if req.inputs {
+        config::require(&req)?;
+        if req.rust_project()? {
+            return Ok(json!({"action":"inputs", "roots":[]}));
+        }
+        return packages::plan(&req, None);
+    }
+    if req.catalog {
+        let mut cmd = Cli::command();
+        cmd.build();
+        return Ok(catalog(&cmd));
+    }
+    if req.args.is_empty() {
+        req.args.push("--help".into())
+    }
+    let cli = match Cli::try_parse_from(
+        std::iter::once("weirdo").chain(req.args.iter().map(String::as_str)),
+    ) {
+        Ok(cli) => cli,
+        Err(e) if !e.use_stderr() => return Ok(print(e.to_string())),
+        Err(e) => bail!("{}", e.to_string().trim_end()),
+    };
+    ensure!(
+        cli.port.is_none() && cli.device.is_none(),
+        "Select the device in the browser picker instead of using --port or --device."
+    );
+    let target = cli.board.as_deref().unwrap_or(&req.target);
+    if target == "aria" {
+        ensure!(
+            matches!(
+                cli.command,
+                Command::Info {
+                    initiate: false,
+                    command: None
+                }
+            ) && cli.environment.is_none(),
+            "Aria supports only weirdo --board aria info with manual BOOT entry."
+        );
+        return Ok(json!({"action":"info","target":"aria"}));
+    }
+    if let Some(selected) = cli.environment.as_deref() {
+        let (name, _) =
+            ProjectFile::parse(req.files.get("weird.toml").context("Missing weird.toml")?)?
+                .select(None)?;
+        ensure!(
+            selected == name,
+            "The active browser environment is {name}. Change default_env in weird.toml to switch."
+        );
+    }
+    if !req.base.is_empty()
+        && matches!(
+            cli.command,
+            Command::Build { .. }
+                | Command::Run { .. }
+                | Command::Flash { .. }
+                | Command::Erase { .. }
+                | Command::Libraries(_)
+        )
+    {
+        config::require(&req)?;
+    }
+    match cli.command {
+        Command::Board {
+            command: BoardCommand::Check { board },
+        } => {
+            if board.ends_with(".toml") {
+                let path = req.path(Path::new(&board))?;
+                if !req.files.contains_key(&path) {
+                    return Ok(json!({"action":"read","path":path,"file":board,"binary":false}));
+                }
+            }
+            let b = req.board(&board)?;
+            return Ok(print(format!(
+                "Valid: {} / {}; Rust target {}. Logical pin routes checked; verify package bonding and PCB wiring against the schematic.",
+                b.id,
+                b.chip,
+                b.target()
+            )));
+        }
+        Command::Board {
+            command: BoardCommand::List,
+        } => return Ok(json!({"action":"boards"})),
+        Command::Ports => return Ok(json!({"action":"ports"})),
+        Command::Pioc { command } => {
+            return match command {
+                PiocCommand::Asm {
+                    source,
+                    format,
+                    name,
+                    output,
+                } => {
+                    let bytes =
+                        pioc::assemble(&source, format, name.as_deref(), |file| req.read(file))?;
+                    if let Some(path) = output {
+                        Ok(
+                            json!({"action":"write","path":req.path(&path)?,"bytes":bytes,"binary": format==pioc::Format::Bin}),
+                        )
+                    } else {
+                        ensure!(
+                            format != pioc::Format::Bin,
+                            "Use -o name.bin for binary output."
+                        );
+                        Ok(print(String::from_utf8(bytes)?))
+                    }
+                }
+                PiocCommand::Disasm { input } => {
+                    let path = req.path(&input)?;
+                    if let Some(data) = req.binary.get(&path) {
+                        Ok(print(pioc::disassemble(data)?))
+                    } else {
+                        ensure!(
+                            path.to_ascii_lowercase().ends_with(".bin"),
+                            "Expected a .bin file"
+                        );
+                        Ok(json!({"action":"read","path":path,"file":input,"binary":true}))
+                    }
+                }
+            };
+        }
+        Command::Cache { .. } => return Ok(json!({"action":"prune"})),
+        _ => {}
+    }
+    ensure!(
+        matches!(target, "chiare" | "diretta"),
+        "Unknown browser board: {target}"
+    );
+    match cli.command {
+        Command::Init(options) => {
+            ensure!(
+                cli.environment.is_none()
+                    && !options.custom
+                    && options.chip.is_none()
+                    && options.from.is_none(),
+                "Use a named board and a project name in the browser."
+            );
+            let runtime = options.runtime.unwrap_or(Runtime::Arduino);
+            ensure!(
+                runtime != Runtime::Micropython || target == "diretta",
+                "Choose Arduino, Rust or Embassy on either board, or MicroPython on Diretta."
+            );
+            let runtime = match runtime {
+                Runtime::Embassy => "embassy",
+                _ => runtime.framework(),
+            };
+            let name = options.path.to_str().unwrap_or("").trim();
+            ensure!(
+                !name.is_empty() && !name.starts_with(['-', '.']) && !name.contains(['/', '\\']),
+                "Use a simple project name."
+            );
+            return Ok(json!({"action":"init","target":target,"name":name,"runtime":runtime}));
+        }
+        Command::Info {
+            command: None,
+            initiate,
+        } => {
+            ensure!(
+                !initiate || (target == "chiare" && target == req.target),
+                "--initiate is only available for the active Chiare project."
+            );
+            return Ok(json!({"action":"info","target":target,"initiate":initiate}));
+        }
+        Command::Board {
+            command: ref op @ (BoardCommand::Config | BoardCommand::Linker { .. }),
+        } => {
+            ensure!(
+                target == req.target,
+                "Select the matching board project before exporting its configuration."
+            );
+            let (_, env) =
+                ProjectFile::parse(req.files.get("weird.toml").context("Missing weird.toml")?)?
+                    .select(cli.environment.as_deref())?;
+            let resolved = weird_board_config::resolve_snapshot(
+                &env,
+                req.files
+                    .get(&env.board)
+                    .context("Missing board snapshot")?,
+            )?;
+            if let BoardCommand::Linker { output } = op {
+                ensure!(
+                    env.framework == weird_board_config::Framework::Rust,
+                    "Only Rust and Embassy projects export a linker script."
+                );
+                ensure!(
+                    output.is_none(),
+                    "Omit the output path to print the linker script here."
+                );
+                return Ok(print(weird_board_config::generate::resolved_linker(
+                    &resolved,
+                )?));
+            }
+            return Ok(print(toml::to_string_pretty(&resolved)?));
+        }
+        Command::Run {
+            image: Some(file),
+            initiate: false,
+            monitor,
+            ..
+        } if target == "diretta" && target == req.target => {
+            ensure!(
+                monitor.elf.is_none()
+                    && monitor.log.is_none()
+                    && monitor.seconds.is_none()
+                    && !monitor.no_input,
+                "Open the monitor separately after USB upload."
+            );
+            return Ok(json!({"action":"image","file":file,"ram":true}));
+        }
+        Command::Run {
+            image: None,
+            initiate: false,
+            monitor,
+            ..
+        } if target == req.target && req.rust_ram()? => {
+            ensure!(
+                monitor.elf.is_none()
+                    && monitor.log.is_none()
+                    && monitor.seconds.is_none()
+                    && !monitor.no_input,
+                "Open the monitor separately after USB upload."
+            );
+            return Ok(json!({"action":"run"}));
+        }
+        Command::Run { .. } => bail!(
+            "weirdo run loads a program into RAM. Select RAM for bare-metal Diretta Rust. Use weirdo flash to review an upload."
+        ),
+        Command::Erase { yes, all, initiate } => {
+            ensure!(
+                yes,
+                "weirdo erase requires --yes. This removes the saved program and its data. No device was opened."
+            );
+            ensure!(
+                target == req.target && !all,
+                "Only the active board's USB erase is available. Full SWD erase requires the desktop CLI."
+            );
+            if target == "diretta" {
+                use weird_flash_protocol::diretta as wire;
+                ensure!(!initiate, "Choose Diretta Boot directly for erase.");
+                let mut bytes = [0; wire::FRAME];
+                let packet = wire::Packet {
+                    seq: 1,
+                    offset: 0,
+                    op: wire::ERASE,
+                    data: &[],
+                }
+                .encode(wire::REQUEST, &mut bytes);
+                return Ok(json!({"action":"erase","target":target,"packet":packet}));
+            }
+            return Ok(
+                json!({"action":"erase","target":target,"initiate":initiate,"sectors":weird_board_config::ch32::FLASH_SIZE/1024}),
+            );
+        }
+        Command::Info {
+            command:
+                Some(crate::InfoCommand::Flash {
+                    connection,
+                    set_baud,
+                }),
+            ..
+        } => {
+            ensure!(
+                target == "chiare"
+                    && target == req.target
+                    && !connection.attach
+                    && set_baud.is_none(),
+                "info flash requires the Chiare USB ISP environment."
+            );
+            let (_, env) =
+                ProjectFile::parse(req.files.get("weird.toml").context("Missing project")?)?
+                    .select(None)?;
+            let layout = env.flash.context("Missing flash layout")?;
+            let message = format!(
+                "Application: {} bytes. Data: {} bytes. USB ISP cannot read back flash.",
+                layout.application.size,
+                layout.filesystem.map_or(0, |p| p.size)
+            );
+            return Ok(
+                json!({"action":"info","target":target,"initiate":connection.initiate,"layout":message}),
+            );
+        }
+        Command::OptionBytes {
+            reset_pin,
+            write,
+            initiate,
+            ..
+        } => {
+            ensure!(
+                target == "chiare" && target == req.target && reset_pin.is_none() && !write,
+                "Option-byte changes are unavailable on these boards. Chiare supports read-only inspection."
+            );
+            return Ok(json!({"action":"info","target":target,"initiate":initiate,"options":true}));
+        }
+        Command::Dump { .. } => {
+            bail!("Neither board's USB loader supports a full flash backup. No device was opened.")
+        }
+        Command::Bootloader { .. } => bail!(
+            "Bootloader builds require the desktop toolchain. Installation requires an SWD probe."
+        ),
+        Command::Deploy(_) | Command::Fs(_) => {
+            bail!(
+                "Diretta uses frozen Python modules with no writable filesystem. Chiare has no MicroPython runtime."
+            )
+        }
+        _ => {}
+    }
+    ensure!(
+        target == req.target,
+        "This project targets {}. Create a matching project with weirdo init.",
+        if req.target == "chiare" {
+            "Chiare"
+        } else {
+            "Diretta"
+        }
+    );
+    match cli.command {
+        Command::Build { list: true, .. } => Ok(print(
+            "No bundled examples for browser projects. Use weirdo init for a blink sketch.",
+        )),
+        Command::Libraries(crate::libraries::Command::Sync(network)) if req.rust_project()? => {
+            ensure!(
+                !network.locked,
+                "Checking Cargo.lock requires desktop Weirdo."
+            );
+            Ok(json!({"action":"sync"}))
+        }
+        Command::Libraries(_) if req.rust_project()? => {
+            bail!(
+                "Use desktop Weirdo to change Cargo dependencies. The browser uses the starter SDK."
+            )
+        }
+        Command::Build { example: None, .. } => Ok(json!({"action":"build"})),
+        Command::Flash {
+            image,
+            bin: false,
+            replace_bootloader: false,
+            connection,
+        } => {
+            ensure!(
+                connection.baud == 460800 && !connection.attach,
+                "Choose the loader in Serial to review this upload."
+            );
+            ensure!(
+                !connection.initiate,
+                "Use weirdo flash, then Start loader in Serial to restart the board."
+            );
+            if let Some(file) = image {
+                return Ok(json!({"action":"image","file":file,"ram":false}));
+            }
+            ensure!(
+                !req.rust_ram()?,
+                "This Diretta Rust project targets RAM. Use weirdo run."
+            );
+            Ok(json!({"action":"flash"}))
+        }
+        Command::Monitor { baud, monitor } => {
+            let baud = baud.unwrap_or(115200);
+            ensure!(
+                baud != 1200,
+                "1200 baud restarts the board. Use Serial to start the loader."
+            );
+            ensure!(
+                baud > 0 && monitor.seconds.is_none_or(|s| s > 0 && s <= 2147483),
+                "Invalid baud rate or duration."
+            );
+            ensure!(
+                monitor.elf.is_none(),
+                "ELF symbol decoding requires the desktop CLI."
+            );
+            Ok(
+                json!({"action":"monitor","target":target,"baud":baud,"seconds":monitor.seconds,"noInput":monitor.no_input,"log":monitor.log}),
+            )
+        }
+        Command::Libraries(ref op) => packages::plan(&req, Some(op)),
+        _ => bail!("These options require the desktop CLI. No device was opened."),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn run(target: &str, args: &[&str]) -> Result<Value> {
+        execute(&serde_json::to_vec(&json!({"target":target,"args":args}))?)
+    }
+
+    #[test]
+    fn shared_grammar_and_completion() {
+        Cli::command().debug_assert();
+        let root = execute(br#"{"catalog":true}"#).unwrap();
+        let commands = &root["commands"];
+        assert!(commands["fs"]["commands"]["put"].is_object());
+        assert!(commands.get("provision").is_none());
+        assert!(commands.get("chipdb").is_none());
+        assert!(run("chiare", &["monitor", "--baud", "abc"]).is_err());
+    }
+
+    #[test]
+    fn hardware_boundaries() {
+        assert!(run("aria", &["info"]).is_ok());
+        assert!(run("aria", &["flash"]).is_err());
+        assert!(run("chiare", &["erase"]).is_err());
+        assert!(run("diretta", &["erase", "--yes", "--all"]).is_err());
+        assert!(run("diretta", &["flash", "--board", "chiare"]).is_err());
+        assert!(run("chiare", &["run", "app"]).is_err());
+        assert_eq!(run("diretta", &["run", "app"]).unwrap()["ram"], true);
+        assert_eq!(run("diretta", &["flash", "app"]).unwrap()["ram"], false);
+        assert!(run("chiare", &["monitor", "--baud", "1200"]).is_err());
+    }
+
+    #[test]
+    fn paths_stay_in_the_workspace() {
+        let req = Request {
+            cwd: "src".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            req.path(Path::new("../boards/chiare.toml")).unwrap(),
+            "boards/chiare.toml"
+        );
+        for path in ["../../outside", "/../outside", r"..\outside", "C:/path"] {
+            assert!(req.path(Path::new(path)).is_err());
+        }
+        assert!(run("diretta", &["board", "config"]).is_err());
+    }
+}

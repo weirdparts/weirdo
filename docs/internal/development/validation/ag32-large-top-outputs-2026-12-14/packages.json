@@ -1,0 +1,46 @@
+{
+  "aarch64-apple-darwin": {
+    "archive": "ag32-fabric-2026.12.10-r2-aarch64-apple-darwin.tar.xz",
+    "sha256": "078a8b3725d55c26eed525866cbbdd782c3a5274d7369b132430bd3f6149ffab",
+    "image_sha256": {
+      "l48-left-quad": "4d86beb01727d9931628f5ea1639fed8ed596dc01b493b7943334a591df57c23",
+      "l64-top-pair": "9600fdfd846a4f23cb87ad64e23214a3f5a946c06323d0a114792fab54d06eaa",
+      "l100-top-pair": "b7f3a84178ed92f98868ac3d6f5f80b91890ca80b28563419ac3a4ac22c5c9cc",
+      "l64-padfree": "a2699f64597f58f57fd00f54e7d1ef6ae602197398a4b646fdb5564b6f8bdafa",
+      "l100-padfree": "bc33d22c66ea0398993f1f89b9ddcada3c45bf743a27f8dbe9222196f0667328"
+    }
+  },
+  "x86_64-apple-darwin": {
+    "archive": "ag32-fabric-2026.12.10-r2-x86_64-apple-darwin.tar.xz",
+    "sha256": "f465e6f52c9ff0f490f1efbd60acf505ce28fb89db59ec4b1770fd57a1eeb0ee",
+    "image_sha256": {
+      "l48-left-quad": "4d86beb01727d9931628f5ea1639fed8ed596dc01b493b7943334a591df57c23",
+      "l64-top-pair": "9600fdfd846a4f23cb87ad64e23214a3f5a946c06323d0a114792fab54d06eaa",
+      "l100-top-pair": "b7f3a84178ed92f98868ac3d6f5f80b91890ca80b28563419ac3a4ac22c5c9cc",
+      "l64-padfree": "a2699f64597f58f57fd00f54e7d1ef6ae602197398a4b646fdb5564b6f8bdafa",
+      "l100-padfree": "bc33d22c66ea0398993f1f89b9ddcada3c45bf743a27f8dbe9222196f0667328"
+    }
+  },
+  "aarch64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-r2-aarch64-unknown-linux-gnu.tar.xz",
+    "sha256": "97f3d2f2706e6909fcfae7bbf1c194e617e0fb81fef3dc791b09160653007856",
+    "image_sha256": {
+      "l48-left-quad": "4d86beb01727d9931628f5ea1639fed8ed596dc01b493b7943334a591df57c23",
+      "l64-top-pair": "9600fdfd846a4f23cb87ad64e23214a3f5a946c06323d0a114792fab54d06eaa",
+      "l100-top-pair": "b7f3a84178ed92f98868ac3d6f5f80b91890ca80b28563419ac3a4ac22c5c9cc",
+      "l64-padfree": "a2699f64597f58f57fd00f54e7d1ef6ae602197398a4b646fdb5564b6f8bdafa",
+      "l100-padfree": "bc33d22c66ea0398993f1f89b9ddcada3c45bf743a27f8dbe9222196f0667328"
+    }
+  },
+  "x86_64-unknown-linux-gnu": {
+    "archive": "ag32-fabric-2026.12.10-r2-x86_64-unknown-linux-gnu.tar.xz",
+    "sha256": "6df48dff4c84d5d35e278088f71dbe74f0568885d1e6b352b1d37af531a723b4",
+    "image_sha256": {
+      "l48-left-quad": "4d86beb01727d9931628f5ea1639fed8ed596dc01b493b7943334a591df57c23",
+      "l64-top-pair": "9600fdfd846a4f23cb87ad64e23214a3f5a946c06323d0a114792fab54d06eaa",
+      "l100-top-pair": "b7f3a84178ed92f98868ac3d6f5f80b91890ca80b28563419ac3a4ac22c5c9cc",
+      "l64-padfree": "a2699f64597f58f57fd00f54e7d1ef6ae602197398a4b646fdb5564b6f8bdafa",
+      "l100-padfree": "bc33d22c66ea0398993f1f89b9ddcada3c45bf743a27f8dbe9222196f0667328"
+    }
+  }
+}

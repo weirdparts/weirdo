@@ -1,0 +1,105 @@
+---
+title: A keyboard light switch
+description: Compare Arduino, MicroPython and Rust by sending a command over USB to turn a light on or off.
+---
+
+import { Tabs, TabItem, Code } from '@astrojs/starlight/components';
+import BoardLab from '../../../components/BoardLab.astro';
+import sketch from '../../../../../web/tutorial/switch.cpp?raw';
+
+Use the USB cable as your switch. The goal is the same in every tab.
+Turn on the LED, leave it on while you do nothing, then turn it off.
+All three examples work on Diretta. The Arduino sketch also runs on Chiare.
+
+## Try it
+
+On Diretta, install the Arduino example, open serial and send `1` or
+`0`. On Chiare, use the [Chiare controls](/programming/arduino/#try-the-switch).
+
+<BoardLab board="diretta" lesson="switch" />
+
+## Pick a language
+
+Close the browser connection before using the terminal. Each tab uses a
+separate project. Installing another language replaces the current program.
+
+<Tabs syncKey="language">
+<TabItem label="Arduino">
+
+Start with [the Arduino setup](/programming/arduino/#make-a-project).
+The sketch looks for a character on every pass through `loop`.
+
+<Code code={sketch} lang="cpp" title="src/main.cpp" />
+
+</TabItem>
+<TabItem label="MicroPython">
+
+Use [the Python project](/programming/micropython/#save-a-program).
+Replace `src/main.py` with this file. Python's console already knows
+how to read a line, so you can give your switch a name.
+
+```python
+from machine import Pin
+
+led = Pin(18, Pin.OUT)
+
+def light(key):
+    if key == 1:
+        led.on()
+    elif key == 0:
+        led.off()
+```
+
+</TabItem>
+<TabItem label="Rust">
+
+Follow [Connect the pin](/hal/diretta/#connect-the-pin) through the
+`lights` section. Replace `src/main.rs` with this program.
+
+```rust
+#![no_std]
+#![no_main]
+
+#[allow(dead_code)]
+mod board {
+    include!(concat!(env!("OUT_DIR"), "/board.rs"));
+}
+
+#[weird_hal::entry]
+fn main() -> ! {
+    let fabric = board::init().fabric;
+    let mut led = fabric.lights;
+    let mut usb = fabric.usb;
+    led.write(0);
+    led.set_outputs(1);
+    loop {
+        match usb.read_byte() {
+            Some(b'1') => led.write(1),
+            Some(b'0') => led.write(0),
+            _ => {}
+        }
+    }
+}
+
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo<'_>) -> ! {
+    loop { core::hint::spin_loop() }
+}
+```
+
+`Some(b'1')` means one byte arrived and it was the character `1`.
+The last arm covers other characters and an empty queue.
+
+</TabItem>
+</Tabs>
+
+## Test your version
+
+```sh
+weirdo flash
+weirdo monitor
+```
+
+In Arduino or Rust, type `1` and `0`. In Python, press Enter, then try
+`light(1)` and `light(0)`. What happens with `2`? Add a third command
+that flashes twice using [the beacon pattern](/programming/beacon/).

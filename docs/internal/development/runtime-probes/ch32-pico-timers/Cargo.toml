@@ -1,0 +1,32 @@
+[package]
+license = "MIT OR Apache-2.0"
+name = "weird-ch32-pico-timers"
+version = "0.1.0"
+edition = "2024"
+publish = false
+autobins = false
+
+[workspace]
+
+[features]
+default = ["ch32x035c8t6"]
+ch32x035c8t6 = ["weird-hal/ch32x035c8t6"]
+
+[[bin]]
+name = "timers"
+path = "src/main.rs"
+
+[dependencies]
+weird-hal = { path = "../../../../..", default-features = false, features = ["embassy-time-driver", "usb", "panic-handler"] }
+embassy-executor = { version = "0.10.0", features = ["platform-spin", "executor-thread"] }
+embassy-futures = "0.1"
+critical-section = "1.2"
+
+[build-dependencies]
+weird-board-config = { path = "../../../../../crates/weird-board-config" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 2

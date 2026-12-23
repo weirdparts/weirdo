@@ -1,0 +1,16 @@
+set_io q0 PIN_14
+set_io q1 PIN_15
+set_io q2 PIN_16
+set_io q3 PIN_17
+set_io q4 PIN_20
+set_io q5 PIN_21
+set_io q6 PIN_22
+set_io q7 PIN_23
+set_io q8 PIN_24
+set_io q9 PIN_25
+set_io q10 PIN_26
+set_io q11 PIN_27
+set_io q12 PIN_28
+set_io q13 PIN_29
+set_io q14 PIN_30
+set_io q15 PIN_31

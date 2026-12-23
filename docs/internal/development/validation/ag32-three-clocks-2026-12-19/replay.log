@@ -1,0 +1,72 @@
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 4, 1 at a time)
+Fabric built with placement seed 4
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 4, 1 at a time)
+Fabric built with placement seed 4
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 2, 1 at a time)
+Fabric built with placement seed 2
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 2, 1 at a time)
+Fabric built with placement seed 2
+Building fabric (placement seeds 4, 1 at a time)
+Fabric built with placement seed 4
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+Building fabric (placement seeds 1, 1 at a time)
+Fabric built with placement seed 1
+counter10 40 system transitions, period 52427694.6 ns
+counter10 51200 + 65536 transitions, 255 extended intervals
+counter43 41 system transitions, period 52427692.1 ns
+counter43 51200 + 65536 transitions, 255 extended intervals
+forward34 16640 transitions
+forward10 16640 transitions
+reverse01 16250 transitions
+reverse34 16250 transitions
+negative34 256 transitions
+negative10 256 transitions
+Supra matched 25 register selectors and 15 controls, 17 route bit differences
+overlap20 66 system windows, 170 long pulse trains
+PASS: 20 three-clock buffer pairs
+PASS: nine images, six rejected crossings and restored wbig12

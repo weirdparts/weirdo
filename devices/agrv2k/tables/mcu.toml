@@ -1,0 +1,241 @@
+[[csv]]
+header = "logical_bit,source_bit,step,src_wire,dst_wire,evidence"
+files = [
+    "chipdb/mcu_ahb32_addr_corridors.csv",
+    "chipdb/mcu_haddr3_logic_paths.csv",
+    "chipdb/mcu_haddr5_logic_paths.csv",
+    "chipdb/mcu_haddr_full_corridors.csv",
+    "chipdb/mcu_haddr_missing_paths.csv",
+    "chipdb/mcu_haddr_region_logic_paths.csv",
+    "chipdb/mcu_hsize1_logic_paths.csv",
+]
+
+[[csv]]
+header = "src_wire,dst_wire,cell_table,x,y,cfg_group,clear_selectors,set_selectors,evidence"
+files = [
+    "chipdb/mcu_ahb32_addr_pip_cfg.csv",
+    "chipdb/mcu_ahb32_pip_cfg.csv",
+    "chipdb/mcu_ahb_control_pip_cfg.csv",
+    "chipdb/mcu_ahb_write_qualifier_pip_cfg.csv",
+    "chipdb/mcu_dma_request0_pip_cfg.csv",
+    "chipdb/mcu_dma_request_all_pip_cfg.csv",
+    "chipdb/mcu_gpio4_request_pip_cfg.csv",
+    "chipdb/mcu_gpio5_lane0_l48_pip_cfg.csv",
+    "chipdb/mcu_gpio5_loop_l48_pip_cfg.csv",
+    "chipdb/mcu_gpio5_loop_pip_cfg.csv",
+    "chipdb/mcu_haddr3_logic_pip_cfg.csv",
+    "chipdb/mcu_haddr5_logic_pip_cfg.csv",
+    "chipdb/mcu_haddr_full_pip_cfg.csv",
+    "chipdb/mcu_haddr_missing_pip_cfg.csv",
+    "chipdb/mcu_haddr_region_logic_pip_cfg.csv",
+    "chipdb/mcu_hsize1_logic_pip_cfg.csv",
+    "chipdb/mcu_hwdata7_logic_pip_cfg.csv",
+    "chipdb/mcu_hwrite_hwdata1_hburst2_pip_cfg.csv",
+    "chipdb/mcu_local_int0_pip_cfg.csv",
+    "chipdb/mcu_local_int1_pip_cfg.csv",
+    "chipdb/mcu_local_int2_pip_cfg.csv",
+    "chipdb/mcu_local_int3_pip_cfg.csv",
+    "chipdb/mcu_resetn_fabric_pip_cfg.csv",
+    "chipdb/mcu_scratch3_candidate_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_haddr29_sram_base_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_haddr2_dynamic_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_request_control_independent_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_request_control_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_request_payload_pip_cfg.csv",
+    "chipdb/mcu_spi0_rx_l48_pip_cfg.csv",
+    "chipdb/mcu_spi0_tx_l48_pip_cfg.csv",
+    "chipdb/mcu_uart0_tx_l48_pip_cfg.csv",
+]
+
+[[csv]]
+header = "logical_bit,step,src_wire,dst_wire,evidence"
+files = [
+    "chipdb/mcu_ahb32_corridors.csv",
+    "chipdb/mcu_hwdata0_logic_paths.csv",
+    "chipdb/mcu_hwdata0_storage_paths.csv",
+    "chipdb/mcu_hwdata1_logic_paths.csv",
+    "chipdb/mcu_hwdata2_logic_paths.csv",
+    "chipdb/mcu_hwdata3_logic_paths.csv",
+    "chipdb/mcu_hwdata7_logic_paths.csv",
+]
+
+[[csv]]
+header = "signal,logical_bit,src_x,src_y,src_res,edge_x,edge_y,edge_res,selectors,evidence"
+files = [
+    "chipdb/mcu_ahb_control_exit_pairs.csv",
+]
+
+[[csv]]
+header = "signal,logical_bit,flow,step,src_wire,dst_wire,evidence"
+files = [
+    "chipdb/mcu_ahb_control_oracle_paths.csv",
+    "chipdb/mcu_ahb_pipelined_token_paths.csv",
+    "chipdb/mcu_ahb_write_qualifier_paths.csv",
+    "chipdb/mcu_ahb_write_qualifier_slice1_paths.csv",
+    "chipdb/mcu_hwrite_hwdata1_hburst2_paths.csv",
+]
+
+[[csv]]
+header = "net,step,src_wire,dst_wire,evidence"
+files = [
+    "chipdb/mcu_ahb_pipelined_apply_candidate_paths.csv",
+    "chipdb/mcu_ahb_pipelined_internal_paths.csv",
+    "chipdb/mcu_ahb_pipelined_wait_paths.csv",
+    "chipdb/mcu_scratch2_internal_paths.csv",
+    "chipdb/mcu_scratch3_final_paths.csv",
+    "chipdb/mcu_scratch3_internal_candidate_paths.csv",
+    "chipdb/mcu_scratch4_final_paths.csv",
+    "chipdb/mcu_scratch5_final_paths.csv",
+]
+
+[[csv]]
+header = "signal,logical_bit,bel_bit,flat_offset,entry_x,entry_y,entry_res,next_res,oracle_sink,evidence"
+files = [
+    "chipdb/mcu_ahb_request_controls.csv",
+]
+
+[[csv]]
+header = "signal,logical_bit,bel_bit,flat_offset,src_x,src_y,src_res,edge_x,edge_y,edge_res,sink_res,selectors,evidence"
+files = [
+    "chipdb/mcu_ahb_response_controls.csv",
+]
+
+[[csv]]
+header = "signal,step,src_wire,dst_wire,evidence"
+files = [
+    "chipdb/mcu_dma_request0_paths.csv",
+    "chipdb/mcu_dma_request_all_paths.csv",
+    "chipdb/mcu_dma_response0_paths.csv",
+    "chipdb/mcu_dma_response_all_paths.csv",
+    "chipdb/mcu_haddr0_logic_paths.csv",
+    "chipdb/mcu_haddr1_logic_paths.csv",
+    "chipdb/mcu_resetn_fabric_path.csv",
+    "chipdb/mcu_slave_ahb_haddr29_sram_base_paths.csv",
+    "chipdb/mcu_slave_ahb_haddr2_dynamic_paths.csv",
+    "chipdb/mcu_slave_ahb_hrdata13_16_paths.csv",
+    "chipdb/mcu_slave_ahb_hrdata17_20_paths.csv",
+    "chipdb/mcu_slave_ahb_hrdata1_4_paths.csv",
+    "chipdb/mcu_slave_ahb_hrdata21_24_paths.csv",
+    "chipdb/mcu_slave_ahb_hrdata25_28_paths.csv",
+    "chipdb/mcu_slave_ahb_hrdata29_31_paths.csv",
+    "chipdb/mcu_slave_ahb_hrdata5_8_paths.csv",
+    "chipdb/mcu_slave_ahb_hrdata9_12_paths.csv",
+    "chipdb/mcu_slave_ahb_hrdata_grouped_full_paths.csv",
+    "chipdb/mcu_slave_ahb_request_control_independent_paths.csv",
+    "chipdb/mcu_slave_ahb_request_control_paths.csv",
+    "chipdb/mcu_slave_ahb_request_payload_paths.csv",
+    "chipdb/mcu_slave_ahb_response_paths.csv",
+    "chipdb/mcu_stop_path.csv",
+]
+
+[[csv]]
+header = "signal,src_wire,dst_wire,cell_table,x,y,cfg_group,clear_selectors,set_selectors,evidence"
+files = [
+    "chipdb/mcu_dma_response0_pip_cfg.csv",
+    "chipdb/mcu_dma_response_all_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_hrdata13_16_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_hrdata17_20_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_hrdata1_4_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_hrdata21_24_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_hrdata25_28_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_hrdata29_31_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_hrdata5_8_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_hrdata9_12_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_hrdata_grouped_full_pip_cfg.csv",
+    "chipdb/mcu_slave_ahb_response_pip_cfg.csv",
+    "chipdb/mcu_stop_pip_cfg.csv",
+]
+
+[[csv]]
+header = "edge_x,edge_y,edge_res,src_x,src_y,src_res,selectors,evidence"
+files = [
+    "chipdb/mcu_edge_feeder_exit_pairs.csv",
+]
+
+[[csv]]
+header = "schema_version,interface,lane,cell_type,cell_port,hard_pin,hard_bel,source_root,first_hop_dst,mode,selector_owner,selector_field,selector_selection,evidence_tier,evidence"
+files = [
+    "chipdb/mcu_endpoint_capabilities.csv",
+]
+
+[[csv]]
+header = "signal,logical_bit,step,src_wire,dst_wire,evidence"
+files = [
+    "chipdb/mcu_gpio4_request_paths.csv",
+    "chipdb/mcu_gpio5_lane0_l48_paths.csv",
+    "chipdb/mcu_gpio5_loop_l48_paths.csv",
+    "chipdb/mcu_gpio5_loop_paths.csv",
+    "chipdb/mcu_i2c0_l48_paths.csv",
+    "chipdb/mcu_i2c1_l48_paths.csv",
+    "chipdb/mcu_local_int0_path.csv",
+    "chipdb/mcu_local_int1_path.csv",
+    "chipdb/mcu_local_int2_path.csv",
+    "chipdb/mcu_local_int3_path.csv",
+    "chipdb/mcu_spi0_rx_l48_paths.csv",
+    "chipdb/mcu_spi0_tx_l48_paths.csv",
+    "chipdb/mcu_spi1_rx_l48_paths.csv",
+    "chipdb/mcu_spi1_tx_l48_paths.csv",
+    "chipdb/mcu_uart0_tx_l48_paths.csv",
+    "chipdb/mcu_uart1_tx_l48_paths.csv",
+    "chipdb/mcu_uart2_tx_l48_paths.csv",
+]
+
+[[csv]]
+header = "src_wire,dst_wire,evidence"
+files = [
+    "chipdb/mcu_haddr2_logic_paths.csv",
+    "chipdb/mcu_hrdata2_x15y12_s2_paths.csv",
+    "chipdb/mcu_scratch2_hrdata1_paths.csv",
+]
+
+[[csv]]
+header = "logical_bit,source_bit,src_x,src_y,src_res,edge_x,edge_y,edge_res,sink_res,selectors,evidence"
+files = [
+    "chipdb/mcu_haddr_full_exit_pairs.csv",
+    "chipdb/mcu_haddr_missing_exit_pairs.csv",
+    "chipdb/mcu_hrdata_addr_lanes.csv",
+]
+
+[[csv]]
+header = "logical_bit,bel_bit,entry_x,entry_y,entry_res,next_res,evidence"
+files = [
+    "chipdb/mcu_haddr_lanes.csv",
+    "chipdb/mcu_haddr_missing_lanes.csv",
+    "chipdb/mcu_hwdata_lanes.csv",
+]
+
+[[csv]]
+header = "logical_bit,bel_bit,src_x,src_y,src_res,edge_x,edge_y,edge_res,sink_res,selectors,evidence"
+files = [
+    "chipdb/mcu_hrdata_lanes.csv",
+]
+
+[[csv]]
+header = "terminal,step,src_wire,dst_wire,evidence"
+files = [
+    "chipdb/mcu_hwdata4_logic_paths.csv",
+    "chipdb/mcu_hwdata5_logic_paths.csv",
+]
+
+[[csv]]
+header = "src_wire,dst_wire,cell_table,x,y,cfg_group,clear_selectors,set_selectors,observed_runs,evidence"
+files = [
+    "chipdb/mcu_i2c0_l48_pip_cfg.csv",
+    "chipdb/mcu_i2c1_l48_pip_cfg.csv",
+    "chipdb/mcu_spi1_rx_l48_pip_cfg.csv",
+    "chipdb/mcu_spi1_tx_l48_pip_cfg.csv",
+    "chipdb/mcu_uart1_tx_l48_pip_cfg.csv",
+    "chipdb/mcu_uart2_tx_l48_pip_cfg.csv",
+]
+
+[[csv]]
+header = "signal_token,target_bel,target_pin,evidence"
+files = [
+    "chipdb/mcu_logic_consumer_footprints.csv",
+]
+
+[[csv]]
+header = "scope,x_min,x_max,y_min,y_max,decoded_builds,max_logic_slices,max_occupied_tiles,max_slices_per_tile,provenance"
+files = [
+    "chipdb/mcu_region_witness.csv",
+]

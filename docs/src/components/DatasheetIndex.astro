@@ -1,0 +1,33 @@
+---
+import DatasheetTable from './DatasheetTable.astro';
+import { datasheets, partName } from './datasheets';
+
+const vendors = [...new Set(datasheets.map((d) => d.vendor))].sort((a, b) => a.localeCompare(b));
+const sections = vendors.map((vendor) => {
+	const entries = datasheets.filter((d) => d.vendor === vendor);
+	const parts = [...new Set(entries.flatMap((d) => d.parts))].sort((a, b) => partName(a).localeCompare(partName(b)));
+	return { vendor, parts: parts.map((part) => ({ part, entries: entries.filter((d) => d.parts.includes(part)) })) };
+});
+---
+
+{sections.length === 0 ? (
+	<p class="datasheets-empty">No datasheets collected yet.</p>
+) : (
+	sections.map(({ vendor, parts }) => (
+		<section>
+			<h2>{vendor}</h2>
+			{parts.map(({ part, entries }) => (
+				<>
+					<h3>{partName(part)}</h3>
+					<DatasheetTable entries={entries} />
+				</>
+			))}
+		</section>
+	))
+)}
+
+<style>
+	.datasheets-empty {
+		color: var(--sl-color-gray-3);
+	}
+</style>

@@ -1,0 +1,249 @@
+diff --git a/crates/weird-agrv2k/data/synth/ag32_brams.txt b/crates/weird-agrv2k/data/synth/ag32_brams.txt
+index d1886f6..611baab 100644
+--- a/crates/weird-agrv2k/data/synth/ag32_brams.txt
++++ b/crates/weird-agrv2k/data/synth/ag32_brams.txt
+@@ -1,42 +1,18 @@
+-# memory_libmap library: map inferred Verilog memories -> the AGRV2K 9-Kbit block RAM (ALTA_BRAM9K).
+-# True dual-port (each port has shared read/write address) x18 = 512 words x 18 bits. memory_libmap emits
+-# $__ALTA_BRAM9K_, which ag32_brams_map.v turns into the ALTA_BRAM9K primitive. A one-port ROM/RAM uses
+-# port A; a two-port memory uses both recovered physical ports. Narrow x9/x4/x2/x1 modes are also admitted.
+-# rdwr = old: read returns the OLD memory content when reading+writing the same address same cycle. This
+-# is the common BRAM default and, crucially, lets an inferred single-port RAM (not just a ROM) map here --
+-# with `no_change` a read+write RAM falls through to a giant FF array. CAVEAT: the read-during-write policy
+-# is NOT yet silicon-verified. BRAM writes DO reach silicon (updated 2026-09-15): the open flow board-proved
+-# a genuine multi-bit x18 write over MCU -- 5 DataInA lanes {0,2,3,4,6} board-witnessed ({0,2,4} by an
+-# INIT=1->0 direct-output mutation, {3,6} by a two-word distinct-value readback) via the site-read profile's
+-# characterized DataIn ingress -- and the vendor flow board-proved a full 18-bit write (72/72) plus per-byte
+-# ByteEn masking -- so the silicon supports the whole write surface. Two things are still open in the OPEN
+-# flow: (1) ROUTING breadth -- only DataInA[0]/[2]/[4] ingress corridors are promoted in the emitter so far;
+-# {3,6} are board-witnessed but not yet promoted, and wider WRITE widths need the remaining DataIn ingress
+-# lanes. For wider READ: the high-byte lanes route+emit (a probe routes DataOutA[9]/[14] to distinct hrdata
+-# sinks via free routing -- corridors are NOT the blocker), but per-bit high-lane read-path CONDUCTION is
+-# unproven on silicon (DataOutA[14] was board-negative; per-bit BufMUX read path). That conduction, not a
+-# corridor, is what full 18-bit read needs; a fresh board test of an open-flow high-lane route would settle it.
+-# (2) narrow SUB-WORD windowing -- per-byte ByteEn masking is now NATIVELY EMITTED and board-proven: a
+-# constant-0 ByteEnA lane (CFG_KMUX pos-8 gnd tie; sel17=ByteEnA[0], sel26=ByteEnA[1]) is carried from
+-# qin_pack (AGM_BYTEEN_A_MASK) to bitgen behind opt-in AGRV2K_BRAM_BYTEEN; a natively-built A/B masked
+-# the low byte on silicon (obs 0x23->0x00), default builds byte-identical. Correct native narrow
+-# (x1/x2/x4/x9) sub-word writes still need the packer's DataIn sub-word window on top of ByteEn masking.
+-# The `old` vs `new`/`no_change` read-during-write collision policy is
+-# still unverified on hardware -- verify it when a read+write-same-cycle image is board-tested.
++# memory_libmap library for the AGRV2K 9-Kibit block RAM.
++# Writable full words use x18; SERV has a separate x2 write-A/read-B shape.
++# Read-only memories retain the narrower physical width choices.
+ #
+-# Two blocks over the same primitive (2026-09-19).  A memory with a WRITE port maps only at x18
+-# (one logical word per 18-bit physical row) or x2: the narrow modes pack several words per row
+-# and the primitive's write reaches only the lowest packed sub-word, so an x9/x4/x1 write is
+-# silently wrong on silicon (x9 proven against the vendor model and on the board, AG32-Docs
+-# tools/vendor_parity/bram_x9_write_multibit_20260913).  x18 is the silicon-proven write mode.
+-# The one other proven write composition is the shipped SERV register file: x2, write on Port A,
+-# read on Port B (an x18 SERV has no admitted Port-B read egress, 2026-09-19).  The third block
+-# offers exactly that shape -- a write-only A port and a read-only B port at x2 -- so a
+-# single-port x2 RAM (write and read on one port, the unproven packed-window case) cannot take it
+-# and maps x18 instead.  memory_libmap rejects a port width list that skips a step of the
+-# progression (`width 2 18` is refused), hence separate blocks.
+-# A read-only memory (ROM) maps through the second block and keeps every width, since nothing is
+-# ever written through a packed sub-word; it costs slightly less so ROMs prefer it.
++# OLD selects the native read-first baseline. NEW and NO_CHANGE are logical
++# choices implemented by ag32_brams_map.v with same-edge forwarding/hold logic.
++# Q32/X13Y4/HSE8/10-MHz Port-A full-word probes qualify these logical policies;
++# this does not qualify native write-through bits, Port-B writes, cross-port
++# collisions, arbitrary clock relationships or memory startup contents.
++# See docs/internal/development/validation/ag32-read-policies-2026-12-10.
++#
++# Registered dynamic x18 byte enables use the separate MASK18 block. Its RTL
++# must stage data, address, mask and strobe explicitly; the mapper adds no
++# hidden ingress pipeline. Narrow writes retain their separate admission and
++# address-selected data-window checks.
+ ram block $__ALTA_BRAM9K_ {
+ 	# Maximum address width is for the narrowest mode.  x18 uses nine of
+ 	# these bits (512 words); narrow modes use progressively more.  Declaring
+@@ -53,12 +29,9 @@ ram block $__ALTA_BRAM9K_ {
+ 		width 18;
+ 		clock anyedge;
+ 		clken;
+-		# Preserve all three synthesis choices: constraining this library to OLD
+-		# changes Yosys's shared-driver topology and makes the retained mixed-init
+-		# dual-port oracle un-packable.  The emitter does not claim those three
+-		# modes as silicon-equivalent.  qin_pack removes named read-first
+-		# emulation only for the uniform-init OLD-mode composition qualified on
+-		# silicon; every collision-mode claim outside it remains open.
++		# Keep the libmap choices and their existing synthesis topology.
++		# The techmap implements NEW and NO_CHANGE in logic around native OLD.
++		# Read-first controls and both corrected policies are separately tested.
+ 		portoption "WRITEMODE" "OLD" { rdwr old; }
+ 		portoption "WRITEMODE" "NEW" { rdwr new; }
+ 		portoption "WRITEMODE" "NO_CHANGE" { rdwr no_change; }
+diff --git a/crates/weird-agrv2k/data/synth/ag32_brams_map.v b/crates/weird-agrv2k/data/synth/ag32_brams_map.v
+index 71f79a7..2160d17 100644
+--- a/crates/weird-agrv2k/data/synth/ag32_brams_map.v
++++ b/crates/weird-agrv2k/data/synth/ag32_brams_map.v
+@@ -46,14 +46,56 @@ module \$__ALTA_BRAM9K_ (PORT_A_CLK, PORT_A_CLK_EN, PORT_A_ADDR, PORT_A_WR_DATA,
+ 	                      PORT_B_WIDTH >= 4  ? {2{1'b1, {2{PORT_B_WR_DATA[3:0]}}}} :
+ 	                      PORT_B_WIDTH >= 2  ? {2{1'b1, {4{PORT_B_WR_DATA[1:0]}}}} :
+ 	                                           {2{1'b1, {8{PORT_B_WR_DATA[0]}}}};
+-	assign PORT_A_RD_DATA = PORT_A_WIDTH >= 18 ? dout_a[17:0] :
++	// Native OLD mode is the qualified baseline. Implement the other libmap
++	// choices with logic at the same read edge, rather than silently dropping
++	// WRITEMODE or selecting unqualified native write-through configuration.
++	wire _TECHMAP_FAIL_ =
++	 ((PORT_A_OPTION_WRITEMODE != "OLD") &&
++	  ((PORT_A_OPTION_WRITEMODE != "NEW" && PORT_A_OPTION_WRITEMODE != "NO_CHANGE") ||
++	   !PORT_A_CLK_POL || !PORT_A_CLK_EN_POL)) ||
++	 ((PORT_B_OPTION_WRITEMODE != "OLD") &&
++	  ((PORT_B_OPTION_WRITEMODE != "NEW" && PORT_B_OPTION_WRITEMODE != "NO_CHANGE") ||
++	   !PORT_B_CLK_POL || !PORT_B_CLK_EN_POL));
++	generate if (PORT_A_OPTION_WRITEMODE != "OLD") begin: policy_a
++	 wire [PORT_A_WIDTH-1:0] native_data = PORT_A_WIDTH >= 18 ? dout_a[17:0] :
+ 	                            PORT_A_WIDTH >= 9  ? {dout_a[7], dout_a[16:9]} :
+ 	                            PORT_A_WIDTH >= 4  ? dout_a[6:3] :
+ 	                            PORT_A_WIDTH >= 2  ? dout_a[2:1] : dout_a[0];
+-	assign PORT_B_RD_DATA = PORT_B_WIDTH >= 18 ? dout_b[17:0] :
++	 reg writing = 0;
++	 reg [PORT_A_WIDTH-1:0] value = PORT_A_RD_INIT_VALUE;
++	 always @(posedge PORT_A_CLK) if (PORT_A_CLK_EN) begin
++	  writing <= |PORT_A_WR_EN;
++	  if (PORT_A_OPTION_WRITEMODE == "NEW") begin
++	   if (|PORT_A_WR_EN) value <= PORT_A_WR_DATA;
++	  end else value <= PORT_A_RD_DATA;
++	 end
++	 assign PORT_A_RD_DATA = writing ? value : native_data;
++	end else begin
++	 assign PORT_A_RD_DATA = PORT_A_WIDTH >= 18 ? dout_a[17:0] :
++	                            PORT_A_WIDTH >= 9  ? {dout_a[7], dout_a[16:9]} :
++	                            PORT_A_WIDTH >= 4  ? dout_a[6:3] :
++	                            PORT_A_WIDTH >= 2  ? dout_a[2:1] : dout_a[0];
++	end endgenerate
++	generate if (PORT_B_OPTION_WRITEMODE != "OLD") begin: policy_b
++	 wire [PORT_B_WIDTH-1:0] native_data = PORT_B_WIDTH >= 18 ? dout_b[17:0] :
++	                            PORT_B_WIDTH >= 9  ? {dout_b[7], dout_b[16:9]} :
++	                            PORT_B_WIDTH >= 4  ? dout_b[6:3] :
++	                            PORT_B_WIDTH >= 2  ? dout_b[2:1] : dout_b[0];
++	 reg writing = 0;
++	 reg [PORT_B_WIDTH-1:0] value = PORT_B_RD_INIT_VALUE;
++	 always @(posedge PORT_B_CLK) if (PORT_B_CLK_EN) begin
++	  writing <= |PORT_B_WR_EN;
++	  if (PORT_B_OPTION_WRITEMODE == "NEW") begin
++	   if (|PORT_B_WR_EN) value <= PORT_B_WR_DATA;
++	  end else value <= PORT_B_RD_DATA;
++	 end
++	 assign PORT_B_RD_DATA = writing ? value : native_data;
++	end else begin
++	 assign PORT_B_RD_DATA = PORT_B_WIDTH >= 18 ? dout_b[17:0] :
+ 	                            PORT_B_WIDTH >= 9  ? {dout_b[7], dout_b[16:9]} :
+ 	                            PORT_B_WIDTH >= 4  ? dout_b[6:3] :
+ 	                            PORT_B_WIDTH >= 2  ? dout_b[2:1] : dout_b[0];
++	end endgenerate
+ 
+ 	// DWSEL is a thermometer code: 0=x18, 01000=x9, then progressively
+ 	// narrower modes.  The x18 oracle uses the nine word-address bits in
+diff --git a/crates/weird-agrv2k/data/synth/synth_pads.tcl b/crates/weird-agrv2k/data/synth/synth_pads.tcl
+index f41cbf3..0d5ec0f 100644
+--- a/crates/weird-agrv2k/data/synth/synth_pads.tcl
++++ b/crates/weird-agrv2k/data/synth/synth_pads.tcl
+@@ -76,7 +76,7 @@ if {$_carry_segments} {
+ source $SCRIPT_DIR/memory_bel.tcl
+ agrv2k_preserve_memory_bels $SCRIPT_DIR
+ yosys memory_libmap -logic-cost-ram 0.2 -lib $SCRIPT_DIR/ag32_brams.txt
+-yosys techmap -map $SCRIPT_DIR/ag32_brams_map.v
++yosys techmap -autoproc -map $SCRIPT_DIR/ag32_brams_map.v
+ # SILENT-DEGRADATION GUARD: memory_map (next) irreversibly lowers any memory that
+ # memory_libmap declined to place on the hard ALTA_BRAM9K block into one flip-flop
+ # per bit plus an address-decode LUT tree -- e.g. a plain 512x1 memory with an
+diff --git a/crates/weird-agrv2k/src/lib.rs b/crates/weird-agrv2k/src/lib.rs
+index 136cb43..1d6d9af 100644
+--- a/crates/weird-agrv2k/src/lib.rs
++++ b/crates/weird-agrv2k/src/lib.rs
+@@ -18,7 +18,7 @@
+ )]
+ 
+ /// The release of this toolchain and its data, a date.
+-pub const VERSION: &str = "2026.12.10-r1";
++pub const VERSION: &str = "2026.12.10-r2";
+ 
+ pub mod agrv2k;
+ pub mod bram_multisite;
+diff --git a/crates/weird-agrv2k/tests/fabric_builds.rs b/crates/weird-agrv2k/tests/fabric_builds.rs
+index ca12559..8700311 100644
+--- a/crates/weird-agrv2k/tests/fabric_builds.rs
++++ b/crates/weird-agrv2k/tests/fabric_builds.rs
+@@ -159,3 +159,13 @@ fn direct_ram_automatic_site() {
+ fn word16_single_array() {
+     builds_to_recorded_image("word16");
+ }
++
++#[test]
++fn write_first_full_word() {
++    builds_to_recorded_image("writefirst18");
++}
++
++#[test]
++fn no_change_full_word() {
++    builds_to_recorded_image("hold18");
++}
+diff --git a/crates/weird-agrv2k/tests/parity/emit_tables.rs b/crates/weird-agrv2k/tests/parity/emit_tables.rs
+index 20df11a..e76c0aa 100644
+--- a/crates/weird-agrv2k/tests/parity/emit_tables.rs
++++ b/crates/weird-agrv2k/tests/parity/emit_tables.rs
+@@ -672,7 +672,6 @@ fn inferred_bram_preserves_the_three_yosys_packing_choices() {
+         "rdwr new;",
+         "rdwr no_change;",
+         "read-first",
+-        "uniform-init OLD-mode composition",
+     ] {
+         assert!(library.contains(needle), "{needle}");
+     }
+diff --git a/scripts/check-ag32-fabric-archive.py b/scripts/check-ag32-fabric-archive.py
+index d04d6b6..3325f8c 100644
+--- a/scripts/check-ag32-fabric-archive.py
++++ b/scripts/check-ag32-fabric-archive.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Synthesize and route the qualified masked RAM with an unpacked release."""
++"""Synthesize qualified mask, write-first and no-change RAM from a release."""
+ import hashlib
+ import json
+ import os
+@@ -10,25 +10,27 @@ import sys
+ import tarfile
+ import tempfile
+ 
+-fixture = Path(__file__).resolve().parents[1] / "crates/weird-agrv2k/tests/fixtures/fabric/masked18"
++fixtures = Path(__file__).resolve().parents[1] / "crates/weird-agrv2k/tests/fixtures/fabric"
+ archive = Path(sys.argv[1]).resolve()
+ with tempfile.TemporaryDirectory(prefix="ag32-archive-") as temporary:
+     work = Path(temporary)
+     with tarfile.open(archive) as package:
+         package.extractall(work, filter="data")
+     engine, = work.glob("ag32-fabric-*/bin/ag32-fabric")
+-    design = work / "design"
+-    design.mkdir()
+-    for name in ["top.v", "board.pcf"]:
+-        shutil.copyfile(fixture / name, design / name)
+-    request = json.loads((fixture / "request.json").read_text())
+-    request["directory"] = str(design)
+-    (design / "request.json").write_text(json.dumps(request))
+     environment = {k: v for k, v in os.environ.items()
+                    if not k.startswith(("AGRV2K_", "AG32_FABRIC_", "NPR_", "NEXTPNR_"))}
+-    subprocess.run([str(engine), "build", str(design / "request.json")],
+-                   env=environment, check=True, timeout=300)
+-    image = (design / "fabric.bin").read_bytes()
+-    assert len(image) == 99944
+-    assert hashlib.sha256(image).hexdigest() == (fixture / "fabric.sha256").read_text().strip()
+-print("PASS: archive's bundled Yosys and engine reproduce the qualified masked RAM")
++    for profile in ["masked18", "writefirst18", "hold18"]:
++        fixture = fixtures / profile
++        design = work / profile
++        design.mkdir()
++        for name in ["top.v", "board.pcf"]:
++            shutil.copyfile(fixture / name, design / name)
++        request = json.loads((fixture / "request.json").read_text())
++        request["directory"] = str(design)
++        (design / "request.json").write_text(json.dumps(request))
++        subprocess.run([str(engine), "build", str(design / "request.json")],
++                       env=environment, check=True, timeout=300)
++        image = (design / "fabric.bin").read_bytes()
++        assert len(image) == 99944
++        assert hashlib.sha256(image).hexdigest() == (fixture / "fabric.sha256").read_text().strip(), profile
++print("PASS: archive's bundled Yosys and engine reproduce masked, write-first and no-change RAM")

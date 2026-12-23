@@ -1,0 +1,8 @@
+# The catalog ch32-pico with the PIOC's IO0 on PC7. PC7 reaches header pin 35
+# only after bridging solder jumper SJ1. [pioc] withholds the top 4 KiB of
+# SRAM for the PIOC program.
+extends = "ch32-pico"
+id = "ch32-pico-pioc"
+
+[pioc]
+io0 = "PC7"

@@ -1,0 +1,3 @@
+set_io pin_clock PIN_21
+set_io pin_clock2 PIN_5
+set_io probe_result PIN_14

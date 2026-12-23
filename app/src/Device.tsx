@@ -1,0 +1,444 @@
+import { useImperativeHandle, type Ref, useEffect, useRef, useState } from 'react'
+import { capabilities, choosePort } from '../../web/index.js'
+import { download } from './workspace'
+import type { Build } from './build'
+import type { Actions, ConsoleIO, MonitorOptions } from './shell'
+import { Cable, ChevronRight, Send, Usb, Zap } from 'lucide-react'
+
+import { boards, type Target } from './boards'
+import { loaderCommand, connectLoader, type Loader, type Port } from './loader'
+
+export function canProgram(target: Target) {
+  const api = capabilities()
+  return api.usb || (target === 'diretta' && api.serial)
+}
+
+export type DeviceHandle = {
+  serial: () => string
+  review: () => void
+  command: Actions['device']
+}
+
+type Props = {
+  ref: Ref<DeviceHandle>
+  target: Target
+  ram: boolean
+  build?: Build
+  live: () => boolean
+  visible: boolean
+  settingUp: boolean
+  onBusy: (busy: boolean) => void
+  show: () => void
+}
+export default function Device({
+  ref,
+  target,
+  ram,
+  build,
+  live,
+  visible,
+  settingUp,
+  onBusy,
+  show,
+}: Props) {
+  const { name } = boards[target]
+  const diretta = target === 'diretta'
+  const canFlash = canProgram(target)
+  const instructions = !canFlash
+    ? 'You can still edit and build here. To upload, export your project and open it in Chrome or Edge on a computer.'
+    : diretta
+      ? 'Select Diretta and start the loader. If it’s already waiting, select Diretta Boot.'
+      : 'Select Chiare and start the loader. For manual recovery, choose Use BOOT, then hold BOOT while plugging in.'
+  const [port, setPort] = useState<Port>()
+  const [monitor, setMonitor] = useState(false)
+  const [loader, setLoader] = useState<Loader>()
+  const [message, setMessage] = useState(instructions)
+  const [busy, setBusy] = useState(false)
+  const [log, setLog] = useState('')
+  const [text, setText] = useState('')
+  const scroll = useRef<HTMLPreElement>(null)
+  const api = capabilities()
+  const canSelect = api.serial || (diretta && api.usb)
+  const reading = useRef<(() => Promise<void>) | undefined>(undefined)
+  const checkedBuild = useRef<Build | undefined>(undefined)
+  const session = useRef<Loader | undefined>(undefined)
+  const mounted = useRef(true)
+  function forget() {
+    const last = session.current
+    session.current = undefined
+    setLoader(undefined)
+    void last?.close()
+  }
+  useEffect(() => {
+    if (build !== checkedBuild.current && session.current) {
+      forget()
+      setMessage('Rebuild before opening the loader again.')
+    }
+  }, [build])
+  useEffect(
+    () => () => {
+      mounted.current = false
+      void reading.current?.()
+      void session.current?.close()
+    },
+    [],
+  )
+  useEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight
+  }, [log, visible])
+  const perform = async (fn: () => Promise<void>) => {
+    if (busy) return
+    setBusy(true)
+    onBusy(true)
+    try {
+      await fn()
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+      onBusy(false)
+    }
+  }
+  async function select() {
+    const selected = await choosePort()
+    setPort(selected)
+    setMessage(
+      'Port selected. Open serial or start the loader. Check you chose ' +
+        name +
+        ' before resetting.',
+    )
+  }
+  async function stop() {
+    const last = reading.current
+    reading.current = undefined
+    setMonitor(false)
+    await last?.()
+  }
+  function review() {
+    show()
+    if (monitor) setMessage('Close serial to start the loader.')
+    else if (!loader) setMessage(instructions)
+  }
+  useImperativeHandle(ref, () => ({
+    serial: () => log,
+    review,
+    async command(io, operation) {
+      if (busy || reading.current || session.current)
+        throw Error('Close the active connection in Serial first.')
+      setBusy(true)
+      onBusy(true)
+      try {
+        if (operation.action !== 'monitor') {
+          const { target: board, initiate } = operation
+          io.print(
+            board === 'diretta'
+              ? 'Select Diretta Boot.'
+              : 'Select the WCH USB loader. Hold BOOT while plugging in if needed.',
+          )
+          if (initiate && !port)
+            throw Error('Select the running board with Connect before using --initiate.')
+          if (initiate) setPort(undefined)
+          const result = await loaderCommand(operation, io.signal, initiate ? port : undefined)
+          if (!io.signal.aborted || operation.action === 'erase') io.print(result)
+        } else {
+          const options = operation
+          if (options.log && !/^[a-zA-Z0-9_-]+(?:\.[a-zA-Z0-9_-]+)?$/.test(options.log))
+            throw Error('Use a download filename for --log.')
+          const selected = port ?? (await choosePort())
+          if (io.signal.aborted || !mounted.current) return
+          setPort(selected)
+          await open(selected, io, options)
+        }
+      } finally {
+        setBusy(false)
+        onBusy(false)
+      }
+    },
+  }))
+  async function open(
+    link: Port,
+    io?: ConsoleIO,
+    options: MonitorOptions = { baud: 115200, noInput: false },
+  ) {
+    try {
+      await link.open(options.baud)
+      await link.dtr(true)
+      if (!mounted.current || io?.signal.aborted) {
+        await link.close()
+        return
+      }
+      setMonitor(true)
+      setMessage(
+        io ? 'Monitoring in Terminal. Press Ctrl+C there to close.' : 'Listening at 115200 baud',
+      )
+    } catch (e) {
+      await link.close()
+      setPort(undefined)
+      throw e
+    }
+    const task = readSerial(link, io, options)
+    if (io) await task
+  }
+  async function readSerial(link: Port, io: ConsoleIO | undefined, options: MonitorOptions) {
+    const decoder = new TextDecoder()
+    const chunks: Uint8Array[] = []
+    let logged = 0
+    let closing: Promise<void> | undefined
+    const close = () => (closing ??= link.close())
+    reading.current = close
+    const timer = options.seconds ? setTimeout(close, options.seconds * 1000) : undefined
+    if (io) {
+      io.print(
+        'Connected at ' +
+          options.baud +
+          ' baud.' +
+          (options.noInput ? ' Receive only.' : '') +
+          ' Press Ctrl+C to close.',
+      )
+      io.signal.addEventListener('abort', close)
+      const encoder = new TextEncoder()
+      if (!options.noInput)
+        io.input = (data) => {
+          void link.write(encoder.encode(data)).catch(close)
+        }
+    }
+    try {
+      while (reading.current === close && !closing) {
+        const data = await link.read()
+        if (!data) break
+        if (options.log) {
+          if (logged + data.length > 8 * 1024 * 1024) {
+            io?.print('8 MiB log limit reached. Stopping the monitor.')
+            break
+          }
+          logged += data.length
+          chunks.push(data.slice())
+        }
+        const line = decoder.decode(data, { stream: true })
+        if (io) io.receive(line)
+        else setLog((prev) => (prev + line).slice(-32000))
+      }
+    } catch {
+      /* Closing a port cancels reads. */
+    } finally {
+      clearTimeout(timer)
+      if (io) {
+        delete io.input
+        io.signal.removeEventListener('abort', close)
+      }
+      if (reading.current === close) {
+        reading.current = undefined
+        setMonitor(false)
+        await close()
+        setPort(undefined)
+        setMessage('Disconnected. Choose the application again.')
+        if (options.log && mounted.current) {
+          const bytes = new Uint8Array(logged)
+          let offset = 0
+          for (const chunk of chunks) {
+            bytes.set(chunk, offset)
+            offset += chunk.length
+          }
+          download(options.log, bytes)
+        }
+        io?.print('Serial closed.')
+      }
+    }
+  }
+  async function start(reset: boolean) {
+    if (!build || build.target !== target || !live()) return
+    setMessage(
+      diretta
+        ? reset
+          ? 'Starting Diretta Boot…'
+          : 'Choose Diretta Boot.'
+        : 'Choose the WCH device. It may appear as “Unknown device from QinHeng Electronics”.',
+    )
+    setPort(undefined)
+    let checked: Loader
+    try {
+      checked = await connectLoader(build, reset ? port : undefined)
+    } catch (error) {
+      if (!diretta) throw error
+      setMessage(String(error) + ' Select Diretta Boot. If it’s missing, double-tap RESET first.')
+      return
+    }
+    if (!live() || !mounted.current) {
+      await checked.close()
+      setMessage('Rebuild after editing.')
+      return
+    }
+    checked.watchDisconnect(() => {
+      if (session.current !== checked) return
+      forget()
+      setMessage(name + ' disconnected. Reconnect before flashing.')
+    })
+    checkedBuild.current = build
+    session.current = checked
+    setLoader(checked)
+    setMessage(
+      build.ram
+        ? 'Diretta Boot verified. Runs with the starter FPGA circuit until reset. Flash stays intact.'
+        : build.packed
+          ? 'Diretta Boot verified. MicroPython replaces the program and FPGA slot. The USB bootloader stays installed.'
+          : diretta
+            ? 'Diretta Boot verified. Flash replaces the program and FPGA circuit and keeps the USB bootloader.'
+            : 'CH32X035G8U6 verified. Flash replaces the program. USB cannot back it up.',
+    )
+  }
+  async function flash() {
+    if (
+      !loader ||
+      !build ||
+      !live() ||
+      build !== checkedBuild.current ||
+      session.current !== loader
+    )
+      return
+    session.current = undefined
+    setLoader(undefined)
+    try {
+      const result = await loader.program((n) =>
+        setMessage('Programming and verifying · ' + Math.round(n * 100) + '%'),
+      )
+      setMessage(
+        result.resetAcknowledged
+          ? 'Verified. Reconnect ' + name + ' to open serial.'
+          : 'Verified. Press RESET to start the program.',
+      )
+    } catch (e) {
+      setMessage('Upload outcome uncertain. No automatic retry. ' + String(e))
+    }
+  }
+  return (
+    <>
+      <button
+        className="tool"
+        disabled={busy}
+        onClick={() => {
+          show()
+          if (canSelect && !port && !loader) void perform(select)
+        }}
+      >
+        <Cable size={16} />
+        {monitor ? 'Serial open' : port ? 'Selected' : 'Connect'}
+      </button>
+      <button
+        className="tool"
+        disabled={settingUp || !build || busy || !canFlash}
+        title={
+          !canFlash
+            ? 'USB programming is unavailable in this browser'
+            : !build
+              ? 'Build the project before programming'
+              : 'Review USB programming'
+        }
+        onClick={review}
+      >
+        <Zap size={15} />
+        {ram ? 'Run…' : 'Flash…'}
+      </button>
+      <section className="device-panel" hidden={!visible}>
+        {build?.imported && (
+          <code>
+            {build.imported} · {build.ram ? 'RAM' : 'Flash'}
+            {build.packed
+              ? ' · MicroPython application and VM'
+              : diretta
+                ? ' · Bundled FPGA circuit'
+                : ''}
+          </code>
+        )}
+        <div className="flex items-center flex-wrap gap-2">
+          {!canFlash && (
+            <span>
+              Programming requires {diretta ? 'Web Serial or WebUSB' : 'WebUSB'} in a supported
+              browser.
+            </span>
+          )}
+          {!loader && !monitor && canSelect && (
+            <button disabled={busy} onClick={() => perform(select)}>
+              <Usb size={14} />
+              {port ? 'Change port' : 'Select ' + name}
+            </button>
+          )}
+          {port && (
+            <button disabled={busy} onClick={() => perform(monitor ? stop : () => open(port))}>
+              {monitor ? 'Close serial' : 'Open serial'}
+            </button>
+          )}
+          {canFlash && !monitor && !loader && (
+            <>
+              {port && (
+                <button disabled={busy || !build} onClick={() => perform(() => start(true))}>
+                  Start loader <ChevronRight size={14} />
+                </button>
+              )}
+              <button disabled={busy || !build} onClick={() => perform(() => start(false))}>
+                {diretta ? 'Select Diretta Boot' : 'Use BOOT'}
+              </button>
+            </>
+          )}
+          {loader && build && (
+            <>
+              <code>
+                {build.image.length} bytes · {build.sha256.slice(0, 12)}
+                {build.target === 'diretta' &&
+                  (build.packed ? ' · VM ' : ' · FPGA ') +
+                    build.fabric.length +
+                    ' bytes · ' +
+                    build.fabricHash.slice(0, 12)}
+              </code>
+              <button className="danger" onClick={() => perform(flash)}>
+                {build.ram
+                  ? 'Run in RAM on Diretta'
+                  : build.packed
+                    ? 'Install MicroPython on Diretta'
+                    : diretta
+                      ? 'Replace program and FPGA circuit on Diretta'
+                      : 'Replace program on Chiare'}
+              </button>
+              <button
+                onClick={() => {
+                  forget()
+                  setMessage('Canceled.')
+                }}
+              >
+                Cancel
+              </button>
+            </>
+          )}
+          {monitor && <button onClick={() => setLog('')}>Clear</button>}
+        </div>
+        <p role="status">{message}</p>
+        <pre ref={scroll} className="flex-1 min-h-0 overflow-auto whitespace-pre-wrap">
+          {log}
+        </pre>
+        {monitor && (
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (text)
+                void perform(async () => {
+                  await port?.write(new TextEncoder().encode(text + '\r\n'))
+                  setText('')
+                })
+            }}
+          >
+            <input
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              aria-label={'Send a line to ' + name}
+              placeholder={'Send a line to ' + name}
+              className="flex-1 min-w-0"
+            />
+            <button disabled={busy || !text}>
+              <Send size={14} /> Send
+            </button>
+          </form>
+        )}
+      </section>
+    </>
+  )
+}

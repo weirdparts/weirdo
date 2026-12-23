@@ -1,0 +1,22 @@
+[
+  {
+    "name": "ag32-fabric-2026.12.08-aarch64-apple-darwin.tar.xz",
+    "sha256": "b00b7e9790c7f83a253cff91d7919fd0c87af8275ebbb9ea188448c551bc73f0",
+    "bytes": 34664164
+  },
+  {
+    "name": "ag32-fabric-2026.12.08-aarch64-unknown-linux-gnu.tar.xz",
+    "sha256": "4ec6e430300929dd1316da72f5511332478beda73f824b4063836d5f48d52092",
+    "bytes": 32753500
+  },
+  {
+    "name": "ag32-fabric-2026.12.08-x86_64-apple-darwin.tar.xz",
+    "sha256": "06a81a2608156c04fdaf2da2e05108337c2e5fbc311d645f65690bb891c51ad6",
+    "bytes": 37143548
+  },
+  {
+    "name": "ag32-fabric-2026.12.08-x86_64-unknown-linux-gnu.tar.xz",
+    "sha256": "5506769a7332c21ef40d44b0447ebb476900c368d05865b933d5ce471fd89774",
+    "bytes": 35003612
+  }
+]

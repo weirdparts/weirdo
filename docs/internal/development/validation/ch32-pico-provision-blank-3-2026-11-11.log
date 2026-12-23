@@ -1,0 +1,17 @@
+    Finished `release` profile [optimized + debuginfo] target(s) in 0.11s
+Checked 31448 flash bytes for ch32-pico: /workspace/worktrees/ch32-pico/examples/ch32-pico/target/weirdo/welcome/riscv32imc-unknown-none-elf/release/welcome
+    Finished `release` profile [optimized] target(s) in 0.06s
+Provisioning ch32-pico (CH32X035C8T6): image 31448 bytes, SHA-256 43698b90950cb1f5efb3e81b61c16388d99ab15a1810dc6060bfd8c7b5e435f8; log boards.csv
+Waiting up to 60s: plug in a blank board, or connect one running Weirdo firmware
+CH32X035C8T6[0x5123] UID a1b2c3d400000004: erase 31744 bytes, program/verify 31448 bytes
+
+==== PASS ====  UID a1b2c3d400000004  CH32X035C8T6
+  chip         PASS
+  option_bytes PASS a55a07f800ff00ffffffffff
+  flash        PASS
+  usb          PASS
+  identity     PASS
+  vdd          PASS 3379 mV
+  vbus         PASS 5346 mV
+  led          PASS
+  reset        PASS

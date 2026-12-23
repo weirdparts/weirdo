@@ -1,0 +1,27 @@
+{
+  "attempt_timeout": 60,
+  "constraints": "board.pcf",
+  "core_instances": [],
+  "dense": false,
+  "device": "AGRV2KQ32",
+  "directory": ".",
+  "format": 1,
+  "hard_carry": true,
+  "hse_mhz": 8,
+  "mcu_cone_depth": null,
+  "native_clock_enable": false,
+  "oscillator_calibration": null,
+  "pull_ups": [],
+  "seed_waves": [
+    [
+      4
+    ]
+  ],
+  "sources": [
+    "top.v"
+  ],
+  "sysclk_mhz": 10,
+  "timing_mhz": null,
+  "top": "top",
+  "usb_divider": null
+}

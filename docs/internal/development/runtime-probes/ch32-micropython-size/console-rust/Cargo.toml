@@ -1,0 +1,28 @@
+# SIZE MEASUREMENT ONLY: the existing usb-device CDC console behind a two-call
+# C ABI, with a C stub in place of a VM. See ../measure-console.sh.
+[package]
+name = "ch32-console-size"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace]
+
+[features]
+default = ["ch32x035c8t6"]
+ch32x035c8t6 = ["weird-hal/ch32x035c8t6"]
+
+[dependencies]
+weird-hal = { path = "../../../../../..", default-features = false, features = ["usb"] }
+critical-section = "1.2"
+
+[build-dependencies]
+weird-board-config = { path = "../../../../../../crates/weird-board-config" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+debug = 1

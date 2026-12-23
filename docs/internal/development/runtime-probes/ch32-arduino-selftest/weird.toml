@@ -1,0 +1,29 @@
+schema = 1
+default_env = "prototype"
+
+[toolchain]
+version = "2026.11.02"
+
+[env.prototype]
+board = "../../../../../examples/ch32x035/boards/splitflap-module.toml"
+framework = "arduino"
+experimental = true
+executor = "none"
+boot = "ch32-internal-flash"
+source_dir = "src"
+features = []
+
+# Example board's original 28 KiB application partition; staging above stays untouched.
+[env.prototype.flash.application]
+offset = 0
+size = 28672
+
+# Raw data partition in the last 1 KiB of that region, as in examples/ch32x035.
+[env.storage]
+extends = "prototype"
+[env.storage.flash.application]
+offset = 0
+size = 27648
+[env.storage.flash.filesystem]
+offset = 27648
+size = 1024

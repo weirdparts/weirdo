@@ -1,0 +1,20 @@
+schema = 1
+default_env = "prototype"
+
+[toolchain]
+version = "2026.12.10-r2"
+
+[env.prototype]
+board = "boards/diretta.toml"
+framework = "arduino"
+experimental = true
+executor = "none"
+source_dir = "src"
+boot = "ag32-usb"
+
+[env.prototype.fabric.cores.usb]
+core = "usb0"
+
+[env.prototype.fabric.cores.lights]
+core = "gpio"
+pins = { p0 = "IO18" }

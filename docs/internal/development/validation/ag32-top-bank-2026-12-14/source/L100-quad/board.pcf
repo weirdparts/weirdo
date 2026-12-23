@@ -1,0 +1,4 @@
+set_io q0 PIN_31
+set_io q1 PIN_30
+set_io q2 PIN_29
+set_io q3 PIN_26

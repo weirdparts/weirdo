@@ -1,0 +1,6 @@
+{
+  "target": "aarch64-apple-darwin",
+  "archive": "ag32-fabric-2026.12.10-r2-aarch64-apple-darwin.tar.xz",
+  "sha256": "9dc2df4c6b17bf9d6471a2c5a50321230356a93dbfbbce19bd27074f1f9e78e3",
+  "distribution": "local build for WEIRDO_AG32_FABRIC"
+}

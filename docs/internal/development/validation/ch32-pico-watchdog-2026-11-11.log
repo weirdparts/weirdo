@@ -1,0 +1,29 @@
+[04:04:15 open]
+t_ms=3000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off
+t_ms=4000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off
+
+[send 'w']
+watchdog started=true
+t_ms=5065 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=fed
+t_ms=6000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=fed
+t_ms=7000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=fed
+
+[send 's']
+stopped feeding at t_ms=7518
+t_ms=8000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=starving
+
+[04:04:22 disconnected]
+[04:04:22 open]
+t_ms=1065 reset=0x20000000 power_on=false software=false watchdog=true pin=false dog=off
+t_ms=2000 reset=0x20000000 power_on=false software=false watchdog=true pin=false dog=off
+t_ms=3000 reset=0x20000000 power_on=false software=false watchdog=true pin=false dog=off
+t_ms=4000 reset=0x20000000 power_on=false software=false watchdog=true pin=false dog=off
+
+[send 'r']
+
+[04:04:27 disconnected]
+[04:04:27 open]
+t_ms=1065 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off
+t_ms=2000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off
+t_ms=3000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off
+t_ms=4000 reset=0x10000000 power_on=false software=true watchdog=false pin=false dog=off

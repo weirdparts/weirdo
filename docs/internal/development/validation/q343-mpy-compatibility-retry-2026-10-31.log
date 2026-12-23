@@ -1,0 +1,19 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running unittests src/main.rs (target/debug/deps/weirdo-01b713178959c9ee)
+
+running 1 test
+Error: interrupting MicroPython into the friendly REPL
+
+Caused by:
+    0: reading MicroPython REPL
+    1: serial read deadline exceeded
+test deploy::tests::hardware_mpy_compatibility ... FAILED
+
+failures:
+
+failures:
+    deploy::tests::hardware_mpy_compatibility
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 65 filtered out; finished in 15.22s
+
+error: test failed, to rerun pass `-p weirdo --bin weirdo`

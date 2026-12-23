@@ -1,0 +1,10 @@
+{
+  "extend": {
+    "fabric.bin": "52363c2eca47f36c84e64c40223fb3c0fdadbafa5d7e22f41e3a01862ce4a3ff",
+    "routed.json": "40027ac5715b6f32abac7bcdf1ffc255e230f4093381c4c2e3f22bd1d677116b"
+  },
+  "ripup": {
+    "fabric.bin": "c7df9c9d7a48218264cdab501f8ebd6fb5b86f57496a52b63dfffc65156888f2",
+    "routed.json": "b553e83bd879a3e6e272856f0415f3eca090d7bcded57d5af7946c72dd0549e3"
+  }
+}

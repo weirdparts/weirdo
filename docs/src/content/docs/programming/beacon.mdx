@@ -1,0 +1,111 @@
+---
+title: A double flash
+description: Give Diretta a recognizable signal with two short flashes followed by a pause.
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Two short flashes and a long pause make a useful “I'm alive” signal.
+Aim for one pair a second. The first flash starts at 0 ms,
+the second at 200 ms, and the next pair at 1,000 ms.
+
+## Choose how to wait
+
+Start in a fresh project for the language you choose. All three versions
+run on Diretta. You can also use the Arduino version on Chiare.
+
+<Tabs syncKey="language">
+<TabItem label="Arduino">
+
+Follow [Make a project](/programming/arduino/#make-a-project). Replace
+`src/main.cpp` with this sketch.
+
+```cpp
+#include <Arduino.h>
+
+void setup() {
+    Serial.begin(WEIRD_CONSOLE_BAUD);
+    pinMode(LED_BUILTIN, OUTPUT);
+}
+
+void pulse(unsigned long pause) {
+    digitalWrite(LED_BUILTIN, HIGH);
+    delay(100);
+    digitalWrite(LED_BUILTIN, LOW);
+    delay(pause);
+}
+
+void loop() {
+    pulse(100);
+    pulse(700);
+}
+```
+
+During `delay` the sketch waits. It won't check for keyboard input
+until the delay finishes.
+
+</TabItem>
+<TabItem label="MicroPython">
+
+In the [Python starter](/programming/micropython/#save-a-program),
+replace `src/main.py` with this file.
+
+```python
+from machine import Pin
+import time
+
+led = Pin(18, Pin.OUT)
+
+def pulse(pause):
+    led.on()
+    time.sleep_ms(100)
+    led.off()
+    time.sleep_ms(pause)
+
+def pair():
+    pulse(100)
+    pulse(700)
+
+for i in range(5):
+    pair()
+```
+
+After five pairs, try `pair()` at the [Python console](/programming/micropython/#open-the-python-console).
+Why does `pulse(700)` by itself make only one flash?
+
+</TabItem>
+<TabItem label="Rust with Embassy">
+
+In the [Diretta Embassy starter](/programming/embassy/#try-two-tasks),
+replace only the `blink` task, including its attribute. Keep `main`
+and the USB echo running.
+
+```rust
+#[embassy_executor::task]
+async fn blink(mut led: Gpio) {
+    led.set_outputs(1);
+    loop {
+        for pause in [100, 700] {
+            led.write(1);
+            Timer::after_millis(100).await;
+            led.write(0);
+            Timer::after_millis(pause).await;
+        }
+    }
+}
+```
+
+Each wait gives the USB task a turn. Try sending a message during
+the long pause.
+
+</TabItem>
+</Tabs>
+
+## Check the timing
+
+Close serial and run `weirdo flash`. Watch the light for five seconds.
+You should see five pairs. The two flashes take 200 ms in total, and
+the pauses take 800 ms. A little extra time goes into switching the pin.
+
+Can you fit a third flash into each second without changing the length
+of a flash? Draw a timeline first, then change the pauses.

@@ -1,0 +1,33 @@
+schema = 1
+default_env = "prototype"
+
+[toolchain]
+version = "2026.11.02"
+
+# The catalog board with its whole-chip layout: 60 KiB application, 2 KiB data.
+[env.prototype]
+board = "ch32-pico"
+framework = "arduino"
+experimental = true
+executor = "none"
+boot = "ch32-internal-flash"
+source_dir = "src"
+features = []
+
+[env.prototype.flash.application]
+offset = 0
+size = 61440
+
+[env.prototype.flash.filesystem]
+offset = 61440
+size = 2048
+
+# Every binding plus LittleFS does not fit, so LittleFS has its own image.
+[env.littlefs]
+extends = "prototype"
+source_dir = "littlefs"
+
+# Op-amps, comparators and touch keys. Send 't' (no wiring) or 'k' (touch).
+[env.analog]
+extends = "prototype"
+source_dir = "analog"

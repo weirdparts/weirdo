@@ -1,0 +1,41 @@
+boot = "ag32-usb"
+executor = "none"
+
+[board]
+schema = 1
+id = "diretta"
+chip = "ag32vf303kcu6"
+recovery = "swd"
+
+[board.upload]
+reset = "swd"
+
+[board.clocks]
+
+[board.psram]
+max_clock_hz = 100000000
+
+[board.psram.regions]
+
+[board.console]
+peripheral = "none"
+baud = 115200
+
+[board.buses]
+
+[board.pins.status_led]
+pin = "IO18"
+active_high = true
+
+[memory]
+stack_size = 4096
+heap_size = 0
+
+[fabric.cores.lights]
+core = "gpio"
+
+[fabric.cores.lights.pins]
+p0 = "IO18"
+
+[fabric.cores.usb]
+core = "usb0"

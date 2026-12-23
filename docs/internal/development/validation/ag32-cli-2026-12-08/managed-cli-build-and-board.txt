@@ -1,0 +1,55 @@
+Managed toolchain 2026.12.08-r1. Source engine, external Yosys and OpenOCD overrides unset.
+Installing Rust 1.95.0 for aarch64-apple-darwin
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.229
+   Compiling typenum v1.20.1
+   Compiling libc v0.2.191
+   Compiling serde v1.0.229
+   Compiling const-oid v0.10.3
+   Compiling winnow v1.0.5
+   Compiling anyhow v1.0.105
+   Compiling cfg-if v1.0.5
+   Compiling toml_writer v1.2.0+spec-1.1.0
+   Compiling toml_parser v1.1.7+spec-1.1.0
+   Compiling weird-chip-config v0.1.0 (/workspace/.tools/projects/wbig12/vendor/weird-hal/crates/weird-chip-config)
+   Compiling weird-hal-agm v0.1.0 (/workspace/.tools/projects/wbig12/vendor/weird-hal/crates/weird-hal-agm)
+   Compiling hybrid-array v0.4.15
+   Compiling embedded-hal v1.0.0
+   Compiling embedded-io v0.7.1
+   Compiling crypto-common v0.2.2
+   Compiling block-buffer v0.12.1
+   Compiling digest v0.11.3
+   Compiling cpufeatures v0.3.1
+   Compiling sha2 v0.11.3
+   Compiling syn v3.0.10
+   Compiling syn v2.0.119
+   Compiling serde_spanned v1.1.3
+   Compiling toml_datetime v1.1.3+spec-1.1.0
+   Compiling toml v1.2.3+spec-1.1.0
+   Compiling serde_derive v1.0.229
+   Compiling weird-hal-macros v0.1.0 (/workspace/.tools/projects/wbig12/vendor/weird-hal/crates/weird-hal-macros)
+   Compiling weird-hal v0.1.0 (/workspace/.tools/projects/wbig12/vendor/weird-hal)
+   Compiling weird-board-config v0.1.0 (/workspace/.tools/projects/wbig12/vendor/weird-hal/crates/weird-board-config)
+   Compiling app v0.1.0 (/workspace/.tools/projects/wbig12)
+    Finished `release` profile [optimized + debuginfo] target(s) in 8.59s
+Checked 4236 SRAM bytes for diretta: /workspace/.tools/projects/wbig12/target/weirdo/prototype/riscv32imac-unknown-none-elf/release/app
+Downloading https://github.com/weirdparts/weirdo/releases/download/ag32-fabric-2026.12.08-r1/ag32-fabric-2026.12.08-r1-aarch64-apple-darwin.tar.xz
+Building fabric (3 cores)
+Building fabric (placement seeds 1, 2, 3, 4, 5, 6, 7, 8, 4 at a time)
+Fabric built with placement seed 3
+Fabric image: /workspace/.tools/projects/wbig12/target/weirdo/prototype/fabric-431fbfaa8e18a323/fabric.bin
+AG32 RISC-V running: device 0x40200001, misa 0x40801125, PC 0x20000180
+Fabric configured, clocked from its PLL
+boot: b'\x00big up\r\n'
+r 1 b'round 00000001 000003e8 1cfb226b 1cfb226b 00000000 \r\n'
+r 2 b'round 00000002 000003e8 75a79108 75a79108 00000000 \r\n'
+r 3 b'round 00000003 000003e8 0139646a 0139646a 00000000 \r\n'
+r 4 b'round 00000004 000003e8 22be14d4 22be14d4 00000000 \r\n'
+r 5 b'round 00000005 000003e8 c3aca6c8 c3aca6c8 00000000 \r\n'
+r 6 b'round 00000006 000003e8 4c45338b 4c45338b 00000000 \r\n'
+r 7 b'round 00000007 000003e8 0c4af4fd 0c4af4fd 00000000 \r\n'
+r 8 b'round 00000008 000003e8 27e4665c 27e4665c 00000000 \r\n'
+r 9 b'round 00000009 000003e8 adc221f5 adc221f5 00000000 \r\n'
+r 10 b'round 0000000a 000003e8 d828b24a d828b24a 00000000 \r\n'

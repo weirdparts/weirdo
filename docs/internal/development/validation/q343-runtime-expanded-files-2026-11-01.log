@@ -1,0 +1,305 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.06s
+     Running unittests src/lib.rs (target/debug/deps/weirdo-070b2ea57136a7b7)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/weirdo-145a8e934b0cc00c)
+
+running 1 test
+deploy: read size /main.py
+deploy: 315 ms, ok
+deploy: read size /weirdo-file-probe.bin
+deploy: 327 ms, ok
+deploy: read size /weirdo-main-ran.txt
+deploy: 326 ms, ok
+deploy: read size /weird-validation.txt
+deploy: 343 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 702 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 711 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 711 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 711 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 712 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 773 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 691 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 711 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 711 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 712 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 779 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 691 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 712 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 712 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 712 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 781 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 691 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 712 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 713 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 712 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 376 ms, ok
+fs ["put", "/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/.tmpBSZvZu/data.bin", "/weirdo-file-probe.bin"]: exit status: 0
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application.
+deploy: read size /.weirdo-deploy/owner
+deploy: 329 ms, ok
+deploy: read size /.weirdo-packages.json
+deploy: 334 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 462 ms, ok
+deploy: read size /weirdo-file-probe.bin
+deploy: 342 ms, ok
+deploy: read size /.weirdo-upload-weirdo-file-probe.bin
+deploy: 358 ms, ok
+deploy: create file /.weirdo-upload-weirdo-file-probe.bin
+deploy: 121 ms, ok
+deploy: append chunk /.weirdo-upload-weirdo-file-probe.bin
+deploy: 609 ms, ok
+deploy: append chunk /.weirdo-upload-weirdo-file-probe.bin
+deploy: 480 ms, ok
+deploy: append chunk /.weirdo-upload-weirdo-file-probe.bin
+deploy: 507 ms, ok
+deploy: append chunk /.weirdo-upload-weirdo-file-probe.bin
+deploy: 540 ms, ok
+deploy: read size /.weirdo-upload-weirdo-file-probe.bin
+deploy: 423 ms, ok
+deploy: read chunk /.weirdo-upload-weirdo-file-probe.bin
+deploy: 712 ms, ok
+deploy: read chunk /.weirdo-upload-weirdo-file-probe.bin
+deploy: 735 ms, ok
+deploy: read chunk /.weirdo-upload-weirdo-file-probe.bin
+deploy: 734 ms, ok
+deploy: read chunk /.weirdo-upload-weirdo-file-probe.bin
+deploy: 733 ms, ok
+deploy: rename /.weirdo-upload-weirdo-file-probe.bin
+deploy: 601 ms, ok
+deploy: read size /weirdo-file-probe.bin
+deploy: 418 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 738 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 702 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 722 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 722 ms, ok
+MicroPython is at the REPL; use weirdo monitor.
+
+fs ["put", "/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/.tmpBSZvZu/data.bin", "/weirdo-file-probe.bin"]: exit status: 1
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application.
+deploy: read size /.weirdo-deploy/owner
+deploy: 415 ms, ok
+deploy: read size /.weirdo-packages.json
+deploy: 437 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 487 ms, ok
+deploy: read size /weirdo-file-probe.bin
+deploy: 431 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 696 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 718 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 717 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 717 ms, ok
+Error: /weirdo-file-probe.bin exists; use --force to replace it
+
+fs ["get", "/weirdo-file-probe.bin", "/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/.tmpBSZvZu/download.bin"]: exit status: 0
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application.
+deploy: read size /weirdo-file-probe.bin
+deploy: 418 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 707 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 718 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 717 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 717 ms, ok
+MicroPython is at the REPL; use weirdo monitor.
+
+fs ["get", "/weirdo-file-probe.bin", "/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/.tmpBSZvZu/download.bin"]: exit status: 1
+Error: local destination exists; use --force
+
+fs ["put", "/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/.tmpBSZvZu/data.bin", "/weirdo-file-probe.bin", "--force"]: exit status: 0
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application.
+deploy: read size /.weirdo-deploy/owner
+deploy: 415 ms, ok
+deploy: read size /.weirdo-packages.json
+deploy: 437 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 487 ms, ok
+deploy: read size /weirdo-file-probe.bin
+deploy: 431 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 696 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 718 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 717 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 717 ms, ok
+deploy: read size /.weirdo-upload-weirdo-file-probe.bin
+deploy: 453 ms, ok
+deploy: create file /.weirdo-upload-weirdo-file-probe.bin
+deploy: 199 ms, ok
+deploy: append chunk /.weirdo-upload-weirdo-file-probe.bin
+deploy: 155 ms, ok
+deploy: read size /.weirdo-upload-weirdo-file-probe.bin
+deploy: 479 ms, ok
+deploy: read chunk /.weirdo-upload-weirdo-file-probe.bin
+deploy: 225 ms, ok
+deploy: rename /.weirdo-upload-weirdo-file-probe.bin
+deploy: 727 ms, ok
+deploy: read size /weirdo-file-probe.bin
+deploy: 485 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 211 ms, ok
+MicroPython is at the REPL; use weirdo monitor.
+
+fs ["get", "/weirdo-file-probe.bin", "/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/.tmpBSZvZu/download.bin", "--force"]: exit status: 0
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application.
+deploy: read size /weirdo-file-probe.bin
+deploy: 486 ms, ok
+deploy: read chunk /weirdo-file-probe.bin
+deploy: 215 ms, ok
+MicroPython is at the REPL; use weirdo monitor.
+
+fs ["rm", "/weirdo-file-probe.bin"]: exit status: 0
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application.
+deploy: read size /.weirdo-deploy/owner
+deploy: 484 ms, ok
+deploy: read size /.weirdo-packages.json
+deploy: 516 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 504 ms, ok
+deploy: remove file /weirdo-file-probe.bin
+deploy: 440 ms, ok
+MicroPython is at the REPL; use weirdo monitor.
+
+fs ["put", "/var/folders/jf/tk_tr06d1tx4zm_5kzptg4sm0000gn/T/.tmpBSZvZu/data.bin", "/main.py", "--restart"]: exit status: 0
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application.
+deploy: read size /.weirdo-deploy/owner
+deploy: 487 ms, ok
+deploy: read size /.weirdo-packages.json
+deploy: 520 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 505 ms, ok
+deploy: read size /main.py
+deploy: 487 ms, ok
+deploy: read size /.weirdo-upload-main.py
+deploy: 501 ms, ok
+deploy: create file /.weirdo-upload-main.py
+deploy: 124 ms, ok
+deploy: append chunk /.weirdo-upload-main.py
+deploy: 257 ms, ok
+deploy: read size /.weirdo-upload-main.py
+deploy: 538 ms, ok
+deploy: read chunk /.weirdo-upload-main.py
+deploy: 435 ms, ok
+deploy: rename /.weirdo-upload-main.py
+deploy: 880 ms, ok
+deploy: read size /main.py
+deploy: 559 ms, ok
+deploy: read chunk /main.py
+deploy: 423 ms, ok
+Soft reset requested.
+
+deploy: read size /weirdo-main-ran.txt
+deploy: 593 ms, ok
+deploy: read chunk /weirdo-main-ran.txt
+deploy: 253 ms, ok
+deploy: read size /weird-validation.txt
+deploy: 657 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 768 ms, ok
+deploy: read chunk /weird-validation.txt
+test deploy::tests::hardware_application_files has been running for over 60 seconds
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 850 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 768 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 857 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 768 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 858 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 769 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 789 ms, ok
+deploy: read chunk /weird-validation.txt
+deploy: 451 ms, ok
+fs ["rm", "/weirdo-main-ran.txt"]: exit status: 0
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application.
+deploy: read size /.weirdo-deploy/owner
+deploy: 593 ms, ok
+deploy: read size /.weirdo-packages.json
+deploy: 642 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 533 ms, ok
+deploy: remove file /weirdo-main-ran.txt
+deploy: 547 ms, ok
+MicroPython is at the REPL; use weirdo monitor.
+
+fs ["rm", "/main.py", "--restart"]: exit status: 0
+Connecting to MicroPython on /dev/cu.usbserial-110; interrupting the application.
+deploy: read size /.weirdo-deploy/owner
+deploy: 596 ms, ok
+deploy: read size /.weirdo-packages.json
+deploy: 646 ms, ok
+deploy: read chunk /.weirdo-packages.json
+deploy: 535 ms, ok
+deploy: remove file /main.py
+deploy: 539 ms, ok
+Soft reset requested.
+
+APPLICATION_FILES_PASS: binary roundtrip, overwrite refusals, update, filesystem main.py, cleanup, saved file
+test deploy::tests::hardware_application_files ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 84 filtered out; finished in 80.54s
+

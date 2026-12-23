@@ -1,0 +1,84 @@
+# memory_libmap library for the AGRV2K 9-Kibit block RAM.
+# Writable full words use x18; SERV has a separate x2 write-A/read-B shape.
+# Read-only memories retain the narrower physical width choices.
+#
+# OLD selects the native read-first baseline. NEW and NO_CHANGE are logical
+# choices implemented by ag32_brams_map.v with same-edge forwarding/hold logic.
+# Q32/X13Y4/HSE8/10-MHz Port-A full-word probes qualify these logical policies;
+# this does not qualify native write-through bits, Port-B writes, cross-port
+# collisions, arbitrary clock relationships or memory startup contents.
+# See docs/internal/development/validation/ag32-read-policies-2026-12-10.
+#
+# Registered dynamic x18 byte enables use the separate MASK18 block. Its RTL
+# must stage data, address, mask and strobe explicitly; the mapper adds no
+# hidden ingress pipeline. Narrow writes retain their separate admission and
+# address-selected data-window checks.
+ram block $__ALTA_BRAM9K_ {
+	# Maximum address width is for the narrowest mode.  x18 uses nine of
+	# these bits (512 words); narrow modes use progressively more.  Declaring
+	# this as 9 incorrectly told memory_libmap that a 512x2 RAM was too deep.
+	abits 13;
+	# The macro is physically 9 Kibit and supports narrower port modes.  Listing
+	# only 18 made Yosys spill SERV's 512x2 register file into 1024 fabric FFs.
+	# Keep the proven x18 mode and admit the narrow modes used by vendor SERV
+	# netlists; memory_libmap pads the data port to the selected physical width.
+	widths 1 2 4 9 18 per_port;
+	cost 64;
+	init any;
+	port srsw "A" "B" {
+		width 18;
+		clock anyedge;
+		clken;
+		# Keep the libmap choices and their existing synthesis topology.
+		# The techmap implements NEW and NO_CHANGE in logic around native OLD.
+		# Read-first controls and both corrected policies are separately tested.
+		portoption "WRITEMODE" "OLD" { rdwr old; }
+		portoption "WRITEMODE" "NEW" { rdwr new; }
+		portoption "WRITEMODE" "NO_CHANGE" { rdwr no_change; }
+		rdinit any;
+	}
+}
+# Separate costlier block: full-word writes retain their existing mapping.
+# Native masks require registered ingress, checked by the source packer.
+ram block $__ALTA_BRAM9K_MASK18_ {
+	abits 9;
+	width 18;
+	byte 9;
+	cost 65;
+	init any;
+	port srsw "A" {
+		clock posedge;
+		clken;
+		rdwr old;
+		# The native map does not implement a programmable read-register INIT.
+		rdinit zero;
+	}
+}
+ram block $__ALTA_BRAM9K_DP2_ {
+	abits 13;
+	widths 1 2 4 9 18 per_port;
+	cost 62;
+	init any;
+	port sw "A" {
+		width 2;
+		clock anyedge;
+		clken;
+	}
+	port sr "B" {
+		width 2;
+		clock anyedge;
+		clken;
+		rdinit any;
+	}
+}
+ram block $__ALTA_BRAM9K_ROM_ {
+	abits 13;
+	widths 1 2 4 9 18 per_port;
+	cost 60;
+	init any;
+	port sr "A" "B" {
+		clock anyedge;
+		clken;
+		rdinit any;
+	}
+}

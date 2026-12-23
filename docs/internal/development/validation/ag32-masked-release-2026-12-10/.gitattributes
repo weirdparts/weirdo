@@ -1,0 +1,3 @@
+hardware/*/*.txt -text -diff
+wbig12-rounds.txt -text -diff
+negative/*round.txt -text -diff

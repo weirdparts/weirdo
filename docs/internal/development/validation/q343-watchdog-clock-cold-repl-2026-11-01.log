@@ -1,0 +1,94 @@
+Traceback (most recent call last):
+  File "main.py", line 21, in <module>
+KeyboardInterrupt: 
+MicroPython v1.29.0 on 2026-08-24; guition-jc4827q343 with D121BAV
+>>> 
+>>> 
+MicroPython v1.29.0 on 2026-08-24; guition-jc4827q343 with D121BAV
+>>> print('REPL' + '_OK', 6 * 7)
+REPL_OK 42
+>>> 
+>>> 
+>>> 
+MicroPython v1.29.0 on 2026-08-24; guition-jc4827q343 with D121BAV
+>>> print('BREAK' + '_OK')
+BREAK_OK
+>>> import gc; x = [list(range(64)) for _ in range(48)]; gc.collect(); print('GC' + '_OK', len(x)); del x; gc.collect()
+GC_OK 48
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "<string>", line 1, in <module>
+KeyboardInterrupt: 
+>>> import time; print('LOOP' + '_START'); time.sleep_ms(60000)
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+KeyboardInterrupt: 
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "<string>", line 1, in <module>
+KeyboardInterrupt: 
+>>> print('QUEUED' + '_OK')
+QUEUED_OK
+>>> print('LOOP' + '_START'); exec('while True: pass')
+LOOP_START
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "<string>", line 1, in <module>
+KeyboardInterrupt: 
+>>> xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+>>> print(input('INPUT:'))
+INPUT:buffered text
+buffered text
+>>> import micropython; micropython.kbd_intr(4); print('ALT' + '_START'); exec('while True: pass')
+ALT_START
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "<string>", line 1, in <module>
+KeyboardInterrupt: 
+>>> 
+raw REPL; CTRL-B to exit
+>OK
+MPY: soft reboot
+raw REPL; CTRL-B to exit
+>OKRAW_OK 56
+>
+MicroPython v1.29.0 on 2026-08-24; guition-jc4827q343 with D121BAV
+>>> 
+MPY: soft reboot
+Traceback (most recent call last):
+  File "main.py", line 21, in <module>
+KeyboardInterrupt: 
+MicroPython v1.29.0 on 2026-08-24; guition-jc4827q343 with D121BAV
+>>> print('DISPLAY' + '_OK', display.size())
+DISPLAY_OK (480, 272)
+>>> 
+MPY: soft reboot
+Traceback (most recent call last):
+  File "main.py", line 21, in <module>
+KeyboardInterrupt: 
+MicroPython v1.29.0 on 2026-08-24; guition-jc4827q343 with D121BAV
+>>> print('DISPLAY' + '_OK', display.size())
+DISPLAY_OK (480, 272)
+>>> 
+MPY: soft reboot
+Traceback (most recent call last):
+  File "main.py", line 19, in <module>
+KeyboardInterrupt: 
+MicroPython v1.29.0 on 2026-08-24; guition-jc4827q343 with D121BAV
+>>> print('DISPLAY' + '_OK', display.size())
+DISPLAY_OK (480, 272)
+>>> from weird import board; import gc; d = display; t = touch; print('OBJECTS' + '_OPEN')
+OBJECTS_OPEN
+>>> assert len(board.displays()) == 1; assert len(board.touches()) == 1; gc.collect(); assert d.size() == (480, 272); print('OWNERS' + '_OK')
+OWNERS_OK
+>>> import weird; d.deinit(); d = board.display() if hasattr(board, 'display') else weird.display.Display(0); t.deinit(); t = board.touch() if hasattr(board, 'touch') else weird.touch.Touch(0); print('DEVICES' + '_OK', d.size())
+DEVICES_OK (480, 272)
+>>> checkfile = open('/weird-validation.txt'); assert checkfile.read() == 'weird storage persistence\n' * 200; checkfile.close(); print('PERSISTENCE' + '_OK')
+PERSISTENCE_OK
+>>> 
+MPY: soft reboot

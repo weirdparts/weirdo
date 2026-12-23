@@ -1,0 +1,12 @@
+   Compiling weird-chip-config v0.1.0 (/workspace/.tools/projects/wbig12/vendor/weird-hal/crates/weird-chip-config)
+   Compiling weird-hal-agm v0.1.0 (/workspace/.tools/projects/wbig12/vendor/weird-hal/crates/weird-hal-agm)
+   Compiling weird-hal-macros v0.1.0 (/workspace/.tools/projects/wbig12/vendor/weird-hal/crates/weird-hal-macros)
+   Compiling weird-board-config v0.1.0 (/workspace/.tools/projects/wbig12/vendor/weird-hal/crates/weird-board-config)
+   Compiling weird-hal v0.1.0 (/workspace/.tools/projects/wbig12/vendor/weird-hal)
+   Compiling app v0.1.0 (/workspace/.tools/projects/wbig12)
+    Finished `release` profile [optimized + debuginfo] target(s) in 2.08s
+Checked 4236 SRAM bytes for diretta: /workspace/.tools/projects/wbig12/target/weirdo/prototype/riscv32imac-unknown-none-elf/release/app
+Building fabric (3 cores)
+Building fabric (placement seeds 1, 2, 3, 4, 5, 6, 7, 8, 4 at a time)
+Fabric built with placement seed 3
+Fabric image: /workspace/.tools/projects/wbig12/target/weirdo/prototype/fabric-cc72c82044b6a454/fabric.bin

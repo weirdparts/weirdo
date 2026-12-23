@@ -1,0 +1,23 @@
+[package]
+license = "MIT OR Apache-2.0"
+name = "weird-board-guition-jc4827q343"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+nor = ["weird-hal/nor"]
+default = []
+embedded-graphics = ["weird-hal/embedded-graphics"]
+async = ["weird-hal/async"]
+embassy = ["weird-hal/embassy"]
+rt = ["weird-hal/rt"]
+embassy-time-driver = ["embassy", "rt", "weird-hal/embassy-time-driver"]
+
+[dependencies]
+weird-hal = { path = "../..", default-features = false, features = ["d121bav"] }
+
+[build-dependencies]
+weird-board-config = { path = "../../crates/weird-board-config" }

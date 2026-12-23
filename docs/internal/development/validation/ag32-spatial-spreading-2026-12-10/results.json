@@ -1,0 +1,61 @@
+{
+  "parent_commit": "8d66ebf455e09b1ce31f07915dc0af0851479f7f",
+  "source_patch_sha256": "4b07d71fd8f6a92baa1f8e5d3046a414058fb5b0596143b9158f1a4f7689d5a4",
+  "patch_format": "git diff --unified=0; apply with git apply --unidiff-zero",
+  "golden_images": {
+    "direct18": "9349cba3b72caebd808b350b3fe0ea99b44d7832a523f496aec009aeed3efebe",
+    "masked18": "013231daa25b78175eb098d1f5269e8e1ca115b40d12d397c8986d8934dce9a7",
+    "wadcs": "91a360ce6ed388e0de236e34358529e8fbab315caf4fae2b554bfb7366835d1e",
+    "wcp1": "bda3f47c758df36f91fb3ab6c7303e5014b66f8d6583676fb704deea53c9ba8c",
+    "word16": "b1d16db99cb4bb8bfa32111d85c555602c34257a6c91a097894a75298f2782ce",
+    "wuart": "7ca6f8c30cc6007a9f170f701b8eb37d18450e7df04e19a430481b62703b8eea",
+    "wusbo": "2d9926c33a747c5856800e038ef92d31eac40eaa799fbbfec00f681571b4ca08"
+  },
+  "baseline_binary_sha256": {
+    "agrv2k-pnr": "828c7b17f37ff47a9f993705922f9c40b4380513628a9986d7052f5988e0f22c",
+    "ag32-fabric": "eac86087778facd48184465f42b49a6c4cccca6218887d483e7d58e7d431e0f2",
+    "agrv2k-emit": "dcce958c5b33aa5569d79745944e3f871252f751e1eb3d32146349d182ba4836",
+    "agrv2k-bitgen": "fa4b7752548e01e84ba9f06f5e51e2de46182364bf3fafca940473c9b7dbf127"
+  },
+  "candidate_binary_sha256": {
+    "agrv2k-pnr": "ce163fc889057deefd05781a5af67d75a0cf14f717b1255c9a746988495995a2",
+    "ag32-fabric": "94f50baccc0ad6a14e901eb508cb624de9a922686f5272f3b0896d5755b3f99e",
+    "agrv2k-emit": "dcce958c5b33aa5569d79745944e3f871252f751e1eb3d32146349d182ba4836",
+    "agrv2k-bitgen": "fa4b7752548e01e84ba9f06f5e51e2de46182364bf3fafca940473c9b7dbf127"
+  },
+  "inputs": {
+    "inputs/wbig10n/request.json": "a829d43ae8216131064bb2cb86a2fbf17300c445ab87a1e549f06ab506c3f0a3",
+    "inputs/wbig10n/top.v": "23d15e3d6d65adff5a87081610c79793861a17af53a1fe0d55786e3d357d1a5a",
+    "inputs/wbig10n/board.pcf": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43",
+    "inputs/wbig12/request.json": "7b58ef20b06e4fed1209e7229f7fa05222b8665fcb8c9c6b39912d14c146c1e3",
+    "inputs/wbig12/top.v": "4bc1bcfc7c6913f953eafe7d545aa767d647e3a6a2a44c2b2e2e965d1ac16652",
+    "inputs/wbig12/board.pcf": "92314e59cdd957fb2859bfdd9b04a85c1b2da922aa41d59a925f0fa1b9c2cf43"
+  },
+  "parity": {
+    "initial_passed": 1232,
+    "initial_storage_failures": 4,
+    "rechecked_passed": 4,
+    "total_cases_passed": 1236
+  },
+  "hardware": {
+    "spatial_image_rounds": 10,
+    "restored_wbig12_rounds": 10,
+    "bad": 0
+  },
+  "commands": [
+    "CARGO_TARGET_DIR=/tmp/ag32-auto-place/target cargo test --release -p weird-agrv2k --lib",
+    "CARGO_TARGET_DIR=/tmp/ag32-auto-place/target cargo build --release -p weird-agrv2k --bins",
+    "python3 /tmp/ag32-spatial-place/prepare.py",
+    "agrv2k-pnr --meta spatial/attempt.meta.json --write spatial/routed.json",
+    "agrv2k-bitgen spatial/routed.json spatial/fabric.bin --data crates/weird-agrv2k/data",
+    "python3 /tmp/ag32-spatial-place/check-live-feedback.py",
+    "python3 /tmp/ag32-spatial-place/replay-wbig12.py",
+    "/workspace/.tools/venv/bin/python /tmp/ag32-spatial-place/load-spatial.py /tmp/ag32-spatial-place/spatial/fabric.bin wbig10n-seed7",
+    "python3 /tmp/ag32-release-1210-r1b/run-managed.py wbig12 run /tmp/ag32-release-1210-r1b/managed/wbig12/target/weirdo/prototype/riscv32imac-unknown-none-elf/release/app --no-monitor",
+    "CARGO_TARGET_DIR=/tmp/ag32-auto-place/target cargo test --release -p weird-agrv2k --test parity --test fabric_builds --bin agrv2k-pnr",
+    "CARGO_TARGET_DIR=/tmp/ag32-auto-place/target cargo test --release -p weird-agrv2k --test parity -- --exact front_build_ladder_e2e::lfsr_freeze_capture_builds_without_ownership_collision front_build_ladder_e2e::physical_pcf_combination_builds_fully_mapped front_build_ladder_e2e::physical_pcf_multilut_chain_maps_every_pip logic_io_logic::pnr_user_fixed_unreachable_output_bel_fails_placer_legality",
+    "CARGO_TARGET_DIR=/tmp/ag32-auto-place/target cargo clippy --release -p weird-agrv2k --all-targets -- -D warnings",
+    "CARGO_TARGET_DIR=/tmp/ag32-auto-place/target cargo fmt --all -- --check",
+    "scripts/check-docs.sh"
+  ]
+}

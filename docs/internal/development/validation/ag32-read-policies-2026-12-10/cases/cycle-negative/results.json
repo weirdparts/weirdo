@@ -1,0 +1,11 @@
+{
+  "rounds": [
+    {
+      "policy": 1,
+      "comparisons": 10000000,
+      "bad": 10000000
+    }
+  ],
+  "negative": true,
+  "passed": true
+}

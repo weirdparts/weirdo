@@ -1,0 +1,26 @@
+---
+type Props = {
+  board?: 'chiare' | 'diretta'
+  runtime: 'arduino' | 'rust' | 'embassy' | 'micropython'
+}
+const names = { arduino: 'Arduino', rust: 'Rust', embassy: 'Embassy', micropython: 'MicroPython' }
+const { board, runtime } = Astro.props
+const targets = board ? [board] : ['chiare', 'diretta']
+const enabled = import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true'
+---
+{enabled && <div class="not-content ide-start">
+  <p>Open a fresh {names[runtime]} starter in the browser IDE. Select <strong>Build</strong> to {runtime === 'micropython' ? 'package the script. Python errors appear over serial when you run it on Diretta.' : 'check the code without connecting a board.'}</p>
+  <div class="ide-links">
+  {targets.map(target => (
+    <a href={`https://app.weirdware.net/new/${target}/${runtime}`} target="_blank" rel="noreferrer">
+      Open {target === 'chiare' ? 'Chiare' : 'Diretta'} starter <span aria-hidden="true">↗</span>
+    </a>
+  ))}
+  </div>
+</div>}
+<style>
+.ide-start { margin-block: 1.25rem; padding: 1rem; border-left: 3px solid var(--weird-link-text); background: var(--sl-color-gray-6); }
+.ide-links { margin-top:.75rem; display:flex; flex-wrap:wrap; gap:0.75rem; }
+.ide-links a { color:var(--sl-color-text-accent); border:1px solid currentColor; border-radius:.5rem; padding:.45rem .85rem; margin:0; text-decoration:none; font-weight:600; }
+.ide-links a:hover { background:var(--weird-link-bg); color:var(--weird-link-ink); }
+</style>

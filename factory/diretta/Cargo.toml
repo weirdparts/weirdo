@@ -1,0 +1,26 @@
+[package]
+name = "diretta-loader"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+default = ["ag32vf303kcu6"]
+ag32vf303kcu6 = ["weird-hal/ag32vf303kcu6"]
+
+[dependencies]
+weird-hal = { path = "../..", default-features = false, features = ["rt"] }
+weird-flash-protocol = { path = "../../crates/weird-flash-protocol" }
+
+[build-dependencies]
+weird-board-config = { path = "../../crates/weird-board-config" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = 2
+panic = "abort"
