@@ -96,6 +96,10 @@ esac
 cp -R "$WORK/tcl-root/opt/tcl/." "$DEPS/"
 sed -i.orig "s|/opt/tcl|$DEPS|g" "$DEPS/lib/pkgconfig/tcl.pc" "$DEPS/lib/tclConfig.sh"
 
+# Tcl on macOS adds a host /usr/local/include search path, which may
+# not exist on Apple silicon. Use only the staged Tcl headers for Yosys.
+sed -i.bak 's|^Cflags:.*|Cflags: -I${includedir}|' "$DEPS/lib/pkgconfig/tcl.pc"
+
 fetch "$YOSYS_URL" yosys.tar.gz "$YOSYS_SHA256" 0
 if [ -n "${GLIBC:-}" ]; then
     # CMake would add the directory of flex's FlexLexer.h, on Linux the

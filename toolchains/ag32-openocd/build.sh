@@ -37,6 +37,7 @@ export SOURCE_DATE_EPOCH=1796601600 TZ=UTC LC_ALL=C ZERO_AR_DATE=1
 # relative to itself; the configured prefix is only a fallback.
 export CFLAGS="-O2 -ffile-prefix-map=$WORK=/build"
 
+install_target=install-strip
 case "$TARGET" in
 *-apple-darwin)
     arch=${TARGET%%-*}
@@ -54,7 +55,8 @@ case "$TARGET" in
         printf '#!/bin/sh\nfor a; do shift; case "$a" in --target=*) ;; *) set -- "$@" "$a" ;; esac; done\nexec zig cc -target %s "$@"\n' \
             "${TARGET%%-*}-linux-gnu.$GLIBC" >"$WORK/bin/cc"
         chmod +x "$WORK/bin/cc"
-        # The linker strips: install-strip would run the host's strip.
+        # The linker strips. Native strip cannot read the cross-target executable.
+        install_target=install
         export CC="$WORK/bin/cc" AR="zig ar" RANLIB="zig ranlib" LDFLAGS="-s"
     fi
     HOST="${TARGET%%-*}-linux-gnu"
@@ -124,7 +126,7 @@ pack "$WORK/source" openocd "$OUT/ag32-openocd-$VERSION-source.tar.xz"
         --enable-ftdi --enable-cmsis-dap --enable-cmsis-dap-v2 \
         --disable-capstone --disable-linuxgpiod --disable-werror \
         --disable-doxygen-html --disable-doxygen-pdf &&
-    make -j"$JOBS" >/dev/null && make install-strip DESTDIR="$WORK/stage" >/dev/null)
+    make -j"$JOBS" >/dev/null && make "$install_target" DESTDIR="$WORK/stage" >/dev/null)
 mv "$WORK/stage/opt/ag32-openocd" "$PREFIX"
 
 mkdir -p "$PREFIX/share/openocd/scripts/ag32" "$PREFIX/share/licenses"
