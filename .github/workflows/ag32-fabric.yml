@@ -20,12 +20,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15, target: aarch64-apple-darwin }
-          - { os: macos-15-intel, target: x86_64-apple-darwin }
+          - { os: macos-26, target: aarch64-apple-darwin }
+          - { os: macos-26-intel, target: x86_64-apple-darwin }
           - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, glibc: "2.28" }
           - { os: ubuntu-24.04, target: aarch64-unknown-linux-gnu, glibc: "2.28" }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -45,7 +45,7 @@ jobs:
       - name: Install the Yosys build tools (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install bison flex m4 cmake pkgconf
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install bison flex m4 cmake pkgconf
           echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix m4)/bin" >> "$GITHUB_PATH"

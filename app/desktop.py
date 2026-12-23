@@ -160,8 +160,10 @@ def main():
         binary = next(m["executable"] for m in map(json.loads, output.splitlines())
                       if m.get("executable") and m["target"]["name"] == "weirdo")
         shutil.copy2(binary, cli)
-        subprocess.run(["rustc", "--edition=2024", "-O", APP / "src-tauri/stdio.rs",
-                        "-o", cli.with_name(cli.name.replace("weirdo-", "weirdware-mcp-"))], check=True)
+        # rustc invoked directly does not inherit Cargo's path remapping.
+        subprocess.run(["rustc", "--edition=2024", "-O", "-C", "strip=symbols",
+                        "src-tauri/stdio.rs", "-o", cli.with_name(
+                            cli.name.replace("weirdo-", "weirdware-mcp-"))], cwd=APP, check=True)
         subprocess.run(["node", "build-starters.mjs"], cwd=APP, check=True,
                        env=dict(os.environ, WEIRDO=str(cli)))
         return
