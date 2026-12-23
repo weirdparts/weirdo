@@ -1,0 +1,36 @@
+# Preparing downloads
+
+Run these workflows from `main`. Build jobs have read-only repository access and
+receive no Apple credentials. Signing and publication are separate operations.
+
+1. Run **Apple signing** with **check**. This signs a temporary executable,
+   verifies the signature and requests submission history. It does not submit
+   the test binary or save artifacts. Tool output is suppressed, including on
+   failure. Debug runs are disabled.
+2. Dispatch **AG32 OpenOCD** and **AG32 fabric toolchain**. For each successful
+   run, dispatch **Apple signing** again, select `ag32-openocd` or `ag32-fabric`
+   and enter that build's numeric Actions run ID.
+3. Use the signed macOS archives and the original Linux archives. Include
+   checksums and the exact OpenOCD source archive. Confirm the archive versions
+   match the release tags. Verify downloads before pinning their SHA-256 hashes
+   in the CLI toolchain manifest. Never replace an already pinned release.
+4. After committing the new pins, run **CLI and desktop downloads**. Use that
+   build ID for **Apple signing** with `downloads`. Use the signed CLI and
+   stapled app archives on macOS. Use the original Linux and Windows packages.
+   The desktop downloads fetch development tools on first use.
+5. Check the release archives and licenses before publishing. Test the CLI in
+   an empty store and check the installed app on each supported platform.
+   Update Homebrew with the published SHA-256 hashes.
+
+## Apple credentials
+
+Restrict the GitHub environment `macos-signing` to the `main` branch. Store a
+base64 PKCS#12 export of one Developer ID Application identity and its private
+key in `APPLE_CERTIFICATE`, with the export password in
+`APPLE_CERTIFICATE_PASSWORD`. Use an App Store Connect team key. Put the Key ID
+in `APPLE_API_KEY`, the Issuer ID in `APPLE_API_ISSUER` and the original multiline
+key file in `APPLE_API_KEY_P8`. Never commit credentials or copy diagnostic
+output containing them into an issue.
+
+Published Developer ID signatures identify the signing organization. The private
+keys and the temporary test executable are never part of the downloads.

@@ -12,9 +12,8 @@ hidapi statically.
 - `agrv2k.cfg` (CMSIS-DAP probe) and `agrv2k-tigard.cfg` (Tigard) are
   installed as `ag32/…` on OpenOCD's script path; weirdo uses `ag32/agrv2k.cfg`
   unless `WEIRDO_AG32_PROBE_CFG` names another.
-- Releases are dated (`VERSION`). Push the tag `ag32-openocd-<date>` and
-  `.github/workflows/ag32-openocd.yml` publishes every host, then pin the
-  archives in a toolchain release manifest.
+- Releases are dated (`VERSION`). Run the [release checks](../../scripts/release/README.md)
+  before publishing `ag32-openocd-<date>` and pinning the final archives.
 
 OpenOCD is GPL-2.0 (`share/licenses` in each archive); libusb is LGPL-2.1 and
 hidapi BSD.

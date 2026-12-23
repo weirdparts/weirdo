@@ -1,9 +1,19 @@
 name: Apple signing
 on:
   workflow_dispatch:
+    inputs:
+      product:
+        description: Check credentials or sign a completed main build
+        type: choice
+        options: [check, ag32-fabric, ag32-openocd, downloads]
+        default: check
+      build:
+        description: Source Actions run ID (unused for a credential check)
+        type: string
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   sign:
@@ -18,12 +28,26 @@ jobs:
       - name: Refuse debug logging
         if: runner.debug == '1'
         run: exit 1
-      - name: Verify Developer ID and Notary API access
+      - name: Collect macOS candidates
+        if: inputs.product != 'check'
+        env:
+          PRODUCT: ${{ inputs.product }}
+          BUILD_ID: ${{ inputs.build }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release/candidates.sh
+      - name: Run private signing step
         if: runner.debug != '1'
         env:
+          PRODUCT: ${{ inputs.product }}
           APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
-        run: bash scripts/release/apple.sh check
+        run: bash scripts/release/apple.sh "$PRODUCT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: inputs.product != 'check'
+        with:
+          name: signed-${{ inputs.product }}
+          path: signed/*
+          if-no-files-found: error

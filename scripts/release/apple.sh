@@ -46,7 +46,72 @@ sign() {
     codesign --force --keychain "$keychain" --sign "$identity" --options runtime --timestamp "$@"
     codesign --verify --strict --verbose=2 "${!#}"
 }
+notarize() {
+    stage="Apple notarization"
+    xcrun notarytool submit "$1" "${auth[@]}" --wait --timeout 40m --output-format json > "$work/result.json"
+    [[ $(plutil -extract status raw "$work/result.json") == Accepted ]]
+    echo "Apple accepted the submission." >&3
+}
+package() {
+    COPYFILE_DISABLE=1 tar --no-xattrs --no-acls --uid 0 --gid 0 -cJf "$out/$1.tar.xz" "$1"
+}
+sign_candidates() {
+    local product=$1 arch target app bin root name archive
+    # The keychain and submission stay inside the private 0700 directory.
+    umask 022
+    out="$PWD/signed"
+    mkdir "$out"
+    for arch in aarch64 x86_64; do
+        target="$arch-apple-darwin"
+        stage="signing $target"
+        (
+            cd "candidates/$target"
+            if [[ $product == downloads ]]; then
+                app=Weirdware.app
+                bin="$app/Contents/MacOS"
+                sign --identifier net.weirdware.weirdo "$bin/weirdo"
+                sign --identifier net.weirdware.mcp "$bin/weirdware-mcp"
+                sign "$app"
+                codesign --verify --deep --strict "$app"
+                root="weirdo-$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")-$target"
+                mkdir "$root"
+                cp "$bin/weirdo" ../../LICENSE-{MIT,APACHE} "$root/"
+                # Submit the standalone CLI alongside the app using these exact bytes.
+                mkdir -p "$work/submit/$arch"
+                ditto "$app" "$work/submit/$arch/$app"
+                cp "$root/weirdo" "$work/submit/$arch/"
+            else
+                archive=("$product"-*-"$target".tar.xz)
+                root=${archive%.tar.xz}
+                name=ag32-fabric
+                if [[ $product == ag32-openocd ]]; then name=openocd; fi
+                sign --identifier "net.weirdware.$name" "$root/bin/$name"
+                mkdir -p "$work/submit/$arch"
+                cp "$root/bin/$name" "$work/submit/$arch/"
+            fi
+            package "$root"
+        )
+    done
+    ditto -c -k "$work/submit" "$work/submission.zip"
+    notarize "$work/submission.zip"
+    if [[ $product == downloads ]]; then
+        for arch in aarch64 x86_64; do
+            stage="stapling and assessing $arch"
+            app="candidates/$arch-apple-darwin/Weirdware.app"
+            xcrun stapler staple "$app"
+            xcrun stapler validate "$app"
+            spctl --assess --type execute "$app"
+            version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
+            ditto -c -k --keepParent "$app" "$out/Weirdware-$version-$arch-apple-darwin.zip"
+        done
+    fi
+    stage="checksums"
+    cd "$out"
+    for archive in *; do shasum -a 256 "$archive" > "$archive.sha256"; done
+    echo "Signed archives verified." >&3
+}
 case "$1" in
+    ag32-fabric|ag32-openocd|downloads) sign_candidates "$1" ;;
     check)
         # Exercise private key access without distributing or submitting anything.
         printf 'int main(void) {return 0;}\n' | xcrun clang -x c - -o "$work/check"

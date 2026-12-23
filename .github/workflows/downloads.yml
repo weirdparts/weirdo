@@ -1,0 +1,75 @@
+name: CLI and desktop downloads
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15, target: aarch64-apple-darwin, bundle: app }
+          - { os: macos-15-intel, target: x86_64-apple-darwin, bundle: app }
+          - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundle: deb }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, bundle: deb }
+          - { os: windows-2025, target: x86_64-pc-windows-msvc, bundle: nsis }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: app
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_RELEASE_DEBUG: '0'
+      CARGO_PROFILE_RELEASE_STRIP: 'true'
+      MACOSX_DEPLOYMENT_TARGET: '13.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.15.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install WebKit
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libudev-dev
+      - name: Select Xcode for the icon catalog
+        if: runner.os == 'macOS'
+        run: |
+          xcode=$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)
+          test -d "$xcode"
+          sudo xcode-select --switch "$xcode/Contents/Developer"
+      - name: Remove build paths from Rust diagnostics embedded in binaries
+        shell: python
+        run: |
+          import os
+          from pathlib import Path
+          paths = [(Path.cwd().parent, "src"), (Path.home() / ".cargo", "cargo")]
+          flags = " ".join(f"--remap-path-prefix={path}=/{name}" for path, name in paths)
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              print("RUSTFLAGS=" + flags, file=env)
+      - run: rustup target add wasm32-unknown-unknown
+      - run: pnpm install --frozen-lockfile
+      - run: python desktop.py sidecar
+      - run: node build-cli.mjs
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm exec vite build --mode desktop --outDir dist-desktop
+      - run: pnpm exec tauri build --no-sign --bundles ${{ matrix.bundle }} -- --locked
+      - run: python ../scripts/release/package.py ${{ matrix.target }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: app/downloads/*
+          if-no-files-found: error
