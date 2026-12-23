@@ -171,16 +171,16 @@ sha256 = "9cf2b8ef9616e94b0ea76cad603ff5a626a717eccc6e35a547522a83a4d44ecd"
 
 [hosts.aarch64-apple-darwin.ag32-openocd]
 url = "https://github.com/weirdparts/weirdo/releases/download/ag32-openocd-2026.12.07/ag32-openocd-2026.12.07-aarch64-apple-darwin.tar.xz"
-sha256 = "6dc6a26d03893c594ddd60d0d8f6ba1a403e8d83dcea119933c9eb5f4a625505"
+sha256 = "3b88aa5ac64fbb5d6722a5069fefd7b0340182db8735bd7ecd38474d32537a8f"
 
 [hosts.x86_64-apple-darwin.ag32-openocd]
 url = "https://github.com/weirdparts/weirdo/releases/download/ag32-openocd-2026.12.07/ag32-openocd-2026.12.07-x86_64-apple-darwin.tar.xz"
-sha256 = "ee465896c136574bb6db50208ac4c90ddd4c9ff4ee2e186a5c5f7a13edd59420"
+sha256 = "73f011a07e5964021a66866c1b7c72dea7abf7a0652d06b6ab4c2806c32d1e80"
 
 [hosts.x86_64-unknown-linux-gnu.ag32-openocd]
 url = "https://github.com/weirdparts/weirdo/releases/download/ag32-openocd-2026.12.07/ag32-openocd-2026.12.07-x86_64-unknown-linux-gnu.tar.xz"
-sha256 = "ca4fa6e0f3f3a3a445c16236768e6b6fd0518ebdc0d257091203f817600993e6"
+sha256 = "2308609fbac5a2beeb57755ccf5c3d68ad048df5c2b5ffc9f250df7206179320"
 
 [hosts.aarch64-unknown-linux-gnu.ag32-openocd]
 url = "https://github.com/weirdparts/weirdo/releases/download/ag32-openocd-2026.12.07/ag32-openocd-2026.12.07-aarch64-unknown-linux-gnu.tar.xz"
-sha256 = "006ef7f1cdbe8a2f8fe94a495cdea8ffc6e721ee3113527dee7775cab10f65f8"
+sha256 = "20912687e777c3276801a54ab410753507dd3588d6f5246412eec4236db48c51"
