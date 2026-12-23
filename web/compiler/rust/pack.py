@@ -111,7 +111,12 @@ def board_pack(temp, stage, work, board, mode, pack_files, *, flash=False):
                 continue
             with (sdk / name).open("xb") as dest:
                 dest.write(tar.extractfile(entry).read())
-    subprocess.run([lld.parent / "rust-objcopy", "--strip-debug", sdk / "runtime.o"], check=True)
+    # This tool runs outside Cargo, which normally supplies Rust's LLVM library path.
+    tools_env = os.environ.copy()
+    libdirs = [str(sysroot / "lib"), tools_env.get("LD_LIBRARY_PATH")]
+    tools_env["LD_LIBRARY_PATH"] = os.pathsep.join(filter(None, libdirs))
+    subprocess.run([lld.parent / "rust-objcopy", "--strip-debug", sdk / "runtime.o"],
+                   env=tools_env, check=True)
     build = project / "target/weirdo/prototype"
     resolved, = build.glob("resolved-*.toml")
     expected = tomllib.loads((HERE.parent / f"{board}.toml").read_text())
