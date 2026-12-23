@@ -65,13 +65,30 @@ async function start(t) {
 }
 
 const button = (p, name) => p.getByRole('button', { name, exact: true })
-async function source(p, code) {
+async function source(p, code, { paste = false } = {}) {
   const rev = await p.locator('footer').getAttribute('data-revision')
   await p.locator('.monaco-editor [role=textbox]').first().focus()
   await p.keyboard.press('ControlOrMeta+a')
-  await p.keyboard.insertText(code)
+  if (paste) {
+    // Paste large buffers as one editor transaction without using the system clipboard.
+    await p.evaluate((text) => {
+      const clipboardData = new DataTransfer()
+      clipboardData.setData('text/plain', text)
+      document.activeElement.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+      )
+    }, code)
+  } else await p.keyboard.insertText(code)
   await p.waitForFunction((rev) => document.querySelector('footer').dataset.revision !== rev, rev)
-  await p.locator('footer').getByText('Saved in browser', { exact: true }).waitFor()
+  await p
+    .locator('footer')
+    .getByText('Saved in browser', { exact: true })
+    .waitFor()
+    .catch(async (e) => {
+      const status = await p.locator('footer [role=status]').textContent()
+      const revision = await p.locator('footer').getAttribute('data-revision')
+      throw Error(`${e.message}\nSave status: ${status}, revision ${rev} → ${revision}`)
+    })
 }
 async function build(p) {
   await button(p, 'Build').click()
@@ -820,8 +837,7 @@ test('offline Diretta MicroPython builds changed source and imported modules int
       stdio: ['pipe', 'inherit', 'inherit'],
     })
   }
-  // Exercise the flash limit without relying on Monaco's handling of a single huge line.
-  await source(p, ('#' + 'x'.repeat(98) + '\n').repeat(370))
+  await source(p, '#' + 'x'.repeat(37000), { paste: true })
   assert.match(await build(p), /exceed the application slot/)
   assert.ok(await button(p, 'Flash…').isDisabled())
   assert.deepEqual(await p.evaluate(() => window.commands), [])
