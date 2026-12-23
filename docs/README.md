@@ -41,13 +41,12 @@ Worker because reverting code does not undo a database migration.
 Restrict the GitHub `production` environment to the `main` branch. Set
 both `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` as environment secrets. Use a Weirdware
 [account API token](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/)
-with permission to deploy both Workers and their assets, manage their
-custom domains under `weirdware.net` and apply migrations to the
-`weirdware-ide` database. Keep GitHub login and Better Auth secrets on the Worker.
+with permission to deploy both Workers and their assets and apply migrations
+to the `weirdware-ide` database. CI leaves the existing custom domains in place. Keep GitHub login and Better Auth secrets on the Worker.
 
 For a read-only check, run **Deploy websites** on `main` with **Check
 Cloudflare access without building or deploying** selected. It checks both
-Workers, their custom domains and the app database. Only a deployment tests
+Workers and the app database. Only a deployment tests
 write access.
 
 ### Manual deployment

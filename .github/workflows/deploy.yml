@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Check the Workers, custom domains and D1 database
+      - name: Check both Workers and the D1 database
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -164,7 +164,9 @@ jobs:
         run: |
           pnpm --dir app install --frozen-lockfile --ignore-scripts
           for site in app docs; do
-            (cd "$site" && ../app/node_modules/.bin/wrangler deploy --strict --no-autoconfig --dry-run)
+            # Deploy to the existing Workers without changing custom domain bindings.
+            jq 'del(.routes)' "$site/wrangler.jsonc" > "$site/wrangler.deploy.json"
+            (cd "$site" && ../app/node_modules/.bin/wrangler deploy --config wrangler.deploy.json --strict --no-autoconfig --dry-run)
           done
       - name: Skip superseded commits and stale reruns
         id: current
@@ -186,7 +188,7 @@ jobs:
           : "${CLOUDFLARE_ACCOUNT_ID:?Missing production account ID}"
           (cd app && node_modules/.bin/wrangler d1 migrations apply DB --remote)
           for site in app docs; do
-            (cd "$site" && ../app/node_modules/.bin/wrangler deploy --strict --no-autoconfig --message "$GITHUB_SHA")
+            (cd "$site" && ../app/node_modules/.bin/wrangler deploy --config wrangler.deploy.json --strict --no-autoconfig --message "$GITHUB_SHA")
           done
       - name: Verify production
         if: steps.current.outputs.deploy == 'true'
