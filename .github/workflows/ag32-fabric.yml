@@ -45,10 +45,25 @@ jobs:
       - name: Install the Yosys build tools (macOS)
         if: runner.os == 'macOS'
         run: |
-          HOMEBREW_NO_AUTO_UPDATE=1 brew install bison flex m4 cmake pkgconf
+          # The runners have CMake and pkg-config. Asking Homebrew to
+          # upgrade them can trigger a full CMake source build on Intel.
+          cmake --version
+          pkg-config --version
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install bison m4
           echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
-          echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix m4)/bin" >> "$GITHUB_PATH"
+
+          # Use the same Flex as Ubuntu. The system Flex is too old.
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o flex.tar.gz https://github.com/westes/flex/releases/download/v2.6.4/flex-2.6.4.tar.gz
+          echo 'e87aae032bf07c26f85ac0ed3250998c37621d95f8bd748b31f15b33c45ee995  flex.tar.gz' | shasum -a 256 -c -
+          tar -xzf flex.tar.gz
+          cd flex-2.6.4
+          export PATH="$(brew --prefix bison)/bin:$(brew --prefix m4)/bin:$PATH"
+          ./configure --quiet --disable-nls --prefix="$RUNNER_TEMP/flex"
+          make -C src -j4
+          make -C src install
+          echo "$RUNNER_TEMP/flex/bin" >> "$GITHUB_PATH"
       - name: Install the Yosys build tools (Linux)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y bison flex libfl-dev m4 cmake pkg-config
