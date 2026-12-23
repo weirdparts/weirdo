@@ -98,7 +98,7 @@ sed -i.orig "s|/opt/tcl|$DEPS|g" "$DEPS/lib/pkgconfig/tcl.pc" "$DEPS/lib/tclConf
 
 # Tcl on macOS adds a host /usr/local/include search path, which may
 # not exist on Apple silicon. Use only the staged Tcl headers for Yosys.
-sed -i.bak 's|^Cflags:.*|Cflags: -I${includedir}|' "$DEPS/lib/pkgconfig/tcl.pc"
+sed -i.bak 's|^[Cc][Ff]lags:.*|Cflags: -I${includedir}|' "$DEPS/lib/pkgconfig/tcl.pc"
 
 fetch "$YOSYS_URL" yosys.tar.gz "$YOSYS_SHA256" 0
 if [ -n "${GLIBC:-}" ]; then
@@ -107,7 +107,9 @@ if [ -n "${GLIBC:-}" ]; then
     cp "$(dirname "$(command -v flex)")/../include/FlexLexer.h" "$DEPS/include/"
     CMAKE_TARGET="$CMAKE_TARGET -DFLEX_INCLUDE_DIR=$DEPS/include"
 fi
-PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig" cmake -S "$WORK/yosys" -B "$WORK/build" -G "Unix Makefiles" \
+export PKG_CONFIG_PATH="$DEPS/lib/pkgconfig" PKG_CONFIG_LIBDIR="$DEPS/lib/pkgconfig"
+pkg-config --cflags --libs tcl
+cmake -S "$WORK/yosys" -B "$WORK/build" -G "Unix Makefiles" \
     -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF -DYOSYS_USE_BUNDLED_LIBS=ON \
     -DYOSYS_ENABLE_UNIT_TESTS=OFF -DYOSYS_WITHOUT_LIBFFI=ON -DYOSYS_WITHOUT_READLINE=ON \
     -DYOSYS_WITHOUT_EDITLINE=ON -DYOSYS_WITHOUT_SLANG=ON \

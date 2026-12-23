@@ -1,11 +1,7 @@
 name: AG32 OpenOCD
 
-# Pushing a tag ag32-openocd-<date> publishes that release for every host,
-# with the exact source built. The date must equal toolchains/ag32-openocd/VERSION.
-# A toolchain release manifest then pins the published archives by SHA-256.
+# Build candidates only. Release archives need signing before their hashes are pinned.
 on:
-  push:
-    tags: ["ag32-openocd-*"]
   pull_request:
     paths:
       - "toolchains/ag32-openocd/**"
@@ -46,9 +42,6 @@ jobs:
           printf '#!/bin/sh\nexec python3 -m ziglang "$@"\n' > "$HOME/.local/bin/zig"
           chmod +x "$HOME/.local/bin/zig"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-      - name: Check the version matches the tag
-        if: startsWith(github.ref, 'refs/tags/')
-        run: test "ag32-openocd-$(cat toolchains/ag32-openocd/VERSION)" = "${GITHUB_REF_NAME}"
       - run: sh toolchains/ag32-openocd/build.sh ${{ matrix.target }} dist
         env:
           GLIBC: ${{ matrix.glibc }}
@@ -59,18 +52,3 @@ jobs:
         with:
           name: ${{ matrix.target }}
           path: dist/*
-
-  publish:
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "OpenOCD for the AG32, from toolchains/ag32-openocd. GPL-2.0; the exact source is attached."

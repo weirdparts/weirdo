@@ -6,3 +6,6 @@ docs/internal/development/validation/ag32-read-policies-2026-12-10/source.patch 
 *.pdf binary
 # AG32 fabric device data: read byte-for-byte by the toolchain.
 crates/weird-agrv2k/data/** -text linguist-vendored
+
+# Compare generated board snapshots byte-for-byte on Windows as well.
+web/compiler/*/boards/*.toml text eol=lf

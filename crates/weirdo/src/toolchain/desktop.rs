@@ -58,10 +58,10 @@ fn install(home: &Path, bundle: &Path) -> Result<PathBuf> {
         );
     }
     // Concurrent releases can finish installing this exact seed first.
-    if let Err(e) = fs::rename(staging.path(), &dest) {
-        if !dest.is_dir() {
-            return Err(e.into());
-        }
+    if let Err(e) = fs::rename(staging.path(), &dest)
+        && !dest.is_dir()
+    {
+        return Err(e.into());
     }
     Ok(dest)
 }

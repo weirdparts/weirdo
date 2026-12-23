@@ -1,12 +1,7 @@
 name: AG32 fabric toolchain
 
-# Pushing a tag ag32-fabric-<date> publishes that release for every host.
-# The date must equal weird_agrv2k::VERSION. A toolchain release manifest then
-# pins the published archives by SHA-256. Pull requests that touch the engine
-# build the archives without publishing them.
+# Build candidates only. Release archives need signing before their hashes are pinned.
 on:
-  push:
-    tags: ["ag32-fabric-*"]
   pull_request:
     paths:
       - "crates/weird-agrv2k/**"
@@ -50,18 +45,13 @@ jobs:
       - name: Install the Yosys build tools (macOS)
         if: runner.os == 'macOS'
         run: |
-          brew install bison flex m4 cmake
+          brew install bison flex m4 cmake pkgconf
           echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix m4)/bin" >> "$GITHUB_PATH"
       - name: Install the Yosys build tools (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y bison flex m4 cmake
-      - name: Check the version matches the tag
-        if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          version=$(sed -n 's/^pub const VERSION: &str = "\(.*\)";$/\1/p' crates/weird-agrv2k/src/lib.rs)
-          test "ag32-fabric-$version" = "${GITHUB_REF_NAME}"
+        run: sudo apt-get update && sudo apt-get install -y bison flex libfl-dev m4 cmake pkg-config
       - run: sh scripts/package-ag32-fabric.sh ${{ matrix.target }} dist
         env:
           GLIBC: ${{ matrix.glibc }}
@@ -81,18 +71,3 @@ jobs:
         with:
           name: ${{ matrix.target }}
           path: dist/*
-
-  publish:
-    if: startsWith(github.ref, 'refs/tags/')
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "AG32 fabric toolchain $GITHUB_REF_NAME"
