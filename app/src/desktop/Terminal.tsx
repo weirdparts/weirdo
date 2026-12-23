@@ -113,21 +113,29 @@ function Pane({
           else setError('Shell exited. Open a new terminal to continue.')
         }
       }
-      key = await command<number>('terminal_open', {
+      // ConPTY can ask Ghostty for the cursor position before terminal_open
+      // returns. Queue replies and keystrokes until the session has a key.
+      const opened = command<number>('terminal_open', {
         id,
         cols: term.cols,
         rows: term.rows,
         output,
         profile,
       })
+      let writes = Promise.resolve()
+      term.onData((data) => {
+        writes = writes
+          .then(async () => {
+            const session = await opened
+            if (!closed) await command<void>('terminal_write', { key: session, data })
+          })
+          .catch(fail)
+      })
+      key = await opened
       if (closed) {
         void command('terminal_close', { key })
         return
       }
-      let writes = Promise.resolve()
-      term.onData((data) => {
-        writes = writes.then(() => command<void>('terminal_write', { key, data })).catch(fail)
-      })
       term.onResize(
         ({ cols, rows }) => void command('terminal_resize', { key, cols, rows }).catch(fail),
       )

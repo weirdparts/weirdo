@@ -75,15 +75,31 @@ impl Artifact {
             "tool archive is not cached (offline): {}",
             self.url
         );
-        eprintln!("Downloading {}", self.url);
+        let mirrors = mirrors(&self.url);
+        for url in &mirrors {
+            match self.fetch(cache, url, 120) {
+                Ok(temp) => {
+                    temp.persist(&path).map_err(|e| e.error)?;
+                    return Ok(path);
+                }
+                Err(error) => eprintln!("Mirror unavailable: {error}"),
+            }
+        }
+        let temp = self.fetch(cache, &self.url, 900)?;
+        temp.persist(&path).map_err(|e| e.error)?;
+        Ok(path)
+    }
+
+    fn fetch(&self, cache: &Path, url: &str, timeout: u64) -> Result<tempfile::NamedTempFile> {
+        eprintln!("Downloading {url}");
         let mut temp = tempfile::NamedTempFile::new_in(cache)?;
         let agent: ureq::Agent = ureq::Agent::config_builder()
-            .timeout_global(Some(Duration::from_secs(900)))
+            .timeout_global(Some(Duration::from_secs(timeout)))
             .build()
             .into();
-        let mut response = match agent.get(&self.url).call() {
-            Err(ureq::Error::StatusCode(404)) if github_release(&self.url).is_some() => {
-                private_release(&agent, &self.url)?
+        let mut response = match agent.get(url).call() {
+            Err(ureq::Error::StatusCode(404)) if github_release(url).is_some() => {
+                private_release(&agent, url)?
             }
             response => response.context("downloading tool archive")?,
         };
@@ -98,12 +114,10 @@ impl Artifact {
         temp.flush()?;
         ensure!(
             digest(temp.path())? == self.sha256,
-            "SHA-256 mismatch for {}; archive was not installed",
-            self.url
+            "SHA-256 mismatch for {url}; archive was not installed"
         );
         temp.as_file().sync_all()?;
-        temp.persist(&path).map_err(|e| e.error)?;
-        Ok(path)
+        Ok(temp)
     }
 
     pub fn unpack(&self, archive: &Path, destination: &Path) -> Result<()> {
@@ -149,6 +163,24 @@ impl Artifact {
         store::link(&entry, destination)?;
         tools.uses(&self.sha256)
     }
+}
+
+// These hosts can stall for the entire first build. Use the same verified
+// archives as CI and keep the pinned upstream URL as the final fallback.
+fn mirrors(url: &str) -> Vec<String> {
+    if let Some(path) = url.strip_prefix("https://ziglang.org/download/") {
+        if let Some((_, file)) = path.split_once('/')
+            && file.starts_with("zig-")
+            && !file.contains('/')
+        {
+            return ["https://zig.squirl.dev", "https://pkg.earth/zig"]
+                .map(|host| format!("{host}/{file}?source=weirdparts-weirdo"))
+                .into();
+        }
+    } else if let Some(file) = url.strip_prefix("https://ftp.gnu.org/gnu/make/") {
+        return vec![format!("https://mirrors.kernel.org/gnu/make/{file}")];
+    }
+    Vec::new()
 }
 
 /// Owner, repository, tag and file of a GitHub release asset URL.
@@ -266,6 +298,25 @@ fn unpack(reader: impl Read, destination: &Path) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn alternate_sources_are_limited_to_pinned_tool_hosts() {
+        let zig = mirrors("https://ziglang.org/download/0.16.0/zig-x86_64-linux-0.16.0.tar.xz");
+        assert_eq!(zig.len(), 2);
+        assert!(
+            zig.iter().all(
+                |url| url.ends_with("/zig-x86_64-linux-0.16.0.tar.xz?source=weirdparts-weirdo")
+            )
+        );
+        assert_eq!(
+            mirrors("https://ftp.gnu.org/gnu/make/make-4.4.1.tar.gz"),
+            ["https://mirrors.kernel.org/gnu/make/make-4.4.1.tar.gz"]
+        );
+        assert!(
+            mirrors("https://github.com/weirdparts/weirdo/releases/download/v0.1.0/tool")
+                .is_empty()
+        );
+        assert!(mirrors("https://example.org/ziglang.org/download/0.16.0/zig-test").is_empty());
+    }
     #[test]
     fn rejects_bad_cache_offline_and_unsafe_links() {
         let temp = tempfile::tempdir().unwrap();

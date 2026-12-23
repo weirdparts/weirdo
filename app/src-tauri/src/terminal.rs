@@ -159,7 +159,7 @@ fn interactive_shell() -> Result<()> {
     #[cfg(windows)]
     let cmd = {
         let mut c = CommandBuilder::new("cmd.exe");
-        c.args(["/c", "echo result-weirdo-pty-test"]);
+        c.args(["/d", "/c", "echo result-weirdo-pty-test"]);
         c
     };
     let mut child = p.slave.spawn_command(cmd)?;
@@ -172,12 +172,21 @@ fn interactive_shell() -> Result<()> {
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let mut all = String::new();
+        #[cfg(windows)]
+        let mut replied = false;
         let mut buf = [0; 1024];
         while let Ok(n) = read.read(&mut buf) {
             if n == 0 {
                 break;
             }
             all.push_str(&String::from_utf8_lossy(&buf[..n]));
+            // ConPTY requests the initial cursor position before starting cmd.
+            // In the app Ghostty answers this, but this test has no renderer.
+            #[cfg(windows)]
+            if !replied && all.contains("\x1b[6n") {
+                write.write_all(b"\x1b[1;1R").unwrap();
+                replied = true;
+            }
         }
         let _ = tx.send(all);
     });
@@ -190,6 +199,7 @@ fn interactive_shell() -> Result<()> {
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
     assert!(child.wait()?.success());
+    #[cfg(unix)]
     drop(write);
     drop(p.master);
     let all = rx.recv_timeout(std::time::Duration::from_secs(10))?;
