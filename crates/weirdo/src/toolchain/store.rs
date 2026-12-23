@@ -101,6 +101,8 @@ pub fn entry(home: &Path, key: &str, fill: impl FnOnce(&Path) -> Result<()>) -> 
 }
 
 fn read_only(path: &Path) -> Result<()> {
+    #[cfg(not(unix))]
+    let _ = path;
     #[cfg(unix)]
     for entry in fs::read_dir(path)? {
         use std::os::unix::fs::PermissionsExt;

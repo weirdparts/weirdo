@@ -54,9 +54,10 @@ impl Tools {
             command.arg("--offline");
         }
         run(&mut command)?;
-        let built = output.join(&self.host).join("release/weirdo-wch");
+        let name = format!("weirdo-wch{}", env::consts::EXE_SUFFIX);
+        let built = output.join(&self.host).join("release").join(&name);
         let published = output.join("bin").join(archive::digest(&built)?);
-        let helper = published.join("weirdo-wch");
+        let helper = published.join(name);
         if !helper.is_file() {
             fs::create_dir_all(&published)?;
             let temp = published.join("weirdo-wch.partial");

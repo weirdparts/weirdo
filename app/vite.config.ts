@@ -7,11 +7,22 @@ const headers = {
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Embedder-Policy': 'require-corp',
 }
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  resolve: {
+    alias:
+      mode === 'desktop'
+        ? ['Terminal', 'Device', 'Git', 'build'].map((name) => ({
+            find: new RegExp('^\\./' + name + '$'),
+            replacement: resolve(
+              'src/desktop/' + (name === 'build' ? 'compiler.ts' : name + '.tsx'),
+            ),
+          }))
+        : [],
+  },
   plugins: [react(), tailwind()],
   build: { license: { fileName: 'client-licenses.txt' } },
-  publicDir: '../web/compiler/pack',
+  publicDir: mode === 'desktop' ? false : '../web/compiler/pack',
   preview: { headers },
   server: { headers, fs: { allow: [resolve('..')] } },
   worker: { format: 'es' },
-})
+}))

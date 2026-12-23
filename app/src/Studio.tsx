@@ -1,3 +1,5 @@
+import { desktop, command } from './desktop/bridge'
+import { desktopProject, refreshDesktop } from './workspace'
 import { request } from './api'
 import { ColorModeSelect, modeNames, useColorMode } from './ColorMode'
 import { colorModes, type ColorMode } from '../colorMode'
@@ -76,6 +78,7 @@ const Shell = lazy(() => import('./Terminal'))
 type Panel = 'Output' | 'Problems' | 'Terminal' | 'Serial'
 const panels: Panel[] = ['Output', 'Problems', 'Terminal', 'Serial']
 function savedStatus(ws: Workspace) {
+  if (ws.native) return 'Saved to ' + ws.native.root
   return ws.folder && !changed(ws) ? 'Saved to ' + ws.folder.name : 'Saved in browser'
 }
 
@@ -86,7 +89,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [config, setConfig] = useState(() => validateConfig(board, initial.files))
   const runtime = runtimes[board.runtime]
   const main = entry(board.runtime, ws.files)
-  const hasCircuit = Object.keys(ws.files).some((k) => k.endsWith('.v'))
+  const hasCircuit = !desktop && Object.keys(ws.files).some((k) => k.endsWith('.v'))
   const synthesis = useRef<AbortController | undefined>(undefined)
   async function synth() {
     if (running || busy || !hasCircuit || board.id !== 'diretta') return
@@ -230,7 +233,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [jump, setJump] = useState<Location>()
   const [compilerErrors, setCompilerErrors] = useState<Diagnostic[]>([])
   const problems = useMemo(
-    () => [...config.diagnostics, ...compilerErrors],
+    () => (desktop ? compilerErrors : [...config.diagnostics, ...compilerErrors]),
     [config, compilerErrors],
   )
   const [menu, setMenu] = useState(false)
@@ -263,6 +266,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
       })
       .catch((e) => {
         saveError.current = true
+        if (updated.native && updated === current.current) {
+          current.current = { ...updated, recovery: true }
+          setWs(current.current)
+        }
         setStatus('Unsaved')
         setError(String(e))
       })
@@ -374,7 +381,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     if (!io && settingUp) return
     const snapshot = current.current
     const files = snapshot.files
-    const issues = validateConfig(resolveBoard(snapshot), files).diagnostics
+    const issues = desktop ? [] : validateConfig(resolveBoard(snapshot), files).diagnostics
     if (issues.length) {
       if (io) io.print(issues[0].message)
       else show('Problems')
@@ -392,6 +399,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
 
     const errors: Diagnostic[] = []
     try {
+      if (desktop) await ready()
       if (prepareOnly) {
         await compiler.prepare(snapshot, report)
         report(board.name + ' browser compiler ready.')
@@ -448,7 +456,41 @@ export default function Studio({ initial }: { initial: Workspace }) {
     if (saveError.current) throw Error('Export your unsaved draft before switching projects.')
     if (project.id !== ws.id) await navigate({ to: '/w/$id', params: { id: project.id } })
   }
+  async function ready() {
+    await last.current
+    if (saveError.current || current.current.recovery)
+      throw Error('Resolve pending disk changes first.')
+    if (desktop && (await refreshDesktop(current.current)))
+      throw Error('Files changed on disk. Refresh before building.')
+  }
+  useEffect(() => {
+    if (!desktop || ws.recovery) return
+    let disposed = false
+    async function refresh() {
+      const old = current.current
+      if (running || busy || saveError.current || status === 'Saving…') return
+      try {
+        const next = await refreshDesktop(old)
+        if (disposed || !next || old !== current.current) return
+        compiled.current = undefined
+        setResult(undefined)
+        setConfig(validateConfig(resolveBoard(next), next.files))
+        persist(next)
+      } catch (e) {
+        if (!disposed) setError(String(e))
+      }
+    }
+    const timer = setInterval(refresh, 1800)
+    return () => {
+      disposed = true
+      clearInterval(timer)
+    }
+  }, [busy, running, status, ws.recovery])
   async function folder() {
+    if (desktop) {
+      await go(await desktopProject({}))
+      return
+    }
     const dir = await window.showDirectoryPicker()
     await last.current
     const opened = await create(dir.name, dir)
@@ -456,6 +498,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
     else await go(opened)
   }
   async function save() {
+    if (desktop) {
+      await ready()
+      return
+    }
     if (saveError.current)
       throw Error('Export the draft before saving over changes from another tab.')
     const snapshot = current.current
@@ -545,7 +591,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       await device.current.command(io, operation)
     },
   }
-  const folderAccess = typeof window.showDirectoryPicker === 'function'
+  const folderAccess = desktop || typeof window.showDirectoryPicker === 'function'
   function picker(initial = '') {
     if (quick === undefined) previousFocus.current = document.activeElement as HTMLElement
     setMenu(false)
@@ -631,7 +677,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
       run: () => void attempt(folder),
       disabled: !folderAccess || busy || running,
     },
-    { label: 'File: Save to Folder', run: () => void attempt(save), disabled: !folderAccess },
+    {
+      label: desktop ? 'File: Save' : 'File: Save to Folder',
+      run: () => void attempt(save),
+      disabled: !folderAccess,
+    },
     { label: 'File: Export ZIP', run: () => void attempt(() => exportZip(ws)) },
     {
       label: 'File: Close Editor',
@@ -714,7 +764,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       else show('Terminal')
     } else if (!command) return
     else if (k === 's' && !e.altKey) {
-      if (current.current.folder) void attempt(save)
+      if (desktop || current.current.folder) void attempt(save)
     } else if (k === 'n' && e.altKey) newFile()
     else if ((k === binding && shift) || (k === 'enter' && !shift && !e.altKey)) void build()
     else if (k === ',') preferences()
@@ -743,7 +793,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     window.addEventListener('keydown', onKey, true)
     window.addEventListener('pointerdown', outside)
     window.addEventListener('focusin', outside)
-    if (import.meta.env.PROD && 'serviceWorker' in navigator)
+    if (!desktop && import.meta.env.PROD && 'serviceWorker' in navigator)
       void packs('status')
         .then(setOffline)
         .catch(() => {})
@@ -803,7 +853,15 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 )}
                 {folderAccess && (
                   <button onClick={() => attempt(save)}>
-                    <Save /> {ws.folder ? 'Save to folder' : 'Save in new folder'}
+                    <Save />{' '}
+                    {desktop ? 'Save' : ws.folder ? 'Save to folder' : 'Save in new folder'}
+                  </button>
+                )}
+                {desktop && (
+                  <button
+                    onClick={() => attempt(() => command<void>('reveal_project', { id: ws.id }))}
+                  >
+                    <Folder /> Reveal project folder
                   </button>
                 )}
                 <button onClick={() => attempt(() => exportZip(ws))}>
@@ -876,7 +934,23 @@ export default function Studio({ initial }: { initial: Workspace }) {
         >
           <PanelBottom size={16} />
         </button>
+        {ws.native && !ws.native.trusted && (
+          <button
+            className="primary tool"
+            title="Allow this folder to run code and access local tools"
+            onClick={() =>
+              attempt(async () => {
+                await command('trust_project', { id: ws.id })
+                persist({ ...ws, native: { ...ws.native!, trusted: true } })
+              })
+            }
+          >
+            Trust project
+          </button>
+        )}
         <Device
+          id={ws.id}
+          ready={ready}
           ref={device}
           target={board.id}
           ram={ram}
@@ -1051,15 +1125,19 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   ))}
                 </select>
               </label>
-              <h3>Account settings</h3>
-              <p>Sign in from Source Control to share these three settings across devices.</p>
-              <button disabled={syncing} onClick={() => void syncSettings(true)}>
-                Save to account
-              </button>
-              <button disabled={syncing} onClick={() => void syncSettings(false)}>
-                Load from account
-              </button>
-              <p role="status">{settingsMessage}</p>
+              {!desktop && (
+                <>
+                  <h3>Account settings</h3>
+                  <p>Sign in from Source Control to share these three settings across devices.</p>
+                  <button disabled={syncing} onClick={() => void syncSettings(true)}>
+                    Save to account
+                  </button>
+                  <button disabled={syncing} onClick={() => void syncSettings(false)}>
+                    Load from account
+                  </button>
+                  <p role="status">{settingsMessage}</p>
+                </>
+              )}
             </section>
           ) : assistant ? null : sourceControl ? (
             <Suspense fallback="Opening source control…">
@@ -1069,6 +1147,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 go={go}
                 ready={async () => {
                   await last.current
+                  if (desktop) await ready()
                   if (saveError.current) throw Error('Save or export your draft first.')
                 }}
                 save={(git, files) => {
@@ -1096,7 +1175,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   <X size={16} />
                 </button>
               </div>
-              {!ws.history?.length && <p>No earlier edits in this browser.</p>}
+              {!ws.history?.length && <p>No earlier edits for this project.</p>}
               {ws.history?.map((snapshot) => {
                 const edits = Object.fromEntries(
                   Object.entries(snapshot.files).filter(([k, v]) => v !== ws.files[k]),
@@ -1411,7 +1490,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     <CircleCheck size={15} /> Ready to build for {board.name}
                   </p>
                   <span>Edit {main}, then select Build. Building leaves your board unchanged.</span>
-                  {runtime.cargo ? (
+                  {desktop ? (
+                    <p>
+                      Using the bundled Weirdo CLI · {ram ? 'Runs in RAM.' : 'Builds for flash.'}
+                    </p>
+                  ) : runtime.cargo ? (
                     <p>
                       Experimental browser SDK · {ram ? 'Runs in RAM.' : 'Builds for flash.'}{' '}
                       Supports the starter APIs. Export for other HAL features or Cargo
@@ -1495,7 +1578,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   ))}
             </div>
           )}
-          {started && (
+          {started && (!ws.native || ws.native.trusted) && (
             <Suspense>
               <Shell
                 focus={terminalFocus}
@@ -1518,7 +1601,9 @@ export default function Studio({ initial }: { initial: Workspace }) {
         {paired && <button onClick={assistants}>MCP connected</button>}
         {changed(ws) && <button onClick={() => attempt(save)}>Save to folder</button>}
         <div className="grow" />
-        {offline ? (
+        {desktop ? (
+          <span>Native CLI</span>
+        ) : offline ? (
           <span>Offline ready</span>
         ) : (
           import.meta.env.PROD && (
@@ -1569,6 +1654,26 @@ export default function Studio({ initial }: { initial: Workspace }) {
           </>
         )}
       </footer>
+      {ws.recovery && (
+        <button
+          className="notice"
+          onClick={() =>
+            attempt(async () => {
+              const files = await command<ProjectFiles>('disk_files', { id: ws.id })
+              persist({
+                ...ws,
+                recovery: false,
+                baseline: files,
+                files,
+                history: checkpoints(ws, true),
+              })
+              setError('Disk copy loaded. Your edits are in Local History.')
+            })
+          }
+        >
+          Unsaved edits recovered. Load disk copy and keep edits in Local History
+        </button>
+      )}
       {error && (
         <button className="notice" onClick={() => setError('')}>
           <CircleAlert size={16} />

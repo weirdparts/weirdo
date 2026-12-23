@@ -1,3 +1,4 @@
+import { desktop, openNative, command, type Folder } from './desktop/bridge'
 import { openDB } from 'idb'
 import { zipSync, unzipSync, strToU8 } from 'fflate'
 import sdkUrl from '../rust-sdk.zip?url'
@@ -15,6 +16,8 @@ import { loadCli, inspectProject, validateConfig } from './cli'
 export type Files = Record<string, string>
 export type Snapshot = { saved: number; files: Files; revision: number }
 export type Workspace = {
+  native?: Folder
+  recovery?: boolean
   history?: Snapshot[]
   git?: import('./Git').Checkout
   id: string
@@ -41,8 +44,15 @@ export const validProjectFile = (k: string) =>
 export const isConfig = (path: string) =>
   path === 'weird.toml' || /^boards\/(chiare|diretta)\.toml$/.test(path)
 export const readOnly = (path: string) =>
-  !isConfig(path) && (path.endsWith('.toml') || path.endsWith('.lock') || !path.includes('/'))
+  !desktop &&
+  !isConfig(path) &&
+  (path.endsWith('.toml') || path.endsWith('.lock') || !path.includes('/'))
 export function validFile(runtime: Runtime, path: string) {
+  if (
+    desktop &&
+    ['Cargo.toml', 'Cargo.lock', 'build.rs', 'README.md', 'memory.x', 'link.x'].includes(path)
+  )
+    return true
   if (isConfig(path) || /^src\/[a-zA-Z_][a-zA-Z_0-9]*\.v$/.test(path)) return true
   if (runtime === 'micropython') return validPython.test(path)
   if (runtimes[runtime].cargo)
@@ -99,7 +109,46 @@ export async function load(id: string): Promise<Workspace> {
     throw Error('This project is not in this browser. Open the folder or choose a recent project.')
   if (!supported(stored))
     throw Error('This draft has no supported board and runtime. Open a current project folder.')
+  if (desktop) {
+    const disk = await openNative({ id })
+    if (stored.recovery) return { ...stored, native: disk.native }
+    const live = { ...stored, ...disk, revision: stored.revision, saved: stored.saved }
+    await (await db).put('projects', live)
+    return live
+  }
   return stored
+}
+export async function desktopProject(
+  options: Parameters<typeof openNative>[0],
+  persistent = false,
+) {
+  const ws = await openNative(options)
+  const database = await db
+  const prev: Workspace | undefined = await database.get('projects', ws.id)
+  if (prev?.recovery) return { ...prev, native: ws.native }
+  if (persistent) {
+    const files = {
+      ...ws.files,
+      'weird.toml': ws.files['weird.toml'].replace(
+        '[env.prototype]',
+        '[env.prototype]\nboot = "ag32-usb"',
+      ),
+    }
+    await command('save_project', { id: ws.id, files, base: ws.files })
+    ws.files = ws.baseline = files
+  }
+  const next = { ...ws, revision: (prev?.revision ?? 0) + 1, history: prev?.history }
+  await database.put('projects', next)
+  return next
+}
+export async function refreshDesktop(ws: Workspace) {
+  const files = await command<Files>('disk_files', { id: ws.id })
+  if (
+    Object.keys(files).length === Object.keys(ws.files).length &&
+    Object.entries(files).every(([k, v]) => ws.files[k] === v)
+  )
+    return
+  return { ...ws, files, baseline: files, revision: ws.revision + 1, saved: Date.now() }
 }
 
 export async function store(ws: Workspace) {
@@ -107,6 +156,18 @@ export async function store(ws: Workspace) {
   const current: Workspace | undefined = await tx.store.get(ws.id)
   if (current && current.revision !== ws.revision - 1)
     throw Error('Newer changes in another tab. Export a copy before reloading.')
+  if (ws.native && current) {
+    // Keep a recovery journal across a crash, failed write or conflicting edit.
+    const base = current.recovery ? current.baseline : current.files
+    const changed = ws.files !== ws.baseline
+    if (changed) {
+      await tx.store.put({ ...ws, baseline: base, recovery: true })
+      await tx.done
+      await command('save_project', { id: ws.id, files: ws.files, base })
+      await (await db).put('projects', { ...ws, baseline: ws.files, recovery: false })
+      return
+    }
+  }
   await tx.store.put(ws)
   await tx.done
 }
@@ -295,6 +356,7 @@ export async function create(
   persistent = false,
   imported?: { files: Files; git?: Workspace['git'] },
 ) {
+  if (desktop) return desktopProject({ starter: [name, target, runtime] }, persistent)
   let files = imported?.files ?? starter(target, runtime)
   if (persistent && target === 'diretta' && runtime === 'rust')
     files['weird.toml'] = files['weird.toml'].replace(
@@ -457,6 +519,7 @@ export function download(name: string, data: Uint8Array) {
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 export async function exportZip(ws: Workspace) {
+  if (ws.native) return command<void>('export_project', { id: ws.id, files: ws.files })
   download(
     ws.name + '.zip',
     zipSync({

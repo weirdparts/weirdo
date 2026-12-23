@@ -346,7 +346,17 @@ fn run() -> Result<()> {
             }
         }
         Command::Build { example, .. } => {
-            project::build(&project, example.as_deref())?;
+            let artifact = project::build(&project, example.as_deref())?;
+            if std::env::var("WEIRDO_OUTPUT").as_deref() == Ok("json-v1") {
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "version": 1, "event": "artifact", "path": artifact,
+                        "board": project.resolved.board.id, "boot": project.resolved.boot,
+                        "environment": project.name,
+                    })
+                );
+            }
         }
         Command::Flash {
             image,

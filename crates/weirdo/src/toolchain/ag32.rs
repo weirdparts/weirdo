@@ -198,6 +198,7 @@ mod tests {
             root: home.join("toolchains/test/host"),
             host: "host".into(),
             offline: true,
+            cargo_home: home.join("cargo-home"),
             home,
             cache,
             packages: std::collections::BTreeMap::from([

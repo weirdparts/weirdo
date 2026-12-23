@@ -10,7 +10,63 @@ and [Diretta](../docs/internal/development/validation/diretta-browser-compiler.m
 for the tested configurations. The [product proposal](../docs/internal/development/browser-ide.md)
 covers the wider design.
 
-## Run locally
+## Desktop preview
+
+The [Tauri app](../docs/internal/development/desktop-ide.md) uses the same
+workbench. Desktop starters go into **Documents → Weirdware**. To use a
+second drive, launch with `WEIRDWARE_PROJECTS` set to an absolute folder
+for new projects and `WEIRDO_HOME` set to a separate folder for tools.
+**Open folder**
+edits an existing project in place. **Import project ZIP** extracts a browser
+export into a new folder. Open only projects you trust for builds, Git, the
+terminal and device access. Their build scripts can run programs on your
+computer. Project trust expires when the app closes.
+
+Open **Terminal** for your system shell in the project directory. Try
+`weirdo --version` and `weirdo build`. Use **Serial** for a board's console.
+Review the selected port and RAM or flash destination before programming.
+Source Control uses the Git installation and credentials on your computer.
+
+In **Assistant**, select the permissions and choose **Pair assistant**. Paste
+the copied MCP configuration into a local client within five minutes. Keep the
+pairing key private. One client can connect for up to an hour. **Revoke access**
+or leave the project to disconnect. The client cannot type in the terminal.
+Editing, reading the serial log and reviewing an upload require confirmation.
+Only the person at the IDE can start the upload.
+
+### Build from source
+
+Use Python 3.11+, Node 24+, pnpm, the repository Rust toolchain, Git and
+the native Tauri build prerequisites for your OS. On Windows, use `python`
+in place of `python3` if necessary. In `app/`, run these commands.
+
+```sh
+pnpm install --frozen-lockfile
+rustup target add wasm32-unknown-unknown
+pnpm desktop:prepare
+cargo test --locked --manifest-path src-tauri/Cargo.toml
+cargo run --locked --manifest-path src-tauri/Cargo.toml --features custom-protocol
+```
+
+The development build can download missing tools on demand. To create a
+local installer, run `pnpm desktop:pack`, then `pnpm desktop:check` and
+`pnpm desktop:build`. Packaging on macOS uses Xcode 26 or newer to compile
+the [layered app icon](src-tauri/icons/AppIcon.icon/icon.json). The bundle
+also includes a full-size ICNS for older Macs.
+
+The packer builds the supported starter set in a
+dedicated store. The check repeats those builds from an empty store using
+the packaged archives and Cargo in offline mode. On Windows the experimental
+pack covers only Chiare Rust and Embassy. It cannot qualify a release.
+
+For a larger scratch drive, use `python3 desktop.py pack --output /absolute/path`
+and the same option with `check`. Supply that directory as a Tauri resource
+mapped to `offline/` in place of [desktop.conf.json](desktop.conf.json).
+Use `python3 desktop.py smoke` after the debug build to open a temporary
+Chiare Rust project, check the terminal, MCP permissions and Git, then build
+the project. It performs no USB writes.
+
+## Run the browser app locally
 
 On a development Mac with the repository Rust toolchain, Python 3.11+, curl,
 Node 24+ and pnpm, run the following from the repository root. The preparation

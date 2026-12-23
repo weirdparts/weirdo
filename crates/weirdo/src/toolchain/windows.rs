@@ -1,0 +1,73 @@
+//! Windows builds use the GNU Rust host, even in an MSVC desktop application.
+//! The official rust-mingw component includes the host linker and import libraries.
+use super::*;
+pub const HOST: &str = "x86_64-pc-windows-gnu";
+const RUST: &str = include_str!("windows/rust-1.95.0.toml");
+
+pub(super) fn add_host(release: &mut Release) -> Result<()> {
+    ensure!(
+        release.rust == "1.95.0",
+        "Missing Windows Rust host for {}",
+        release.rust
+    );
+    release.hosts.insert(HOST.into(), toml::from_str(RUST)?);
+    Ok(())
+}
+
+// Official Rust archives contain the final directory tree, plus an installer
+// manifest. Copy the component payload without requiring sh or symlink rights.
+pub(super) fn component(root: &Path, package: &Path) -> Result<()> {
+    let names = fs::read_to_string(root.join("components"))?;
+    let name = names.trim();
+    ensure!(
+        !name.is_empty()
+            && name
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-_".contains(&b)),
+        "Invalid Rust component name"
+    );
+    let dir = root.join(name);
+    ensure!(
+        dir.join("manifest.in").is_file(),
+        "Missing Rust component manifest"
+    );
+    fs::rename(dir, package)?;
+    fs::remove_file(package.join("manifest.in"))?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn windows_pins_and_component_layout() -> Result<()> {
+        for data in [LIBRARY_RELEASE, CH32_RELEASE, AG32_RELEASE] {
+            let mut release: Release = toml::from_str(data)?;
+            add_host(&mut release)?;
+            for name in [
+                "rust-mingw",
+                "rustc",
+                "rust-std",
+                "llvm-tools-preview",
+                "cargo",
+            ] {
+                let a = &release.hosts[HOST][name];
+                assert!(a.url.ends_with(&format!("-{}-{HOST}.tar.xz", release.rust)));
+                assert_eq!(a.sha256.len(), 64);
+            }
+        }
+        let tmp = tempfile::tempdir()?;
+        let p = tmp.path().join("Rust tools 組件");
+        fs::create_dir_all(p.join("rustc/bin"))?;
+        fs::write(p.join("components"), "..\r\n")?;
+        let dest = tmp.path().join("install");
+        assert!(component(&p, &dest).is_err());
+        fs::write(p.join("components"), "rustc\r\n")?;
+        fs::write(p.join("rustc/manifest.in"), "file:bin/rustc.exe")?;
+        fs::write(p.join("rustc/bin/rustc.exe"), "binary")?;
+        component(&p, &dest)?;
+        assert!(dest.join("bin/rustc.exe").is_file());
+        assert!(!dest.join("manifest.in").exists());
+        Ok(())
+    }
+}

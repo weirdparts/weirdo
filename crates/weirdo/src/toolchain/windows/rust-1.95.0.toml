@@ -1,0 +1,19 @@
+[rust-mingw]
+url = "https://static.rust-lang.org/dist/2026-04-16/rust-mingw-1.95.0-x86_64-pc-windows-gnu.tar.xz"
+sha256 = "ac0b67b7ee8a35045c26b8e39a524f171b2dc4a18838bb15844308e4442802f2"
+
+[rustc]
+url = "https://static.rust-lang.org/dist/2026-04-16/rustc-1.95.0-x86_64-pc-windows-gnu.tar.xz"
+sha256 = "735c4b5c1459f82a8a1a5251f5899a958c4cf0d92ed3c992691cfff083d22623"
+
+[llvm-tools-preview]
+url = "https://static.rust-lang.org/dist/2026-04-16/llvm-tools-1.95.0-x86_64-pc-windows-gnu.tar.xz"
+sha256 = "524b931953d24488dc2bb2248046696c629bcfee289de0c19efb0907acc4404e"
+
+[cargo]
+url = "https://static.rust-lang.org/dist/2026-04-16/cargo-1.95.0-x86_64-pc-windows-gnu.tar.xz"
+sha256 = "32afca18643ed650250297614de7e13b2e03eae0ecde6fe250f96b795e6b63e0"
+
+[rust-std]
+url = "https://static.rust-lang.org/dist/2026-04-16/rust-std-1.95.0-x86_64-pc-windows-gnu.tar.xz"
+sha256 = "f57e045016a04130125fb43295d95f9ad2bebc296150eadb031dbf5167ad12bd"

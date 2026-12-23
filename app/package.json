@@ -14,7 +14,11 @@
     "check:app": "node build-cli.mjs && node build-starters.mjs && tsc --noEmit && pnpm check:worker",
     "db:generate": "drizzle-kit generate",
     "db:local": "wrangler d1 migrations apply DB --local",
-    "db:remote": "wrangler d1 migrations apply DB --remote"
+    "db:remote": "wrangler d1 migrations apply DB --remote",
+    "desktop:prepare": "python3 desktop.py sidecar && node build-cli.mjs && tsc --noEmit && vite build --mode desktop --outDir dist-desktop",
+    "desktop:pack": "python3 desktop.py pack",
+    "desktop:check": "python3 desktop.py check",
+    "desktop:build": "tauri build --config desktop.conf.json"
   },
   "dependencies": {
     "@bjorn3/browser_wasi_shim": "^0.4.2",
@@ -23,6 +27,7 @@
     "@scalar/hono-api-reference": "^0.12.34",
     "@tanstack/react-query": "^5.108.9",
     "@tanstack/react-router": "^1.171.0",
+    "@tauri-apps/api": "^2.13.0",
     "better-auth": "^1.7.31",
     "drizzle-orm": "^0.45.4",
     "fflate": "^0.8.4",
@@ -40,6 +45,7 @@
   "devDependencies": {
     "@scalar/api-reference": "^1.89.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

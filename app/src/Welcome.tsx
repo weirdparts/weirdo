@@ -3,7 +3,8 @@ import { useNavigate, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, BookOpen, FolderOpen, GitBranch } from 'lucide-react'
 import { boards, available, runtimes, type Target, type Runtime } from './boards'
-import { changed, create, createStarter, recent } from './workspace'
+import { desktop } from './desktop/bridge'
+import { changed, create, createStarter, recent, desktopProject } from './workspace'
 import { ColorModeSelect } from './ColorMode'
 
 function starterDescription(target: Target, runtime: Runtime) {
@@ -27,12 +28,21 @@ export default function Welcome() {
   }, [])
   const navigate = useNavigate()
   const projects = useQuery({ queryKey: ['projects'], queryFn: recent })
+  const [clone, setClone] = useState(false),
+    [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  async function start(target: Target, runtime: Runtime, from?: 'folder' | 'git') {
+  async function start(target: Target, runtime: Runtime, from?: 'folder' | 'git' | 'zip') {
     setError('')
     setBusy(true)
     try {
+      if (desktop && from) {
+        const ws = await desktopProject(
+          from === 'folder' ? {} : from === 'zip' ? { importZip: true } : { cloneUrl: url },
+        )
+        await navigate({ to: '/w/$id', params: { id: ws.id } })
+        return
+      }
       const dir = from === 'folder' ? await window.showDirectoryPicker() : undefined
       const previous = from === 'git' ? projects.data?.[0] : undefined
       const project =
@@ -73,19 +83,41 @@ export default function Welcome() {
         <div className="welcome-intro">
           <h1>{list.length ? 'Recent projects' : 'Start a project'}</h1>
           <div className="flex gap-2 flex-wrap">
-            {typeof window.showDirectoryPicker === 'function' && (
+            {(desktop || typeof window.showDirectoryPicker === 'function') && (
               <button onClick={() => void start('chiare', 'arduino', 'folder')}>
                 <FolderOpen size={17} /> Open folder
               </button>
             )}
+            {desktop && (
+              <button onClick={() => void start('chiare', 'arduino', 'zip')}>
+                Import project ZIP
+              </button>
+            )}
             <button
-              onClick={() => void start('chiare', 'arduino', 'git')}
+              onClick={() => (desktop ? setClone(!clone) : void start('chiare', 'arduino', 'git'))}
               disabled={projects.isPending}
             >
               <GitBranch size={17} /> Open from GitHub
             </button>
           </div>
         </div>
+        {clone && (
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void start('chiare', 'arduino', 'git')
+            }}
+          >
+            <input
+              aria-label="GitHub repository"
+              placeholder="owner/repository"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+            <button disabled={!url.trim()}>Clone into folder…</button>
+          </form>
+        )}
         {!!list.length && (
           <section className="recent">
             {list.slice(0, expanded ? list.length : 3).map((ws) => (
@@ -97,7 +129,7 @@ export default function Welcome() {
                 <span>
                   {changed(ws)
                     ? 'Folder save pending'
-                    : ws.folder
+                    : ws.folder || ws.native
                       ? 'Folder'
                       : ws.git
                         ? 'GitHub'
@@ -157,7 +189,11 @@ export default function Welcome() {
         </div>
       </fieldset>
       <div className="welcome-hints">
-        <p>Edits save in this browser. Export a copy before clearing your browser data.</p>
+        <p>
+          {desktop
+            ? 'New projects save in Documents / Weirdware. Open a folder to work in place.'
+            : 'Edits save in this browser. Export a copy before clearing your browser data.'}
+        </p>
         <a href="https://docs.weirdware.net/boards/aria/" target="_blank" rel="noreferrer">
           Using Aria? <ArrowUpRight size={14} />
         </a>

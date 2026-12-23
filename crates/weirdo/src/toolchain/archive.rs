@@ -55,6 +55,21 @@ impl Artifact {
         if path.is_file() && digest(&path)? == self.sha256 {
             return Ok(path);
         }
+        // A signed desktop distribution can carry the same pinned archives.
+        // Keep these outside the mutable cache so pruning can never delete them.
+        if let Some(bundle) = std::env::var_os("WEIRDO_BUNDLE") {
+            let bundle = PathBuf::from(bundle);
+            ensure!(bundle.is_absolute(), "WEIRDO_BUNDLE must be absolute");
+            let bundled = bundle.join("downloads").join(&self.sha256);
+            if bundled.try_exists()? {
+                ensure!(
+                    digest(&bundled)? == self.sha256,
+                    "damaged bundled tool archive: {}",
+                    self.url
+                );
+                return Ok(bundled);
+            }
+        }
         ensure!(
             !offline,
             "tool archive is not cached (offline): {}",

@@ -1,43 +1,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import { body, json, random } from './common'
 
-const methods = [
-  ['list_files', 'List source paths and workspace revision.'],
-  ['read_file', 'Read one source file.', 'path'],
-  [
-    'replace_file',
-    'Request replacement of an existing source file at a specific revision. Requires local approval.',
-    'path',
-    'revision',
-    'text',
-  ],
-  ['build', 'Build in the open browser tab.'],
-  ['diagnostics', 'Read current IDE diagnostics.'],
-  ['serial_tail', 'Request recent serial output. Requires local approval.'],
-  [
-    'request_program',
-    'Ask the user to review a verified image. Only the user can program the board.',
-  ],
-]
-const tools = methods.map(([name, description, ...required]) => ({
-  name,
-  description,
-  inputSchema: {
-    type: 'object',
-    additionalProperties: false,
-    required,
-    properties: Object.fromEntries(
-      required.map((key) => [key, { type: key === 'revision' ? 'integer' : 'string' }]),
-    ),
-  },
-}))
-type Rpc = {
-  jsonrpc: string
-  id?: number | string
-  method: string
-  params?: { name?: string; arguments?: Record<string, unknown>; protocolVersion?: string }
-}
-
+import { dispatch, type Rpc } from '../mcp-tools'
 // The server creates a new, unguessable session for each browser socket.
 // The external credential can only send MCP POSTs to the existing session.
 export async function assistantRoute(r: Request, env: Env) {
@@ -118,54 +82,33 @@ export class Assistant extends DurableObject<Env> {
         { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid request' } },
         400,
       )
-    const { id, method, params } = rpc
+    const { id } = rpc
     if (id === undefined) return new Response(null, { status: 202 })
     const result = (result: unknown) => json({ jsonrpc: '2.0', id, result })
     const fail = (code: number, message: string) =>
       json({ jsonrpc: '2.0', id, error: { code, message } })
-    if (method === 'initialize') {
-      const versions = ['2025-11-25', '2025-06-18', '2025-03-26']
-      return result({
-        protocolVersion: versions.find((v) => v === params?.protocolVersion) ?? versions[0],
-        capabilities: { tools: {} },
-        serverInfo: { name: 'weirdware-ide', version: '0.1.0' },
+    return dispatch<Response | Promise<Response>>(rpc, result, fail, (name, args) => {
+      if (!this.socket || Date.now() >= this.expires) return fail(-32000, 'Session expired')
+      if (this.pending) return fail(-32000, 'Complete the previous request first.')
+      const socket = this.socket
+      return new Promise<Response>((resolve) => {
+        const id = random()
+        const finish = (text: string, isError: boolean) => {
+          clearTimeout(timer)
+          this.pending = undefined
+          resolve(result({ content: [{ type: 'text', text }], isError }))
+        }
+        const timer = setTimeout(() => {
+          finish('IDE timed out', true)
+          socket.send(JSON.stringify({ cancel: id }))
+        }, 90000)
+        this.pending = { id, finish }
+        try {
+          socket.send(JSON.stringify({ id, name, args }))
+        } catch {
+          finish('Session closed', true)
+        }
       })
-    }
-    if (method === 'ping') return result({})
-    if (method === 'tools/list') return result({ tools })
-    if (method !== 'tools/call') return fail(-32601, 'Unknown method')
-    const tool = tools.find((t) => t.name === params?.name)
-    const args = params?.arguments ?? {}
-    if (
-      !tool ||
-      typeof args !== 'object' ||
-      Array.isArray(args) ||
-      Object.keys(args).length !== tool.inputSchema.required.length ||
-      tool.inputSchema.required.some((k) =>
-        k === 'revision' ? !Number.isSafeInteger(args[k]) : typeof args[k] !== 'string',
-      )
-    )
-      return fail(-32602, 'Invalid tool arguments')
-    if (!this.socket || Date.now() >= this.expires) return fail(-32000, 'Session expired')
-    if (this.pending) return fail(-32000, 'Complete the previous request first.')
-    const socket = this.socket
-    return new Promise<Response>((resolve) => {
-      const id = random()
-      const finish = (text: string, isError: boolean) => {
-        clearTimeout(timer)
-        this.pending = undefined
-        resolve(result({ content: [{ type: 'text', text }], isError }))
-      }
-      const timer = setTimeout(() => {
-        finish('IDE timed out', true)
-        socket.send(JSON.stringify({ cancel: id }))
-      }, 90000)
-      this.pending = { id, finish }
-      try {
-        socket.send(JSON.stringify({ id, name: tool.name, args }))
-      } catch {
-        finish('Session closed', true)
-      }
     })
   }
 }

@@ -5,3 +5,9 @@ weirdo-core.wasm
 rust-starters.json
 rust-sdk.zip
 worker/bindings.d.ts
+
+dist-desktop/
+src-tauri/target/
+src-tauri/gen/
+src-tauri/binaries/
+src-tauri/offline/

@@ -1,0 +1,210 @@
+# Weirdware Desktop
+
+Proposed first release. Ship macOS, Linux and Windows together. On a clean
+computer with the network disconnected, a new user can install the app, pick
+Chiare, edit Blink, build, upload and see serial output. Opening Terminal in
+that project and typing `weirdo build` uses the same files, CLI and tools.
+No account, developer tools, separate CLI install or shell setup required.
+
+## Engineering preview
+
+See [local build and test instructions](../../../app/README.md#desktop-preview).
+The [desktop CI matrix](../../../.github/workflows/desktop.yml) runs a disposable
+Chiare Rust project on each runner. A green build alone cannot qualify USB or
+a signed installation.
+
+| Check | Evidence and remaining work |
+| --- | --- |
+| macOS arm64 | Unsigned app built Chiare and Diretta Rust projects, opened Monaco and Ghostty, staged and unstaged files and checked local MCP permissions. The shell found the bundled CLI in the new project. Intel and clean-machine installs still need testing. |
+| Windows x64 | Cross-compiled the desktop host, CLI and stdio adapter. Managed Rust uses the GNU host with the official MinGW component. Verify on Windows, including WebView2 and ConPTY. Arduino, MicroPython and the AG32 tool releases still need Windows ports. |
+| Linux | Ubuntu ARM64 under Xvfb passed the Chiare Rust workbench test twice, including a repeat with Cargo offline. Checked shell directory and bundled CLI, Git staging, MCP access and five native tests. Check x86-64, installers and USB permissions. |
+| Tool distribution | All seven Apple silicon starters built from an empty store with offline sync, Cargo offline and a final locked sync. The pack includes verified tool archives and a separate Cargo seed. The Diretta Verilog tutorial circuit also built offline. Check first use without developer tools, third-party notices and corresponding source before signing. Git currently comes from the host. |
+| Chiare USB | The bundled CLI entered the loader at 1200 baud, programmed and verified the 23,264-byte Embassy test and received the expected echo. Restored the tutorial and exercised both blink speeds and steady LED commands. |
+| Diretta USB | Verified the saved pair before testing. The bundled CLI loaded a 6,100-byte Rust program and 99,944-byte circuit in RAM. After a power cycle the saved program enumerated again and all 262,144 flash bytes matched. |
+| Desktop UI and accounts | Repeat physical tests through the desktop controls, including contention and disconnects. GitHub still needs a browser handoff, OS credential storage and private repository creation. |
+| Distribution | Keep the release on hold for production USB IDs, signing, update and rollback tests, offline installation and hardware checks across all hosts. |
+
+## What opening the app feels like
+
+Use the [existing workbench](../../../app/README.md). Keep the welcome page,
+board images, runtime picker, Monaco editor, tabs, search, command palette,
+pinouts, themes, shortcuts and resizable panels. Use native menus and folder
+pickers. Show setup progress, build failures and connection help inline.
+
+- **New project** creates a real folder immediately. Default to a managed
+  local projects directory and offer a different parent inline. Reveal the
+  folder in Finder, Explorer or the Linux file manager at any time.
+- **Open folder** edits in place. Watch for terminal and Git changes. Reload
+  clean files, offer a diff for conflicting edits and journal unsaved buffers
+  locally for crash recovery. Keep generated output out of normal search.
+- **Open from GitHub** creates a local checkout. Users can diff, stage,
+  commit and branch offline, then fetch, push or create a private repository
+  when connected. Losing the session never loses local changes.
+- **Build** saves changed buffers after checking disk versions. A conflict
+  stops the build. Output shows the equivalent CLI invocation, progress and
+  exit status. Problems opens source locations. Rebuild before upload if
+  inputs changed. Show RAM versus persistent flash and the selected device.
+- **Terminal** starts in the project folder. **Serial** is a separate board
+  console with baud selection, reconnect, timestamps and log export.
+  Hiding either panel preserves its session.
+
+Browser ZIP exports and ordinary Weirdo folders open directly. Preserve
+unrecognized files, lockfiles and vendored SDKs. A desktop project may use
+full Cargo, build scripts, additional libraries, custom board definitions and
+native FPGA synthesis. Explain browser limitations when exporting. Browser
+drafts stay in their original origin until explicitly exported or synced.
+
+## First release matrix
+
+These architectures and OS baselines are proposed test targets. Every OS
+participates in the first working build and every release candidate.
+
+| Host | Installer | First checks on a clean machine |
+| --- | --- | --- |
+| macOS 13+, Apple silicon and Intel | Signed, notarized DMG per architecture | Launch from Finder without Xcode or Homebrew. Check bundled executables, USB reconnect and shell startup. |
+| Linux glibc, x86-64 and ARM64 | AppImage per architecture, plus Debian packages | Build on the [oldest supported base](https://v2.tauri.app/distribute/appimage/), initially Debian 12. Test WebKitGTK, AppImage launch without FUSE, udev, serial permissions and Wayland/X11. |
+| Windows 11 x64 | Signed NSIS installer with [offline WebView2](https://v2.tauri.app/distribute/windows-installer/) | Standard user without WSL, Visual Studio, Git Bash, Python or Developer Mode. Test PowerShell, COM ports, WinUSB and locked files during updates. |
+
+Test all seven existing starters on each host. Chiare supports Arduino, Rust
+and Embassy. Diretta adds MicroPython. Preserve Diretta Rust's RAM default
+and explicit flash option. Also build a custom D121 fixture and a Diretta
+Verilog project with the native tools. Keep Aria at read-only identification
+until the CLI supports programming it. Follow the [runtime support checks](runtime-support.md)
+for any changes to build or upload behavior.
+
+## One UI with two implementations
+
+Keep React, Vite, Tailwind, TanStack Router and Query in `app/`. Put a Tauri 2
+host in `app/src-tauri/` with its own Cargo workspace so building the CLI
+doesn't require GUI libraries. Resolve a typed platform module at build time.
+Move browser-only imports behind its web entry. Desktop loads local assets
+and skips the service worker, Wasm compilers and offline download UI. Keep
+browser builds fully local and independently tested.
+
+| Workbench operation | Web today | Desktop implementation |
+| --- | --- | --- |
+| Project storage and editor buffers | IndexedDB, browser folder handles | Rust file service, native watcher, atomic saves and local recovery database |
+| Templates, config and board support | Packaged starters and browser CLI | Bundled CLI project inspection, capabilities and `weirdo init` |
+| Build, run, flash and diagnose | Compiler workers and browser transport | Rust task manager running the bundled CLI with explicit arguments |
+| Devices and monitor | Web Serial and WebUSB | Native CLI enumeration, upload and serial sessions |
+| Terminal | Ghostty renderer and browser command interpreter | Same renderer attached to a native pseudoterminal |
+| GitHub and assistants | Worker session and paired tab | Local Git checkout, system-browser login and scoped desktop pairing |
+
+Start with the imports in [Studio](../../../app/src/Studio.tsx),
+[workspace](../../../app/src/workspace.ts), [build](../../../app/src/build.ts)
+and [Terminal](../../../app/src/Terminal.tsx). Split browser file restrictions
+from editor state. Load desktop files on demand so a large repository never
+has to cross the webview boundary as a single object.
+
+### CLI and terminal
+
+Package the real `weirdo` as a [Tauri sidecar](https://v2.tauri.app/develop/sidecar/)
+for each target. The Rust host resolves its absolute path. Add a versioned
+machine-readable output option to the same CLI for project inspection, device
+lists, diagnostics, progress, artifacts and final status. Keep ordinary
+terminal output unchanged. Give each task an ID and stream bounded output
+over [Tauri channels](https://v2.tauri.app/develop/calling-frontend/). Cancel
+the entire build process tree. Handle flash interruption through CLI recovery
+states and never retry a write automatically.
+
+Use [portable-pty](https://docs.rs/portable-pty/latest/portable_pty/) with
+Unix PTYs and [Windows ConPTY](https://learn.microsoft.com/en-us/windows/console/pseudoconsoles).
+Start the user's shell, defaulting to PowerShell on Windows. Prepend bundled
+tools to the session PATH and share the IDE's tool store. Verify resolution
+after shell startup and flag any user override. Leave global profiles alone.
+Offer an explicit command to install a CLI launcher for other terminals.
+
+Feed terminal input, paste and resize directly to the PTY. Let the shell own
+history, completion, pipes, redirects, signals and job control. Support tabs,
+splits, shell profiles, scrollback search, selection, Unicode, colors, mouse
+reporting and full-screen programs. Test interactive prompts, Ctrl+C,
+bracketed paste, rapid output, alternate screen and child cleanup on all
+three webviews. Keep device output out of the shell input path.
+
+### Offline payload
+
+Generate one signed, host-specific [resource bundle](https://v2.tauri.app/develop/resources/)
+from the [managed toolchain manifests](../../../crates/weirdo/src/toolchain/).
+Deduplicate by SHA-256 across release pins. The three current Apple silicon
+manifests resolve to 17 distinct archives totaling 312.4 MiB compressed.
+This measurement excludes the desktop shell, Git, Cargo dependencies and
+installer overhead. Measure download, installed and peak build sizes per host.
+
+1. Bundle the CLI with its SDK, Rust/Cargo and both RISC-V targets, LLVM,
+   Zig, newlib, Arduino tools, Python, Make, MicroPython, the WCH helper,
+   AG32 fabric with Yosys, OpenOCD and a working Git distribution. Include
+   all locked starter, build-script, helper and runtime dependencies from a
+   clean curated source cache. Retain the WCH helper as a separate process.
+2. Teach the CLI's [archive resolver](../../../crates/weirdo/src/toolchain/archive.rs)
+   to check verified app resources after its local store and before network
+   access. Install lazily under the existing store lock. Keep signed resources
+   read-only. Support offline repair after cache pruning. Reject mismatched
+   digests and unsupported pins. Never copy a developer's entire home cache.
+3. Test first launch, sync, build, upload and rebuild with empty caches and
+   denied network access. Additional dependencies or older pins may require
+   an explicit download. Name the missing package and offer a retry.
+4. Ship notices, required corresponding sources and a component inventory.
+   Verify signed updates and partial-download recovery. Preserve projects,
+   previous working tools and existing project pins across upgrades.
+
+### Windows qualification
+
+The [Windows installer for managed Rust](../../../crates/weirdo/src/toolchain/windows.rs)
+uses the [pinned GNU components](../../../crates/weirdo/src/toolchain/windows/rust-1.95.0.toml).
+The initial offline pack targets Chiare Rust and Embassy. Windows execution
+and the other runtime manifests are still pending.
+
+- Prove native host Rust build scripts and procedural macros link on a clean
+  PC using a bundled linker and import libraries. Check both MSVC and GNU
+  desktop hosts with the managed GNU toolchain.
+- Verify portable Rust extraction and native launchers. Package native Make, ctags, Python and any
+  required recipe utilities. Check MicroPython's generator commands. Port
+  [foreign build staging](../../../crates/weirdo/src/foreign.rs) to work without
+  symlink privileges. Test spaces, Unicode, long paths, drive letters, CRLF,
+  executable suffixes, file locks and cross-volume copy fallback.
+- Build and exercise Windows AG32 fabric, Yosys, OpenOCD and WCH executables,
+  including runtime data and DLLs. Verify [WinUSB binding](https://docs.rs/nusb/latest/nusb/)
+  for the WCH ROM separately from CDC serial. Qualify a signed offline driver
+  path if needed. Never replace a working serial driver automatically.
+
+### Hardware, accounts and trust
+
+Use one device lock shared by the CLI and IDE. Pause the owning monitor for
+uploads and restore it after re-enumeration. Match the selected board using
+available serial, physical path and protocol checks. Ask again on ambiguity.
+Test two identical boards, mixed boards, a busy port, unplug, loader timeout,
+1200-baud reset and manual recovery. Keep USB IDs in board configuration and
+test fixtures. Shipping firmware depends on the production identity migration.
+
+Keep native [capabilities](https://v2.tauri.app/security/capabilities/) scoped
+to the packaged workbench. External links and sign-in open in the system
+browser. Untrusted projects open for browsing without executing tasks,
+hooks, language servers or shell startup code. Explain trust once inline
+before execution. A real terminal has the user's OS privileges.
+
+Use a one-time, short-lived browser handoff bound to the requesting app
+session for GitHub login. Store secrets in the OS credential store. Never
+embed Worker secrets or put tokens in Git URLs. Reuse the existing MCP scopes
+for reading, builds, proposed edits, serial and upload review. Add local stdio
+pairing for external assistants. Pair per project, expire access, and keep
+arbitrary terminal input outside those scopes.
+
+## Implementation order and exit criteria
+
+1. **Prove the difficult paths on all three OSes.** Produce an installable
+   Tauri window with Monaco, one live terminal and the real CLI. In clean
+   offline environments build Chiare Arduino and Diretta Rust, then Diretta
+   MicroPython and a Verilog circuit. Verify actual USB upload, automatic
+   reset and serial on each OS. Record failures by host.
+2. **Share the workbench.** Add platform interfaces incrementally. Open,
+   modify, recover and reopen the same project via desktop, browser export
+   and CLI. Keep the existing browser suite green throughout.
+3. **Complete daily development.** Run all seven starters through buttons and
+   terminal. Compare firmware against the same native CLI and locked inputs.
+   Test Problems navigation, device contention, full terminal behavior,
+   GitHub sign-in and local commits, push, and MCP permission boundaries.
+4. **Qualify the installers together.** Repeat from clean offline machines
+   using signed artifacts. Test install, upgrade, rollback and uninstall
+   without losing projects. Publish per-host sizes, checksums, notices,
+   hardware results and known limits. Hold the release if any OS lacks
+   the supported build, terminal or USB workflow.

@@ -19,7 +19,9 @@ export type DeviceHandle = {
   command: Actions['device']
 }
 
-type Props = {
+export type DeviceProps = {
+  id?: string
+  ready?: () => Promise<void>
   ref: Ref<DeviceHandle>
   target: Target
   ram: boolean
@@ -40,7 +42,7 @@ export default function Device({
   settingUp,
   onBusy,
   show,
-}: Props) {
+}: DeviceProps) {
   const { name } = boards[target]
   const diretta = target === 'diretta'
   const canFlash = canProgram(target)

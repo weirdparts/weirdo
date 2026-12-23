@@ -1,3 +1,6 @@
+import { desktop } from './desktop/bridge'
+import { LocalAssistant } from './desktop/assistant'
+type Connection = WebSocket | LocalAssistant
 import { useEffect, useRef, useState } from 'react'
 import type { Workspace } from './workspace'
 import type { Diagnostic, Build } from './build'
@@ -49,7 +52,7 @@ export default function Assistant(props: Props) {
   const [token, setToken] = useState('')
   const [events, setEvents] = useState<string[]>([])
   const [review, setReview] = useState<Call>()
-  const socket = useRef<WebSocket | undefined>(undefined)
+  const socket = useRef<Connection | undefined>(undefined)
   const pending = useRef<Call | undefined>(undefined)
   function record(event: string) {
     setEvents((old) => [new Date().toLocaleTimeString() + ' ' + event, ...old].slice(0, 40))
@@ -73,7 +76,7 @@ export default function Assistant(props: Props) {
     },
     [],
   )
-  async function answer(s: WebSocket, call: Call, approved?: boolean) {
+  async function answer(s: Connection, call: Call, approved?: boolean) {
     if (socket.current !== s || s.readyState !== WebSocket.OPEN) return
     const p = latest.current,
       ws = p.current()
@@ -142,13 +145,18 @@ export default function Assistant(props: Props) {
     if (socket.current) return
     const url = new URL('/api/assistant', location.href)
     url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-    const s = (socket.current = new WebSocket(url))
+    const s = (socket.current = desktop ? new LocalAssistant(props.ws.id) : new WebSocket(url))
     setActive(true)
     s.onclose = () => {
       if (socket.current === s) stop()
     }
-    s.onerror = () => record('Connection failed. Check the Worker service.')
-    s.onmessage = (e) => {
+    s.onerror = () =>
+      record(
+        desktop
+          ? 'Pairing failed. Check project trust.'
+          : 'Connection failed. Check the Worker service.',
+      )
+    s.onmessage = (e: MessageEvent) => {
       if (socket.current !== s) return
       const msg = JSON.parse(e.data)
       if (msg.token) {
@@ -179,8 +187,10 @@ export default function Assistant(props: Props) {
     <section className="source-control" hidden={!props.visible}>
       <h3>Assistant · MCP</h3>
       <p>
-        Pair this tab with a trusted assistant. Approved data travels through Cloudflare. Anyone
-        with the token can use these permissions until you disconnect or leave the project.
+        {desktop
+          ? 'Pair one local assistant within five minutes. Access ends after one hour.'
+          : 'Pair this tab with a trusted assistant. Approved data travels through Cloudflare.'}{' '}
+        Anyone with the token can use these permissions until you disconnect or leave the project.
       </p>
       <fieldset disabled={active}>
         {Object.entries(scopes).map(([key, label]) => {
@@ -206,13 +216,23 @@ export default function Assistant(props: Props) {
           Revoke access
         </button>
       ) : (
-        <button className="tool" disabled={!allowed.length} onClick={connect}>
+        <button
+          className="tool"
+          disabled={!allowed.length || props.ws.native?.trusted === false}
+          onClick={connect}
+        >
           Pair assistant
         </button>
       )}
       {token && (
         <>
-          <p>Streamable HTTP · {location.origin}/mcp</p>
+          {desktop ? (
+            <p>
+              Use the copied stdio configuration in your assistant. Keep the pairing key private.
+            </p>
+          ) : (
+            <p>Streamable HTTP · {location.origin}/mcp</p>
+          )}
           <button
             onClick={() =>
               void navigator.clipboard.writeText(token).then(
@@ -221,7 +241,7 @@ export default function Assistant(props: Props) {
               )
             }
           >
-            Copy bearer token
+            {desktop ? 'Copy MCP configuration' : 'Copy bearer token'}
           </button>
         </>
       )}

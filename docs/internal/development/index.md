@@ -13,6 +13,7 @@ in the [public guides](../../README.md); repository setup and checks live in
 - [Library architecture](design.md)
 - [CLI backend design](cli.md)
 - [Browser IDE proposal for app.weirdware.net](browser-ide.md)
+- [Desktop IDE plan for macOS, Linux and Windows](desktop-ide.md)
 - [Browser IDE and documentation UX review](ux-review.md)
 - [Original Arduino/MicroPython integration plan](foreign-runtimes.md), retained as design history
 - [Project libraries and reproducible dependencies](project-libraries.md)

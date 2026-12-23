@@ -3,8 +3,10 @@
 pub mod ag32;
 mod archive;
 mod arduino;
+mod desktop;
 mod store;
 mod wch;
+mod windows;
 use anyhow::{Context, Result, ensure};
 use archive::Artifact;
 pub(crate) use archive::digest_bytes;
@@ -50,6 +52,7 @@ pub struct Tools {
     pub offline: bool,
     home: PathBuf,
     cache: PathBuf,
+    cargo_home: PathBuf,
     /// The release's packages for this host, installed on demand.
     packages: BTreeMap<String, Artifact>,
     version: String,
@@ -59,12 +62,13 @@ pub struct Tools {
 
 fn host() -> Result<&'static str> {
     match (env::consts::OS, env::consts::ARCH) {
+        ("windows", "x86_64") => Ok(windows::HOST),
         ("macos", "aarch64") => Ok("aarch64-apple-darwin"),
         ("macos", "x86_64") => Ok("x86_64-apple-darwin"),
         ("linux", "aarch64") => Ok("aarch64-unknown-linux-gnu"),
         ("linux", "x86_64") => Ok("x86_64-unknown-linux-gnu"),
         _ => anyhow::bail!(
-            "managed build tools currently support macOS and glibc Linux on ARM64/x86-64; this host is unsupported"
+            "managed build tools currently support macOS and glibc Linux on ARM64/x86-64 and Windows x64 Rust builds; this host is unsupported"
         ),
     }
 }
@@ -102,8 +106,15 @@ impl Tools {
         offline: bool,
     ) -> Result<Self> {
         let release_text = release_manifest(&pin.version)?;
-        let release: Release = toml::from_str(release_text)?;
+        let mut release: Release = toml::from_str(release_text)?;
         let host = host()?;
+        if host == windows::HOST {
+            ensure!(
+                framework == Framework::Rust,
+                "Windows currently supports managed Rust and Embassy projects only"
+            );
+            windows::add_host(&mut release)?;
+        }
         let project = project.canonicalize()?;
         let home = store::home()?;
         let root = home.join("toolchains").join(&release.version).join(host);
@@ -114,6 +125,7 @@ impl Tools {
             host: host.into(),
             offline,
             cache: store::downloads(&home),
+            cargo_home: desktop::cargo_home(&home)?,
             home,
             packages: release.hosts[host].clone(),
             version: release.version.clone(),
@@ -121,8 +133,10 @@ impl Tools {
             system: false,
         };
         let packages = &release.hosts[host];
-        packages["zig"].install(&tools, &tools.root.join("zig"))?;
-        tools.wrappers()?;
+        if host != windows::HOST {
+            packages["zig"].install(&tools, &tools.root.join("zig"))?;
+            tools.wrappers()?;
+        }
         tools.certificates()?;
         tools.install_rust(&release, release_text)?;
         if framework != Framework::Rust {
@@ -190,11 +204,17 @@ impl Tools {
         // Shared views are never modified in place, so additional targets are
         // part of the release's Rust installation.
         components.extend(release.sources.get("ch32-target"));
+        components.extend(self.packages.get("rust-mingw"));
         let keys: Vec<String> = components
             .iter()
             .map(|a| format!("installed-{}", a.sha256))
             .collect();
-        if fs::read_to_string(&receipt).ok().as_deref() == Some(release_text)
+        let receipt_data = if self.host == windows::HOST {
+            format!("{release_text}\n{}", keys.join("\n"))
+        } else {
+            release_text.to_owned()
+        };
+        if fs::read_to_string(&receipt).ok().as_deref() == Some(receipt_data.as_str())
             && self.rust_bin("cargo").is_file()
             && self.rust_bin("rustc").is_file()
             && self.llvm("llvm-objdump").is_file()
@@ -210,6 +230,13 @@ impl Tools {
             let entry = store::entry(&self.home, key, |package| {
                 let path = artifact.download(&self.cache, self.offline)?;
                 let work = tempfile::tempdir_in(package.parent().context("package parent")?)?;
+                if self.host == windows::HOST {
+                    artifact.unpack(&path, work.path())?;
+                    let entries =
+                        fs::read_dir(work.path())?.collect::<std::io::Result<Vec<_>>>()?;
+                    ensure!(entries.len() == 1, "Invalid Windows Rust component");
+                    return windows::component(&entries[0].path(), package);
+                }
                 // rust-installer's argument parser splits whitespace. An alias keeps
                 // installation on the store's filesystem without exposing that path.
                 let alias = tempfile::tempdir()?;
@@ -231,7 +258,7 @@ impl Tools {
             store::merge(&entry, &prefix, true)?;
             self.uses(key)?;
         }
-        fs::write(prefix.join(".weirdo-release"), release_text)?;
+        fs::write(prefix.join(".weirdo-release"), receipt_data)?;
         let destination = self.root.join("rust");
         // Only generated, incomplete installations are replaced; never user Rust.
         if destination.exists() {
@@ -403,21 +430,23 @@ impl Tools {
     }
 
     pub fn rust_bin(&self, name: &str) -> PathBuf {
-        self.root.join("rust/bin").join(name)
+        self.root
+            .join("rust/bin")
+            .join(format!("{name}{}", env::consts::EXE_SUFFIX))
     }
     pub fn llvm(&self, name: &str) -> PathBuf {
         self.root
             .join("rust/lib/rustlib")
             .join(&self.host)
             .join("bin")
-            .join(name)
+            .join(format!("{name}{}", env::consts::EXE_SUFFIX))
     }
     pub fn newlib(&self) -> PathBuf {
         self.root.join("newlib/newlib/libc/include")
     }
     /// Shared Cargo registry/git cache; Cargo serializes its own access.
     pub fn cargo_home(&self) -> PathBuf {
-        self.home.join("cargo-home")
+        self.cargo_home.clone()
     }
     #[cfg(test)]
     pub fn for_test() -> Self {
@@ -427,6 +456,7 @@ impl Tools {
             offline: false,
             home: PathBuf::new(),
             cache: PathBuf::new(),
+            cargo_home: PathBuf::new(),
             packages: BTreeMap::new(),
             version: String::new(),
             system: true,
@@ -480,6 +510,21 @@ impl Tools {
             .env_remove("RUSTUP_TOOLCHAIN")
             .env_remove("RUSTC_WRAPPER")
             .env_remove("RUSTC_WORKSPACE_WRAPPER");
+        if self.host == windows::HOST {
+            let bin = self
+                .root
+                .join("rust/lib/rustlib")
+                .join(&self.host)
+                .join("bin/self-contained");
+            command
+                .env(
+                    "CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER",
+                    bin.join("x86_64-w64-mingw32-gcc.exe"),
+                )
+                .env_remove("CC")
+                .env_remove("CXX")
+                .env_remove("AR");
+        }
         // Cargo's libcurl needs full certificates, unlike the downloader's
         // rustls trust anchors. Minimal Linux installs may have no CA package.
         if env::var_os("CARGO_HTTP_CAINFO").is_none() {

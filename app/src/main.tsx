@@ -65,5 +65,5 @@ createRoot(document.getElementById('root')!).render(
     </ColorModeProvider>
   </QueryClientProvider>,
 )
-if (import.meta.env.PROD && 'serviceWorker' in navigator)
+if (import.meta.env.MODE !== 'desktop' && import.meta.env.PROD && 'serviceWorker' in navigator)
   void navigator.serviceWorker.register('/offline.js')

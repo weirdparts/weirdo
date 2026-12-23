@@ -715,6 +715,10 @@ for (const packed of [false, true]) {
       const p = await start(t)
       await p.locator('.name').click()
       await button(p, 'New Diretta project').click()
+      // The bundled CLI's RAM starter has USB only. Its ELF must be checked
+      // against the Rust circuit, not the Arduino circuit with extra GPIO.
+      if (!packed) await p.getByRole('radio', { name: 'Rust', exact: true }).check()
+      p.setDefaultTimeout(40000)
       await button(p, 'Create').click()
       await p.getByText('Ready to build for Diretta').waitFor()
       await p.reload()
@@ -735,7 +739,7 @@ for (const packed of [false, true]) {
         packets.slice(0, 3).map((p) => p.op),
         [0, 0, packed ? 2 : 1],
       )
-      const pack = JSON.parse(await readFile('../web/compiler/pack/diretta.json', 'utf8'))
+      const pack = JSON.parse(await readFile('../web/compiler/pack/diretta-rust.json', 'utf8'))
       assert.deepEqual(
         Buffer.concat(packets.filter((p) => p.op === 3).map((p) => p.data)),
         Buffer.concat([

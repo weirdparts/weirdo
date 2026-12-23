@@ -1,0 +1,12 @@
+{
+  "build": {
+    "beforeBundleCommand": "sh src-tauri/build-icon.sh"
+  },
+  "bundle": {
+    "macOS": {
+      "files": {
+        "Resources/Assets.car": "gen/icons/Assets.car"
+      }
+    }
+  }
+}

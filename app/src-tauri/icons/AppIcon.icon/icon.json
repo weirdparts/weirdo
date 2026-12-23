@@ -1,0 +1,18 @@
+{
+  "fill": { "solid": "srgb:0.94902,0.92549,0.87843,1.00000" },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "W.svg",
+          "name": "W",
+          "glass": false
+        }
+      ],
+      "shadow": { "kind": "neutral", "opacity": 0 },
+      "specular": false,
+      "translucency": { "enabled": false, "value": 0.5 }
+    }
+  ],
+  "supported-platforms": { "squares": "shared" }
+}

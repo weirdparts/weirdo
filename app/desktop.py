@@ -1,0 +1,181 @@
+"""Build a native sidecar, create an offline tool pack, or test it in a fresh store."""
+import argparse
+import gzip
+import io
+import sys
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import tomllib
+import urllib.request
+
+APP = Path(__file__).resolve().parent
+TOOLS = APP.parent / "crates/weirdo/src/toolchain"
+STARTERS = ("chiare-arduino", "diretta-rust", "diretta-micropython", "chiare-rust",
+            "diretta-arduino", "chiare-embassy", "diretta-embassy")
+ARDUINO = {
+    "aarch64-apple-darwin": "arm64-apple-darwin",
+    "x86_64-apple-darwin": "x86_64-apple-darwin",
+    "aarch64-unknown-linux-gnu": "arm64-linux-gnueabihf",
+    "x86_64-unknown-linux-gnu": "x86_64-pc-linux-gnu",
+}
+
+
+def sha(path):
+    with path.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+def packages(host):
+    if "windows" in host:
+        data = tomllib.loads((TOOLS / "windows/rust-1.95.0.toml").read_text())
+        release = tomllib.loads((TOOLS / "2026.11.02.toml").read_text())
+        for item in [*data.values(), release["sources"]["target"], release["sources"]["ch32-target"]]:
+            yield item["sha256"], item["url"]
+        return
+    for manifest in sorted(TOOLS.glob("*.toml")):
+        data = tomllib.loads(manifest.read_text())
+        for item in [*data["sources"].values(), *data["hosts"][host].values()]:
+            yield item["sha256"], item["url"]
+    index = json.loads((TOOLS / "arduino-index.json").read_text())
+    for tool in index["packages"][0]["tools"]:
+        if tool["name"] != "ctags":
+            item = next(s for s in tool["systems"] if s["host"] == ARDUINO[host])
+            yield item["checksum"].removeprefix("SHA-256:"), item["url"]
+
+
+def pack(host, store, dest):
+    # This must be a dedicated build store. Never archive a user's Cargo home.
+    cargo = store / "cargo-home"
+    if host not in ARDUINO and host not in ("x86_64-pc-windows-msvc", "x86_64-pc-windows-gnu"):
+        raise SystemExit(f"No qualified offline tool manifest for {host}")
+    dest.mkdir(parents=True, exist_ok=True)
+    downloads = dest / "downloads"
+    downloads.mkdir(exist_ok=True)
+    inventory = dict(packages(host))
+    for digest, url in inventory.items():
+        source = store / "downloads" / digest
+        target = downloads / digest
+        if target.is_file() and sha(target) == digest:
+            continue
+        with tempfile.NamedTemporaryFile(dir=downloads, delete=False) as f:
+            if source.exists():
+                with source.open("rb") as stream:
+                    shutil.copyfileobj(stream, f)
+            else:
+                print("Fetching", url, flush=True)
+                with urllib.request.urlopen(url, timeout=120) as stream:
+                    shutil.copyfileobj(stream, f)
+        tmp = Path(f.name)
+        if sha(tmp) != digest:
+            tmp.unlink()
+            raise SystemExit(f"Checksum mismatch for {url}")
+        tmp.replace(target)
+    if set(p.name for p in downloads.iterdir()) != inventory.keys():
+        raise SystemExit("Unexpected files in downloads. Use an empty output folder.")
+    patterns = ("registry/cache/index.crates.io-*/*.crate",
+                "registry/index/index.crates.io-*/config.json",
+                "registry/index/index.crates.io-*/.cache/**/*",
+                "git/db/ch32-hal-*/HEAD", "git/db/ch32-hal-*/config",
+                "git/db/ch32-hal-*/objects/pack/*.pack",
+                "git/db/ch32-hal-*/objects/pack/*.idx", "git/db/ch32-hal-*/refs/commit/*")
+    with (dest / "cargo.tar.gz").open("wb") as raw, gzip.GzipFile(
+            filename="", fileobj=raw, mode="wb", mtime=0) as gz, tarfile.open(
+            mode="w|", fileobj=gz) as tar:
+        for pattern in patterns:
+            paths = sorted(p for p in cargo.glob(pattern) if p.is_file())
+            if not paths:
+                raise SystemExit(f"Missing {pattern}. Populate a clean starter store first.")
+            for path in paths:
+                if path.is_symlink() or not path.resolve().is_relative_to(cargo.resolve()):
+                    raise SystemExit("Unexpected link in Cargo store")
+                info = tarfile.TarInfo(path.relative_to(cargo).as_posix())
+                info.size = path.stat().st_size
+                with path.open("rb") as f:
+                    if path.name == "config":
+                        # Recreate the bare repository without local Git configuration.
+                        data = b"[core]\n\tbare = true\n\trepositoryformatversion = 0\n"
+                        info.size = len(data)
+                        tar.addfile(info, io.BytesIO(data))
+                    else:
+                        tar.addfile(info, f)
+    digest = sha(dest / "cargo.tar.gz")
+    (dest / "cargo.sha256").write_text(digest + "\n")
+    (dest / "inventory.json").write_text(json.dumps(
+        dict(host=host, cargo=digest, tools=inventory), indent=2, sort_keys=True) + "\n")
+
+
+def starters(cli, store, bundle):
+    env = {k: v for k, v in os.environ.items() if not k.startswith(
+        ("WEIRDO_", "CARGO_", "RUSTFLAGS", "RUSTC", "RUSTDOC"))}
+    env["WEIRDO_HOME"] = str(store)
+    if bundle:
+        env.update(WEIRDO_BUNDLE=str(bundle), CARGO_NET_OFFLINE="true")
+    for project in (("chiare-rust", "chiare-embassy") if os.name == "nt" else STARTERS):
+        board, runtime = project.split("-")
+        folder = store.parent / "projects" / project
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        def run(*args):
+            subprocess.run([cli, *args], cwd=folder, env=env, check=True)
+        if not folder.exists():
+            subprocess.run([cli, "init", project, "--board", board, "--runtime", runtime],
+                           cwd=folder.parent, env=env, check=True)
+        run("sync", *(["--offline"] if bundle else []))
+        run("build")
+        run("sync", "--locked", "--offline")
+        print(project, "passed", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["sidecar", "pack", "check", "smoke"])
+    parser.add_argument("--output", type=Path, default=APP / "src-tauri/offline")
+    parser.add_argument("--prepared-store", type=Path,
+                        help="Dedicated seven-starter store created in a clean build environment")
+    args = parser.parse_args()
+    host = next(line.split()[1] for line in subprocess.check_output(
+        ["rustc", "-vV"], text=True).splitlines() if line.startswith("host:"))
+    cli = APP / "src-tauri/binaries" / ("weirdo-" + host + (".exe" if os.name == "nt" else ""))
+    if args.action == "smoke":
+        metadata = json.loads(subprocess.check_output(
+            ["cargo", "metadata", "--no-deps", "--format-version=1"], cwd=APP / "src-tauri"))
+        exe = Path(metadata["target_directory"]) / "debug" / ("weirdware-desktop" + cli.suffix)
+        command = [str(exe)]
+        if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
+            command = ["xvfb-run", "-a", *command]
+        env = dict(os.environ)
+        env.setdefault("WEIRDWARE_SMOKE", "chiare")
+        subprocess.run(command, check=True, env=env, timeout=1200)
+        return
+    if args.action == "sidecar":
+        cli.parent.mkdir(exist_ok=True)
+        output = subprocess.check_output(["cargo", "build", "--locked", "--release",
+            "-p", "weirdo", "--bin", "weirdo", "--message-format=json-render-diagnostics"],
+            cwd=APP.parent, text=True)
+        binary = next(m["executable"] for m in map(json.loads, output.splitlines())
+                      if m.get("executable") and m["target"]["name"] == "weirdo")
+        shutil.copy2(binary, cli)
+        subprocess.run(["rustc", "--edition=2024", "-O", APP / "src-tauri/stdio.rs",
+                        "-o", cli.with_name(cli.name.replace("weirdo-", "weirdware-mcp-"))], check=True)
+        subprocess.run(["node", "build-starters.mjs"], cwd=APP, check=True,
+                       env=dict(os.environ, WEIRDO=str(cli)))
+        return
+    with tempfile.TemporaryDirectory(prefix="weirdware-") as work:
+        store = Path(work).resolve() / "store"
+        if args.action == "check":
+            starters(cli, store, args.output.resolve())
+        else:
+            if args.prepared_store:
+                store = args.prepared_store.resolve()
+            else:
+                starters(cli, store, None)
+            pack(host, store, args.output.resolve())
+
+
+if __name__ == "__main__":
+    main()

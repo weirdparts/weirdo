@@ -205,6 +205,14 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
             Ok(())
         },
     )
+    .inspect(|image| {
+        if std::env::var("WEIRDO_OUTPUT").as_deref() == Ok("json-v1") {
+            println!(
+                "{}",
+                serde_json::json!({"version":1, "event":"fabric", "path":image.path})
+            );
+        }
+    })
     .map(Some)
 }
 
