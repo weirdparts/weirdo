@@ -3,6 +3,8 @@ name: Deploy websites
 on:
   push:
     branches: [main]
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       check_only:
@@ -23,6 +25,34 @@ env:
   ASTRO_TELEMETRY_DISABLED: "1"
 
 jobs:
+  # Keep production restricted to main, even when the desktop tag points to an older commit.
+  refresh:
+    if: github.event_name == 'release' && !github.event.release.prerelease && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+  downloads:
+    if: github.ref == 'refs/heads/main' && !inputs.check_only
+    runs-on: ubuntu-24.04
+    outputs:
+      desktop: ${{ steps.release.outputs.desktop }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -B scripts/release/test_website.py
+      - id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          python3 -B scripts/release/website.py < "$RUNNER_TEMP/releases.json" >> "$GITHUB_OUTPUT"
+
   access:
     if: github.ref == 'refs/heads/main' && inputs.check_only
     runs-on: ubuntu-24.04
@@ -39,6 +69,7 @@ jobs:
         run: python3 scripts/check-cloudflare-access.py
 
   docs:
+    needs: downloads
     if: github.ref == 'refs/heads/main' && !inputs.check_only
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -57,6 +88,7 @@ jobs:
       - name: Check the USB uploader and build production tutorials
         env:
           PUBLIC_WEIRDWARE_IDE: "true"
+          PUBLIC_DESKTOP_DOWNLOADS: ${{ needs.downloads.outputs.desktop }}
         run: |
           rustup target add wasm32-unknown-unknown
           sh web/build.sh
@@ -71,6 +103,7 @@ jobs:
           overwrite: true
 
   app:
+    needs: downloads
     permissions:
       contents: read
       actions: read
@@ -128,6 +161,8 @@ jobs:
           key: ${{ steps.pack.outputs.cache-primary-key }}
       - name: Build and test the IDE and Worker
         working-directory: app
+        env:
+          VITE_DESKTOP_AVAILABLE: ${{ needs.downloads.outputs.desktop != '' }}
         run: |
           pnpm build
           pnpm check:worker

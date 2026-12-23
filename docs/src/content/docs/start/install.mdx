@@ -1,24 +1,28 @@
 ---
 title: Install weirdo
-description: Install weirdo on macOS or Linux and check that it’s ready for your first project.
+description: Choose how to build and upload your first project with weirdo.
 ---
 
-Install weirdo to build and upload projects from a **terminal**, the app
-where you type commands. You only need to do this once.
+import DesktopDownloads from '../../../components/DesktopDownloads.astro';
 
 {import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true' && <p>Just getting started with Chiare or Diretta? You can skip installation and <a href="https://app.weirdware.net/">edit a starter in the browser</a>. You can build it before plugging in your board.</p>}
 
-## Before you start
+<DesktopDownloads />
+
+## Install the command-line tool
+
+Use these steps if you want to build and upload projects from your own
+terminal. You only need to install `weirdo` once.
 
 Use a Mac with macOS 13 or later (Intel or Apple silicon), or a 64-bit
-Linux computer with glibc (x86-64 or ARM64). The terminal tools don't support Windows yet.
+Linux computer with glibc (x86-64 or ARM64).
 
 Install [Git](https://git-scm.com/downloads) to download the project
 and [Rust with rustup](https://rustup.rs/) to build weirdo. You'll need
 Rust even if you plan to write an Arduino sketch. Weirdo takes care of
 the Arduino tools.
 
-## Install
+### Build from source
 
 Open a new terminal. On a Mac, open **Terminal** from Applications →
 Utilities. Run each line in order and wait for the prompt to come back
@@ -34,7 +38,7 @@ cd ..
 The first line downloads weirdo. The `cargo install` step can take a few
 minutes. The last line returns you to the folder you started in.
 
-## Check your installation
+### Check your installation
 
 ```sh
 weirdo --version

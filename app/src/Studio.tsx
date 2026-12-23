@@ -1,3 +1,4 @@
+import { DesktopLink, desktopAvailable } from './DesktopLink'
 import Updates from './desktop/Updates'
 import { desktop, command, menuActions, type BoardInfo } from './desktop/bridge'
 import { desktopProject, refreshDesktop, DiskConflict } from './workspace'
@@ -29,6 +30,7 @@ import {
   HardDrive,
   LoaderCircle,
   LockKeyhole,
+  Monitor,
   PanelLeft,
   PanelBottom,
   Search as SearchIcon,
@@ -970,6 +972,33 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 <button onClick={() => attempt(() => exportZip(ws))}>
                   <Download /> Export ZIP
                 </button>
+                {desktopAvailable && (
+                  <details className="desktop-transfer">
+                    <summary>
+                      <Monitor size={16} /> Continue on desktop <ChevronDown size={14} />
+                    </summary>
+                    <div>
+                      <DesktopLink />
+                      {ws.folder ? (
+                        <p>
+                          {changed(ws) && (
+                            <>
+                              First select <strong>Save to folder</strong>.{' '}
+                            </>
+                          )}
+                          In Weirdware Desktop, select <strong>Open folder</strong> and choose{' '}
+                          {ws.folder.name}.
+                        </p>
+                      ) : (
+                        <p>
+                          Select <strong>Export ZIP</strong> above, then{' '}
+                          <strong>Import project ZIP</strong> in Weirdware Desktop. Your browser
+                          draft stays here.
+                        </p>
+                      )}
+                    </div>
+                  </details>
+                )}
                 <button disabled={busy || running} onClick={welcome}>
                   Welcome
                 </button>
@@ -1595,8 +1624,15 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   ) : runtime.cargo ? (
                     <p>
                       Experimental browser SDK · {ram ? 'Runs in RAM.' : 'Builds for flash.'}{' '}
-                      Supports the starter APIs. Export for other HAL features or Cargo
-                      dependencies.
+                      Supports the starter APIs.{' '}
+                      {desktopAvailable ? (
+                        <>
+                          <DesktopLink>Use Weirdware Desktop</DesktopLink> for more HAL features or
+                          Cargo dependencies.
+                        </>
+                      ) : (
+                        'Export for other HAL features or Cargo dependencies.'
+                      )}
                     </p>
                   ) : board.runtime === 'micropython' ? (
                     <p>
@@ -1644,14 +1680,28 @@ export default function Studio({ initial }: { initial: Workspace }) {
               <div role="status">
                 {result &&
                   !running &&
-                  (!canProgram(board.id)
-                    ? 'Build complete. To upload, export the project and open it in Chrome or Edge on a computer.'
-                    : ram
-                      ? 'Build complete. Select Run… to review a temporary upload.'
-                      : 'Build complete. Select Flash… to review what will be replaced.')}
+                  (!canProgram(board.id) ? (
+                    desktopAvailable ? (
+                      <>
+                        Build complete. To upload, <DesktopLink>get Weirdware Desktop</DesktopLink>{' '}
+                        and import your project ZIP, or use Chrome or Edge on a computer.
+                      </>
+                    ) : (
+                      'Build complete. To upload, export the project and open it in Chrome or Edge on a computer.'
+                    )
+                  ) : ram ? (
+                    'Build complete. Select Run… to review a temporary upload.'
+                  ) : (
+                    'Build complete. Select Flash… to review what will be replaced.'
+                  ))}
               </div>
               {result && (
                 <div className="flex flex-wrap gap-4 mt-2">
+                  {desktopAvailable && !canProgram(board.id) && (
+                    <button onClick={() => attempt(() => exportZip(ws))}>
+                      <Download size={13} /> Export project ZIP
+                    </button>
+                  )}
                   <button onClick={() => download(ws.name + '.elf', result.elf)}>
                     <Download size={13} />
                     ELF

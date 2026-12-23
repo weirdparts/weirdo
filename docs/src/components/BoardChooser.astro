@@ -25,6 +25,7 @@ const ide = import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true'
     <section>
       <h2>Write code</h2>
       {ide && <a href="https://app.weirdware.net/">Open the browser IDE <span aria-hidden="true">↗</span></a>}
+      {import.meta.env.PUBLIC_DESKTOP_DOWNLOADS && <a href="/start/install/#desktop">Get Weirdware Desktop</a>}
       <a href="/start/install/">Install weirdo for the terminal</a>
       <a href="/programming/">Choose a language</a>
     </section>

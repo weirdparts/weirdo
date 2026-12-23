@@ -1,0 +1,44 @@
+---
+const downloads = JSON.parse(import.meta.env.PUBLIC_DESKTOP_DOWNLOADS || 'null')
+---
+{downloads && <section id="desktop" aria-labelledby="desktop-title">
+  <h2 id="desktop-title">Weirdware Desktop</h2>
+  <p>Work in a local folder, open a full terminal and upload over USB even if your browser can’t.
+    The app includes <code>weirdo</code>. Stay online for your first build so it can download the tools for your board.</p>
+  <div class="downloads not-content">
+    <div>
+      <strong>macOS</strong>
+      <a aria-label="Download for Mac with Apple silicon" href={downloads['darwin-aarch64']}>Apple silicon</a>
+      <a aria-label="Download for Mac with Intel" href={downloads['darwin-x86_64']}>Intel</a>
+      <p>Unzip the file and drag Weirdware into Applications.</p>
+    </div>
+    <div>
+      <strong>Windows</strong>
+      <a aria-label="Download for Windows x64" href={downloads['windows-x86_64']}>x64 installer</a>
+      <p>Run the downloaded .exe and follow the prompts.</p>
+    </div>
+    <div>
+      <strong>Debian / Ubuntu</strong>
+      <a aria-label="Download for Linux x64" href={downloads['linux-x86_64']}>x64</a>
+      <a aria-label="Download for Linux ARM64" href={downloads['linux-aarch64']}>ARM64</a>
+      <p>Open the .deb with your software installer.</p>
+    </div>
+  </div>
+  <p class="release">Version {downloads.version} · <a href={`https://github.com/weirdparts/weirdo/releases/tag/v${downloads.version}`}>Release notes and checksums</a></p>
+  <h3>Bring your project with you</h3>
+  <ul>
+    <li><strong>Saved in the browser?</strong> Click the project name and choose <strong>Export ZIP</strong>.
+      In Weirdware Desktop, select <strong>Import project ZIP</strong>, choose the ZIP, then pick a folder for your new copy. Your browser draft stays separate.</li>
+    <li><strong>Already using a folder?</strong> Save any edits to the folder, then choose <strong>Open folder</strong> in Weirdware Desktop.</li>
+  </ul>
+  <p>For a new project, choose a board and language on the welcome screen. You can run the commands in these guides in the app’s <strong>Terminal</strong>.</p>
+</section>}
+<style>
+  #desktop { scroll-margin-top: calc(var(--sl-nav-height) + 1rem); }
+  .downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; margin-block: 1rem; }
+  .downloads div { border: 1px solid var(--weird-rule); border-radius: .8rem; padding: 1rem; }
+  .downloads strong { display: block; margin-bottom: .5rem; }
+  .downloads a { color: var(--weird-link-text); display: inline-block; padding-block: .35rem; text-underline-offset: .2em; }
+  .downloads a + a { margin-inline-start: .85rem; }
+  .downloads p, .release { margin-top: .6rem; color: var(--sl-color-gray-2); font-size: .9rem; }
+</style>

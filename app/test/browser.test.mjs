@@ -328,6 +328,13 @@ test('opening a local Diretta folder checks both profile files before switching 
   await button(p, 'Save in new folder').click()
   await p.locator('footer').filter({ hasText: 'Saved to my-diretta' }).waitFor()
   await p.locator('.name').click()
+  if (process.env.VITE_DESKTOP_AVAILABLE === 'true') {
+    await p.locator('.desktop-transfer summary').click()
+    await p
+      .locator('.desktop-transfer')
+      .getByText(/choose my-diretta/)
+      .waitFor()
+  }
   await p.locator('.menu button').filter({ hasText: 'chiare-blink' }).click()
   await p.getByText('Ready to build for Chiare').waitFor()
   const open = async () => {
@@ -1612,6 +1619,10 @@ test('starter choices, keyboard access and recent drafts work at phone width', a
   await p.locator('.name').click()
   await button(p, 'Welcome').click()
   await p.locator('body.dark .recent').waitFor()
+  assert.equal(
+    await p.locator('.welcome .desktop-link').count(),
+    process.env.VITE_DESKTOP_AVAILABLE === 'true' ? 1 : 0,
+  )
   assert.equal(await p.locator('.starters button').count(), 7)
   assert.equal(await p.locator('.welcome').evaluate((el) => el.scrollWidth <= el.clientWidth), true)
   assert.equal(
@@ -1627,6 +1638,31 @@ test('starter choices, keyboard access and recent drafts work at phone width', a
   await p.locator('.name').getByText('chiare-blink', { exact: true }).waitFor()
 })
 
+test('desktop transfer keeps the current draft local and includes edited source', async (t) => {
+  const p = await start(t)
+  await source(p, 'void setup() {} void loop() {} // keep this edit')
+  await p.locator('.name').click()
+  const details = p.locator('.desktop-transfer')
+  if (process.env.VITE_DESKTOP_AVAILABLE !== 'true') {
+    assert.equal(await details.count(), 0)
+    return
+  }
+  await details.locator('summary').click()
+  assert.match(await details.textContent(), /Import project ZIP/)
+  assert.equal(
+    await details.locator('a').getAttribute('href'),
+    'https://docs.weirdware.net/start/install/#desktop',
+  )
+  const { unzipSync, strFromU8 } = await import('fflate')
+  const files = unzipSync(await artifact(p, 'Export ZIP'))
+  assert.match(strFromU8(files['src/main.cpp']), /keep this edit/)
+  assert.ok(files['weird.toml'])
+  await p.reload()
+  await p.locator('.name').click()
+  const reopened = unzipSync(await artifact(p, 'Export ZIP'))
+  assert.deepEqual(reopened['src/main.cpp'], files['src/main.cpp'])
+})
+
 test('an unsupported browser can build without being sent to a disabled upload button', async (t) => {
   const p = await start(t)
   await p.addInitScript(() => {
@@ -1637,6 +1673,10 @@ test('an unsupported browser can build without being sent to a disabled upload b
   await p.waitForSelector('.view-lines')
   await build(p)
   await p.locator('.output [role=status]').filter({ hasText: 'Chrome or Edge' }).waitFor()
+  if (process.env.VITE_DESKTOP_AVAILABLE === 'true') {
+    await p.locator('.output .desktop-link').waitFor()
+    assert.ok((await artifact(p, 'Export project ZIP')).length)
+  }
   assert.ok(await button(p, 'Flash…').isDisabled())
   assert.deepEqual(await p.evaluate(() => window.commands), [])
 })

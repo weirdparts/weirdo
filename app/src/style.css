@@ -1342,5 +1342,51 @@ body.dark {
   flex-direction: column;
   background: var(--tint);
 }
-.disk-review button[aria-pressed=true] { text-decoration: underline; font-weight: 700; }
-.disk-review select { max-width: 40%; }
+.disk-review button[aria-pressed='true'] {
+  text-decoration: underline;
+  font-weight: 700;
+}
+.disk-review select {
+  max-width: 40%;
+}
+.desktop-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.welcome-bar .desktop-link {
+  width: auto;
+  text-decoration: none;
+}
+.desktop-transfer {
+  font-size: 13px;
+}
+.desktop-transfer summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  cursor: pointer;
+}
+.desktop-transfer summary:hover,
+.desktop-transfer[open] {
+  background: var(--soft, #e6f2ea);
+  border-radius: 6px;
+}
+.desktop-transfer summary svg:last-child {
+  margin-left: auto;
+}
+.desktop-transfer[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.desktop-transfer div {
+  padding: 0 12px 12px 35px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.desktop-transfer p {
+  margin-top: 5px;
+}

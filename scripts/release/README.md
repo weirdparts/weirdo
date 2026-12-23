@@ -28,6 +28,20 @@ receive no Apple credentials. Signing and publication are separate operations.
    an empty store and check the installed app on each supported platform.
    Update Homebrew with the published SHA-256 hashes.
 
+## Desktop links on the websites
+
+Attach all files to a draft before publishing the stable `v<version>` release.
+Publishing requests a fresh **Deploy websites** run on `main`. The build uses the
+first complete public desktop release in GitHub’s release list. It requires both
+Mac ZIPs, all five update packages and their signature files, `latest.json` and
+`SHA256SUMS`. This checks that the files are present. The signing workflow
+verifies the contents. Until a release qualifies, both sites hide the links.
+
+If you publish through a workflow using `GITHUB_TOKEN` or add assets after
+publication, run **Deploy websites** on `main` to refresh both sites. Verify
+the five links on [the install page](https://docs.weirdware.net/start/install/#desktop)
+and **Continue on desktop** in the browser IDE’s project menu.
+
 ## Apple credentials
 
 Restrict the GitHub environment `macos-signing` to the `main` branch. Store a

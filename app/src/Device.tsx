@@ -1,3 +1,4 @@
+import { DesktopLink, desktopAvailable } from './DesktopLink'
 import { useImperativeHandle, type Ref, useEffect, useRef, useState } from 'react'
 import { capabilities, choosePort } from '../../web/index.js'
 import { download } from './workspace'
@@ -413,7 +414,17 @@ export default function Device({
           )}
           {monitor && <button onClick={() => setLog('')}>Clear</button>}
         </div>
-        <p role="status">{message}</p>
+        <p role="status">
+          {!canFlash && desktopAvailable && message === instructions ? (
+            <>
+              You can edit and build here. To upload,{' '}
+              <DesktopLink>use Weirdware Desktop</DesktopLink> or open the project in Chrome or Edge
+              on a computer.
+            </>
+          ) : (
+            message
+          )}
+        </p>
         <pre ref={scroll} className="flex-1 min-h-0 overflow-auto whitespace-pre-wrap">
           {log}
         </pre>
