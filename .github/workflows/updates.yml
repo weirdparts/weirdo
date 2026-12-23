@@ -1,0 +1,83 @@
+name: Desktop update feed
+on:
+  workflow_dispatch:
+    inputs:
+      downloads:
+        description: Successful CLI and desktop downloads run ID on this commit
+        required: true
+        type: string
+      signed:
+        description: Successful Apple signing run ID for those downloads
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  feed:
+    if: github.ref == 'refs/heads/main'
+    environment: desktop-updates
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Refuse debug logging
+        if: runner.debug == '1'
+        run: exit 1
+      - name: Collect release files for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOWNLOADS: ${{ inputs.downloads }}
+          SIGNED: ${{ inputs.signed }}
+        run: |
+          set -euo pipefail
+          verify() {
+            [[ $1 =~ ^[0-9]+$ ]]
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$1" |
+              jq -e --arg path ".github/workflows/$2.yml" '
+                .path == $path and .event == "workflow_dispatch" and
+                .head_sha == env.GITHUB_SHA and .head_branch == "main" and
+                .head_repository.full_name == env.GITHUB_REPOSITORY and
+                .conclusion == "success"' >/dev/null
+          }
+          verify "$DOWNLOADS" downloads
+          verify "$SIGNED" sign
+          gh run download "$SIGNED" -n signed-downloads -D release
+          test "$(cat release/build-id)" = "$DOWNLOADS"
+          rm release/build-id
+          for host in aarch64-unknown-linux-gnu x86_64-unknown-linux-gnu x86_64-pc-windows-msvc; do
+            gh run download "$DOWNLOADS" -n "$host" -D release
+          done
+          (cd release && sha256sum -c -- *.sha256)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - name: Install the locked Tauri signer
+        working-directory: app
+        run: |
+          npx --yes pnpm@11.15.1 install --frozen-lockfile --ignore-scripts
+          sudo apt-get update
+          sudo apt-get install -y minisign
+      - name: Sign versioned packages
+        if: runner.debug != '1'
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          test -n "$TAURI_SIGNING_PRIVATE_KEY"
+          python3 scripts/release/updates.py release >/dev/null 2>&1
+      - name: Verify every signature with the key embedded in the app
+        run: |
+          jq -r .plugins.updater.pubkey app/src-tauri/tauri.conf.json | base64 -d > "$RUNNER_TEMP/public.key"
+          for signature in release/*.sig; do
+            base64 -d "$signature" > "$RUNNER_TEMP/signature"
+            minisign -Vm "${signature%.sig}" -p "$RUNNER_TEMP/public.key" -x "$RUNNER_TEMP/signature" -q
+          done
+          (cd release && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release
+          path: release/*
+          if-no-files-found: error

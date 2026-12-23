@@ -51,6 +51,10 @@ fn size(cols: u16, rows: u16) -> PtySize {
     }
 }
 #[tauri::command]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Named IPC arguments include injected Tauri state"
+)]
 pub async fn terminal_open(
     app: AppHandle,
     projects: State<'_, Projects>,
@@ -90,6 +94,14 @@ pub async fn terminal_open(
     };
     let key = NEXT.fetch_add(1, Ordering::Relaxed);
     sessions.0.lock().unwrap().insert(key, session);
+    // ConPTY keeps the reader open until the master is released. Reap the
+    // child independently, so closing a Windows shell can signal EOF.
+    let owner = app;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+        use tauri::Manager;
+        owner.state::<Sessions>().0.lock().unwrap().remove(&key);
+    });
     std::thread::spawn(move || {
         let mut buf = [0u8; 8192];
         while let Ok(n) = reader.read(&mut buf) {
@@ -97,9 +109,6 @@ pub async fn terminal_open(
                 break;
             }
         }
-        let _ = child.wait();
-        use tauri::Manager;
-        app.state::<Sessions>().0.lock().unwrap().remove(&key);
         let _ = output.send(vec![]);
     });
     Ok(key)
@@ -172,14 +181,18 @@ fn interactive_shell() -> Result<()> {
         }
         let _ = tx.send(all);
     });
-    let result = rx.recv_timeout(std::time::Duration::from_secs(10));
-    if result.is_err() {
-        let _ = child.kill();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+    while child.try_wait()?.is_none() {
+        if std::time::Instant::now() >= deadline {
+            let _ = child.kill();
+            anyhow::bail!("Shell did not exit");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
     }
-    let all = result?;
     assert!(child.wait()?.success());
     drop(write);
     drop(p.master);
+    let all = rx.recv_timeout(std::time::Duration::from_secs(10))?;
     assert!(all.contains("result-weirdo-pty-test"));
     Ok(())
 }

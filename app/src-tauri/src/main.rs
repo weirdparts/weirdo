@@ -10,6 +10,7 @@ mod serial;
 mod smoke;
 mod tasks;
 mod terminal;
+mod updates;
 use anyhow::Result;
 use std::{env, ffi::OsString, path::PathBuf, process::Command};
 use tauri::{AppHandle, Manager};
@@ -92,6 +93,7 @@ async fn smoke_report(app: AppHandle, message: String) -> Result<(), Error> {
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .menu(desktop::menu)
         .on_menu_event(desktop::on_menu)
         .manage(projects::Projects::default())
@@ -137,6 +139,8 @@ fn main() {
             assistant::pair_assistant,
             assistant::assistant_reply,
             smoke_report,
+            updates::check_update,
+            updates::install_update,
             desktop::install_cli,
             desktop::identify_aria,
             projects::inspect_project,

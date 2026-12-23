@@ -1,3 +1,4 @@
+import Updates from './desktop/Updates'
 import { desktop, command, menuActions, type BoardInfo } from './desktop/bridge'
 import { desktopProject, refreshDesktop, DiskConflict } from './workspace'
 import { request } from './api'
@@ -832,6 +833,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
       if (action && !action.disabled) action.run()
     })
   })
+  function welcome() {
+    void attempt(async () => {
+      await last.current
+      if (saveError.current) throw Error('Export the unsaved draft first.')
+      await navigate({ to: '/' })
+    })
+  }
   const key = useRef<(e: KeyboardEvent) => void>(() => {})
   key.current = (e) => {
     if (e.isComposing) return
@@ -962,15 +970,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 <button onClick={() => attempt(() => exportZip(ws))}>
                   <Download /> Export ZIP
                 </button>
-                <button
-                  onClick={() =>
-                    void attempt(async () => {
-                      await last.current
-                      if (saveError.current) throw Error('Export the unsaved draft first.')
-                      await navigate({ to: '/' })
-                    })
-                  }
-                >
+                <button disabled={busy || running} onClick={welcome}>
                   Welcome
                 </button>
                 <h3>Recent projects</h3>
@@ -1721,7 +1721,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
         {changed(ws) && <button onClick={() => attempt(save)}>Save to folder</button>}
         <div className="grow" />
         {desktop ? (
-          <span>Native CLI</span>
+          <>
+            <Updates disabled={busy || running || settingUp} welcome={welcome} />
+            <span>Native CLI</span>
+          </>
         ) : offline ? (
           <span>Offline ready</span>
         ) : (

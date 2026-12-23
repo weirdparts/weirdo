@@ -19,6 +19,13 @@ the system file manager. For a custom board, choose a Rust starter and
 check `boards/custom.toml` against your schematic. **Identify Aria** is
 read-only. Aria uploads are unavailable.
 
+Weirdware checks GitHub for a new desktop release on launch and every six
+hours. To check manually, choose **Weirdo → Check for Updates…**. If a new
+version is available, select it in the status bar to return to Welcome.
+Choose **Install and restart** when you're ready. The app verifies the
+download and its version before installing. The bundled CLI updates with
+the app. A separately installed CLI has its own update process.
+
 To use a
 second drive, launch with `WEIRDWARE_PROJECTS` set to an absolute folder
 for new projects and `WEIRDO_HOME` set to a separate folder for tools.

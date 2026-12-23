@@ -13,6 +13,15 @@ use std::{
 use tauri::{AppHandle, State, ipc::Channel};
 #[derive(Default)]
 pub struct Jobs(Mutex<HashMap<String, Option<Arc<Mutex<Child>>>>>);
+impl Jobs {
+    pub fn ensure_idle(&self) -> Result<()> {
+        ensure!(
+            self.0.lock().unwrap().is_empty(),
+            "Finish the current build or upload first."
+        );
+        Ok(())
+    }
+}
 fn stop(child: &mut Child) {
     if !matches!(child.try_wait(), Ok(None)) {
         return;
@@ -36,13 +45,12 @@ pub fn cancel(id: String, jobs: State<Jobs>) {
 fn stream(reader: impl Read, log: Channel<String>) -> Vec<Value> {
     let mut reports = Vec::new();
     for line in BufReader::new(reader).split(b'\n').map_while(Result::ok) {
-        if let Ok(value) = serde_json::from_slice::<Value>(&line) {
-            if value["version"] == 1
-                && matches!(value["event"].as_str(), Some("artifact" | "fabric"))
-            {
-                reports.push(value);
-                continue;
-            }
+        if let Ok(value) = serde_json::from_slice::<Value>(&line)
+            && value["version"] == 1
+            && matches!(value["event"].as_str(), Some("artifact" | "fabric"))
+        {
+            reports.push(value);
+            continue;
         }
         let _ = log.send(String::from_utf8_lossy(&line).trim_end().to_owned());
     }

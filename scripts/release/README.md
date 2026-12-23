@@ -18,7 +18,13 @@ receive no Apple credentials. Signing and publication are separate operations.
    build ID for **Apple signing** with `downloads`. Use the signed CLI and
    stapled app archives on macOS. Use the original Linux and Windows packages.
    The desktop downloads fetch development tools on first use.
-5. Check the release archives and licenses before publishing. Test the CLI in
+5. Run **Desktop update feed** on the same commit. Enter the downloads and Apple
+   signing run IDs. It signs the stapled Mac app tarballs, Linux Debian packages
+   and Windows installer, then verifies them against the public key compiled
+   into Weirdware. Publish the entire `release` artifact as assets of the latest
+   stable `v<version>` release, including `latest.json` and `SHA256SUMS`. Keep
+   AG32 tool releases out of the latest slot.
+6. Check the release archives and licenses before publishing. Test the CLI in
    an empty store and check the installed app on each supported platform.
    Update Homebrew with the published SHA-256 hashes.
 
@@ -34,3 +40,13 @@ output containing them into an issue.
 
 Published Developer ID signatures identify the signing organization. The private
 keys and the temporary test executable are never part of the downloads.
+
+
+## Desktop update key
+
+The separate `desktop-updates` environment only allows `main`. Its
+`TAURI_SIGNING_PRIVATE_KEY` contains the Tauri signing key. Keep a secure backup.
+Existing installations only accept packages signed with the corresponding key.
+Do not regenerate it for each release. The updater requires the signed version
+to match the version in the feed. Sign after notarization and stapling, since
+changing any package bytes invalidates its signature.

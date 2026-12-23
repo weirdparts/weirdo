@@ -1,3 +1,4 @@
+import Updates from './desktop/Updates'
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
@@ -36,6 +37,7 @@ export default function Welcome() {
     [url, setUrl] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [updating, setUpdating] = useState(false)
   async function start(target: Target, runtime: Runtime, from?: 'folder' | 'git' | 'zip') {
     setError('')
     setBusy(true)
@@ -89,7 +91,7 @@ export default function Welcome() {
   useEffect(() => {
     if (desktop)
       return menuActions((name) => {
-        if (busy) return
+        if (busy || updating || name === 'updates') return
         if (name === 'open') void start('chiare', 'arduino', 'folder')
         else if (name === 'install') void utility('install_cli')
         else if (name === 'new')
@@ -113,12 +115,13 @@ export default function Welcome() {
         >
           <BookOpen size={17} /> <span>Documentation</span> <ArrowUpRight size={14} />
         </a>
+        {desktop && <Updates disabled={busy} installing={setUpdating} />}
         <ColorModeSelect />
       </div>
       {projects.isError && (
         <p role="alert">Couldn’t load recent projects. Check that browser storage is enabled.</p>
       )}
-      <fieldset disabled={busy} aria-busy={busy}>
+      <fieldset disabled={busy || updating} inert={updating} aria-busy={busy || updating}>
         <div className="welcome-intro">
           <h1>{list.length ? 'Recent projects' : 'Start a project'}</h1>
           <div className="flex gap-2 flex-wrap">

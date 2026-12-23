@@ -293,6 +293,10 @@ pub struct Snapshot {
     deferred: Deferred,
 }
 #[tauri::command]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Named IPC arguments include injected Tauri state"
+)]
 pub async fn open_project(
     app: AppHandle,
     projects: State<'_, Projects>,

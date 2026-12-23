@@ -8,7 +8,8 @@ use tauri::{
 
 pub fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let menu = Menu::default(app)?;
-    let groups: &[(&str, &[(&str, &str, Option<&str>)])] = &[
+    type Item = (&'static str, &'static str, Option<&'static str>);
+    let groups: &[(&str, &[Item])] = &[
         (
             "Project",
             &[
@@ -28,6 +29,7 @@ pub fn menu(app: &AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
                 ("serial", "Serial Monitor", None),
                 ("problems", "Problems", Some("CmdOrCtrl+Shift+M")),
                 ("terminal", "Terminal", Some("Ctrl+`")),
+                ("updates", "Check for Updates…", None),
                 ("palette", "Command Palette", Some("CmdOrCtrl+Shift+P")),
             ],
         ),

@@ -45,6 +45,11 @@ jobs:
           APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
           APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
         run: bash scripts/release/apple.sh "$PRODUCT"
+      - name: Record the source build
+        if: inputs.product == 'downloads'
+        env:
+          BUILD_ID: ${{ inputs.build }}
+        run: printf '%s\n' "$BUILD_ID" > signed/build-id
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: inputs.product != 'check'
         with:

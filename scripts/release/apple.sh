@@ -102,7 +102,9 @@ sign_candidates() {
             xcrun stapler validate "$app"
             spctl --assess --type execute "$app"
             version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
-            ditto -c -k --keepParent "$app" "$out/Weirdware-$version-$arch-apple-darwin.zip"
+            stem="$out/Weirdware-$version-$arch-apple-darwin"
+            ditto -c -k --keepParent "$app" "$stem.zip"
+            COPYFILE_DISABLE=1 tar --no-xattrs --no-acls -czf "$stem.app.tar.gz" -C "$(dirname "$app")" Weirdware.app
         done
     fi
     stage="checksums"
