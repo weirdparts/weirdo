@@ -64,7 +64,7 @@ import {
   type Files as ProjectFiles,
   type Workspace,
 } from './workspace'
-import { boards, resolveBoard, runtimes, type Target } from './boards'
+import { starterBoards, starterRuntimes, resolveBoard, runtimes, type Target } from './boards'
 import Pinout from './Pinout'
 import { symbols } from './symbols'
 import Explorer, { FileIcon, dirty, nameOf } from './Explorer'
@@ -582,7 +582,9 @@ export default function Studio({ initial }: { initial: Workspace }) {
   }
   function newProject(target: Target = board.id, selection: Starter['runtime'] = 'arduino') {
     setMenu(false)
-    setStarter({ target, runtime: selection })
+    const id = starterBoards.find((b) => b.id === target)?.id ?? starterBoards[0].id
+    const choices = starterRuntimes(id)
+    setStarter({ target: id, runtime: choices.includes(selection) ? selection : choices[0] })
     setSettingUp(true)
     if (innerWidth <= 760) setSide(false)
     setExpanded(false)
@@ -946,7 +948,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           {menu && (
             <>
               <div className="menu">
-                {Object.values(boards).map((b) => (
+                {starterBoards.map((b) => (
                   <button key={b.id} onClick={() => newProject(b.id)}>
                     <Plus /> New {b.name} project
                   </button>

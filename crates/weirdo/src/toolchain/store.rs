@@ -29,7 +29,10 @@ pub fn home() -> Result<PathBuf> {
             .join(".weirdo"),
     };
     fs::create_dir_all(&path)?;
-    Ok(path.canonicalize()?)
+    // rustc compares the MinGW linker path against its DOS-style sysroot
+    // to decide whether to supply the bundled CRT. A verbatim Windows
+    // prefix here makes that comparison fail even for our own linker.
+    Ok(dunce::canonicalize(path)?)
 }
 
 /// Verified compressed downloads. Only needed again if a store entry is pruned.

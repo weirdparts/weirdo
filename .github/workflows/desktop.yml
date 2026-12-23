@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
+        os: [macos-26, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     defaults:
@@ -47,6 +47,9 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: pnpm install --frozen-lockfile
       - run: python desktop.py sidecar
+      - name: Build and sync both Windows starters from a clean store
+        if: runner.os == 'Windows'
+        run: python desktop.py starters
       - run: node build-cli.mjs
       - run: pnpm exec tsc --noEmit
       - run: pnpm exec vite build --mode desktop --outDir dist-desktop

@@ -20,6 +20,7 @@ tar = "0.4"
 flate2 = "1.1"
 lzma-rust2 = { version = "0.24", default-features = false, features = ["std", "xz"] }
 directories = "6.0"
+dunce = "1.0.5"
 tempfile = "3.27"
 object = { version = "0.40", default-features = false, features = ["read_core", "elf", "std", "unaligned"] }
 sha2 = "0.11"

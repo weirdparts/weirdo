@@ -4,7 +4,15 @@ import { useEffect, useState } from 'react'
 import { useNavigate, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, BookOpen, FolderOpen, GitBranch } from 'lucide-react'
-import { boards, available, runtimes, type Target, type Runtime } from './boards'
+import {
+  boards,
+  starterBoards,
+  starterRuntimes,
+  windowsDesktop,
+  runtimes,
+  type Target,
+  type Runtime,
+} from './boards'
 import { desktop, command, menuActions } from './desktop/bridge'
 import { changed, create, createStarter, recent, desktopProject } from './workspace'
 import { ColorModeSelect } from './ColorMode'
@@ -194,7 +202,7 @@ export default function Welcome() {
                 onChange={(e) => setCustom(e.target.value)}
               >
                 <option value="chiare">Based on Chiare</option>
-                <option value="diretta">Based on Diretta</option>
+                {!windowsDesktop && <option value="diretta">Based on Diretta</option>}
                 <option value="d121bav">D121BAV</option>
                 <option value="d121bbv">D121BBV</option>
               </select>
@@ -259,11 +267,22 @@ export default function Welcome() {
           </section>
         )}
         {!!list.length && <h2>Start a project</h2>}
-        <p>Pick a starter to edit and build without a board. New to programming? Try Arduino.</p>
+        {windowsDesktop ? (
+          <p>
+            Windows supports Chiare with Rust or Embassy. For Arduino, MicroPython or Diretta, use
+            the{' '}
+            <a href="https://app.weirdware.net/" target="_blank" rel="noreferrer">
+              browser IDE
+            </a>
+            .
+          </p>
+        ) : (
+          <p>Pick a starter to edit and build without a board. New to programming? Try Arduino.</p>
+        )}
         {busy && <p role="status">Opening project…</p>}
         {error && <p role="alert">{error}</p>}
         <div className="starters">
-          {Object.values(boards).map((board) => (
+          {starterBoards.map((board) => (
             <section key={board.id}>
               <div className={'board-hero ' + board.id}>
                 <div>
@@ -278,7 +297,7 @@ export default function Welcome() {
                 </div>
                 <img src={board.picture} alt="" />
               </div>
-              {available(board.id).map((runtime) => (
+              {starterRuntimes(board.id).map((runtime) => (
                 <button
                   key={runtime}
                   aria-label={board.name + ' ' + runtimes[runtime].label}

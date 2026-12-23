@@ -1,7 +1,7 @@
 import { desktop } from './desktop/bridge'
 import { useState } from 'react'
 import { Check, FolderPlus, LoaderCircle } from 'lucide-react'
-import { available, boards, runtimes, type Runtime, type Target } from './boards'
+import { starterRuntimes, starterBoards, runtimes, type Runtime, type Target } from './boards'
 
 export type Starter = { target: Target; runtime: Runtime }
 
@@ -80,7 +80,7 @@ export default function NewProject({
         </label>
         <fieldset className="board-options">
           <legend>Board</legend>
-          {Object.values(boards).map((b) => (
+          {starterBoards.map((b) => (
             <label key={b.id}>
               <input
                 type="radio"
@@ -91,7 +91,8 @@ export default function NewProject({
                 aria-label={b.name}
                 onChange={() => {
                   setTarget(b.id)
-                  if (!available(b.id).includes(runtime)) setRuntime('arduino')
+                  const choices = starterRuntimes(b.id)
+                  if (!choices.includes(runtime)) setRuntime(choices[0])
                 }}
               />
               <img src={b.picture} alt="" />
@@ -105,7 +106,7 @@ export default function NewProject({
         </fieldset>
         <fieldset className="runtime-options">
           <legend>Runtime</legend>
-          {available(target).map((key) => {
+          {starterRuntimes(target).map((key) => {
             const option = runtimes[key]
             return (
               <label key={key}>

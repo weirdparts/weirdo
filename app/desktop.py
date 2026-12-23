@@ -133,7 +133,7 @@ def starters(cli, store, bundle):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["sidecar", "pack", "check", "smoke"])
+    parser.add_argument("action", choices=["sidecar", "pack", "check", "smoke", "starters"])
     parser.add_argument("--output", type=Path, default=APP / "src-tauri/offline")
     parser.add_argument("--prepared-store", type=Path,
                         help="Dedicated seven-starter store created in a clean build environment")
@@ -167,7 +167,9 @@ def main():
         return
     with tempfile.TemporaryDirectory(prefix="weirdware-") as work:
         store = Path(work).resolve() / "store"
-        if args.action == "check":
+        if args.action == "starters":
+            starters(cli, store, None)
+        elif args.action == "check":
             starters(cli, store, args.output.resolve())
         else:
             if args.prepared_store:
