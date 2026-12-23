@@ -25,6 +25,29 @@ lockfile and builds the site. The build fails on broken internal links.
 
 ## Deploy to docs.weirdware.net
 
+[Deploy websites](../.github/workflows/deploy.yml) runs on every push to
+`main`, including merges. It builds the docs with the live IDE links enabled,
+checks the USB uploader and runs the IDE tests. Both builds must pass before
+the production job applies pending D1 migrations and publishes the IDE and
+docs. It checks that the public pages match the builds and the API responds.
+
+To retry a deployment, run **Deploy websites** from GitHub Actions on
+`main`. Older commits are skipped if the branch has advanced. For a rollback,
+revert the change on `main`. Keep D1 migrations compatible with the preceding
+Worker because reverting code does not undo a database migration.
+
+### Production credentials
+
+Restrict the GitHub `production` environment to the `main` branch. Set
+`CLOUDFLARE_ACCOUNT_ID` as an environment variable and
+`CLOUDFLARE_API_TOKEN` as an environment secret. Use a Weirdware
+[account API token](https://developers.cloudflare.com/fundamentals/api/get-started/account-owned-tokens/)
+with permission to deploy both Workers and their assets, manage their
+custom domains under `weirdware.net` and apply migrations to the
+`weirdware-ide` database. Keep GitHub login and Better Auth secrets on the Worker.
+
+### Manual deployment
+
 Use the Weirdware Cloudflare account and the Wrangler CLI installed with the
 IDE. From the repository root, run
 

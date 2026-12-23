@@ -527,6 +527,13 @@ filenames cannot detect embedded secrets.
 
 ## Check the Worker and deployment
 
+Merging to `main` triggers the [production workflow](../.github/workflows/deploy.yml)
+for both websites. It builds the browser compiler from source and caches it
+by its inputs. The deploy job uses the tested static assets, applies D1
+migrations, publishes both Workers and checks the live sites. See the
+[deployment guide](../docs/README.md#deploy-to-docsweirdwarenet) for retries
+and credential setup.
+
 Use `pnpm test:worker --api-only` to test sign-in, D1 storage and GitHub writes
 without building the IDE or downloading compilers. After `pnpm build`, run `pnpm check:worker`, `pnpm test:worker` and
 `pnpm exec wrangler deploy --dry-run`. The local test uses dummy credentials
