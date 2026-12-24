@@ -21,7 +21,7 @@ receive no Apple credentials. Signing and publication are separate operations.
 5. Run **Desktop update feed** on the same commit. Enter the downloads and Apple
    signing run IDs. It signs the stapled Mac app tarballs, Linux Debian packages
    and Windows installer, then verifies them against the public key compiled
-   into Weirdware. Publish the entire `release` artifact as assets of the latest
+   into Weirdo. Publish the entire `release` artifact as assets of the latest
    stable `v<version>` release, including `latest.json` and `SHA256SUMS`. Keep
    AG32 tool releases out of the latest slot.
 6. Check the release archives and licenses before publishing. Test the CLI in
@@ -37,7 +37,7 @@ generate the starters. Before publishing, run these checks on an Apple
 silicon Mac using the actual signed downloads.
 
 - Run `python3 scripts/check-ag32-fabric-archive.py <archive>` on the ARM64 tarball.
-- Validate the app with `xcrun stapler validate Weirdware.app`. Open a starter
+- Validate the app with `xcrun stapler validate Weirdo.app`. Open a starter
   in the app, run its terminal and build with the packaged CLI.
 - Unpack the standalone CLI and build the starters from an empty tool store.
 

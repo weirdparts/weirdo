@@ -1,6 +1,6 @@
 {
-  "productName": "Weirdware",
-  "version": "0.1.0",
+  "productName": "Weirdo",
+  "version": "0.1.1",
   "identifier": "net.weirdware.app",
   "build": {
     "frontendDist": "../dist-desktop"
@@ -8,7 +8,7 @@
   "app": {
     "windows": [
       {
-        "title": "Weirdware",
+        "title": "Weirdo",
         "backgroundThrottling": "disabled",
         "width": 1280,
         "height": 850,
@@ -29,7 +29,7 @@
   },
   "bundle": {
     "active": true,
-    "externalBin": ["binaries/weirdo", "binaries/weirdware-mcp"],
+    "externalBin": ["binaries/weirdo", "binaries/weirdo-mcp"],
     "macOS": {
       "minimumSystemVersion": "13.0"
     },

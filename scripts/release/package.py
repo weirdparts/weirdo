@@ -31,9 +31,9 @@ if (subprocess.check_output([native, "--version"], text=True).strip() != f"weird
     raise SystemExit("CLI and desktop versions must match")
 with tempfile.TemporaryDirectory() as temp:
     if "apple" in target:
-        app = bundle / "macos/Weirdware.app"
+        app = bundle / "macos/Weirdo.app"
         binaries = app / "Contents/MacOS"
-        subprocess.run(["ditto", "-c", "-k", "--keepParent", app, out / "Weirdware.zip"], check=True)
+        subprocess.run(["ditto", "-c", "-k", "--keepParent", app, out / "Weirdo.zip"], check=True)
     else:
         stem = f"weirdo-{version}-{target}"
         stage = Path(temp) / stem
@@ -45,7 +45,7 @@ with tempfile.TemporaryDirectory() as temp:
                             owner="root", group="root")
         suffix = ".exe" if windows else ".deb"
         installer, = (bundle / ("nsis" if windows else "deb")).glob("*" + suffix)
-        shutil.copy2(installer, out / f"Weirdware-{version}-{target}{suffix}")
+        shutil.copy2(installer, out / f"Weirdo-{version}-{target}{suffix}")
 
         # Check the installer payload as a user would receive it. The IDE
         # looks up both helpers next to its own executable.
@@ -56,7 +56,7 @@ with tempfile.TemporaryDirectory() as temp:
         else:
             subprocess.run(["dpkg-deb", "--extract", installer, unpacked], check=True)
             binaries = unpacked / "usr/bin"
-    for name in ("weirdo", "weirdware-mcp", "weirdware-desktop"):
+    for name in ("weirdo", "weirdo-mcp", "weirdo-desktop"):
         if not os.access(binaries / (name + (".exe" if windows else "")), os.X_OK):
             raise SystemExit(f"Missing executable in desktop installer: {name}")
         if "apple" in target:

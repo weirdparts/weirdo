@@ -56,7 +56,7 @@ export class LocalAssistant {
         this.readyState = WebSocket.OPEN
         this.receive({
           token: JSON.stringify(
-            { mcpServers: { weirdware: { command: exe, env: { WEIRDWARE_PAIR: pair } } } },
+            { mcpServers: { weirdo: { command: exe, env: { WEIRDO_PAIR: pair } } } },
             null,
             2,
           ),

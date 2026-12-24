@@ -199,7 +199,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const searchPane = useRef<HTMLDivElement>(null)
   const activeTab = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    document.title = ws.name + ' · ' + boardName + ' · Weirdware'
+    document.title = ws.name + ' · ' + boardName + ' · Weirdo'
   }, [ws.name, boardName])
   const current = useRef(initial)
   const editors = useEditors(ws, main)
@@ -932,7 +932,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       }
     >
       <header>
-        <span className="brand">weird</span>
+        <span className="brand">Weirdo</span>
         <span className="divider" />
         <div className="project-menu" ref={menuRoot}>
           <button
@@ -988,14 +988,14 @@ export default function Studio({ initial }: { initial: Workspace }) {
                               First select <strong>Save to folder</strong>.{' '}
                             </>
                           )}
-                          In Weirdware Desktop, select <strong>Open folder</strong> and choose{' '}
+                          In the Weirdo desktop app, select <strong>Open folder</strong> and choose{' '}
                           {ws.folder.name}.
                         </p>
                       ) : (
                         <p>
                           Select <strong>Export ZIP</strong> above, then{' '}
-                          <strong>Import project ZIP</strong> in Weirdware Desktop. Your browser
-                          draft stays here.
+                          <strong>Import project ZIP</strong> in the Weirdo desktop app. Your
+                          browser draft stays here.
                         </p>
                       )}
                     </div>
@@ -1629,8 +1629,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
                       Supports the starter APIs.{' '}
                       {desktopAvailable ? (
                         <>
-                          <DesktopLink>Use Weirdware Desktop</DesktopLink> for more HAL features or
-                          Cargo dependencies.
+                          <DesktopLink>Use the Weirdo desktop app</DesktopLink> for more HAL
+                          features or Cargo dependencies.
                         </>
                       ) : (
                         'Export for other HAL features or Cargo dependencies.'
@@ -1685,7 +1685,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   (!canProgram(board.id) ? (
                     desktopAvailable ? (
                       <>
-                        Build complete. To upload, <DesktopLink>get Weirdware Desktop</DesktopLink>{' '}
+                        Build complete. To upload, <DesktopLink>get Weirdo for desktop</DesktopLink>{' '}
                         and import your project ZIP, or use Chrome or Edge on a computer.
                       </>
                     ) : (

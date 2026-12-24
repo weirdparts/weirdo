@@ -3,7 +3,7 @@ from website import downloads
 
 
 def release(tag="v1.2.3"):
-    prefix = f"Weirdware-{tag[1:]}-"
+    prefix = f"Weirdo-{tag[1:]}-"
     updates = [
         "aarch64-apple-darwin.app.tar.gz", "x86_64-apple-darwin.app.tar.gz",
         "x86_64-unknown-linux-gnu.deb", "aarch64-unknown-linux-gnu.deb",
@@ -34,7 +34,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertEqual(len(links), 6)
         self.assertEqual(links["darwin-aarch64"],
                          "https://github.com/weirdparts/weirdo/releases/download/v1.2.3/"
-                         "Weirdware-1.2.3-aarch64-apple-darwin.zip")
+                         "Weirdo-1.2.3-aarch64-apple-darwin.zip")
         self.assertTrue(links["windows-x86_64"].endswith(".exe"))
         self.assertTrue(links["linux-aarch64"].endswith(".deb"))
 

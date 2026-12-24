@@ -20,7 +20,7 @@ PRODUCTS = {
 
 def sign(directory):
     prefix = f"https://github.com/weirdparts/weirdo/releases/download/v{VERSION}/"
-    files = {target: directory / f"Weirdware-{VERSION}-{suffix}" for target, suffix in PRODUCTS.items()}
+    files = {target: directory / f"Weirdo-{VERSION}-{suffix}" for target, suffix in PRODUCTS.items()}
     for package in files.values():
         if not package.is_file() or package.is_symlink() or not package.stat().st_size:
             raise SystemExit(f"Missing package: {package.name}")

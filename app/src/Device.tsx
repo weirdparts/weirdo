@@ -418,8 +418,8 @@ export default function Device({
           {!canFlash && desktopAvailable && message === instructions ? (
             <>
               You can edit and build here. To upload,{' '}
-              <DesktopLink>use Weirdware Desktop</DesktopLink> or open the project in Chrome or Edge
-              on a computer.
+              <DesktopLink>use the Weirdo desktop app</DesktopLink> or open the project in Chrome or
+              Edge on a computer.
             </>
           ) : (
             message

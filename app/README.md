@@ -1,4 +1,4 @@
-# Weirdware IDE
+# Weirdo
 
 Build Arduino, Rust and Embassy projects for Chiare and Diretta, or try
 MicroPython on Diretta. Rust, Embassy and MicroPython builds are experimental.
@@ -14,12 +14,12 @@ covers the wider design.
 
 The [Tauri app](../docs/internal/development/desktop-ide.md) uses the same
 workbench. Choose a parent folder when creating a project or use the default
-**Documents → Weirdware**. **Project → Show Project Folder** opens it in
+**Documents → Weirdo**. **Project → Show Project Folder** opens it in
 the system file manager. For a custom board, choose a Rust starter and
 check `boards/custom.toml` against your schematic. **Identify Aria** is
 read-only. Aria uploads are unavailable.
 
-Weirdware checks GitHub for a new desktop release on launch and every six
+Weirdo checks GitHub for a new desktop release on launch and every six
 hours. To check manually, choose **Weirdo → Check for Updates…**. If a new
 version is available, select it in the status bar to return to Welcome.
 Choose **Install and restart** when you're ready. The app verifies the
@@ -417,7 +417,7 @@ See the
 
 ## Configure GitHub on Cloudflare
 
-The [Weirdware IDE GitHub App](https://github.com/apps/weirdware-ide) is registered
+The [GitHub App](https://github.com/apps/weirdware-ide) is registered
 under `weirdparts`. It uses the OAuth web flow. Check these [registration settings](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app).
 
 | Field | Value |
@@ -445,7 +445,7 @@ account above the name field. The IDE creates repositories under the signed-in
 personal account. Installing the app on an organization only covers that
 organization.
 
-If prompted, install Weirdware IDE on your personal account or review
+If prompted, install the GitHub App on your personal account or review
 [pending permissions in GitHub](https://github.com/settings/installations).
 Approve **Repository creation** and return to the draft. Select **Check
 access again**. GitHub [grants the app access to repositories it creates](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/choosing-permissions-for-a-github-app),

@@ -9,9 +9,9 @@ use std::{
 
 pub fn check(pair: &str) -> Result<()> {
     let path = std::env::current_exe()?
-        .with_file_name(format!("weirdware-mcp{}", std::env::consts::EXE_SUFFIX));
+        .with_file_name(format!("weirdo-mcp{}", std::env::consts::EXE_SUFFIX));
     let mut child = Command::new(path)
-        .env("WEIRDWARE_PAIR", pair)
+        .env("WEIRDO_PAIR", pair)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;
@@ -28,7 +28,7 @@ pub fn check(pair: &str) -> Result<()> {
     };
     let info = rpc(1, "initialize", json!({}))?;
     ensure!(
-        info["result"]["serverInfo"]["name"] == "weirdware-ide",
+        info["result"]["serverInfo"]["name"] == "weirdo",
         "Missing MCP server"
     );
     let listed = rpc(2, "tools/call", json!({"name":"list_files"}))?;

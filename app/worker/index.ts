@@ -114,7 +114,7 @@ app.get(
   '/api/openapi.json',
   openAPIRouteHandler(api, {
     documentation: {
-      info: { title: 'Weirdware IDE', version: '1.0.0' },
+      info: { title: 'Weirdo', version: '1.0.0' },
       servers: [{ url: '/api/v1' }],
       components: {
         securitySchemes: {

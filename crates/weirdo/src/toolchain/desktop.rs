@@ -35,7 +35,7 @@ fn install(home: &Path, bundle: &Path) -> Result<PathBuf> {
     let input = bundle.join("cargo.tar.gz");
     ensure!(
         archive::digest(&input)? == hash,
-        "Damaged offline Cargo packages. Reinstall Weirdware."
+        "Damaged offline Cargo packages. Reinstall Weirdo."
     );
     let staging = tempfile::tempdir_in(&root)?;
     let mut tar = tar::Archive::new(flate2::read::GzDecoder::new(fs::File::open(input)?));

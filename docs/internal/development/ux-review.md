@@ -1,4 +1,4 @@
-# Weirdware IDE and docs · UX review
+# Weirdo and docs · UX review
 
 December 22, 2026
 

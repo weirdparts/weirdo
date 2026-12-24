@@ -106,7 +106,7 @@ pub fn install_cli(app: AppHandle) -> Result<String, Error> {
         let quote = |p: &std::path::Path| p.display().to_string().replace('%', "%%");
         (
             std::path::PathBuf::from(env::var_os("LOCALAPPDATA").context("No local data folder")?)
-                .join("Weirdware/bin/weirdo.cmd"),
+                .join("Weirdo/bin/weirdo.cmd"),
             format!(
                 "@echo off\r\nsetlocal DisableDelayedExpansion\r\nset \"WEIRDO_BUNDLE={}\"\r\n\"{}\" %*\r\n",
                 quote(&tools),

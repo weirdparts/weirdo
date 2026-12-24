@@ -194,7 +194,7 @@ export default function Git({
     <section className="source-control">
       <h3>Source control</h3>
       <a href={installUrl} target="_blank" rel="noreferrer">
-        {user ? 'Manage GitHub access' : 'Install Weirdware IDE on GitHub'}
+        {user ? 'Manage GitHub access' : 'Install the GitHub App'}
       </a>
       {!user && <p>Choose the repositories to share, then sign in here.</p>}
       <fieldset disabled={pending}>
@@ -487,7 +487,7 @@ export default function Git({
                           installation only covers that organization.
                         </p>
                       ) : access.status === 'suspended' ? (
-                        <p>Resume the suspended Weirdware IDE installation on @{user}.</p>
+                        <p>Resume the suspended GitHub App installation on @{user}.</p>
                       ) : (
                         <p>
                           Review the permission update for @{user} and approve{' '}

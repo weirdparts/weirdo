@@ -80,7 +80,7 @@ test('Scalar renders the generated API without loading third-party scripts', asy
   t.after(() => browser.close())
   const p = await browser.newPage()
   await p.goto(origin + '/api/docs')
-  await p.getByText('Weirdware IDE', { exact: true }).first().waitFor({ timeout: 8000 })
+  await p.getByText('Weirdo', { exact: true }).first().waitFor({ timeout: 8000 })
 })
 
 test('IDE returns to the draft after GitHub sign-in, syncs settings and signs out', async (t) => {

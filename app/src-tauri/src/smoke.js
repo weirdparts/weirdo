@@ -39,7 +39,7 @@
     })
     copy.click()
     await wait(() => config)
-    await send('pair ' + config.mcpServers.weirdware.env.WEIRDWARE_PAIR)
+    await send('pair ' + config.mcpServers.weirdo.env.WEIRDO_PAIR)
     await send('Local MCP read and scope checks passed')
     const id = location.pathname.split('/').pop()
     const git = (operation, value = '') =>

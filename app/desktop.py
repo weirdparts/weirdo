@@ -142,7 +142,7 @@ def sidecars(cli, flags=()):
     # rustc invoked directly does not inherit Cargo's path remapping.
     subprocess.run(["rustc", "--edition=2024", "-O", "-C", "strip=symbols", *flags,
                     "src-tauri/stdio.rs", "-o", cli.with_name(
-                        cli.name.replace("weirdo-", "weirdware-mcp-"))], cwd=APP, check=True)
+                        cli.name.replace("weirdo-", "weirdo-mcp-"))], cwd=APP, check=True)
 
 
 def main():
@@ -160,7 +160,7 @@ def main():
     if args.action == "smoke":
         metadata = json.loads(subprocess.check_output(
             ["cargo", "metadata", "--no-deps", "--format-version=1"], cwd=APP / "src-tauri"))
-        exe = Path(metadata["target_directory"]) / "debug" / ("weirdware-desktop" + cli.suffix)
+        exe = Path(metadata["target_directory"]) / "debug" / ("weirdo-desktop" + cli.suffix)
         command = [str(exe)]
         if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
             command = ["xvfb-run", "-a", *command]

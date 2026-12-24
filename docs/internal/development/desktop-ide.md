@@ -1,4 +1,4 @@
-# Weirdware Desktop
+# Weirdo
 
 Proposed first release. Ship macOS, Linux and Windows together. On a clean
 computer with the network disconnected, a new user can install the app, pick

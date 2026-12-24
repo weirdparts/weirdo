@@ -1,4 +1,4 @@
-# Weirdware IDE for the browser
+# Weirdo for the browser
 
 **Product and engineering proposal · app.weirdware.net**
 
@@ -71,7 +71,7 @@ marked, a one-sentence explanation of the runtime, and the download size before
 installing tools. **Save in a folder** is available at creation. An existing
 folder opens in place. Never scaffold over existing files.
 
-Add **Open in Weirdware** to the tutorials. A link such as
+Add **Open in Weirdo** to the tutorials. A link such as
 `/new?board=diretta&example=blink&runtime=rust` opens a versioned copy of
 the lesson source with the relevant line highlighted. Repeat visits offer
 to resume the edited copy or start fresh. Links can preselect known templates.

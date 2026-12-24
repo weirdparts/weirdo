@@ -20,8 +20,8 @@ for arch in aarch64 x86_64; do
     (
         cd "$target"
         if [[ $PRODUCT == downloads ]]; then
-            ditto -x -k Weirdware.zip .
-            test -x Weirdware.app/Contents/MacOS/weirdo
+            ditto -x -k Weirdo.zip .
+            test -x Weirdo.app/Contents/MacOS/weirdo
         else
             archive=("$PRODUCT"-*-"$target".tar.xz)
             [[ ${#archive[@]} == 1 ]]

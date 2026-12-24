@@ -67,10 +67,10 @@ sign_candidates() {
         (
             cd "candidates/$target"
             if [[ $product == downloads ]]; then
-                app=Weirdware.app
+                app=Weirdo.app
                 bin="$app/Contents/MacOS"
                 sign --identifier net.weirdware.weirdo "$bin/weirdo"
-                sign --identifier net.weirdware.mcp "$bin/weirdware-mcp"
+                sign --identifier net.weirdware.mcp "$bin/weirdo-mcp"
                 sign "$app"
                 codesign --verify --deep --strict "$app"
                 root="weirdo-$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")-$target"
@@ -97,14 +97,14 @@ sign_candidates() {
     if [[ $product == downloads ]]; then
         for arch in aarch64 x86_64; do
             stage="stapling and assessing $arch"
-            app="candidates/$arch-apple-darwin/Weirdware.app"
+            app="candidates/$arch-apple-darwin/Weirdo.app"
             xcrun stapler staple "$app"
             xcrun stapler validate "$app"
             spctl --assess --type execute "$app"
             version=$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")
-            stem="$out/Weirdware-$version-$arch-apple-darwin"
+            stem="$out/Weirdo-$version-$arch-apple-darwin"
             ditto -c -k --keepParent "$app" "$stem.zip"
-            COPYFILE_DISABLE=1 tar --no-xattrs --no-acls --uid 0 --gid 0 -czf "$stem.app.tar.gz" -C "$(dirname "$app")" Weirdware.app
+            COPYFILE_DISABLE=1 tar --no-xattrs --no-acls --uid 0 --gid 0 -czf "$stem.app.tar.gz" -C "$(dirname "$app")" Weirdo.app
         done
     fi
     stage="checksums"

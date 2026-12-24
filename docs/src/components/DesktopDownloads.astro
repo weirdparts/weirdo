@@ -2,7 +2,7 @@
 const downloads = JSON.parse(import.meta.env.PUBLIC_DESKTOP_DOWNLOADS || 'null')
 ---
 {downloads && <section id="desktop" aria-labelledby="desktop-title">
-  <h2 id="desktop-title">Weirdware Desktop</h2>
+  <h2 id="desktop-title">Weirdo</h2>
   <p>Work in a local folder, open a full terminal and upload over USB even if your browser can’t.
     The app includes <code>weirdo</code>. Stay online for your first build so it can download the tools for your board.</p>
   <div class="downloads not-content">
@@ -10,7 +10,7 @@ const downloads = JSON.parse(import.meta.env.PUBLIC_DESKTOP_DOWNLOADS || 'null')
       <strong>macOS</strong>
       <a aria-label="Download for Mac with Apple silicon" href={downloads['darwin-aarch64']}>Apple silicon</a>
       <a aria-label="Download for Mac with Intel" href={downloads['darwin-x86_64']}>Intel</a>
-      <p>Unzip the file and drag Weirdware into Applications.</p>
+      <p>Unzip the file and drag Weirdo.app into Applications.</p>
     </div>
     <div>
       <strong>Windows</strong>
@@ -28,8 +28,8 @@ const downloads = JSON.parse(import.meta.env.PUBLIC_DESKTOP_DOWNLOADS || 'null')
   <h3>Bring your project with you</h3>
   <ul>
     <li><strong>Saved in the browser?</strong> Click the project name and choose <strong>Export ZIP</strong>.
-      In Weirdware Desktop, select <strong>Import project ZIP</strong>, choose the ZIP, then pick a folder for your new copy. Your browser draft stays separate.</li>
-    <li><strong>Already using a folder?</strong> Save any edits to the folder, then choose <strong>Open folder</strong> in Weirdware Desktop.</li>
+      In Weirdo, select <strong>Import project ZIP</strong>, choose the ZIP, then pick a folder for your new copy. Your browser draft stays separate.</li>
+    <li><strong>Already using a folder?</strong> Save any edits to the folder, then choose <strong>Open folder</strong> in Weirdo.</li>
   </ul>
   <p>For a new project, choose a board and language on the welcome screen. You can run the commands in these guides in the app’s <strong>Terminal</strong>.</p>
 </section>}

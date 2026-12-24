@@ -47,7 +47,7 @@ export function dispatch<T>(
     return result({
       protocolVersion: versions.find((v) => v === params?.protocolVersion) ?? versions[0],
       capabilities: { tools: {} },
-      serverInfo: { name: 'weirdware-ide', version: '0.1.0' },
+      serverInfo: { name: 'weirdo', version: '0.1.1' },
     })
   }
   if (method === 'ping') return result({})

@@ -83,7 +83,7 @@ pub fn pair_assistant(
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
     let secret = format!("{}.{}", listener.local_addr()?.port(), key);
     let exe = std::env::current_exe()?
-        .with_file_name(format!("weirdware-mcp{}", std::env::consts::EXE_SUFFIX));
+        .with_file_name(format!("weirdo-mcp{}", std::env::consts::EXE_SUFFIX));
     let session = Arc::new(Session {
         key,
         revoked: AtomicBool::new(false),

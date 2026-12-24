@@ -38,7 +38,7 @@ export default function Welcome() {
   const [notice, note] = useState('')
   const [expanded, setExpanded] = useState(false)
   useEffect(() => {
-    document.title = 'Weirdware IDE'
+    document.title = 'Weirdo'
   }, [])
   const navigate = useNavigate()
   const projects = useQuery({ queryKey: ['projects'], queryFn: recent })
@@ -113,7 +113,7 @@ export default function Welcome() {
     <main className="welcome">
       <div className="welcome-bar">
         <div>
-          <strong>weird</strong> IDE
+          <strong>Weirdo</strong>
         </div>
         <a
           aria-label="Documentation"
@@ -316,7 +316,7 @@ export default function Welcome() {
       <div className="welcome-hints">
         <p>
           {desktop
-            ? 'New projects save in Documents / Weirdware. Open a folder to work in place.'
+            ? 'New projects save in Documents / Weirdo. Open a folder to work in place.'
             : 'Edits save in this browser. Export a copy before clearing your browser data.'}
         </p>
         <a href="https://docs.weirdware.net/boards/aria/" target="_blank" rel="noreferrer">

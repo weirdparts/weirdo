@@ -38,7 +38,7 @@ async function github<T>(token: string, path: string, data?: unknown) {
     if (r.status === 403 || r.status === 404)
       throw new HTTPException(403, {
         message:
-          'GitHub denied repository creation. Check the Weirdware IDE installation and Repository creation permission on your personal account.',
+          'GitHub denied repository creation. Check the GitHub App installation and Repository creation permission on your personal account.',
       })
     if (r.status === 422)
       throw new HTTPException(422, {

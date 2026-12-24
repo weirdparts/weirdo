@@ -13,7 +13,7 @@ def downloads(releases):
             continue
         version = tag[1:]
         assets = {a["name"] for a in release["assets"] if a["state"] == "uploaded" and a["size"] > 0}
-        updates = {key: f"Weirdware-{version}-{suffix}" for key, suffix in PRODUCTS.items()}
+        updates = {key: f"Weirdo-{version}-{suffix}" for key, suffix in PRODUCTS.items()}
         installers = {k: name.replace(".app.tar.gz", ".zip") for k, name in updates.items()}
         required = {"latest.json", "SHA256SUMS", *installers.values(), *updates.values()}
         required.update(name + ".sig" for name in updates.values())

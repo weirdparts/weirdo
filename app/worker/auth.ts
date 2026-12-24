@@ -9,7 +9,7 @@ import * as schema from './schema'
 export function services(env: Env) {
   const db = drizzle(env.DB, { schema })
   const auth = betterAuth({
-    appName: 'Weirdware IDE',
+    appName: 'Weirdo',
     baseURL: env.APP_ORIGIN,
     secret: env.BETTER_AUTH_SECRET,
     // Provider errors may include the callback state or other credentials.

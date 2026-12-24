@@ -12,7 +12,7 @@ for attempt in {1..15}; do
         check docs index.html && check docs boards/chiare/index.html &&
         curl --fail --silent --show-error --compressed --max-time 20 \
             https://app.weirdware.net/api/openapi.json |
-            jq -e '.info.title == "Weirdware IDE" and (.paths | length > 0)' >/dev/null; then
+            jq -e '.info.title == "Weirdo" and (.paths | length > 0)' >/dev/null; then
         echo "Both sites match the production builds and the IDE API is responding."
         exit 0
     fi

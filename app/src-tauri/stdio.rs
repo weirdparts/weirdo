@@ -21,12 +21,12 @@ fn forward(mut input: impl Read, mut output: impl Write) -> io::Result<()> {
     }
 }
 fn main() -> io::Result<()> {
-    let pair = env::var("WEIRDWARE_PAIR").unwrap_or_default();
+    let pair = env::var("WEIRDO_PAIR").unwrap_or_default();
     let (port, key) = pair
         .split_once('.')
         .and_then(|(p, k)| Some((p.parse::<u16>().ok()?, k)))
         .filter(|(_, k)| k.len() == 64 && k.bytes().all(|c| c.is_ascii_hexdigit()))
-        .ok_or_else(|| io::Error::other("Pair an assistant in Weirdware and set WEIRDWARE_PAIR"))?;
+        .ok_or_else(|| io::Error::other("Pair an assistant in Weirdo and set WEIRDO_PAIR"))?;
     let mut stream = TcpStream::connect((Ipv4Addr::LOCALHOST, port))?;
     writeln!(stream, "{key}")?;
     let mut writer = stream.try_clone()?;

@@ -14,7 +14,7 @@ fn expected_url(version: &str) -> String {
     };
     let arch = std::env::consts::ARCH;
     format!(
-        "https://github.com/weirdparts/weirdo/releases/download/v{version}/Weirdware-{version}-{arch}-{platform}.{extension}"
+        "https://github.com/weirdparts/weirdo/releases/download/v{version}/Weirdo-{version}-{arch}-{platform}.{extension}"
     )
 }
 
@@ -60,6 +60,8 @@ pub async fn install_update(
 fn update_policy() {
     let config: serde_json::Value =
         serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+    assert_eq!(config["productName"], "Weirdo");
+    assert_eq!(config["app"]["windows"][0]["title"], "Weirdo");
     let updater = &config["plugins"]["updater"];
     assert_eq!(updater["requireSignedVersion"], true);
     assert_eq!(
@@ -68,5 +70,5 @@ fn update_policy() {
             "https://github.com/weirdparts/weirdo/releases/latest/download/latest.json"
         ])
     );
-    assert!(expected_url("0.2.0").contains("/v0.2.0/Weirdware-0.2.0-"));
+    assert!(expected_url("0.2.0").contains("/v0.2.0/Weirdo-0.2.0-"));
 }

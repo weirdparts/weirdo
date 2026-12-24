@@ -1,4 +1,4 @@
-Weirdware IDE • software notices and source downloads
+Weirdo • software notices and source downloads
 
 The browser interface's bundled JavaScript dependencies are listed separately
 at /client-licenses.txt. Individual tools keep their own licenses below.

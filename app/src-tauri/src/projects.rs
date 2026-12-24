@@ -331,7 +331,7 @@ pub async fn open_project(
             app.path()
                 .document_dir()
                 .or_else(|_| app.path().home_dir())?
-                .join("Weirdware")
+                .join("Weirdo")
         };
         #[cfg(debug_assertions)]
         let parent = if std::env::var_os("WEIRDWARE_SMOKE").is_some() {

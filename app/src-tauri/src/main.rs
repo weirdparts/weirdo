@@ -166,5 +166,5 @@ fn main() {
             git::git_action
         ])
         .run(tauri::generate_context!())
-        .expect("Could not launch Weirdware");
+        .expect("Could not launch Weirdo");
 }
