@@ -53,6 +53,7 @@ pub async fn git_action(
         "status" => cmd.args([
             "status",
             "--porcelain=v1",
+            "--branch",
             "--no-renames",
             "-z",
             "--untracked-files=all",
@@ -61,6 +62,8 @@ pub async fn git_action(
         "unstage" => cmd.args(["reset", "--", &value]),
         "diff" => cmd.args(["diff", "--no-ext-diff", "--", &value]),
         "staged" => cmd.args(["diff", "--cached", "--no-ext-diff", "--", &value]),
+        "head" => cmd.args(["show", &format!("HEAD:{value}")]),
+        "index" => cmd.args(["show", &format!(":{value}")]),
         "commit" => cmd.args(["commit", "-m", &value]),
         "branch" => cmd.args(["switch", "-c", &value]),
         "fetch" => cmd.arg("fetch"),

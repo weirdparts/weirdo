@@ -14,6 +14,7 @@ mod updates;
 use anyhow::Result;
 use std::{env, ffi::OsString, path::PathBuf, process::Command};
 use tauri::{AppHandle, Manager};
+use tauri_plugin_window_state::StateFlags;
 pub struct Error(anyhow::Error);
 impl<E: Into<anyhow::Error>> From<E> for Error {
     fn from(e: E) -> Self {
@@ -91,8 +92,16 @@ async fn smoke_report(app: AppHandle, message: String) -> Result<(), Error> {
     Ok(())
 }
 fn main() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
+    let mut app = tauri::Builder::default();
+    // Smoke tests must not read or write the user's window layout.
+    if env::var_os("WEIRDWARE_SMOKE").is_none() {
+        app = app.plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .build(),
+        );
+    }
+    app.plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .menu(desktop::menu)
         .on_menu_event(desktop::on_menu)
@@ -143,6 +152,7 @@ fn main() {
             updates::install_update,
             desktop::open_docs,
             desktop::install_cli,
+            desktop::window_title,
             desktop::identify_aria,
             projects::inspect_project,
             projects::source_file,
