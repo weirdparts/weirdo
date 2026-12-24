@@ -155,19 +155,19 @@ sha256 = "04befebf3b15372dacb7e6c0fcdab842c17a63ea58bf2f4cdccd7182ae9195c6"
 
 [hosts.aarch64-apple-darwin.ag32-fabric]
 url = "https://github.com/weirdparts/weirdo/releases/download/ag32-fabric-2026.12.10-r2/ag32-fabric-2026.12.10-r2-aarch64-apple-darwin.tar.xz"
-sha256 = "db9239732736c7af4dc9049dc88e9a88edcb6f3e0daeaf5a5878d815654b5d22"
+sha256 = "f1aa443bfcab05157029dbb54a2ed37b129f0d4953694ec2642a3822a6d4d143"
 
 [hosts.x86_64-apple-darwin.ag32-fabric]
 url = "https://github.com/weirdparts/weirdo/releases/download/ag32-fabric-2026.12.10-r2/ag32-fabric-2026.12.10-r2-x86_64-apple-darwin.tar.xz"
-sha256 = "0e678a27fe1ca705a1b8ab93146a78ab5acc55da40258aabb5165c7eac591b03"
+sha256 = "62131f90f3e14ac2b7305b4fb073084f9651740400c8609ab0ec120cdd38ba88"
 
 [hosts.x86_64-unknown-linux-gnu.ag32-fabric]
 url = "https://github.com/weirdparts/weirdo/releases/download/ag32-fabric-2026.12.10-r2/ag32-fabric-2026.12.10-r2-x86_64-unknown-linux-gnu.tar.xz"
-sha256 = "38ef11563ced2f18d744936f2afc50dbca4dd1f4b48ef0848934558494e4ee9f"
+sha256 = "4e368a63e8d2443fa3eed000f1b21ad05f423836b7f69cd1811dd74f20ce31eb"
 
 [hosts.aarch64-unknown-linux-gnu.ag32-fabric]
 url = "https://github.com/weirdparts/weirdo/releases/download/ag32-fabric-2026.12.10-r2/ag32-fabric-2026.12.10-r2-aarch64-unknown-linux-gnu.tar.xz"
-sha256 = "9cf2b8ef9616e94b0ea76cad603ff5a626a717eccc6e35a547522a83a4d44ecd"
+sha256 = "9cfeab278227d4ae468bbd4a79ac5a17ee2e02d0841a86163666842a190e1cff"
 
 [hosts.aarch64-apple-darwin.ag32-openocd]
 url = "https://github.com/weirdparts/weirdo/releases/download/ag32-openocd-2026.12.07/ag32-openocd-2026.12.07-aarch64-apple-darwin.tar.xz"
