@@ -32,7 +32,7 @@ test('MCP respects scope, review, revision and revocation on a real browser sock
   const button = (name) => p.getByRole('button', { name, exact: true })
   await button('Assistant (MCP)').click()
   await p.getByLabel('Request source edits').check()
-  await p.getByLabel('Build locally and read diagnostics').check()
+  await p.getByLabel('Build or simulate locally and read diagnostics').check()
   await button('Pair assistant').click()
   await button('Copy bearer token').click()
   const token = await p.evaluate(() => window.token)
