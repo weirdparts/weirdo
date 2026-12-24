@@ -1,0 +1,37 @@
+---
+title: Connect a coding assistant
+description: Let an assistant that supports MCP read your code and run builds in Weirdo, with your approval for edits and uploads.
+---
+
+Weirdo can share an open project with an assistant that supports the
+[Model Context Protocol](https://modelcontextprotocol.io/), or MCP. You choose
+what it can do. Weirdo doesn't include an assistant of its own.
+
+## Pair it
+
+1. Open your project and select **Assistant** on the left edge.
+2. Check what you want to allow. The table below explains each choice.
+3. Select **Pair assistant**, then **Copy MCP configuration**.
+4. Paste it into your assistant's MCP settings and restart the assistant
+   if it asks you to.
+5. Ask it to list the files in your project. **Activity** in Weirdo shows
+   the request.
+
+| Permission | Asks you each time |
+| --- | --- |
+| List and read source files | No |
+| Build locally and read diagnostics | No |
+| Request source edits | Yes. Weirdo shows the current and proposed files side by side |
+| Request recent serial output | Yes |
+| Request upload review | Yes. You still start the upload yourself |
+
+## Stay in control
+
+- Treat the configuration like a password. Anyone who has it can use the
+  permissions you picked.
+- Select **Revoke access** to disconnect. Access also ends when you leave the
+  project, or after an hour.
+- In the browser, what you share passes through Weirdo's server at Cloudflare
+  on its way to your assistant. The desktop app connects on your own computer.
+- The assistant only sees files in `src/`. Weirdo leaves out files and folders
+  named `secrets` or `credentials`.

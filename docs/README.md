@@ -141,6 +141,14 @@ toolchains and dependencies. It never flashes a board. If you change
 how an example fits into its template or reorder code blocks, update
 the check too.
 
+## App screenshots
+
+`src/assets/ide/` holds a light and a dark WebP for each screenshot in the
+[Using Weirdo](src/content/docs/ide/index.mdx) guides. Take new ones when the
+layout or button names change. Use a 1200 by 760 window at 2x, and add them
+with `Screenshot.astro`. Check menu names against `app/src-tauri/src/desktop.rs`
+and shortcuts against `app/src/Studio.tsx`.
+
 ## Development records
 
 `internal/` holds development notes, validation logs and test firmware. It is

@@ -1,0 +1,75 @@
+---
+title: Find your way around Weirdo
+description: Edit, build, upload and read serial messages in Weirdo, in your browser or on your desktop.
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+
+Weirdo runs in your browser and as a [desktop app](/start/install/). Both
+have the same editor and panels. The desktop app works in folders on your
+computer and uses your own shell and Git.
+
+{import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true' && <p><a href="https://app.weirdware.net/">Open Weirdo in your browser</a> and pick a starter to follow along. You don't need a board to write and build code.</p>}
+
+<Screenshot name="workbench" alt="Weirdo with an Arduino sketch for Chiare open. The file list is on the left, the editor is in the middle and the build output is below it." />
+
+## What's on the screen
+
+- **Left edge.** Switch between files, search, source control and the
+  assistant. The terminal and settings buttons are at the bottom.
+- **Target board.** See the board and language for this project, how much
+  flash your program uses, and a link to the board's pinout.
+- **Bottom panel.** Read build output, jump to problems, type commands or
+  talk to your board.
+- **Top right.** **Build** checks your code. **Connect** and **Flash…** use your board.
+- **Status bar.** Check where your project is saved. Select the board and
+  language to start a project with a different one.
+
+## Your first five minutes
+
+1. Change something small, like the number that sets the blink speed.
+2. Select **Build**. The bottom panel shows each step and the program's size.
+3. Select **Review upload** when the build finishes, then connect your board.
+4. Read what will be replaced and confirm. Keep the cable connected until
+   Weirdo says the upload is verified.
+5. Open **Serial** to read what the board prints and type a reply.
+
+[Building and uploading](/ide/build/) covers each step in more detail.
+
+## Fix a mistake
+
+When a build fails, the editor underlines the code and **Problems** counts
+the errors. Select a problem to jump to its line, or press <kbd>F8</kbd>
+to step through them. Compiler messages in **Output** are links too.
+
+<Screenshot name="problems" alt="A sketch with one error. The editor underlines the word Pin on line 40 and the output shows the compiler message for that line." />
+
+Start with the first error. One missing semicolon can cause several of the
+messages after it.
+
+## Move around your code
+
+Press <kbd>Ctrl+P</kbd> or <kbd>⌘P</kbd> and type part of a
+filename. The same box does more if you start with a symbol.
+
+| Type | To find |
+| --- | --- |
+| `main` | A file |
+| `main.cpp:12` | Line 12 of a file |
+| `@setup` | A function in the open file |
+| `>` | Any command in Weirdo, with its shortcut |
+
+Hold <kbd>Ctrl</kbd> or <kbd>⌘</kbd> and click a name to see where it's
+defined. To look at two files at once, right-click one in **Explorer** and
+choose **Open to the side**.
+
+## Make it yours
+
+Open **Settings** at the bottom left to change the color mode, text size,
+word wrap, minimap and build shortcut. Drag the dividers between panels to
+resize them. Double-click a divider to put it back.
+
+- [Save, move and restore projects](/ide/projects/)
+- [Build and upload](/ide/build/)
+- [Keyboard shortcuts](/ide/shortcuts/)
+- [Connect a coding assistant](/ide/assistant/)

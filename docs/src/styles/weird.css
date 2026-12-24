@@ -121,6 +121,16 @@ samp {
 	letter-spacing: normal;
 }
 
+kbd {
+	white-space: nowrap;
+	font-family: var(--__sl-font);
+	font-size: 0.85em;
+	padding: 0.1em 0.45em;
+	border: 1px solid var(--sl-color-gray-5);
+	border-radius: 0.35rem;
+	background: var(--sl-color-gray-6);
+}
+
 ::selection {
 	background: var(--weird-select-bg);
 	color: var(--weird-select-ink);

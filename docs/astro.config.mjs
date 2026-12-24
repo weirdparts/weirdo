@@ -157,11 +157,16 @@ export default defineConfig({
 					'programming', 'programming/arduino', 'programming/micropython',
 					'programming/rust', 'programming/embassy', 'programming/fpga',
 				] },
+				{ label: 'Using Weirdo', items: [
+					{ label: 'Find your way around', slug: 'ide' },
+					'ide/projects', 'ide/build', 'ide/shortcuts', 'ide/assistant',
+					'help/troubleshooting',
+				] },
 				{ label: 'Projects', items: [
 					'programming/switch', 'programming/beacon', 'programming/light-meter', 'examples',
 				] },
 				{ label: 'Reference', items: [
-					'reference/pinouts', 'reference/datasheets',
+					'reference/commands', 'reference/pinouts', 'reference/datasheets',
 				] },
 				{ label: 'Rust HAL', collapsed: true, items: [
 					{ label: 'Choose a chip', slug: 'hal' },

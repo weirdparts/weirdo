@@ -1,0 +1,77 @@
+---
+title: Build and upload
+description: Check your code, send it to Chiare or Diretta over USB and read the messages your board sends back.
+---
+
+**Building** turns your code into a program and checks that it fits. It never
+touches your board. **Uploading** puts that program on the board and replaces
+the one that was there.
+
+## Build
+
+Select **Build** or press <kbd>Ctrl+Shift+B</kbd> or <kbd>⇧⌘B</kbd>. Stay online the
+first time, because Weirdo downloads the tools for your board. Later builds
+reuse them.
+
+When it finishes, **Output** shows the size of your program and **Target board**
+shows how much of the board's flash it fills. In the browser, you can
+download the finished files next to **Review upload**.
+
+If the build stops, look in [**Problems**](/ide/#fix-a-mistake).
+
+## Upload
+
+You need a USB-C cable that carries data. Some only charge. In the browser, use
+Chrome or Edge on a computer. Safari, Firefox and phones can build but
+can't reach USB devices.
+
+1. Build your project. **Flash…** stays gray until there's something to upload.
+2. Connect your board and select **Flash…**.
+3. Check the board and program. Weirdo tells you what will be replaced.
+4. Confirm, and leave the cable connected until Weirdo reports that it
+   verified the upload.
+
+Leave **Open serial after upload** checked to start reading messages right away.
+Uploading can't back up the old program, so keep its project if you may want
+it again.
+
+### Chiare
+
+A running Weirdo sketch restarts into its uploader on its own. In the
+browser, select **Start loader** and choose the WCH device in the list. It may be
+called "Unknown device from QinHeng Electronics".
+
+On a blank or stuck board, unplug it, hold **BOOT**, plug it in and
+let go. In the browser, select **Use BOOT** first. With the USB port at the
+top, **BOOT** is the button on the left.
+
+### Diretta
+
+Diretta usually restarts on its own too. If it doesn't, press **RESET** twice within half a
+second and choose **Diretta Boot**. The uploader stays on
+the board, so a failed upload won't lock you out.
+
+A regular Rust project on Diretta offers **Run…** in place of **Flash…**. The program
+runs until you press **RESET**, then your saved program comes back.
+[More about Diretta uploads](/hal/diretta-usb/).
+
+## Read serial messages
+
+Open **Serial** in the bottom panel and select **Open serial**. Choose
+`Chiare` or `Diretta`. Text your program prints with `Serial.println` or the
+USB console appears here. Type in the box to send something back.
+
+Only one program can use the port at a time. Close other serial monitors,
+including `weirdo monitor`, before you upload or connect.
+
+## Use the terminal
+
+Open **Terminal** and type `weirdo build`. The same
+[commands](/reference/commands/) work in the browser, the desktop app and
+your own terminal, with a few limits in the browser. Type `weirdo` to see
+what's available.
+
+On the desktop, this is your normal shell. In the browser it only sees the
+open project, and <kbd>Tab</kbd> completes commands and filenames.
+
+Something not working? Try [troubleshooting](/help/troubleshooting/).

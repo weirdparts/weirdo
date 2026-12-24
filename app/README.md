@@ -20,13 +20,14 @@ online for the first build so Weirdo can download the tools for your board.
 
 The [Tauri app](../docs/internal/development/desktop-ide.md) uses the same
 workbench. Choose a parent folder when creating a project or use the default
-**Documents → Weirdo**. **Project → Show Project Folder** opens it in
+**Documents → Weirdo**. **File → Show Project Folder** opens it in
 the system file manager. For a custom board, choose a Rust starter and
 check `boards/custom.toml` against your schematic. **Identify Aria** is
 read-only. Aria uploads are unavailable.
 
 Weirdo checks GitHub for a new desktop release on launch and every six
-hours. To check manually, choose **Weirdo → Check for Updates…**. If a new
+hours. To check manually, choose **Check for Updates…** in the **Weirdo** menu
+on macOS or the **Help** menu elsewhere. If a new
 version is available, select it in the status bar to return to Welcome.
 Choose **Install … and restart** when you're ready. The app verifies the
 download and its version before installing. The bundled CLI updates with
@@ -43,8 +44,8 @@ computer. Project trust expires when the app closes.
 
 Open **Terminal** and choose a shell for new tabs. Try `weirdo --version`
 and `weirdo build`. Use **Find** to search the terminal history. To use the
-bundled CLI in another terminal, choose **Project → Install weirdo for My
-Account**. Add the displayed directory to your PATH if needed. The launcher
+bundled CLI in another terminal, choose **Install weirdo Command…** in the
+**Weirdo** menu on macOS or the **File** menu elsewhere. Add the displayed directory to your PATH if needed. The launcher
 points to the app's current location and leaves existing files alone.
 
 Open **Problems** to jump to an error. Larger files load when opened.
@@ -58,6 +59,7 @@ If Weirdo can't identify the returning board, select it again.
 Close other Weirdo monitors for that device family before uploading.
 
 Source Control uses the Git installation and credentials on your computer.
+Select a changed file to compare it with the staged or committed version.
 
 In **Assistant**, select the permissions and choose **Pair assistant**. Paste
 the copied MCP configuration into a local client within five minutes. Keep the
@@ -130,7 +132,7 @@ permissions. They never select a physical board.
 
 ## Choose a runtime
 
-Open the project menu next to **weird** and choose **New Chiare project**
+Click the project name at the top left and choose **New Chiare project**
 or **New Diretta project**. Pick a runtime, name the project and select
 **Create**. You can also click the runtime under **Target board** to start
 another project for the same board. The original stays in **Recent projects**.
@@ -181,8 +183,8 @@ The browser cannot check a desktop-generated `Cargo.lock`.
 ## Navigate the workspace
 
 Use the **Go to file** box or press Ctrl+P (Cmd+P on Mac). Type part of a
-filename, add a line and column such as `main.cpp:12:4`, or type `>` to
-find a command. Use the arrow keys and Enter to choose. Escape returns to
+filename, add a line and column such as `main.cpp:12:4`, type `@` to find a
+symbol in the open file, or type `>` to find a command. Use the arrow keys and Enter to choose. Escape returns to
 your previous editor or terminal.
 
 In **Explorer**, click once to preview a file in an italic tab. Double-click
@@ -191,7 +193,9 @@ to close one. Use **Reopen Closed Editor** in the command palette to get
 it back. A dot means the file has changes waiting to be saved to disk.
 
 To add a file, select **New source file** next to **Explorer**. Type its
-name under `src` and press Enter. Escape cancels. The **New project** tab
+name under `src` and press Enter. Escape cancels. Right-click a file to
+rename, duplicate or delete it, or to open it to the side. Select **Undo**
+in the message to bring back a deleted file. The **New project** tab
 also lets you switch back to your code before you finish choosing a board
 and runtime.
 
@@ -207,19 +211,24 @@ Hide the panel to give the editor more space. Your terminal stays open.
 | Toggle sidebar         | Ctrl+B             | Cmd+B             |
 | Toggle panel           | Ctrl+J             | Cmd+J             |
 | Toggle terminal        | Ctrl+backtick      | Ctrl+backtick     |
-| Build                  | Ctrl+Enter         | Cmd+Enter         |
+| Build                  | Ctrl+Shift+B       | Cmd+Shift+B       |
+| Go to definition       | F12                | F12               |
+| Go to symbol           | Ctrl+Shift+O       | Cmd+Shift+O       |
+| Split the editor       | Ctrl+\             | Cmd+\             |
 | Show problems          | Ctrl+Shift+M       | Cmd+Shift+M       |
 | Next or previous error | F8 or Shift+F8     | F8 or Shift+F8    |
 
-If the browser takes a shortcut, use the command palette or the on-screen
+Choose **Help: Keyboard Shortcuts** in the command palette for the full list.
+Change the build shortcut, word wrap and minimap in **Settings**. Cmd+Enter or
+Ctrl+Enter also builds. If the browser takes a shortcut, use the command palette or the on-screen
 control. The terminal keeps its Ctrl shortcuts for line editing and serial.
 
 ## Work on an Arduino sketch
 
 - Edit `src/main.cpp`. The file button beside **Explorer** adds
-  a file directly under `src`. Build with **Build** or Cmd/Ctrl+Enter.
+  a file directly under `src`. Build with **Build** or Cmd/Ctrl+Shift+B.
   **Problems** jumps to compiler errors. Download ELF and binary from **Output**.
-- Open the project menu next to **weird** to create a project, reopen a draft,
+- Click the project name at the top left to create a project, reopen a draft,
   export a ZIP or save to an empty folder. **Open folder** expects an extracted
   Chiare or Diretta project with its board file and sources. In folder mode use
   Cmd/Ctrl+S to write to disk. The editor caches drafts in IndexedDB as you
@@ -340,7 +349,7 @@ are already configured in `boards/chiare.toml`.
 
 ## Program Diretta
 
-1. Open the project menu next to **weird** and choose **New Diretta project**.
+1. Click the project name at the top left and choose **New Diretta project**.
    Select **Arduino** and click **Create**. The starter blinks D2 twice a second. Change `halfPeriod` to `500` for one
    blink a second. Select **Build**. You can download the program and its
    matching **FPGA circuit** separately from **Output**.

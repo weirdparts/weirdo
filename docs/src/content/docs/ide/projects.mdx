@@ -1,0 +1,84 @@
+---
+title: Save and move projects
+description: Find out where Weirdo keeps your project, make a backup, restore an earlier version and use Git or GitHub.
+---
+
+A project is a folder. It holds your code in `src/`, the board's pins in
+`boards/` and the build settings in `weird.toml`. The status bar tells you
+where the open project is saved.
+
+## In the browser
+
+Weirdo saves as you type. The project stays in this browser on this
+computer, and nobody else can see it.
+
+:::caution
+Clearing your browser's site data deletes these projects. Export anything
+you'd be sad to lose.
+:::
+
+Click the project name at the top left to see your options.
+
+- **Export ZIP** downloads the whole project. Drop that ZIP on the welcome
+  screen to open it again, in any browser or in the desktop app.
+- **Save in new folder** writes the project to an empty folder you choose.
+  After that, press <kbd>Ctrl+S</kbd> or <kbd>⌘S</kbd> to update the folder.
+  This needs Chrome or Edge on a computer.
+- **Rename project** changes the name everywhere in Weirdo. It doesn't
+  rename a folder you've already saved.
+
+You can also rename, export or delete a project from the **…** menu beside it
+on the welcome screen. Deleting a browser project removes its earlier
+versions too. A folder on your computer stays where it is.
+
+## On the desktop
+
+The desktop app works directly in a folder. New projects go in
+**Documents → Weirdo** unless you choose another place on the welcome screen.
+Select **Open folder** to use a project you already have, and choose the
+folder containing `weird.toml`.
+
+You can edit a folder right away. Before you build, use Git or open a
+terminal, Weirdo asks you to choose **Trust project**. Building can run
+programs that came with the project, so check code from other people first.
+Weirdo asks again the next time you start the app.
+
+If another program changes a file you're editing, Weirdo shows both
+versions side by side. Choose which one to keep for each file.
+
+## Move from the browser to the desktop
+
+1. In the browser, click the project name and choose **Export ZIP**.
+2. In the [desktop app](/start/install/), choose **Import project ZIP** on
+   the welcome screen.
+3. Pick a folder for the project.
+
+You now have two separate copies. Edits in one don't appear in the other.
+
+## Go back to an earlier version
+
+Weirdo keeps up to 30 earlier versions of your code while you work. Press
+<kbd>F1</kbd>, type `history` and choose **File: Local History**. Select
+a file to compare it with the current one, or choose **Restore draft** to
+bring that version back.
+
+Deleted a file by accident? Select **Undo** in the message that appears.
+
+Local history covers recent edits on this computer. Use Git for
+anything you want to keep for longer.
+
+## Use Git and GitHub
+
+Open **Source control** on the left edge. Select a changed file to see what's
+different, then use **+** to stage it. Write a message and commit.
+
+| | Browser | Desktop |
+| --- | --- | --- |
+| Sign in | With GitHub, in Weirdo | Uses the Git setup on your computer |
+| Works with | Repositories you give Weirdo access to on GitHub | Any Git remote |
+| A commit | Goes straight to GitHub | Stays on your computer until you **Push** |
+| Start from scratch | **Create private repository** | **Initialize repository** |
+
+In the browser, each project is tied to one branch. To work on another, open
+**New branch**. If the branch has changed on GitHub, select **Pull changes**
+before you commit.

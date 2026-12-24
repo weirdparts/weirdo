@@ -1,0 +1,28 @@
+---
+import { Image } from 'astro:assets';
+
+type Props = { name: string; alt: string };
+const { name, alt } = Astro.props;
+const images = import.meta.glob<{ default: ImageMetadata }>('../assets/ide/*.webp', { eager: true });
+const source = (mode: string) => {
+	const image = images[`../assets/ide/${name}-${mode}.webp`];
+	if (!image) throw new Error(`No ${mode} screenshot named ${name}`);
+	return image.default;
+};
+const sizes = '(min-width: 72rem) 45rem, 100vw';
+---
+
+<figure class="shot not-content">
+	<Image src={source('light')} {alt} class="dark:sl-hidden" widths={[720, 1440, 2400]} {sizes} />
+	<Image src={source('dark')} {alt} class="light:sl-hidden" widths={[720, 1440, 2400]} {sizes} />
+</figure>
+
+<style>
+	.shot { margin: 1.5rem 0; }
+	.shot img {
+		width: 100%;
+		height: auto;
+		border: 1px solid var(--weird-rule);
+		border-radius: 0.6rem;
+	}
+</style>

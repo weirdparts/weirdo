@@ -1,0 +1,80 @@
+---
+title: Troubleshooting
+description: Fix a board that doesn't show up, an upload that stops, a serial port that won't open or a build that fails.
+---
+
+## My board doesn't show up
+
+Most of the time it's the cable. Many USB-C cables only charge, so try one
+you've used to copy files, and plug it straight into the computer.
+
+**In the browser,** use Chrome or Edge on a computer. Other browsers can't
+reach USB devices.
+
+**Chiare.** Unplug it. Hold **BOOT**, the button on the left when the USB port is at the
+top. Plug it in and let go. Start the upload within about 10 seconds.
+
+**Diretta.** Press **RESET** twice within half a second. Your computer
+should see `Diretta Boot`.
+
+**In a terminal,** run `weirdo ports` to list what your computer can see.
+
+## The upload stopped halfway
+
+Plug the board back in and upload again. The part of the board that
+accepts uploads stays in place, so you can always retry.
+
+If the board doesn't respond, use the **BOOT** or **RESET** steps above. For
+Diretta, there's more help in
+[If weirdo can't find the board](/hal/diretta-usb/#if-weirdo-cant-find-the-board).
+
+## Serial won't open
+
+Another program probably has the port. Close other serial monitors, the Arduino
+IDE and any terminal running `weirdo monitor`. Then try again.
+
+If it opens but stays empty, check that your code prints something. Some
+starters wait for you to type first. You can also press **RESET** to start the program over.
+
+## The upload worked, but nothing happens
+
+- Look at the right light. The LED your code controls is **D1** on
+  Chiare and **D2** on Diretta. [See where they are](/reference/pinouts/).
+- On Diretta, `weirdo run` lasts until the next reset. Use `weirdo flash`
+  to keep the program.
+- Try the starter for your board without changes. If that works, the board
+  is fine and the problem is in the code.
+
+## The build fails
+
+Open **Problems** and fix the first error. Later ones often go away with it.
+
+**Weirdo can't download its tools.** The first build needs an internet connection. On
+a work or school network, try another connection. Diretta's tools are the
+largest, with about 570 MB for the FPGA part on Windows, so check your free space too.
+
+**The program is too big.** Remove libraries or features you don't use. For
+Rust on Chiare, see [Flash budget](/chips/ch32x035/flash-budget/).
+
+**It builds on the desktop but not in the browser.** The browser has a
+fixed set of tools and libraries. Click the project name, choose
+**Export ZIP** and open it in the [desktop app](/start/install/).
+
+## I lost my changes
+
+Press <kbd>F1</kbd> and choose **File: Local History** to see
+[earlier versions](/ide/projects/#go-back-to-an-earlier-version).
+
+Browser projects belong to one browser on one computer. If the list is empty, check that you're
+in the same browser and profile, and not in a private window.
+
+## Ask for help
+
+[Open an issue on GitHub](https://github.com/weirdparts/weirdo/issues) with these details.
+
+- Your board, and the language you're using
+- The browser or desktop app, and your operating system
+- The full text from **Output**. The copy button is at the top right of the panel
+- What you expected and what happened
+
+Remove passwords and anything private from the text before you post it.
