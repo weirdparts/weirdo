@@ -130,7 +130,7 @@ jobs:
           python-version: "3.12"
       - name: Install build dependencies
         run: |
-          rustup target add wasm32-unknown-unknown
+          rustup target add wasm32-unknown-unknown wasm32-wasip1
           pnpm --dir app install --frozen-lockfile
           cargo build --locked -p weirdo
       - name: Identify browser compiler inputs

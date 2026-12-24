@@ -1,4 +1,4 @@
-import type { Files } from './workspace'
+import { isSource, type Files } from './workspace'
 import type { Location } from './QuickOpen'
 
 export type SymbolInfo = Location & { name: string; signature: string }
@@ -7,7 +7,7 @@ const declaration =
 export function symbols(files: Files) {
   const out: SymbolInfo[] = []
   for (const [path, source] of Object.entries(files)) {
-    if (!path.startsWith('src/')) continue
+    if (!isSource(path)) continue
     let line = 0
     for (const text of source.split('\n')) {
       line++

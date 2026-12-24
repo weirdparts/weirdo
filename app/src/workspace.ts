@@ -35,6 +35,10 @@ export const validSource = /^src\/(?:[a-zA-Z0-9_-]+\/){0,8}[a-zA-Z0-9_-]+\.(cpp|
 export const validLibrary =
   /^libraries\/[a-zA-Z0-9_-]+\/(?:(?:LICENSE|COPYING|NOTICE|License|license)(?:\.(?:txt|md|TXT|MD))?|library\.properties|src\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(?:cpp|h|hpp))$/
 export const validPython = /^src\/[a-zA-Z_][a-zA-Z0-9_]*\.py$/
+export const validVerilog =
+  /^(?:src|fabric)\/(?:[a-zA-Z_][a-zA-Z_0-9]*\/){0,8}[a-zA-Z_][a-zA-Z_0-9]*\.v$/
+/** The project's own sources, which it can add, rename and delete. */
+export const isSource = (path: string) => /^(src|fabric)\//.test(path)
 export const validProjectFile = (k: string) =>
   validSource.test(k) ||
   /^src\/[a-zA-Z0-9_-]+\.(?:asm|rs|inc|txt)$/.test(k) ||
@@ -53,7 +57,7 @@ export function validFile(runtime: Runtime, path: string) {
     ['Cargo.toml', 'Cargo.lock', 'build.rs', 'README.md', 'memory.x', 'link.x'].includes(path)
   )
     return true
-  if (isConfig(path) || /^src\/[a-zA-Z_][a-zA-Z_0-9]*\.v$/.test(path)) return true
+  if (isConfig(path) || validVerilog.test(path)) return true
   if (runtime === 'micropython') return validPython.test(path)
   if (runtimes[runtime].cargo)
     return /^src\/(?:[A-Za-z_][A-Za-z_0-9]*\/){0,8}[A-Za-z_][A-Za-z_0-9]*\.rs$/.test(path)
@@ -245,7 +249,7 @@ export async function checkRustSdk(ws: Workspace) {
 
 async function* sourceFiles(
   dir: FileSystemDirectoryHandle,
-  prefix = 'src/',
+  prefix: string,
   depth = 0,
 ): AsyncGenerator<[string, FileSystemFileHandle]> {
   for await (const [name, handle] of dir.entries()) {
@@ -255,6 +259,13 @@ async function* sourceFiles(
       yield* sourceFiles(handle, prefix + name + '/', depth + 1)
     } else yield [prefix + name, handle]
   }
+}
+async function* projectSources(root: FileSystemDirectoryHandle) {
+  yield* sourceFiles(await root.getDirectoryHandle('src'), 'src/')
+  const fabric = await root.getDirectoryHandle('fabric').catch((e) => {
+    if (e.name !== 'NotFoundError') throw e
+  })
+  if (fabric) yield* sourceFiles(fabric, 'fabric/')
 }
 async function readFolder(folder: FileSystemDirectoryHandle) {
   const read = async (path: string) => (await (await fileAt(folder, path)).getFile()).text()
@@ -291,7 +302,7 @@ async function readFolder(folder: FileSystemDirectoryHandle) {
   const files: Files = { 'weird.toml': project, [path]: await read(path) }
   if (validateConfig(board, files).wrongBoard)
     throw Error('The board configuration must match the ' + board.name + ' starter chip and ID.')
-  for await (const [key, handle] of sourceFiles(src)) {
+  for await (const [key, handle] of projectSources(folder)) {
     if ((key.endsWith('.v') && board.id !== 'diretta') || !validFile(board.runtime, key))
       throw Error('Unsupported source file: ' + key)
     const file = await handle.getFile()
@@ -398,7 +409,7 @@ export async function importZip(file: File) {
     const path = name.slice(root.length)
     if (path.startsWith('vendor/weird-hal/')) vendor[path] = bytes
     else if (
-      /^(src|libraries|boards|vendor)\//.test(path) ||
+      /^(src|fabric|libraries|boards|vendor)\//.test(path) ||
       ['weird.toml', 'weird.lock', 'Cargo.toml', 'Cargo.lock', 'build.rs'].includes(path) ||
       path === '.cargo/config.toml'
     )
@@ -544,15 +555,14 @@ export async function saveFolder(ws: Workspace, folder: FileSystemDirectoryHandl
     for await (const _ of folder.keys()) throw Error('Pick an empty folder for this new project.')
   }
   if (ws.folder) {
-    const src = await folder.getDirectoryHandle('src')
-    for await (const [key] of sourceFiles(src))
+    for await (const [key] of projectSources(folder))
       if (!Object.hasOwn(ws.files, key) && !Object.hasOwn(ws.baseline ?? {}, key))
         throw Error('New source on disk. Reopen the folder before saving.')
   }
   // Check the full set before writing. A conflict in one file leaves the others alone.
   const removed = Object.keys(ws.baseline ?? {}).filter((path) => !Object.hasOwn(ws.files, path))
   async function checkRemoved(path: string) {
-    if (!path.startsWith('src/') || !validFile(ws.profile.runtime, path))
+    if (!isSource(path) || !validFile(ws.profile.runtime, path))
       throw Error('Cannot remove ' + path)
     const file = await (await fileAt(folder, path)).getFile()
     if ((await file.text()) !== ws.baseline?.[path])

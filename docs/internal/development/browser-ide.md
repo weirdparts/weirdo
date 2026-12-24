@@ -6,7 +6,8 @@
 builds Arduino, Rust and Embassy projects offline for Chiare and Diretta.
 Diretta also runs MicroPython and supports persistent Rust. See the
 [hardware results](validation/browser-cli.md). Firmware uses bundled FPGA
-circuits. Yosys exports a generic LUT4 netlist. The [Worker](../../../app/README.md#configure-github-on-cloudflare)
+circuits or [your own Verilog](../../../app/README.md#run-the-browser-app-locally),
+built in the tab. The [Worker](../../../app/README.md#configure-github-on-cloudflare)
 uses Hono, Better Auth and D1 for GitHub accounts and editor settings. Scalar
 serves the API reference at `/api/docs`. MCP runs in a Durable Object at
 `/mcp` on the IDE origin with a one-hour tab token. These services have

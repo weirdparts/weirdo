@@ -105,7 +105,7 @@ async function run(code, args, root, log) {
   }
 }
 
-export async function compileRust(tools, files, log) {
+export async function compileRust(tools, files, log, board = 'pub use weird_hal::board::*;') {
   const { code, core, builtins, embassy, triple } = tools.rust
   const api = new WebAssembly.Instance(tools.check).exports
   const sources = Object.entries(files)
@@ -134,10 +134,7 @@ export async function compileRust(tools, files, log) {
   ])
   const root = new Map([
     ['src', new Directory(src)],
-    [
-      'out',
-      new Directory([['board.rs', new File(encoder.encode('pub use weird_hal::board::*;'))]]),
-    ],
+    ['out', new Directory([['board.rs', new File(encoder.encode(board))]])],
     ['libweird_hal.rlib', new File(bindings, { readonly: true })],
     ['lib', new Directory([['rustlib', new Directory([[triple, new Directory([['lib', lib]])]])]])],
   ])

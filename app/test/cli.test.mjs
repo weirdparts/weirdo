@@ -329,7 +329,7 @@ test('an edited flash layout, USB identity or circuit cannot use a stale browser
             [path, files[path].replace('product = "Chiare"', 'product = "Other"'), 'usb.product'],
           ]
         : [
-            ['weird.toml', project.replace('IO18', 'IO19'), 'fabric.cores.lights.pins.p0'],
+            ['weird.toml', project.replace('IO18', 'IO19'), 'keep IO18 in the lights bank'],
             ['weird.toml', project.replace('ag32-usb', 'ag32-usb-sram'), 'boot'],
           ]
     for (const [file, edit, key] of edits) {

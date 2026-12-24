@@ -1,5 +1,6 @@
 import { cpSync, unlinkSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 cpSync('node_modules/@yowasp/yosys/gen', 'dist/yosys', { recursive: true })
 // Library notices for the separately packaged tools, fonts and API reference.
 const notices = [
@@ -11,6 +12,7 @@ const notices = [
   'notices/runtimes.txt',
   '../runtimes/libc/COPYING.NEWLIB',
   'notices/synthesis.txt',
+  '../crates/weird-agrv2k/data/NOTICE',
   'node_modules/@bjorn3/browser_wasi_shim/LICENSE-MIT',
   'node_modules/@fontsource-variable/rubik/LICENSE',
   'node_modules/@fontsource/sometype-mono/LICENSE',
@@ -27,6 +29,8 @@ const files = readdirSync('dist', { recursive: true, withFileTypes: true })
 for (const asset of [
   'manifest.json',
   'headers.json',
+  'fabric-engine.pack',
+  'fabric-data.pack',
   'chiare.json',
   'diretta.json',
   'micropython.json',
@@ -44,8 +48,11 @@ const hashes = {},
 const digest = (data) => createHash('sha256').update(data).digest('hex')
 const limit = 12 * 1024 * 1024
 for (const path of files) {
-  const bytes = readFileSync('dist' + path)
-  if (bytes.length <= limit) {
+  let bytes = readFileSync('dist' + path)
+  // The service worker joins and unpacks these. Packs are compressed already.
+  const compress = bytes.length > limit / 3 && /\.(wasm|tar)$/.test(path)
+  if (compress) bytes = gzipSync(bytes, { level: 9 })
+  else if (bytes.length <= limit) {
     hashes[path] = digest(bytes)
     continue
   }

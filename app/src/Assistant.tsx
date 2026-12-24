@@ -2,7 +2,7 @@ import { desktop } from './desktop/bridge'
 import { LocalAssistant } from './desktop/assistant'
 type Connection = WebSocket | LocalAssistant
 import { useEffect, useRef, useState } from 'react'
-import type { Workspace } from './workspace'
+import { isSource, type Workspace } from './workspace'
 import type { Diagnostic, Build } from './build'
 import type { Comparison } from './Diff'
 import { nameOf } from './Explorer'
@@ -43,7 +43,7 @@ const access: Record<string, Scope> = {
 function shared(ws: Workspace, path: string) {
   return (
     typeof path === 'string' &&
-    path.startsWith('src/') &&
+    isSource(path) &&
     Object.hasOwn(ws.files, path) &&
     !path.split('/').some((p) => /^(secrets?|credentials?)([._-]|$)/i.test(p))
   )

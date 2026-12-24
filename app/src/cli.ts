@@ -2,6 +2,7 @@ import wasm from '../weirdo-core.wasm?url'
 import type { Profile, Pack, Target, Runtime } from './boards'
 import type { Diagnostic } from './build'
 import type { Files } from './workspace'
+import type { Design } from './fabric/engine'
 
 type Api = {
   memory: WebAssembly.Memory
@@ -84,6 +85,7 @@ function configurationFiles(files: Files) {
         path === 'weird.toml' ||
         path.startsWith('boards/') ||
         path === 'weird.lock' ||
+        path.endsWith('.v') ||
         path.endsWith('/library.properties'),
     ),
   )
@@ -109,6 +111,31 @@ export function validateConfig(board: Pack, files: Files): Report {
   }
 }
 
+export type Circuit = {
+  /** The generated `board.rs` of a Rust project. */
+  board?: string
+  /** Missing when the project uses the starter's circuit. */
+  circuit?: Design & { jtag: boolean; addresses: [string, number][] }
+}
+export function circuit(board: Pack, files: Files) {
+  return invoke<Circuit>({
+    circuit: true,
+    base: board.project,
+    target: board.id,
+    files: configurationFiles(files),
+  })
+}
+/** Yosys' error in a failed circuit build, at its line in the project's own Verilog. */
+export function explainCircuit(board: Pack, files: Files, log: string) {
+  return invoke<{ text: string | null }>({
+    circuit: true,
+    explain: log,
+    base: board.project,
+    target: board.id,
+    files: configurationFiles(files),
+  }).text
+}
+
 export function plan(
   args: string[],
   cwd: string,
@@ -122,6 +149,7 @@ export function plan(
     Object.entries(files).filter(
       ([path]) =>
         path.endsWith('.toml') ||
+        path.endsWith('.v') ||
         path === 'weird.lock' ||
         path.endsWith('/library.properties') ||
         args.includes('pioc'),

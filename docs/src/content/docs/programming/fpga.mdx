@@ -18,7 +18,9 @@ The processor echoes your words while the circuit keeps time for D2.
 
 ## Turn speed into brightness
 
-To change the circuit, [install Weirdo](/start/install/) on Windows, macOS or Linux.
+To change the circuit, open a Diretta Rust project in the
+[browser IDE](https://app.weirdware.net/new/diretta/rust) or [install Weirdo](/start/install/)
+on Windows, macOS or Linux.
 
 In your [Blink project](/boards/diretta/#2-add-the-blink-circuit), the
 `blink` circuit switches D2 at a speed you can see. A **PWM** circuit
@@ -41,7 +43,8 @@ let mut led = board::init().fabric.led;
 led.set(1000, 250);
 ```
 
-Keep the loop below those lines. Run `weirdo run`. D2 should look
+Keep the loop below those lines. Run `weirdo run`, or choose
+**Run in RAM** in the browser IDE. D2 should look
 steady. One thousand times per second, the circuit turns D2 on for a
 quarter of a cycle. The processor only had to set those numbers once.
 

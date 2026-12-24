@@ -9,8 +9,47 @@ unsafe extern "C" {
     fn browser_delay(ms: u32);
     #[cfg(chiare)]
     fn browser_report(buf: *mut u8) -> usize;
-    #[cfg(all(diretta, embassy))]
-    fn browser_lights(op: u8, value: u8) -> u8;
+    #[cfg(diretta)]
+    fn browser_irq(op: u8, line: u8, handler: usize) -> bool;
+}
+
+// The circuit handles are the native ones. pack.py copies their source here,
+// and these stand in for the parts of the HAL that only the runtime uses.
+#[cfg(diretta)]
+#[allow(dead_code)]
+#[path = "fabric.rs"]
+mod cores;
+#[cfg(diretta)]
+#[doc(hidden)]
+pub use chip::fabric;
+#[cfg(diretta)]
+const DIAGNOSTIC: *mut u32 = 0x2000_1000 as *mut u32;
+#[cfg(diretta)]
+mod system {
+    pub fn wait_for_pll() -> bool {
+        true
+    }
+}
+#[cfg(diretta)]
+mod irq {
+    pub use core::sync::atomic::AtomicUsize;
+}
+#[cfg(diretta)]
+mod dma {
+    pub enum Dma {}
+    #[derive(Debug)]
+    pub enum Error {}
+    impl Dma {
+        pub fn from_fabric(
+            &mut self,
+            _: usize,
+            _: usize,
+            _: usize,
+            _: &'static mut [u32],
+        ) -> Result<(), Error> {
+            match *self {}
+        }
+    }
 }
 
 #[cfg(chiare)]
@@ -148,78 +187,105 @@ pub mod chip {
             }
         }
     }
-    #[cfg(all(diretta, embassy))]
+    #[cfg(diretta)]
+    pub struct Peripherals(());
+    /// The runtime started the chip and loaded the circuit before `main`.
+    #[cfg(diretta)]
+    pub fn init() -> Peripherals {
+        static mut TAKEN: bool = false;
+        unsafe {
+            assert!(!TAKEN);
+            TAKEN = true;
+        }
+        Peripherals(())
+    }
+    #[cfg(diretta)]
+    pub mod usb {
+        pub use super::super::Console as UsbSerial;
+        impl UsbSerial {
+            /// # Safety
+            /// Only the generated board makes the one console.
+            pub unsafe fn new() -> Self {
+                Self(())
+            }
+            /// # Safety
+            /// As [`UsbSerial::new`]. The runtime already set this up.
+            pub unsafe fn with_loader_reset(self) -> Self {
+                self
+            }
+        }
+    }
+    #[cfg(diretta)]
     pub mod fabric {
-        use super::super::browser_lights;
-        pub struct Gpio(pub(crate) ());
-        impl Gpio {
-            pub fn set_outputs(&mut self, mask: u8) {
-                unsafe {
-                    browser_lights(0, mask);
-                }
+        use super::super::browser_irq;
+        pub use super::super::cores::{
+            Adc, Comparator, Core, Dac, Gpio, Pwm, Registers, SCOPE_SAMPLES, Scope, registers,
+        };
+
+        /// # Safety
+        /// Only the generated board calls this, for the circuit it describes.
+        pub unsafe fn start(_: *const u32, release_jtag: bool, clock_hz: u32) -> u32 {
+            if release_jtag {
+                unsafe { (0x0300_0014 as *mut u32).write_volatile(0x1c) };
             }
-            pub fn write(&mut self, levels: u8) {
-                unsafe {
-                    browser_lights(1, levels);
-                }
+            clock_hz
+        }
+
+        /// One of the circuit's interrupt lines. The runtime owns the trap.
+        pub struct Interrupt {
+            line: u8,
+        }
+        impl Interrupt {
+            /// # Safety
+            /// The loaded circuit must drive this line through one handle.
+            pub const unsafe fn new(line: u8) -> Self {
+                Self { line }
             }
-            pub fn read(&self) -> u8 {
-                unsafe { browser_lights(2, 0) }
+            pub const fn cause(&self) -> u32 {
+                16 + self.line as u32
+            }
+            pub fn enable(&mut self, handler: fn()) {
+                unsafe { browser_irq(0, self.line, handler as usize) };
+            }
+            pub fn disable(&mut self) {
+                unsafe { browser_irq(1, self.line, 0) };
+            }
+            pub fn is_pending(&self) -> bool {
+                unsafe { browser_irq(2, self.line, 0) }
             }
         }
     }
 }
 
+// Diretta projects generate their board from weird.toml.
+#[cfg(chiare)]
 #[allow(non_snake_case)]
 pub mod board {
     use super::Console;
-    #[cfg(chiare)]
     pub use crate::pin;
-    #[cfg(chiare)]
     pub struct Peripheral<const N: u8>(());
-    #[cfg(chiare)]
     pub struct Board {
         pub PB12: Peripheral<12>,
         pub USBFS: Peripheral<0>,
         pub PC16: Peripheral<16>,
         pub PC17: Peripheral<17>,
     }
-    #[cfg(chiare)]
     pub fn usb_console(_: Peripheral<0>, _: Peripheral<16>, _: Peripheral<17>) -> Console {
         Console(())
     }
-    #[cfg(diretta)]
-    pub struct Fabric {
-        pub usb: Console,
-        #[cfg(embassy)]
-        pub lights: super::chip::fabric::Gpio,
-    }
-    #[cfg(diretta)]
-    pub struct Board {
-        pub fabric: Fabric,
-    }
     pub fn init() -> Board {
-        // Both targets run application code on one foreground thread.
+        // Application code runs on one foreground thread.
         static mut TAKEN: bool = false;
         unsafe {
             assert!(!TAKEN);
             TAKEN = true;
         }
-        #[cfg(chiare)]
-        return Board {
+        Board {
             PB12: Peripheral(()),
             USBFS: Peripheral(()),
             PC16: Peripheral(()),
             PC17: Peripheral(()),
-        };
-        #[cfg(diretta)]
-        return Board {
-            fabric: Fabric {
-                usb: Console(()),
-                #[cfg(embassy)]
-                lights: super::chip::fabric::Gpio(()),
-            },
-        };
+        }
     }
 }
 

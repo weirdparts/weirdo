@@ -11,7 +11,7 @@ import {
   FolderOpen,
   Settings2,
 } from 'lucide-react'
-import type { Workspace } from './workspace'
+import { isSource, type Workspace } from './workspace'
 import type { Diagnostic } from './build'
 import ContextMenu, { type MenuAt } from './ContextMenu'
 import { mac, shortcut } from './keys'
@@ -101,7 +101,7 @@ export default function Explorer({
     setTarget(item)
     const isFile = item !== undefined && all.has(item)
     if (!isFile) {
-      const dir = item?.startsWith('src') ? item : 'src'
+      const dir = item && isSource(item + '/') ? item : 'src'
       return setMenu({
         x,
         y,
@@ -128,7 +128,7 @@ export default function Explorer({
         },
         {
           label: 'Duplicate',
-          disabled: !item.startsWith('src/'),
+          disabled: !isSource(item),
           run: () => duplicate(item),
         },
         {
@@ -246,7 +246,8 @@ export default function Explorer({
         .filter((p) => p.startsWith(prefix))
         .map((p) => prefix + p.slice(prefix.length).split('/')[0]),
     )
-    const dirs = [...children].filter((p) => !all.has(p))
+    if (!prefix && editing && 'dir' in editing) children.add(editing.dir.split('/')[0])
+    const dirs = [...children].filter((p) => !all.has(p)).sort()
     const files = [...children].filter((p) => all.has(p))
     return (
       <>
@@ -259,7 +260,7 @@ export default function Explorer({
                 onContextMenu={(e) => showMenu(e, dir)}
                 onDragOver={(e) => {
                   if (
-                    dir.startsWith('src') &&
+                    isSource(dir + '/') &&
                     e.dataTransfer.types.includes('application/x-weirdo-file')
                   )
                     e.preventDefault()

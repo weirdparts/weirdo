@@ -2,3 +2,5 @@ allowBuilds:
   esbuild: true
   vue-demi: false
   workerd: true
+patchedDependencies:
+  '@yowasp/yosys@0.71.1284': patches/@yowasp__yosys@0.71.1284.patch

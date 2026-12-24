@@ -1572,32 +1572,129 @@ test('Arduino tabs generate simple prototypes and report the original filename',
   assert.match(await build(p), /src\/main.ino:1:/)
 })
 
-test('Verilog synthesis exports a LUT netlist and never offers a stale firmware pair', async (t) => {
-  const p = await start(t)
+async function command(p, label) {
+  await p.keyboard.press('F1')
+  await p.getByRole('combobox').fill('>' + label)
+  await p.keyboard.press('Enter')
+}
+async function circuit(p, runtime) {
   await p.locator('.name').click()
   await button(p, 'New Diretta project').click()
+  if (runtime) await p.getByRole('radio', { name: runtime }).check()
   await button(p, 'Create').click()
   await p.getByText('Ready to build for Diretta').waitFor()
-  assert.match(await build(p), /Verified /)
-  await p.getByTitle('New source file').click()
-  await p.getByLabel('Filename').fill('top.v')
+}
+async function buildCircuit(p) {
+  await button(p, 'Build').click()
+  await p
+    .locator('.output')
+    .getByText(/✓ Verified |Build stopped/)
+    .first()
+    .waitFor({ timeout: 180000 })
+  return p.locator('.output').innerText()
+}
+
+test('a Verilog circuit builds in the browser, online first and then offline', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  assert.match(await build(p), /Paired FPGA circuit/)
+  await command(p, 'FPGA: New Verilog Circuit')
+  assert.equal(await p.getByLabel('Filename').inputValue(), 'blinker.v')
   await p.getByLabel('Filename').press('Enter')
-  await source(p, 'module top(input a,b,output y); assign y=a^b; endmodule')
+  await p.locator('.tree').getByText('blinker.v', { exact: true }).waitFor()
   assert.ok(await button(p, 'Flash…').isDisabled())
   await p.context().setOffline(false)
-  for (const offline of [false, true]) {
-    await p.context().setOffline(offline)
-    const saved = p.waitForEvent('download', { timeout: 45000 }).catch(() => undefined)
-    await button(p, 'Synthesize').click()
-    await p
-      .locator('.output')
-      .getByText(/Synthesized |Synthesis stopped/)
-      .first()
-      .waitFor({ timeout: 45000 })
-    assert.match(await p.locator('.output').innerText(), /Synthesized /)
-    const result = JSON.parse(await readFile(await (await saved).path(), 'utf8'))
-    assert.ok(Object.values(result.modules.top.cells).some((c) => c.type === '$lut'))
+  const first = await buildCircuit(p)
+  assert.match(first, /Synthesizing Verilog with Yosys/)
+  assert.match(first, /Built the circuit · SHA-256 [0-9a-f]{12}/)
+  assert.match(first, /✓ Verified /)
+  assert.ok(await button(p, 'Flash…').isEnabled())
+  await p.context().setOffline(true)
+  assert.match(await buildCircuit(p), /Reused the circuit image/)
+
+  await source(
+    p,
+    'module blinker (\n  input wire clk,\n  output wire out\n);\n  assign out = ;\nendmodule\n',
+  )
+  assert.match(await buildCircuit(p), /fabric\/blinker\.v:5: error: syntax error/)
+  await p.getByRole('button', { name: /^Problems/ }).click()
+  await p
+    .locator('.problems')
+    .getByText(/syntax error/)
+    .waitFor()
+
+  await source(
+    p,
+    'module blinker (\n  input wire clk,\n  output wire out\n);\n  assign out = 1;\nendmodule\n',
+  )
+  const next = await buildCircuit(p)
+  assert.match(next, /✓ Verified /)
+  assert.notEqual(
+    next.match(/circuit · SHA-256 (\w+)/)[1],
+    first.match(/circuit · SHA-256 (\w+)/)[1],
+  )
+})
+
+test('Rust and Arduino read the registers of a Verilog circuit from the guide', async (t) => {
+  const p = await start(t)
+  const guide = await readFile('../docs/src/content/docs/hal/verilog.md', 'utf8')
+  const first = await readFile('../docs/src/content/docs/hal/diretta.md', 'utf8')
+  const block = (language, page = guide) => page.split('```' + language + '\n')[1].split('```')[0]
+  const verilog = block('verilog')
+  const add = async (section) => {
+    await command(p, 'FPGA: New Verilog Circuit')
+    await p.getByLabel('Filename').fill('edges.v')
+    await p.getByLabel('Filename').press('Enter')
+    await source(p, verilog, { paste: true })
+    await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
+    await source(p, section, { paste: true })
   }
+  await p.context().setOffline(false)
+  await circuit(p, /^Rust/)
+  await add(
+    (await readFile('rust-starters.json', 'utf8').then(JSON.parse)).diretta.rust['weird.toml'] +
+      block('toml', first) +
+      block('toml'),
+  )
+  await p.locator('.tree').getByText('main.rs', { exact: true }).click()
+  await source(
+    p,
+    `#![no_std]
+#![no_main]
+#[allow(dead_code)]
+mod board { include!(concat!(env!("OUT_DIR"), "/board.rs")); }
+#[weird_hal::entry]
+fn main() -> ! {
+${block('rust')}}
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo<'_>) -> ! { loop {} }
+`,
+    { paste: true },
+  )
+  const log = await buildCircuit(p)
+  assert.match(log, /Circuit edges · registers at 0x60000000/)
+  assert.match(log, /✓ Verified /)
+
+  await circuit(p, /^Arduino/)
+  const arduino = await readFile('../web/compiler/diretta/weird.toml', 'utf8')
+  await add(arduino + '\n' + block('toml'))
+  await button(p, 'Build').click()
+  await p
+    .locator('.problems')
+    .getByText(/my_edges/)
+    .waitFor()
+  await source(p, arduino + '\n' + block('toml').replace('cores.edges', 'cores.my_edges'), {
+    paste: true,
+  })
+  await p.locator('.tree').getByText('main.cpp', { exact: true }).click()
+  await source(
+    p,
+    'auto edges = reinterpret_cast<volatile uint32_t *>(0x60000100);\nvoid setup() { edges[0] = 0; }\nvoid loop() { Serial.println(edges[0]); delay(500); }\n',
+  )
+  const second = await buildCircuit(p)
+  assert.match(second, /Circuit my_edges · registers at 0x60000100/)
+  assert.match(second, /weirdo_jtag_pins/)
+  assert.match(second, /✓ Verified /)
 })
 
 test('System follows the device on the welcome page and in Monaco until an override is chosen', async (t) => {

@@ -1,6 +1,6 @@
 import type { Comparison } from './Diff'
 import { FileIcon, nameOf } from './Explorer'
-import { validFile, type Files, type Workspace } from './workspace'
+import { isSource, validFile, type Files, type Workspace } from './workspace'
 
 const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
 export function ago(time: number) {
@@ -70,7 +70,7 @@ export default function History({
               className="tool"
               disabled={
                 !paths.length ||
-                remove.some((k) => !k.startsWith('src/') || k === main) ||
+                remove.some((k) => !isSource(k) || k === main) ||
                 Object.keys(edits).some((k) => !validFile(ws.profile.runtime, k))
               }
               onClick={() => restore(edits, remove)}

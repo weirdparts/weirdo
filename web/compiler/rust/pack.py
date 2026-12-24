@@ -43,6 +43,7 @@ def compiler(stage, work):
             tar.extractall(work, filter="data")
     for name in ("api.rs", "tasks.rs"):
         shutil.copyfile(HERE / name, work / name)
+    shutil.copyfile(ROOT / "crates/weird-hal-agm/src/fabric.rs", work / "fabric.rs")
     for arch in ("imc", "imac"):
         triple = f"riscv32{arch}-unknown-none-elf"
         lib = Path("lib/rustlib") / triple / "lib"

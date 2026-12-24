@@ -1,0 +1,11 @@
+diff --git a/gen/bundle.js b/gen/bundle.js
+--- a/gen/bundle.js
++++ b/gen/bundle.js
+@@ -568,6 +568,7 @@
+     environment.root = directoryFromTree(files);
+     for (const [dirName, dirContents] of Object.entries(this.#resourceData.filesystem))
+       environment.root.files[dirName] = directoryFromTree(dirContents);
++    options.environment?.(environment);
+     const lineBufferedConsole = lineBuffered(options.printLine ?? console.log);
+     environment.stdin = options.stdin === void 0 ? null : options.stdin;
+     environment.stdout = options.stdout === void 0 ? lineBufferedConsole : options.stdout;

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the static compiler pack on a development machine, never at user build time."""
 import base64
+import gzip
 import hashlib
 import json
 import os
@@ -143,7 +144,7 @@ def pack_files(path, inputs):
     path.write_text(json.dumps(files, separators=(",", ":")))
 
 
-def build_checker(stage):
+def remapped():
     # Keep source locations useful in panics without disclosing the build account.
     env = os.environ.copy()
     flags = (env["CARGO_ENCODED_RUSTFLAGS"].split("\x1f") if "CARGO_ENCODED_RUSTFLAGS" in env
@@ -151,12 +152,35 @@ def build_checker(stage):
     cargo = Path(env.get("CARGO_HOME", Path.home() / ".cargo")).resolve()
     flags.extend([f"--remap-path-prefix={ROOT}=/src", f"--remap-path-prefix={cargo}=/cargo"])
     env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(filter(None, flags))
+    return env
+
+
+def build_checker(stage):
+    env = remapped()
     target = HERE / "target"
     env["CARGO_TARGET_DIR"] = str(target)
     subprocess.run(["cargo", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown"],
                    cwd=HERE, env=env, check=True)
     shutil.copyfile(target / "wasm32-unknown-unknown/release/weirdo_browser_check.wasm",
                     stage / "check.wasm")
+
+
+def build_fabric(stage):
+    """The circuit engine for a browser, and the device data it reads."""
+    env = dict(remapped(), CARGO_PROFILE_RELEASE_DEBUG="0", CARGO_PROFILE_RELEASE_STRIP="true")
+    output = subprocess.check_output(
+        ["cargo", "build", "--locked", "--release", "--target", "wasm32-wasip1", "-p", "weird-agrv2k",
+         "--bin", "ag32-fabric", "--message-format=json-render-diagnostics"], cwd=ROOT, env=env, text=True)
+    artifact = one(name for line in output.splitlines()
+                   for name in json.loads(line).get("filenames", []) if name.endswith("ag32-fabric.wasm"))
+    data = ROOT / "crates/weird-agrv2k/data"
+    files = [f for f in sorted(data.rglob("*")) if f.is_file()]
+    contents = [f.read_bytes() for f in files]
+    # app/src/fabric/engine.ts reads this. Lines of "path size", a blank line, the files.
+    index = "".join(f"{f.relative_to(data).as_posix()} {len(b)}\n" for f, b in zip(files, contents))
+    for name, blob in [("engine", Path(artifact).read_bytes()),
+                       ("data", (index + "\n").encode() + b"".join(contents))]:
+        (stage / f"fabric-{name}.pack").write_bytes(gzip.compress(blob, 9, mtime=0))
 
 
 def generate(temp):
@@ -172,6 +196,7 @@ def generate(temp):
     for board in ("chiare", "diretta", "micropython"):
         board_pack(temp, stage, board)
     build_checker(stage)
+    build_fabric(stage)
     archive = HERE / "target/gcc.tar.gz"
     if not archive.exists():
         subprocess.run(["curl", "-fL", "--retry", "2", RELEASE, "-o", temp / "gcc.tar.gz"], check=True)

@@ -109,7 +109,7 @@ step downloads the managed Chiare and Diretta tools as needed and builds the sta
 Use `WEIRDO=/absolute/path/to/weirdo` if Cargo puts the CLI elsewhere.
 
 ```sh
-rustup target add wasm32-unknown-unknown
+rustup target add wasm32-unknown-unknown wasm32-wasip1
 cargo build --locked -p weirdo
 cd app
 pnpm install --frozen-lockfile
@@ -121,8 +121,8 @@ pnpm preview --host 127.0.0.1
 Open the printed address in desktop Chrome. Choose a starter or reopen a recent
 project. Each compiler downloads on first use. Select **Download offline tools**
 to cache the firmware compilers for all supported boards and wait for **Offline
-ready**. Yosys downloads separately the first time you synthesize Verilog. Use `pnpm dev` for
-hot reload on a separate port. The development server skips offline installation.
+ready**. Yosys and the FPGA tools download separately, about 45 MB, the first
+time you build your own circuit. Use `pnpm dev` for hot reload on a separate port. The development server skips offline installation.
 The origin, including the port, identifies the browser's draft storage.
 
 Use `pnpm test` after `pnpm build` with Chrome installed. The tests start a
@@ -418,18 +418,23 @@ the CH32X035G8U6 core and IRQ profile with 60 KiB of application flash and
 against `weirdo init --board chiare --runtime arduino` at packaging time.
 Diretta uses the experimental AG32 Arduino runtime, 36 KiB of application
 flash and a fixed FPGA circuit for USB serial and D2 on IO18. The native
-packaging step builds the circuit once. Editing the sketch recompiles C++.
-Use the native Weirdo toolchain for custom FPGA designs.
+packaging step builds that circuit once. Two more tests build Verilog projects
+in the browser.
 
 Arduino tabs under `src/` are combined with `main.ino` first, then in filename
 order. The IDE adds Arduino.h and simple prototypes. Declare more complex
 functions explicitly. Define setup and loop only once across the sketch.
 
-For a synthesis experiment, add `src/top.v` to a Diretta project and define
-a module named `top`. **Synthesize** runs Yosys locally and downloads a JSON
-LUT4 netlist. Firmware builds and uploads are blocked while Verilog files are
-present. Placement, routing and bitstream generation still require desktop
-Weirdo. The browser can't build arbitrary Cargo projects or program Aria.
+Diretta projects can change the circuit. **FPGA: New Verilog Circuit** in the
+command palette adds a file in `fabric/` and its entry in `weird.toml`, the same
+layout desktop Weirdo builds. A build runs Yosys, then
+[`weird-agrv2k`](../crates/weird-agrv2k/) compiled to WebAssembly for placement,
+routing and the bitstream. Finished circuits stay in the browser's cache, so
+editing only firmware skips those steps. Desktop Weirdo is still required for
+custom circuits with MicroPython, an external clock, another PLL input or the
+UART, SPI, I2C, timer, port, CAN, MAC and external interrupt cores. Arduino
+projects must keep the `usb` and `lights` cores. The browser can't build
+arbitrary Cargo projects or program Aria.
 See the
 [browser CLI validation record](../docs/internal/development/validation/browser-cli.md).
 

@@ -21,8 +21,6 @@ type Console = weird_hal::usb::Console;
 // Only the foreground entry or the single spin executor accesses the handles.
 // The application-side types expose one non-Copy owner per peripheral.
 static mut USB: Option<Console> = None;
-#[cfg(all(browser_async, feature = "ag32vf303kcu6"))]
-static mut LIGHTS: Option<weird_hal::chip::fabric::Gpio> = None;
 
 #[weird_hal::entry]
 fn main() -> ! {
@@ -35,10 +33,6 @@ fn main() -> ! {
     #[cfg(feature = "ag32vf303kcu6")]
     unsafe {
         USB = Some(p.fabric.usb);
-        #[cfg(browser_async)]
-        {
-            LIGHTS = Some(p.fabric.lights);
-        }
     }
     #[cfg(browser_async)]
     executor::run();
@@ -104,16 +98,20 @@ extern "C" fn browser_delay(ms: u32) {
     weird_hal::chip::delay::Delay.delay_ms(ms);
 }
 
-#[cfg(all(browser_async, feature = "ag32vf303kcu6"))]
+#[cfg(feature = "ag32vf303kcu6")]
 #[unsafe(no_mangle)]
-extern "C" fn browser_lights(op: u8, value: u8) -> u8 {
-    let gpio = unsafe { (*(&raw mut LIGHTS)).as_mut().unwrap() };
-    match op {
-        0 => gpio.set_outputs(value),
-        1 => gpio.write(value),
-        _ => return gpio.read(),
+extern "C" fn browser_irq(op: u8, line: u8, handler: usize) -> bool {
+    // SAFETY: the application holds the one handle for this line, and only
+    // passes the address of a function without arguments.
+    unsafe {
+        let mut irq = weird_hal::chip::fabric::Interrupt::new(line);
+        match op {
+            0 => irq.enable(core::mem::transmute::<usize, fn()>(handler)),
+            1 => irq.disable(),
+            _ => return irq.is_pending(),
+        }
     }
-    0
+    false
 }
 
 #[cfg(browser_async)]

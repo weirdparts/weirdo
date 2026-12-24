@@ -1,6 +1,15 @@
 import { sketch } from './sketch'
 import { controller } from './packs'
-import { loadCli, plan, validateConfig, type ImageRequest } from './cli'
+import {
+  circuit,
+  explainCircuit,
+  loadCli,
+  plan,
+  validateConfig,
+  type Circuit,
+  type ImageRequest,
+} from './cli'
+import { buildCircuit, cancelCircuit } from './fabric/build'
 import { boards, resolveBoard, runtimes, type Target } from './boards'
 import CompilerWorker from '../../web/compiler/worker.js?worker'
 import { checkRustSdk, chooseInput, sources, type Workspace, type Files } from './workspace'
@@ -27,13 +36,15 @@ export type Diagnostic = {
   severity?: 'warning'
 }
 export const diagnose = (line: string): Diagnostic[] => {
-  const m = line.match(/^(src\/[^:]+):(\d+):(\d+): (?:fatal )?(error|warning)(?:\[\w+\])?: (.*)$/)
+  const m = line.match(
+    /^((?:src|fabric)\/[^:]+):(\d+)(?::(\d+))?: (?:fatal )?(error|warning)(?:\[\w+\])?: (.*)$/,
+  )
   return m
     ? [
         {
           path: m[1],
           line: +m[2],
-          column: +m[3],
+          column: +(m[3] ?? 1),
           message: m[5],
           ...(m[4] === 'warning' && { severity: 'warning' as const }),
         },
@@ -52,15 +63,12 @@ export class Compiler {
     this.worker?.terminate()
     this.worker = undefined
     this.abort?.()
+    cancelCircuit()
   }
   async build(ws: Workspace, log: (s: string) => void, external?: ImageRequest): Promise<Build> {
     const generation = this.generation
     const { files } = ws
     const board = resolveBoard(ws)
-    if (Object.keys(files).some((p) => p.endsWith('.v')))
-      throw Error(
-        'A custom FPGA circuit needs native placement and routing. Use FPGA: Synthesize Verilog to export a netlist.',
-      )
     if (external) {
       const issue = validateConfig(board, files).diagnostics[0]
       if (issue) throw Error(issue.message)
@@ -68,34 +76,82 @@ export class Compiler {
       log('Select ' + name + ' to check it for ' + (external.ram ? 'RAM' : 'flash') + '.')
       const elf = await chooseInput(name, 2097152)
       if (generation !== this.generation) throw Error('Build canceled')
-      const result = await this.request(ws, log, false, undefined, {
+      const design = this.circuit(ws)
+      const result = await this.request(ws, log, false, design, undefined, {
         name,
         elf,
         ram: external.ram,
       })
       if (!result) throw Error('Missing checked firmware.')
-      return result
+      return this.pair(ws, result, design, log)
     }
     await loadCli()
     if (generation !== this.generation) throw Error('Build canceled')
     const inputs = plan([], '', board, files, undefined, true)
     if (!('action' in inputs) || inputs.action !== 'inputs') throw Error('Missing compiler inputs.')
+    const design = this.circuit(ws)
     const result = await this.request(
       ws,
       log,
       false,
+      design,
       sketch(sources(files, board.runtime, inputs.roots)),
     )
     if (!result) throw Error('Compiler returned no firmware.')
-    return result
+    return this.pair(ws, result, design, log)
   }
   async prepare(ws: Workspace, log: (s: string) => void) {
     await this.request(ws, log, true)
+  }
+  private circuit(ws: Workspace): Circuit {
+    const board = resolveBoard(ws)
+    return board.id === 'diretta' && board.runtime !== 'micropython' ? circuit(board, ws.files) : {}
+  }
+  // The compiler pairs firmware with the starter's circuit. Replace it with the project's.
+  private async pair(
+    ws: Workspace,
+    build: Build,
+    { circuit }: Circuit,
+    log: (s: string) => void,
+  ): Promise<Build> {
+    if (build.target !== 'diretta') return build
+    if (!circuit) {
+      if (!build.packed)
+        log(
+          'Paired FPGA circuit · USB serial' +
+            (resolveBoard(ws).runtime === 'rust' ? '' : ' + D2 on IO18'),
+        )
+      return build
+    }
+    const generation = this.generation
+    const start = performance.now()
+    for (const [name, address] of circuit.addresses)
+      log('Circuit ' + name + ' · registers at 0x' + address.toString(16))
+    let fabric: Uint8Array
+    try {
+      const { verilog, pcf, request } = circuit
+      fabric = await buildCircuit({ verilog, pcf, request }, log)
+    } catch (error) {
+      if (generation !== this.generation) throw error
+      const report = (error as Error).message
+      const reason = explainCircuit(resolveBoard(ws), ws.files, report)
+      if (reason) log(reason)
+      else for (const line of report.trim().split('\n').slice(-12)) log(line)
+      throw Error(reason ? 'Check the Verilog.' : 'The circuit did not fit or route.')
+    }
+    if (generation !== this.generation) throw Error('Build canceled')
+    const hash = await crypto.subtle.digest('SHA-256', fabric.slice())
+    const fabricHash = Array.from(new Uint8Array(hash), (b) =>
+      b.toString(16).padStart(2, '0'),
+    ).join('')
+    log('Built the circuit · SHA-256 ' + fabricHash.slice(0, 12))
+    return { ...build, fabric, fabricHash, ms: build.ms + Math.round(performance.now() - start) }
   }
   private async request(
     ws: Workspace,
     log: (s: string) => void,
     prepareOnly: boolean,
+    design?: Circuit,
     inputs?: Files,
     imported?: { name: string; elf: Uint8Array; ram: boolean },
   ): Promise<Build | undefined> {
@@ -148,6 +204,8 @@ export class Compiler {
           worker.postMessage({
             type: 'build',
             files: inputs,
+            board: design?.board,
+            jtag: design?.circuit?.jtag,
             elf: imported?.elf,
             ram,
           })

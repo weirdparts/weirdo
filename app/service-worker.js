@@ -3,7 +3,10 @@ const notices = ['/licenses.txt', '/client-licenses.txt']
 const shell = Object.keys(hashes).filter(
   (p) => p.startsWith('/assets/') || p === '/index.html' || notices.includes(p),
 )
-const tools = Object.keys(hashes).filter((p) => !shell.includes(p) && !p.startsWith('/yosys/'))
+// The FPGA tools download when a project first builds its own circuit.
+const tools = Object.keys(hashes).filter(
+  (p) => !shell.includes(p) && !p.startsWith('/yosys/') && !p.startsWith('/fabric-'),
+)
 async function cached(path) {
   const cache = await caches.open(version)
   const hit = await cache.match(path)
@@ -73,8 +76,9 @@ self.addEventListener('fetch', (e) => {
         controller.enqueue(new Uint8Array(await (await cached(p)).arrayBuffer()))
       },
     })
+    const packed = /\.(wasm|tar)$/.test(path)
     e.respondWith(
-      new Response(stream, {
+      new Response(packed ? stream.pipeThrough(new DecompressionStream('gzip')) : stream, {
         headers: {
           'Content-Type': path.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream',
         },

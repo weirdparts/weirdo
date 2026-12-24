@@ -6,7 +6,6 @@ import { modeNames, useColorMode } from './ColorMode'
 import { colorModes } from '../colorMode'
 import { useMemo, useEffect, useLayoutEffect, useRef, useState, lazy, Suspense } from 'react'
 import Assistant from './Assistant'
-import { synthesize } from './synthesize'
 import { packs } from './packs'
 import { useNavigate } from '@tanstack/react-router'
 import {
@@ -60,9 +59,11 @@ import {
   validFile,
   readOnly,
   isConfig,
+  isSource,
   type Files as ProjectFiles,
   type Workspace,
 } from './workspace'
+import { addCircuit } from './circuits'
 import { starterBoards, available, resolveBoard, runtimes, type Target } from './boards'
 import Pinout from './Pinout'
 import { symbols } from './symbols'
@@ -108,31 +109,6 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [config, setConfig] = useState(() => validateConfig(board, initial.files))
   const runtime = runtimes[board.runtime]
   const main = entry(board.runtime, ws.files)
-  const hasCircuit = !desktop && Object.keys(ws.files).some((k) => k.endsWith('.v'))
-  const synthesis = useRef<AbortController | undefined>(undefined)
-  async function synth() {
-    if (running || busy || !hasCircuit || board.id !== 'diretta') return
-    const files = current.current.files
-    const stop = (synthesis.current = new AbortController())
-    setRunning(true)
-    show('Output')
-    setLines(['Synthesizing module top with Yosys. First use downloads the FPGA tools.'])
-    try {
-      const { text, cells } = await synthesize(files, stop.signal)
-      if (files !== current.current.files) throw Error('Source changed. Synthesize again.')
-      log(
-        'Synthesized ' +
-          cells +
-          ' cells. Exported a LUT4 netlist. Use desktop Weirdo for placement, routing and programming.',
-      )
-      download('top.json', new TextEncoder().encode(text))
-    } catch (e) {
-      log('Synthesis stopped · ' + (e as Error).message)
-    } finally {
-      synthesis.current = undefined
-      setRunning(false)
-    }
-  }
   const [starter, setStarter] = useState<Starter>()
   const [settingUp, setSettingUp] = useState(false)
   const [editing, setEditing] = useState<Editing>()
@@ -280,7 +256,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   function update(changes: ProjectFiles, remove: string[] = [], force = false) {
     const files = { ...current.current.files, ...changes }
     for (const file of remove) {
-      if (!file.startsWith('src/') || file === main) throw Error('Keep the project entry point.')
+      if (!isSource(file) || file === main) throw Error('Keep the project entry point.')
       delete files[file]
     }
     if (preview && Object.hasOwn(changes, preview)) editors.pin(preview)
@@ -292,8 +268,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     if (
       !desktop &&
-      (Object.keys(files).length > 256 ||
-        Object.keys(files).filter((k) => k.startsWith('src/')).length > 64)
+      (Object.keys(files).length > 256 || Object.keys(files).filter(isSource).length > 64)
     )
       throw Error('Limit of 64 source files and 256 project files.')
     if (new Set(Object.keys(files).map((k) => k.toLowerCase())).size !== Object.keys(files).length)
@@ -306,7 +281,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
     ) {
       setConfig(validateConfig(board, files))
       setLines([])
-    }
+    } else if (
+      paths.some((p) => p.endsWith('.v') && Object.hasOwn(files, p) !== Object.hasOwn(ws.files, p))
+    )
+      setConfig(validateConfig(board, files))
     if (compiled.current) log('Source changed. Rebuild to program this version.')
     setResult(undefined)
     setCompilerErrors([])
@@ -606,7 +584,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setFocus('project')
   }
   const editable = (file: string) =>
-    file.startsWith('src/') && file !== main && Object.hasOwn(ws.files, file)
+    isSource(file) && file !== main && Object.hasOwn(ws.files, file)
   const taken = (file: string) =>
     [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})].some(
       (k) => k.toLowerCase() === file.toLowerCase(),
@@ -614,7 +592,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   function moveFile(file: string, to: string) {
     if (file === to) return
     if (file === main) throw Error('Keep the project entry point.')
-    if (!Object.hasOwn(ws.files, file) || !validFile(board.runtime, to) || !to.startsWith('src/'))
+    if (!Object.hasOwn(ws.files, file) || !validFile(board.runtime, to) || !isSource(to))
       throw Error('Use a name such as ' + runtime.example + '.')
     if (taken(to) && to.toLowerCase() !== file.toLowerCase())
       throw Error('That filename already exists.')
@@ -662,6 +640,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setEditing(state)
   }
   const newFile = () => editName({ dir: 'src' })
+  const example = (state?: Editing) =>
+    state && 'dir' in state && state.dir.startsWith('fabric') ? 'blinker.v' : runtime.example
   function submitName(name: string) {
     if (!editing) return
     if ('rename' in editing) {
@@ -670,8 +650,9 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     const file = (name.startsWith('libraries/') ? '' : editing.dir + '/') + name
     if (taken(file)) throw Error('That filename already exists.')
-    if (!validFile(board.runtime, file)) throw Error('Use a name such as ' + runtime.example + '.')
-    edit(file, '')
+    if (!validFile(board.runtime, file)) throw Error('Use a name such as ' + example(editing) + '.')
+    if (file.endsWith('.v')) update(addCircuit(ws.files, config.environment, file))
+    else edit(file, '')
     setEditing(undefined)
     open(file)
   }
@@ -772,7 +753,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     },
     {
       label: 'File: Duplicate Source File',
-      disabled: !activeFile?.startsWith('src/'),
+      disabled: !activeFile || !isSource(activeFile),
       run: () => duplicateFile(path),
     },
     {
@@ -867,7 +848,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     },
     {
       label: 'Weirdo: Cancel Build',
-      run: () => (synthesis.current ? synthesis.current.abort() : compiler.cancel()),
+      run: () => compiler.cancel(),
       disabled: !running,
     },
     {
@@ -882,9 +863,9 @@ export default function Studio({ initial }: { initial: Workspace }) {
       disabled: busy || running,
     },
     {
-      label: 'FPGA: Synthesize Verilog',
-      disabled: board.id !== 'diretta' || !hasCircuit || running || busy,
-      run: () => void synth(),
+      label: 'FPGA: New Verilog Circuit',
+      disabled: board.id !== 'diretta' || !!custom || board.runtime === 'micropython',
+      run: () => editName({ dir: 'fabric' }),
     },
     {
       label: 'Preferences: Open Settings',
@@ -1007,7 +988,6 @@ export default function Studio({ initial }: { initial: Workspace }) {
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('pointerdown', outside)
       window.removeEventListener('focusin', outside)
-      synthesis.current?.abort()
       compiler.cancel()
       clearActions()
     }
@@ -1135,15 +1115,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         <button
           className="primary tool"
           disabled={busy || settingUp}
-          onClick={() =>
-            running
-              ? synthesis.current
-                ? synthesis.current.abort()
-                : compiler.cancel()
-              : hasCircuit && board.id === 'diretta'
-                ? synth()
-                : build()
-          }
+          onClick={() => (running ? compiler.cancel() : void build())}
           title={'Build (' + shortcut('Mod+Shift+' + binding.toUpperCase()) + ')'}
         >
           {running ? (
@@ -1154,7 +1126,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           ) : (
             <>
               <Play size={14} fill="currentColor" />
-              {hasCircuit && board.id === 'diretta' ? 'Synthesize' : 'Build'}
+              Build
             </>
           )}
         </button>
@@ -1312,7 +1284,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
               editing={editing}
               edit={editName}
               submit={submitName}
-              example={runtime.example}
+              example={example(editing)}
               editable={editable}
               move={(file, to) => {
                 try {

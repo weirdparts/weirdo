@@ -77,7 +77,12 @@ async function load(root, target, python, runtime, flash) {
       python || rust ? undefined : read("headers.json"),
       read(profile + ".json"),
       rust
-        ? loadRust(read, diretta && runtime === "rust", runtime === "embassy", flash)
+        ? loadRust(
+            read,
+            diretta && runtime === "rust",
+            runtime === "embassy",
+            flash,
+          )
         : undefined,
     ]);
   const headers = {},
@@ -249,10 +254,16 @@ async function freeze(tools, files, log) {
   return result;
 }
 
-async function build(tools, files, log) {
+// IO26 to IO28 belong to the debug port until released. SWD keeps working.
+const jtagPins = `__attribute__((constructor)) static void weirdoReleaseJtagPins() {
+  *reinterpret_cast<volatile unsigned long *>(0x03000014) = 0x1c;
+}
+`;
+
+async function build(tools, files, log, { board, jtag }) {
   if (tools.rust) {
     const start = performance.now();
-    const elf = await compileRust(tools, files, log);
+    const elf = await compileRust(tools, files, log, board);
     return checked(tools, elf, log, start, tools.rust.ram);
   }
   if (tools.python) return freeze(tools, files, log);
@@ -262,6 +273,7 @@ async function build(tools, files, log) {
   const arch = ["-march=" + isa, "-mabi=ilp32"];
   const platform = diretta ? "-DARDUINO_ARCH_AG32" : "-DARDUINO_ARCH_CH32";
 
+  if (jtag) files = { ...files, "src/weirdo_jtag_pins.cpp": jtagPins };
   const sources = Object.keys(files).sort();
   if (
     sources.length > 256 ||
@@ -272,7 +284,9 @@ async function build(tools, files, log) {
   const libraries = new Set();
   for (const name of sources) {
     if (
-      (!/^src\/(?:[a-zA-Z0-9_-]+\/){0,8}[a-zA-Z0-9_-]+\.(cpp|h|hpp)$/.test(name) &&
+      (!/^src\/(?:[a-zA-Z0-9_-]+\/){0,8}[a-zA-Z0-9_-]+\.(cpp|h|hpp)$/.test(
+        name,
+      ) &&
         !/^libraries\/[a-zA-Z0-9_-]+\/src\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(cpp|h|hpp)$/.test(
           name,
         )) ||
@@ -352,12 +366,6 @@ async function checked(tools, elf, log, started, ram, imported = false) {
   // Copy the circuit for each result. Transferring a cached buffer detaches it.
   const fabric = vm ?? tools.fabric?.slice();
   if (vm) log("Checked both MicroPython slots");
-  else if (fabric)
-    log(
-      tools.rust?.ram || tools.rust?.flash
-        ? "Paired FPGA circuit · USB serial"
-        : "Paired FPGA circuit · USB serial + D2 on IO18",
-    );
 
   return {
     elf,
@@ -377,12 +385,18 @@ self.onmessage = async ({ data }) => {
   const log = (line) => self.postMessage({ type: "log", line });
   try {
     if (data.type === "prepare") {
-      tools = await load(data.root, data.target, data.python, data.runtime, data.flash);
+      tools = await load(
+        data.root,
+        data.target,
+        data.python,
+        data.runtime,
+        data.flash,
+      );
       self.postMessage({ type: "ready" });
     } else if (data.type === "build" && tools) {
       const result = data.elf
         ? await checked(tools, data.elf, log, performance.now(), data.ram, true)
-        : await build(tools, data.files, log);
+        : await build(tools, data.files, log, data);
       self.postMessage({ type: "built", ...result }, [
         result.elf.buffer,
         result.image.buffer,

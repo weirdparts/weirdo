@@ -74,7 +74,7 @@ let mut lights = board.fabric.lights;
 lights.write(0);
 lights.set_outputs(1);
 edges.set_scratch(42);
-assert_eq!(edges.scratch(), 42);
+assert!(edges.scratch() == 42);
 edges.clear(0);
 loop {
     lights.set(0, edges.count() & 1 != 0);
@@ -129,6 +129,12 @@ Addresses are the processor's: SRAM from `0x20000000`, peripherals from `0x40000
 
 ## Building
 
+Both `weirdo build` and the [browser IDE](https://app.weirdware.net/) build your
+circuit from the same files. A Verilog mistake shows the file and line, such as
+`fabric/edges.v:12: error: syntax error`.
+
+### On your computer
+
 `weirdo build` writes the top-level design, has the fabric toolchain place and
 route it, and keeps the image under `target/weirdo/<env>/fabric-<hash>/`, with the
 generated `top.v`, `board.pcf` and the build logs. It is rebuilt only when the
@@ -150,6 +156,32 @@ policies, registered masked RAM and Yosys.
 The toolchain archives are release assets of the weirdo repository. While that
 repository is private, weirdo downloads them with the token in `GH_TOKEN` or
 `GITHUB_TOKEN`, or with the GitHub CLI's login (`gh auth login`).
+
+### In the browser
+
+Open a Diretta project in Arduino, Rust or Embassy. Press F1 and choose
+**FPGA: New Verilog Circuit** to add a file in `fabric/` and its section in
+`weird.toml`, or create both yourself. **Build** compiles the circuit, then the
+firmware. The first circuit downloads about 45 MB of FPGA tools, which then work
+offline. The browser keeps your last 20 circuits, so a firmware edit doesn't
+build the circuit again.
+
+An Arduino sketch reads a core through its address. The build prints it, such as
+`registers at 0x60000100`.
+
+```cpp
+auto edges = reinterpret_cast<volatile uint32_t *>(0x60000100);
+```
+
+Arduino also needs the `usb` and `lights` sections unchanged, and `lights` must
+keep the first address. Give a core with registers a name that sorts after it.
+Use `my_edges`, not `edges`.
+
+Desktop Weirdo is required for these:
+
+- MicroPython with your own circuit
+- `external_clock`, another PLL input, or a fabric clock other than 20 MHz
+- the `uart`, `spi`, `i2c`, `timers`, `port`, `can`, `mac` and `extint` cores
 
 ## Logic analyzer
 

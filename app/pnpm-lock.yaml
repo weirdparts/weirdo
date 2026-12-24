@@ -4,6 +4,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@yowasp/yosys@0.71.1284': 3b849835211af9e92a8392daeb7c254409cb9e30b111e7f4e3219c40f300c903
+
 importers:
 
   .:
@@ -94,8 +97,8 @@ importers:
         specifier: ^6.3.1
         version: 6.3.1(vite@8.4.4(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
       '@yowasp/yosys':
-        specifier: 0.70.1258
-        version: 0.70.1258
+        specifier: 0.71.1284
+        version: 0.71.1284(patch_hash=3b849835211af9e92a8392daeb7c254409cb9e30b111e7f4e3219c40f300c903)
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
@@ -1898,8 +1901,8 @@ packages:
   '@workflow/serde@4.1.0':
     resolution: {integrity: sha512-pav4F2BoirECWR7Nf1TKt+2eETcBj7jj4cBefQ8VXQCA6NPkaKeLfj/zMgi+3zYV5ZIBT4GuUiphsj0/b9hPQQ==}
 
-  '@yowasp/yosys@0.70.1258':
-    resolution: {integrity: sha512-ZHxPd0d901OSUIDAg6Ta4kfYoVO2vGQl5f7pv/cvCCSSDA62awwC7aJusEww1sth3eOwsQXDPpMCI3Jp5t5p6Q==}
+  '@yowasp/yosys@0.71.1284':
+    resolution: {integrity: sha512-sEqbe2F1XgBk/pkykD8YBAF1/3BvyT6DgeJjzZEubo+piXAkFq/ih9WmXuplrpXtTQ6iHkQg6BbBxBgZYFfHWg==}
 
   abort-controller@3.0.0:
     resolution: {integrity: sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg==}
@@ -4850,7 +4853,7 @@ snapshots:
 
   '@workflow/serde@4.1.0': {}
 
-  '@yowasp/yosys@0.70.1258': {}
+  '@yowasp/yosys@0.71.1284(patch_hash=3b849835211af9e92a8392daeb7c254409cb9e30b111e7f4e3219c40f300c903)': {}
 
   abort-controller@3.0.0:
     dependencies:
