@@ -1,6 +1,11 @@
 name: CLI and desktop downloads
 on:
   workflow_dispatch:
+    inputs:
+      cross_arm64:
+        description: Cross-compile Apple silicon on Intel (test the resulting package on a Mac before publishing)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -17,12 +22,13 @@ jobs:
           - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, bundle: deb }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu, bundle: deb }
           - { os: windows-2025, target: x86_64-pc-windows-msvc, bundle: nsis }
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.cross_arm64 && matrix.target == 'aarch64-apple-darwin' && 'macos-26-intel' || matrix.os }}
     timeout-minutes: 90
     defaults:
       run:
         working-directory: app
     env:
+      CROSS_FLAGS: ${{ inputs.cross_arm64 && matrix.target == 'aarch64-apple-darwin' && '--target=aarch64-apple-darwin' || '' }}
       CARGO_INCREMENTAL: '0'
       CARGO_PROFILE_RELEASE_DEBUG: '0'
       CARGO_PROFILE_RELEASE_STRIP: 'true'
@@ -62,11 +68,13 @@ jobs:
               print("RUSTFLAGS=" + flags, file=env)
       - run: rustup target add wasm32-unknown-unknown
       - run: pnpm install --frozen-lockfile
-      - run: python desktop.py sidecar
+      - if: env.CROSS_FLAGS != ''
+        run: rustup target add aarch64-apple-darwin
+      - run: python desktop.py sidecar ${{ env.CROSS_FLAGS }}
       - run: node build-cli.mjs
       - run: pnpm exec tsc --noEmit
       - run: pnpm exec vite build --mode desktop --outDir dist-desktop
-      - run: pnpm exec tauri build --no-sign --bundles ${{ matrix.bundle }} -- --locked
+      - run: pnpm exec tauri build ${{ env.CROSS_FLAGS }} --no-sign --bundles ${{ matrix.bundle }} -- --locked
       - run: python ../scripts/release/package.py ${{ matrix.target }}
       - uses: actions/upload-artifact@v4
         with:

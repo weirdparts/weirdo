@@ -28,6 +28,19 @@ receive no Apple credentials. Signing and publication are separate operations.
    an empty store and check the installed app on each supported platform.
    Update Homebrew with the published SHA-256 hashes.
 
+## When Apple silicon runners are unavailable
+
+The fabric and downloads workflows can cross-compile for Apple silicon on
+an Intel Mac. Select `cross_arm64` when dispatching either workflow. CI
+checks the architecture of each executable and uses the native CLI to
+generate the starters. Before publishing, run these checks on an Apple
+silicon Mac using the actual signed downloads.
+
+- Run `python3 scripts/check-ag32-fabric-archive.py <archive>` on the ARM64 tarball.
+- Validate the app with `xcrun stapler validate Weirdware.app`. Open a starter
+  in the app, run its terminal and build with the packaged CLI.
+- Unpack the standalone CLI and build the starters from an empty tool store.
+
 ## Desktop links on the websites
 
 Attach all files to a draft before publishing the stable `v<version>` release.

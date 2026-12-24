@@ -83,7 +83,7 @@ jobs:
           test "$(printf '%s\n%s\n' "$newest" "${{ matrix.glibc }}" | sort -V | tail -1)" = "${{ matrix.glibc }}"
       - name: Check the Mach-O architecture when cross-compiling
         if: inputs.cross_arm64 && matrix.target == 'aarch64-apple-darwin'
-        run: lipo -verify_arch arm64 target/aarch64-apple-darwin/release/ag32-fabric
+        run: lipo target/aarch64-apple-darwin/release/ag32-fabric -verify_arch arm64
       - name: Run it
         if: matrix.target != 'aarch64-unknown-linux-gnu' && !(inputs.cross_arm64 && matrix.target == 'aarch64-apple-darwin')
         run: target/${{ matrix.target }}/release/ag32-fabric --version

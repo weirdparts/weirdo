@@ -131,9 +131,25 @@ def starters(cli, store, bundle):
         print(project, "passed", flush=True)
 
 
+def sidecars(cli, flags=()):
+    cli.parent.mkdir(exist_ok=True)
+    output = subprocess.check_output(["cargo", "build", "--locked", "--release",
+        *flags, "-p", "weirdo", "--bin", "weirdo", "--message-format=json-render-diagnostics"],
+        cwd=APP.parent, text=True)
+    binary = next(m["executable"] for m in map(json.loads, output.splitlines())
+                  if m.get("executable") and m["target"]["name"] == "weirdo")
+    shutil.copy2(binary, cli)
+    # rustc invoked directly does not inherit Cargo's path remapping.
+    subprocess.run(["rustc", "--edition=2024", "-O", "-C", "strip=symbols", *flags,
+                    "src-tauri/stdio.rs", "-o", cli.with_name(
+                        cli.name.replace("weirdo-", "weirdware-mcp-"))], cwd=APP, check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["sidecar", "pack", "check", "smoke", "starters"])
+    parser.add_argument("--target", choices=["aarch64-apple-darwin", "x86_64-apple-darwin"],
+                        help="Also build macOS sidecars for a second architecture")
     parser.add_argument("--output", type=Path, default=APP / "src-tauri/offline")
     parser.add_argument("--prepared-store", type=Path,
                         help="Dedicated seven-starter store created in a clean build environment")
@@ -153,17 +169,11 @@ def main():
         subprocess.run(command, check=True, env=env, timeout=1200)
         return
     if args.action == "sidecar":
-        cli.parent.mkdir(exist_ok=True)
-        output = subprocess.check_output(["cargo", "build", "--locked", "--release",
-            "-p", "weirdo", "--bin", "weirdo", "--message-format=json-render-diagnostics"],
-            cwd=APP.parent, text=True)
-        binary = next(m["executable"] for m in map(json.loads, output.splitlines())
-                      if m.get("executable") and m["target"]["name"] == "weirdo")
-        shutil.copy2(binary, cli)
-        # rustc invoked directly does not inherit Cargo's path remapping.
-        subprocess.run(["rustc", "--edition=2024", "-O", "-C", "strip=symbols",
-                        "src-tauri/stdio.rs", "-o", cli.with_name(
-                            cli.name.replace("weirdo-", "weirdware-mcp-"))], cwd=APP, check=True)
+        sidecars(cli)
+        if args.target and args.target != host:
+            if sys.platform != "darwin":
+                parser.error("Cross-compiling the Mac app requires macOS")
+            sidecars(cli.with_name("weirdo-" + args.target), ["--target", args.target])
         subprocess.run(["node", "build-starters.mjs"], cwd=APP, check=True,
                        env=dict(os.environ, WEIRDO=str(cli)))
         return
