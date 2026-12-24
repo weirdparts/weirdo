@@ -263,14 +263,23 @@ test('Diretta builds offline and flashes the confirmed program and FPGA pair ove
   const { packets, correctChip } = await mockDiretta(p)
   const flash = button(p, 'Flash…')
   const replace = button(p, 'Replace program and FPGA circuit on Diretta')
-  const boot = button(p, 'Select Diretta Boot')
+  const boot = button(p, 'Connect Diretta')
   await flash.click()
-  await button(p, 'Select Diretta').click()
-  await button(p, 'Start loader').click()
+  assert.equal(await button(p, 'Select Diretta Boot').count(), 0)
+  await boot.click()
+  assert.equal(await p.evaluate(() => window.pickers), 1)
   await p.getByText(/Invalid response/).waitFor()
   assert.equal(await replace.count(), 0)
   assert.deepEqual(await p.evaluate(() => window.rates), [1200, 115200])
   correctChip()
+  await p.evaluate(() => {
+    window.changePort = true
+  })
+  await boot.click()
+  await p.getByText(/Click Connect Diretta again/).waitFor()
+  assert.equal(await replace.count(), 0)
+  assert.equal(await p.evaluate(() => window.pickers), 2)
+  assert.equal(packets.length, 1)
   await boot.click()
   await replace.waitFor()
   await button(p, 'Cancel').click()
@@ -288,7 +297,7 @@ test('Diretta builds offline and flashes the confirmed program and FPGA pair ove
   await flash.click()
   await boot.click()
   await replace.click()
-  await p.getByText(/Verified. Reconnect Diretta/).waitFor()
+  await p.getByText(/Verified. Click Open serial/).waitFor()
   assert.deepEqual(
     packets.slice(0, 6).map((p) => p.op),
     [0, 0, 0, 0, 0, 2],
@@ -298,6 +307,13 @@ test('Diretta builds offline and flashes the confirmed program and FPGA pair ove
     Buffer.concat([image, circuit]),
   )
   assert.equal(packets.at(-1).op, 4)
+  await p.evaluate(() => {
+    window.rates = []
+    window.monitorOnly = true
+  })
+  await button(p, 'Open serial').click()
+  await button(p, 'Close serial').click()
+  assert.deepEqual(await p.evaluate(() => window.rates), [115200])
   await source(
     p,
     'volatile unsigned char large[40000] = {1}; void setup(){large[0]++;} void loop(){}',
@@ -663,19 +679,30 @@ async function mockDiretta(p) {
   })
   await p.evaluate(() => {
     window.rates = []
+    window.pickers = 0
     let reply
     const port = Object.assign(new EventTarget(), {
       async open({ baudRate }) {
         window.rates.push(baudRate)
+        if (window.changePort && baudRate === 115200) {
+          window.changePort = false
+          throw new DOMException('Port changed', 'NetworkError')
+        }
       },
       async setSignals() {},
       async close() {},
       readable: {
         getReader: () => ({
           async read() {
+            if (window.monitorOnly)
+              return new Promise((resolve) => {
+                this.done = resolve
+              })
             return { value: new Uint8Array(reply), done: false }
           },
-          cancel() {},
+          cancel() {
+            this.done?.({ done: true })
+          },
           releaseLock() {},
         }),
       },
@@ -689,7 +716,14 @@ async function mockDiretta(p) {
         }),
       },
     })
-    Object.defineProperty(navigator, 'serial', { value: { requestPort: async () => port } })
+    Object.defineProperty(navigator, 'serial', {
+      value: {
+        requestPort: async () => {
+          window.pickers++
+          return port
+        },
+      },
+    })
     Object.defineProperty(navigator, 'usb', { value: undefined })
   })
   return {
@@ -756,9 +790,9 @@ for (const packed of [false, true]) {
       await enter(p, packed ? 'weirdo flash test.elf' : 'weirdo run test.elf')
       await p.getByText(packed ? /test.elf · Flash · MicroPython/ : /test.elf · RAM/).waitFor()
       assert.deepEqual(packets, [])
-      await button(p, 'Select Diretta Boot').click()
+      await button(p, 'Connect Diretta').click()
       await button(p, packed ? 'Install MicroPython on Diretta' : 'Run in RAM on Diretta').click()
-      await p.getByText(/Verified. Reconnect Diretta/).waitFor()
+      await p.getByText(/Verified. Click Open serial/).waitFor()
       assert.deepEqual(
         packets.slice(0, 3).map((p) => p.op),
         [0, 0, packed ? 2 : 1],

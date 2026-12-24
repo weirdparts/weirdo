@@ -51,7 +51,7 @@ export default function Device({
   const instructions = !canFlash
     ? 'You can still edit and build here. To upload, export your project and open it in Chrome or Edge on a computer.'
     : diretta
-      ? 'Select Diretta and start the loader. If it’s already waiting, select Diretta Boot.'
+      ? 'Choose Diretta or Diretta Boot in the picker. Connecting for upload stops the running program. Open serial to listen without resetting.'
       : 'Select Chiare and start the loader. For manual recovery, choose Use BOOT, then hold BOOT while plugging in.'
   const [port, setPort] = useState<Port>()
   const [monitor, setMonitor] = useState(false)
@@ -107,10 +107,16 @@ export default function Device({
     const selected = await choosePort(target)
     setPort(selected)
     setMessage(
-      'Port selected. Open serial or start the loader. Check you chose ' +
-        name +
-        ' before resetting.',
+      diretta
+        ? 'Diretta selected. Prepare upload stops the running program. Open serial leaves it running.'
+        : 'Port selected. Open serial or start the loader. Check you chose Chiare before resetting.',
     )
+  }
+  async function listen() {
+    const selected = port ?? (await choosePort(target))
+    if (!mounted.current) return
+    setPort(selected)
+    await open(selected)
   }
   async function stop() {
     const last = reading.current
@@ -251,20 +257,23 @@ export default function Device({
   }
   async function start(reset: boolean) {
     if (!build || build.target !== target || !live()) return
+    const selected = reset ? (port ?? (await choosePort(target))) : undefined
+    if (!mounted.current || !live()) return
     setMessage(
       diretta
-        ? reset
-          ? 'Starting Diretta Boot…'
-          : 'Choose Diretta Boot.'
+        ? 'Connecting to Diretta…'
         : 'Choose the WCH device. It may appear as “Unknown device from QinHeng Electronics”.',
     )
     setPort(undefined)
     let checked: Loader
     try {
-      checked = await connectLoader(build, reset ? port : undefined)
+      checked = await connectLoader(build, selected)
     } catch (error) {
       if (!diretta) throw error
-      setMessage(String(error) + ' Select Diretta Boot. If it’s missing, double-tap RESET first.')
+      setMessage(
+        String(error) +
+          ' Click Connect Diretta again and choose Diretta Boot. If it’s missing, double-tap RESET first.',
+      )
       return
     }
     if (!live() || !mounted.current) {
@@ -307,7 +316,9 @@ export default function Device({
       )
       setMessage(
         result.resetAcknowledged
-          ? 'Verified. Reconnect ' + name + ' to open serial.'
+          ? diretta
+            ? 'Verified. Click Open serial and choose Diretta to see its output.'
+            : 'Verified. Reconnect ' + name + ' to open serial.'
           : 'Verified. Press RESET to start the program.',
       )
     } catch (e) {
@@ -360,18 +371,29 @@ export default function Device({
               browser.
             </span>
           )}
-          {!loader && !monitor && canSelect && (
+          {diretta && !loader && !monitor && canFlash && (
+            <button
+              disabled={busy || !build}
+              onClick={() => perform(() => start(true))}
+              title={
+                build ? 'Stop the running program and check the loader' : 'Build the project first'
+              }
+            >
+              <Usb size={14} /> {port ? 'Prepare upload' : 'Connect Diretta'}
+            </button>
+          )}
+          {!loader && !monitor && canSelect && (!diretta || port) && (
             <button disabled={busy} onClick={() => perform(select)}>
               <Usb size={14} />
               {port ? 'Change port' : 'Select ' + name}
             </button>
           )}
-          {port && (
-            <button disabled={busy} onClick={() => perform(monitor ? stop : () => open(port))}>
+          {!loader && (port || (diretta && canSelect)) && (
+            <button disabled={busy} onClick={() => perform(monitor ? stop : listen)}>
               {monitor ? 'Close serial' : 'Open serial'}
             </button>
           )}
-          {canFlash && !monitor && !loader && (
+          {!diretta && canFlash && !monitor && !loader && (
             <>
               {port && (
                 <button disabled={busy || !build} onClick={() => perform(() => start(true))}>
@@ -379,7 +401,7 @@ export default function Device({
                 </button>
               )}
               <button disabled={busy || !build} onClick={() => perform(() => start(false))}>
-                {diretta ? 'Select Diretta Boot' : 'Use BOOT'}
+                Use BOOT
               </button>
             </>
           )}

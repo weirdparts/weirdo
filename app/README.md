@@ -341,15 +341,14 @@ are already configured in `boards/chiare.toml`.
    Select **Arduino** and click **Create**. The starter blinks D2 twice a second. Change `halfPeriod` to `500` for one
    blink a second. Select **Build**. You can download the program and its
    matching **FPGA circuit** separately from **Output**.
-2. Connect Diretta over USB. Select **Flash…**, **Select Diretta**, then
-   **Diretta** in the browser picker. Check the name carefully if Chiare is
-   also connected. Close any open serial monitor and select **Start loader**.
-3. If the USB port changes, use **Select Diretta Boot** and choose **Diretta Boot**.
-   If neither port appears, double-tap RESET and select **Diretta Boot**.
+2. Close the serial monitor. Click **Flash…**, then **Connect Diretta**.
+   Pick **Diretta** or **Diretta Boot**. Weirdo starts the loader if needed.
+3. If the browser loses the port during reset, click **Connect Diretta** again
+   and choose **Diretta Boot**. Double-tap RESET if it doesn’t appear.
 4. Check the program and circuit details before confirming replacement. Both
    stay on the board after power-off. The USB bootloader stays installed.
    Leave the board plugged in until the IDE reports verification.
-5. Choose **Select Diretta** again, then **Open serial**. Send `?` to see
+5. Click **Open serial** and choose **Diretta**. Send `?` to see
    `Hello from Diretta`.
 
 ### Try MicroPython on Diretta
