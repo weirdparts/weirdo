@@ -14,11 +14,14 @@ import DesktopDownloads from '../../../components/DesktopDownloads.astro';
 | Where you work | Chiare | Diretta |
 | --- | --- | --- |
 | Browser on any desktop OS | Arduino, Rust, Embassy | Arduino, Rust, Embassy, MicroPython |
-| macOS or Linux app and CLI | Arduino, Rust, Embassy | Arduino, Rust, Embassy, MicroPython, custom FPGA circuits |
-| Windows app and CLI | Rust, Embassy | Use the [browser IDE](https://app.weirdware.net/) |
+| Desktop app or CLI on macOS, Windows or Linux | Arduino, Rust, Embassy | Arduino, Rust, Embassy, MicroPython, custom FPGA circuits |
 
 The browser uses a fixed circuit for each Diretta starter. To change the
-circuit itself, use the [FPGA guide](/programming/fpga/) on macOS or Linux.
+circuit itself, follow the [FPGA guide](/programming/fpga/) on your computer.
+
+On Windows, use **Weirdo 0.1.2 or later** for all seven starters and custom
+circuits. You don’t need WSL. Stay online for your first build. Diretta’s
+FPGA tools include a download of about 570 MB on Windows.
 
 [Aria](/boards/aria/) supports USB identification only. You can check the
 chip without changing the program on the board.
