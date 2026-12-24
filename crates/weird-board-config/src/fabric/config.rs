@@ -225,23 +225,17 @@ impl Fabric {
     }
 
     /// Read every project source so the configuration stands alone.
-    pub fn read_sources(&mut self, root: &Path) -> Result<Vec<PathBuf>> {
-        let mut files = Vec::new();
+    pub fn read_sources(&mut self, read: &dyn Fn(&Path) -> Result<String>) -> Result<()> {
         for (name, core) in &mut self.cores {
             ensure!(
                 core.verilog.is_none(),
                 "fabric core {name}: `verilog` is filled in from `source`"
             );
             if let Some(source) = &core.source {
-                let path = root.join(source);
-                core.verilog =
-                    Some(fs::read_to_string(&path).with_context(|| {
-                        format!("fabric core {name}: reading {}", path.display())
-                    })?);
-                files.push(path);
+                core.verilog = Some(read(source).with_context(|| format!("fabric core {name}"))?);
             }
         }
-        Ok(files)
+        Ok(())
     }
 
     /// Whether a `uart0` core routes the processor's UART0 to pins.

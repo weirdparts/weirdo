@@ -995,17 +995,53 @@ pub fn resolve_snapshot(environment: &Environment, text: &str) -> Result<Resolve
     resolve_definition(Path::new("."), environment, toml::from_str(text)?)
 }
 
+/// Resolve a complete in-memory board document and the project's Verilog
+/// files, by project path.
+pub fn resolve_files(
+    environment: &Environment,
+    text: &str,
+    files: &BTreeMap<String, String>,
+) -> Result<Resolved> {
+    ensure!(
+        environment.linker_script.is_none(),
+        "external sources require the filesystem resolver"
+    );
+    resolve_with(
+        Path::new("."),
+        environment,
+        toml::from_str(text)?,
+        &|source: &Path| {
+            files
+                .get(&source.to_string_lossy().replace('\\', "/"))
+                .cloned()
+                .with_context(|| format!("no such project file: {}", source.display()))
+        },
+    )
+}
+
 fn resolve_definition(
     root: &Path,
     environment: &Environment,
+    board: toml::Value,
+) -> Result<Resolved> {
+    resolve_with(root, environment, board, &|source: &Path| {
+        let path = root.join(source);
+        fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
+    })
+}
+
+fn resolve_with(
+    root: &Path,
+    environment: &Environment,
     mut board: toml::Value,
+    read: &dyn Fn(&Path) -> Result<String>,
 ) -> Result<Resolved> {
     if let Some(overrides) = &environment.board_overrides {
         compose::merge(&mut board, toml::Value::Table(overrides.clone()));
     }
     let mut fabric = environment.fabric.clone();
     if let Some(fabric) = &mut fabric {
-        fabric.read_sources(root)?;
+        fabric.read_sources(read)?;
     }
     let board: Board = board.try_into()?;
     let boot = if !environment.boot.is_empty() {
@@ -1091,8 +1127,12 @@ pub fn configure() -> Result<()> {
             }
         }
         if let Some(fabric) = &e.fabric {
-            for file in fabric.clone().read_sources(&root)? {
-                println!("cargo:rerun-if-changed={}", file.display());
+            for source in fabric
+                .cores
+                .values()
+                .filter_map(|core| core.source.as_ref())
+            {
+                println!("cargo:rerun-if-changed={}", root.join(source).display());
             }
         }
         resolve(&root, &e)?

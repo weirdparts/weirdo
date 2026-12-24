@@ -1,10 +1,12 @@
 //! Resolve drafts using desktop semantics, then check what the installed
 //! browser pack can actually build. Never choose hardware from an edit.
-use super::Request;
+use super::{Request, circuit};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 use serde_json::{Value, json};
-use weird_board_config::{Board, Environment, Framework, ProjectFile, resolve_snapshot};
+use weird_board_config::{
+    Board, Environment, Framework, ProjectFile, Resolved, resolve_files, resolve_snapshot,
+};
 
 const PROJECT: &str = "weird.toml";
 
@@ -120,17 +122,8 @@ fn differences(a: &Value, b: &Value, prefix: &mut Vec<String>, out: &mut Vec<Vec
     }
 }
 
-fn check(req: &Request) -> Result<Report> {
-    let manifest = req.files.get(PROJECT).context("Missing weird.toml")?;
-    let (name, env) = match selected(manifest) {
-        Ok(pair) => pair,
-        Err(err) => {
-            return Ok(Report {
-                diagnostics: vec![parse_error(PROJECT, manifest, err)],
-                ..Report::default()
-            });
-        }
-    };
+/// The settings that the browser pack for `env` was built with.
+fn packaged(req: &Request, env: &Environment) -> Result<(Environment, bool)> {
     let (_, mut base) = selected(&req.base)?;
     // Both USB layouts use the same bare Rust starter and USB-only fabric.
     // Resolve against the requested packaged layout, keeping every other
@@ -142,12 +135,41 @@ fn check(req: &Request) -> Result<Report> {
     if rust_flash {
         base.boot.clone_from(&env.boot);
     }
-    let path = base.board.as_str();
-    let definition = match req.target.as_str() {
-        "chiare" => weird_board_config::CHIARE,
-        "diretta" => weird_board_config::DIRETTA,
+    Ok((base, rust_flash))
+}
+
+fn definition(req: &Request) -> Result<&'static str> {
+    match req.target.as_str() {
+        "chiare" => Ok(weird_board_config::CHIARE),
+        "diretta" => Ok(weird_board_config::DIRETTA),
         _ => bail!("Unsupported browser board"),
+    }
+}
+
+/// A checked project, and the starter its firmware is packaged from.
+pub(super) fn resolve(req: &Request) -> Result<(Resolved, Resolved)> {
+    let (_, env) = selected(req.files.get(PROJECT).context("Missing weird.toml")?)?;
+    let (base, _) = packaged(req, &env)?;
+    let text = req.files.get(&env.board).context("Missing board file")?;
+    Ok((
+        resolve_files(&env, text, &req.files)?,
+        resolve_snapshot(&base, definition(req)?)?,
+    ))
+}
+
+fn check(req: &Request) -> Result<Report> {
+    let manifest = req.files.get(PROJECT).context("Missing weird.toml")?;
+    let (name, env) = match selected(manifest) {
+        Ok(pair) => pair,
+        Err(err) => {
+            return Ok(Report {
+                diagnostics: vec![parse_error(PROJECT, manifest, err)],
+                ..Report::default()
+            });
+        }
     };
+    let (base, rust_flash) = packaged(req, &env)?;
+    let path = base.board.as_str();
     ensure!(
         path == format!("boards/{}.toml", req.target),
         "Mismatched SDK and board"
@@ -163,9 +185,20 @@ fn check(req: &Request) -> Result<Report> {
             });
         }
     };
-    let expected = resolve_snapshot(&base, definition)?;
-    let actual = resolve_snapshot(&env, text);
+    let expected = resolve_snapshot(&base, definition(req)?)?;
+    let mut actual = resolve_files(&env, text, &req.files);
     let mut diagnostics = vec![];
+    if let Ok(resolved) = &mut actual
+        && let (Some(fabric), Some(packaged)) = (&resolved.fabric, &expected.fabric)
+    {
+        for (keys, message) in circuit::unsupported(fabric, packaged, env.framework) {
+            let mut at = vec!["env", name.as_str(), "fabric"];
+            at.extend(keys.iter().map(String::as_str));
+            diagnostics.push(field(PROJECT, manifest, &at, message));
+        }
+        // The rest of the circuit is the project's own.
+        resolved.fabric.clone_from(&expected.fabric);
+    }
     let expected_board = serde_json::to_value(&expected.board)?;
     let mut project_diff = vec![];
     // These fields are compiled into Resolved. Compare their effective
@@ -238,7 +271,10 @@ fn check(req: &Request) -> Result<Report> {
                 &mut diff,
             );
             for keys in diff {
-                if !project_diff.contains(&keys) && keys[0] != "libraries" {
+                if !project_diff.contains(&keys)
+                    && keys[0] != "libraries"
+                    && !(keys[0] == "fabric" && expected.fabric.is_some())
+                {
                     project_diff.push(keys)
                 }
             }
@@ -286,11 +322,17 @@ fn check(req: &Request) -> Result<Report> {
         diagnostics.push(field(PROJECT, manifest, &parts, message));
     }
     if diagnostics.is_empty() && incompatible {
+        // Circuit errors name their core first.
+        let core = resolved_error
+            .as_deref()
+            .and_then(|e| e.strip_prefix("fabric core "))
+            .and_then(|e| e.split(':').next())
+            .unwrap_or_default();
         diagnostics.push(field(
             PROJECT,
             manifest,
-            &["env", &name],
-            resolved_error.unwrap_or_else(|| {
+            &["env", &name, "fabric", "cores", core],
+            resolved_error.clone().unwrap_or_else(|| {
                 "The resolved configuration requires a different browser SDK.".into()
             }),
         ));
@@ -331,4 +373,77 @@ pub(super) fn validate(req: &Request) -> Result<Value> {
         ));
     }
     Ok(serde_json::to_value(report)?)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::execute;
+    use serde_json::{Value, json};
+
+    const EDGES: &str = "module edges(input clk, input bus_we, input [0:0] bus_addr, input [31:0] bus_wdata, output [31:0] bus_rdata, input pulse);\nassign bus_rdata = 0;\nendmodule\n";
+    const CORE: &str = "\n[env.prototype.fabric.cores.edges]\nsource = \"fabric/edges.v\"\nmodule = \"edges\"\nregisters = 2\ninputs = { pulse = \"IO26\" }\n";
+
+    fn ask(kind: &str, base: &str, extra: &str) -> Value {
+        execute(
+            &serde_json::to_vec(&json!({
+                kind: true,
+                "target": "diretta",
+                "base": base,
+                "files": {
+                    "weird.toml": format!("{base}{extra}"),
+                    "boards/diretta.toml": weird_board_config::DIRETTA,
+                    "fabric/edges.v": EDGES,
+                },
+            }))
+            .unwrap(),
+        )
+        .unwrap()
+    }
+    const ARDUINO: &str = include_str!("../../../../web/compiler/diretta/weird.toml");
+
+    fn rust() -> String {
+        ARDUINO
+            .replace("\"arduino\"", "\"rust\"")
+            .replace("boot = \"ag32-usb\"\n", "")
+    }
+
+    #[test]
+    fn rust_projects_add_their_own_circuit() {
+        assert_eq!(ask("validate", &rust(), CORE)["diagnostics"], json!([]));
+        let plan = ask("circuit", &rust(), CORE);
+        assert!(
+            plan["board"]
+                .as_str()
+                .unwrap()
+                .contains("pub edges: weird_hal::chip::fabric::Registers<2>")
+        );
+        assert_eq!(plan["circuit"]["jtag"], true);
+        assert_eq!(plan["circuit"]["request"]["usb_divider"], 5);
+        assert!(ask("circuit", &rust(), "").get("circuit").is_none());
+    }
+
+    #[test]
+    fn frozen_firmware_limits_the_circuit() {
+        let first =
+            |base: &str, extra: &str| ask("validate", base, extra)["diagnostics"][0].clone();
+        let moved = first(ARDUINO, CORE);
+        assert_eq!(moved["line"], 22);
+        assert!(moved["message"].as_str().unwrap().contains("my_edges"));
+        let renamed = CORE.replace("cores.edges", "cores.my_edges");
+        assert_eq!(ask("validate", ARDUINO, &renamed)["diagnostics"], json!([]));
+        for (extra, expected) in [
+            (
+                "\n[env.prototype.fabric.cores.spi]\ncore = \"spi0\"\npins = { sck = \"IO1\", cs = \"IO5\", mosi = \"IO7\", miso = \"IO8\" }\n",
+                "no driver",
+            ),
+            ("\n[env.prototype.fabric]\nclock_mhz = 60\n", "20 MHz"),
+            (
+                &CORE.replace("fabric/edges.v", "fabric/none.v"),
+                "no such project file",
+            ),
+        ] {
+            let message = first(&rust(), extra)["message"].to_string();
+            assert!(message.contains(expected), "{message}");
+        }
+    }
 }

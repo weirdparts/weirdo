@@ -4,7 +4,7 @@
 //! by the release's `ag32-fabric`; loading uses the AG32-aware OpenOCD, after
 //! checking the target device ID.
 use crate::toolchain::Tools;
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use std::{fs, path::Path, process::Command};
 mod cache;
 mod image;
@@ -14,19 +14,12 @@ use weird_board_config::{
     ag32::{FABRIC_STAGE, SRAM_START},
     fabric::{self, IMAGE_BYTES},
 };
+use weirdo_core::fabric as shared;
 
 const DIAGNOSTIC_MAGIC: u32 = 0x4147_3332; // "AG32"
 pub(super) const DEVICE_ID: u32 = 0x4020_0001;
 /// Configuration status of an accepted fabric image.
 const FABRIC_CONFIGURED: u32 = 0x000f_0002;
-/// Placement seeds built four at a time in parallel; the first to finish is
-/// kept. The second wave runs only if the first builds nothing.
-const FABRIC_SEED_WAVES: [[u32; 4]; 2] = [[1, 2, 3, 4], [5, 6, 7, 8]];
-/// The fabric PLL runs at 300 MHz; USB takes 60 MHz from its second output.
-const USB_DIVIDER: u32 = 5;
-/// The RC oscillator's starting calibration, AGM's default. On the Diretta it
-/// runs 2% fast; `fcb::OscillatorTrim` corrects it from the USB frames.
-const OSCILLATOR_CALIBRATION: u32 = 72;
 
 /// Build the project's fabric image, or reuse the one built from the same
 /// design. Returns `None` for a project with no `[fabric]`.
@@ -38,21 +31,11 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
         return Ok(None);
     };
     let design = fabric::design(cores)?;
-    let combinational = cores
-        .external_clock
-        .as_ref()
-        .is_some_and(|clock| clock.enable_mode == Some(fabric::EnableMode::Combinational));
-    let buffer = cores
-        .external_clock
-        .as_ref()
-        .and_then(|clock| clock.buffer)
-        .unwrap_or_default();
-    // Original engines expect no buffer fields for the default (0, 1) pair.
-    let second_buffer = cores
-        .external_clock
-        .as_ref()
-        .and_then(fabric::ExternalClock::io5_buffer)
-        .filter(|&other| (buffer, other) != (0, 1));
+    let shared::PinClock {
+        buffer,
+        second_buffer,
+        combinational,
+    } = shared::pin_clock(cores);
     let engine = tools.ag32_fabric()?;
     if let Some(hz) = design.pin_clock_hz {
         let capability = Command::new(&engine.exe).arg("--capabilities").output()?;
@@ -114,79 +97,12 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
         );
     }
 
-    let pull_ups: Vec<&str> = design
-        .pull_ups
-        .split(',')
-        .filter(|p| !p.is_empty())
-        .collect();
-    let mut request = serde_json::json!({
-        "format": 1,
-        "sources": ["top.v"],
-        "top": "top",
-        "constraints": "board.pcf",
-        "device": "AGRV2KQ32",
-        "hse_mhz": 8,
-        "sysclk_mhz": design.clock_mhz,
-        "timing_mhz": design.timing_mhz,
-        "core_instances": design.core_instances,
-        "pull_ups": pull_ups,
-        "usb_divider": design.usb.then_some(USB_DIVIDER),
-        "oscillator_calibration": design.oscillator.then_some(OSCILLATOR_CALIBRATION),
-        "dense": design.dense,
-        "native_clock_enable": design.dense,
-        "hard_carry": !design.lut_adders,
-        // The lane-fed region otherwise takes every stage up to eight deep,
-        // whole cores on one clock, and placement cannot fit it.
-        "mcu_cone_depth": design.registered_lanes.then_some(4),
-        "seed_waves": FABRIC_SEED_WAVES,
-        "attempt_timeout": design.route_seconds,
-    });
-    if let Some(hz) = design.pin_clock_hz {
-        request["pin_clock_hz"] = serde_json::json!(hz);
-        if buffer != 0 {
-            request["pin_clock_buffer"] = serde_json::json!(buffer);
-        }
-        if let Some(second) = design.pin_clock2_hz {
-            request["pin_clock2_hz"] = serde_json::json!(second);
-        }
-        if let Some(other) = second_buffer {
-            request["pin_clock2_buffer"] = serde_json::json!(other);
-        }
-        if design.pin_enable5 {
-            request["pin_clock_enable"] = serde_json::json!(5);
-            // Keep the existing registered request compatible with older engines.
-            if combinational {
-                request["pin_clock_enable_mode"] = serde_json::json!("combinational");
-            }
-        }
-    }
-    if design.allow_timing_failure {
-        request["timing_allow_fail"] = serde_json::Value::Bool(true);
-    }
-    for (setting, pins) in &design.pads {
-        request[*setting] = serde_json::json!(pins);
-    }
-    if !design.multicycle.is_empty() {
-        request["multicycle"] = serde_json::json!(design.multicycle);
-    }
-    if !design.false_paths.is_empty() {
-        request["false_paths"] = serde_json::json!(design.false_paths);
-    }
-    if !design.paths.is_empty() {
-        request["paths"] = serde_json::json!(design.paths);
-    }
-    if !design.input_delay_ns.is_empty() {
-        request["input_delay_ns"] = serde_json::json!(design.input_delay_ns);
-    }
-    if !design.output_delay_ns.is_empty() {
-        request["output_delay_ns"] = serde_json::json!(design.output_delay_ns);
-    }
     cache::build(
         output,
         &engine.identity,
         &design.verilog,
         &design.pcf,
-        request,
+        shared::request(cores, &design),
         |request_path| {
             eprintln!("Building fabric ({} cores)", cores.cores.len());
             let mut command = Command::new(&engine.exe);
@@ -213,7 +129,14 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
             let status = command
                 .status()
                 .with_context(|| format!("starting {}", engine.exe.display()))?;
-            ensure!(status.success(), "the fabric did not build");
+            if !status.success() {
+                let log = request_path.with_file_name("seed-1").join("build.log");
+                let log = fs::read_to_string(log).unwrap_or_default();
+                if let Some(error) = shared::explain(&design, &log) {
+                    eprintln!("{error}");
+                }
+                bail!("the fabric did not build");
+            }
             Ok(())
         },
     )

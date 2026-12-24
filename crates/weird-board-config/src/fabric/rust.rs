@@ -1,5 +1,29 @@
 use super::*;
 
+/// Where each core with registers answers on the processor's bus.
+pub fn addresses(fabric: &Fabric) -> Result<Vec<(String, u32)>> {
+    Ok(instances(fabric)?
+        .iter()
+        .filter_map(|i| Some((i.name.to_owned(), BUS_BASE + i.slot? as u32 * CORE_SPAN)))
+        .collect())
+}
+
+/// Whether a core uses one of the pins the debug port holds until released.
+pub fn uses_jtag_pins(fabric: &Fabric) -> Result<bool> {
+    Ok(takes_jtag(&instances(fabric)?))
+}
+
+fn takes_jtag(instances: &[Instance<'_>]) -> bool {
+    instances.iter().any(|instance| {
+        instance
+            .inputs
+            .iter()
+            .chain(&instance.outputs)
+            .chain(&instance.inouts)
+            .any(|(_, pin)| (26..=28).contains(pin))
+    })
+}
+
 /// `board.rs` items for a fabric: the handles and the `init()` that loads it.
 pub fn board_source(fabric: &Fabric, image: u32, baud: u32) -> Result<String> {
     board_source_for_boot(fabric, Some(image), baud, false)
@@ -162,14 +186,7 @@ pub(crate) fn board_source_for_boot(
             )?;
         }
     }
-    let jtag = instances.iter().any(|instance| {
-        instance
-            .inputs
-            .iter()
-            .chain(&instance.outputs)
-            .chain(&instance.inouts)
-            .any(|(_, pin)| (26..=28).contains(pin))
-    });
+    let jtag = takes_jtag(&instances);
     let clock = clock_hz(fabric);
     let core_clock = core_hz(fabric);
     Ok(format!(

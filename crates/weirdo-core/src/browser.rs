@@ -1,5 +1,6 @@
 //! Parse the same arguments as the native CLI, then request explicit browser
 //! operations. The core never owns a browser handle or opens a host path.
+mod circuit;
 mod config;
 mod packages;
 use crate::{BoardCommand, Cli, Command, PiocCommand, init::Runtime, pioc};
@@ -23,6 +24,8 @@ struct Request {
     base: String,
     imported: Vec<String>,
     inputs: bool,
+    circuit: bool,
+    explain: String,
     erase_response: Option<Vec<u8>>,
     binary: BTreeMap<String, Vec<u8>>,
 }
@@ -116,6 +119,10 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
     }
     if req.validate {
         return config::validate(&req);
+    }
+    if req.circuit {
+        config::require(&req)?;
+        return circuit::plan(&req);
     }
     if req.inputs {
         config::require(&req)?;
@@ -288,11 +295,12 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             let (_, env) =
                 ProjectFile::parse(req.files.get("weird.toml").context("Missing weird.toml")?)?
                     .select(cli.environment.as_deref())?;
-            let resolved = weird_board_config::resolve_snapshot(
+            let resolved = weird_board_config::resolve_files(
                 &env,
                 req.files
                     .get(&env.board)
                     .context("Missing board snapshot")?,
+                &req.files,
             )?;
             if let BoardCommand::Linker { output } = op {
                 ensure!(

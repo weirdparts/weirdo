@@ -3,6 +3,7 @@ use clap::{Args, Parser, Subcommand};
 use std::path::PathBuf;
 
 pub mod deploy;
+pub mod fabric;
 pub mod init;
 pub mod libraries;
 pub mod pioc;

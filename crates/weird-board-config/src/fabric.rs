@@ -10,7 +10,6 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write,
-    fs,
     path::{Path, PathBuf},
 };
 
@@ -44,11 +43,11 @@ mod timing;
 use timing::{PWM_MULTICYCLE, timing};
 
 mod verilog;
-pub use verilog::{Design, design};
+pub use verilog::{Design, Part, design};
 
 mod rust;
-pub use rust::board_source;
 pub(crate) use rust::board_source_for_boot;
+pub use rust::{addresses, board_source, uses_jtag_pins};
 
 #[cfg(test)]
 mod tests;

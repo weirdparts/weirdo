@@ -9,10 +9,21 @@ const MASTER_CDC: &str = include_str!("../../fabric/master_cdc.v");
 /// The cores' side of the bus bridge when the cores run on the slower clock.
 const BUS_CDC: &str = include_str!("../../fabric/bus_cdc.v");
 
+/// A project file's lines in the generated Verilog.
+#[derive(Debug, PartialEq)]
+pub struct Part {
+    pub path: PathBuf,
+    /// Its first line, counted from 1.
+    pub line: usize,
+    pub lines: usize,
+}
+
 /// What the open toolchain builds: one Verilog file and its pin constraints.
 #[derive(Debug, PartialEq)]
 pub struct Design {
     pub verilog: String,
+    /// Where each project file went in `verilog`.
+    pub parts: Vec<Part>,
     pub pcf: String,
     /// Package pins with the weak pull-up on, as the toolchain takes them.
     pub pull_ups: String,
@@ -61,6 +72,17 @@ pub struct Design {
     pub output_delay_ns: BTreeMap<String, f64>,
 }
 
+impl Design {
+    /// The project file and line that `line` of `verilog` came from.
+    pub fn locate(&self, line: usize) -> Option<(&Path, usize)> {
+        let part = self
+            .parts
+            .iter()
+            .find(|part| (part.line..part.line + part.lines).contains(&line))?;
+        Some((&part.path, line - part.line + 1))
+    }
+}
+
 pub fn design(fabric: &Fabric) -> Result<Design> {
     let instances = instances(fabric)?;
     let bus: Vec<_> = instances
@@ -74,10 +96,22 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
     );
     let split = fabric.external_clock.is_none() && core_hz(fabric) != clock_hz(fabric);
     let mut verilog = String::new();
+    let mut parts: Vec<Part> = Vec::new();
     let mut seen = BTreeSet::new();
+    let mut line = 1;
     for instance in &instances {
         if seen.insert(instance.module) {
-            writeln!(verilog, "{}", instance.verilog.trim_end())?;
+            let source = instance.verilog.trim_end();
+            let lines = source.lines().count().max(1);
+            if let Some(path) = &fabric.cores[instance.name].source {
+                parts.push(Part {
+                    path: path.clone(),
+                    line,
+                    lines,
+                });
+            }
+            line += lines;
+            writeln!(verilog, "{source}")?;
         }
     }
     // With core_mhz unlike the system clock the cores run on PLL output 3, a
@@ -382,6 +416,7 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
         input_delay_ns: exceptions.input_delay_ns,
         output_delay_ns: exceptions.output_delay_ns,
         verilog,
+        parts,
         pcf,
         pull_ups: package(&fabric.pull_ups)?.join(","),
         pads,
