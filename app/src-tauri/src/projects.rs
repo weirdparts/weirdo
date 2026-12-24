@@ -510,15 +510,5 @@ mod tests {
 #[tauri::command]
 pub fn reveal_project(projects: State<Projects>, id: String) -> Result<(), Error> {
     let root = projects.get(&id, false)?.root;
-    #[cfg(target_os = "macos")]
-    let program = "/usr/bin/open";
-    #[cfg(target_os = "linux")]
-    let program = "xdg-open";
-    #[cfg(windows)]
-    let program = "explorer.exe";
-    let mut child = std::process::Command::new(program).arg(root).spawn()?;
-    std::thread::spawn(move || {
-        let _ = child.wait();
-    });
-    Ok(())
+    crate::desktop::open_in_system(root)
 }

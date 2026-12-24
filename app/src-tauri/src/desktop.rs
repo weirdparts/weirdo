@@ -136,3 +136,58 @@ pub fn install_cli(app: AppHandle) -> Result<String, Error> {
         dir.display()
     ))
 }
+
+// Keep the WebView on the IDE origin. Never pass project-provided URLs
+// or filesystem paths from the webview to the system opener.
+#[tauri::command]
+pub fn open_docs(url: String) -> Result<(), Error> {
+    ensure_docs_url(&url)?;
+    #[cfg(debug_assertions)]
+    if std::env::var_os("WEIRDWARE_SMOKE").is_some() {
+        println!("Smoke documentation link: {url}");
+        return Ok(());
+    }
+    open_in_system(url)
+}
+
+fn ensure_docs_url(url: &str) -> anyhow::Result<()> {
+    ensure!(
+        matches!(
+            url.strip_prefix("https://docs.weirdware.net/"),
+            Some("" | "boards/chiare/" | "boards/diretta/" | "boards/aria/")
+        ),
+        "Unknown documentation page"
+    );
+    Ok(())
+}
+
+pub fn open_in_system(target: impl AsRef<std::ffi::OsStr>) -> Result<(), Error> {
+    #[cfg(target_os = "macos")]
+    let program = "/usr/bin/open";
+    #[cfg(target_os = "linux")]
+    let program = "xdg-open";
+    #[cfg(windows)]
+    let program = "explorer.exe";
+    let mut child = std::process::Command::new(program).arg(target).spawn()?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
+    Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn only_known_guides_can_open_in_the_browser() {
+    for path in ["", "boards/chiare/", "boards/diretta/", "boards/aria/"] {
+        assert!(ensure_docs_url(&format!("https://docs.weirdware.net/{path}")).is_ok());
+    }
+    for url in [
+        "file:///tmp/app",
+        "https://docs.weirdware.net.example/",
+        "https://docs.weirdware.net/@other",
+        "https://docs.weirdware.net/?cmd",
+        "https://docs.weirdware.net/boards/aria/../",
+    ] {
+        assert!(ensure_docs_url(url).is_err());
+    }
+}

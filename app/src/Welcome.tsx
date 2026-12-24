@@ -5,7 +5,7 @@ import { useNavigate, Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ArrowRight, ArrowUpRight, BookOpen, FolderOpen, GitBranch } from 'lucide-react'
 import { boards, starterBoards, available, runtimes, type Target, type Runtime } from './boards'
-import { desktop, command, menuActions } from './desktop/bridge'
+import { desktop, command, openDocs, menuActions } from './desktop/bridge'
 import { changed, create, createStarter, recent, desktopProject } from './workspace'
 import { ColorModeSelect } from './ColorMode'
 
@@ -111,6 +111,7 @@ export default function Welcome() {
           aria-label="Documentation"
           className="ml-auto"
           href="https://docs.weirdware.net/"
+          onClick={openDocs(setError)}
           target="_blank"
           rel="noreferrer"
         >
@@ -270,6 +271,7 @@ export default function Welcome() {
                   <h2>{board.name}</h2>
                   <a
                     href={'https://docs.weirdware.net/boards/' + board.id + '/'}
+                    onClick={openDocs(setError)}
                     target="_blank"
                     rel="noreferrer"
                   >
@@ -300,7 +302,12 @@ export default function Welcome() {
             ? 'New projects save in Documents / Weirdo. Open a folder to work in place.'
             : 'Edits save in this browser. Export a copy before clearing your browser data.'}
         </p>
-        <a href="https://docs.weirdware.net/boards/aria/" target="_blank" rel="noreferrer">
+        <a
+          href="https://docs.weirdware.net/boards/aria/"
+          onClick={openDocs(setError)}
+          target="_blank"
+          rel="noreferrer"
+        >
           Using Aria? <ArrowUpRight size={14} />
         </a>
       </div>

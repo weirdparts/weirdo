@@ -8,6 +8,15 @@ export function command<T>(cmd: string, args: Record<string, unknown> = {}) {
     throw new Error(String(e))
   })
 }
+export function openDocs(report: (error: string) => void) {
+  if (!desktop) return undefined
+  return (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault()
+    const url = event.currentTarget.href
+    void command('open_docs', { url }).catch(() => report('Open this page in your browser: ' + url))
+  }
+}
+
 export type BoardInfo = {
   board: string
   target: Target | 'd121'

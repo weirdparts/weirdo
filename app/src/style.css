@@ -1165,9 +1165,14 @@ body.dark {
 }
 .color-mode svg {
   position: absolute;
-  left: 10px;
   color: var(--muted);
   pointer-events: none;
+}
+.color-mode svg:first-child {
+  left: 10px;
+}
+.color-mode svg:last-child {
+  right: 8px;
 }
 .color-mode select {
   background: var(--surface, white);
@@ -1178,7 +1183,9 @@ body.dark {
 }
 .color-mode select,
 .source-control .color-mode select {
-  padding-left: 32px;
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 6px 28px 6px 32px;
   min-height: 34px;
 }
 .color-mode select:focus-visible {

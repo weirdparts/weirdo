@@ -1,6 +1,6 @@
 import { DesktopLink, desktopAvailable, supportedOnWindows } from './DesktopLink'
 import Updates from './desktop/Updates'
-import { desktop, command, menuActions, type BoardInfo } from './desktop/bridge'
+import { desktop, command, openDocs, menuActions, type BoardInfo } from './desktop/bridge'
 import { desktopProject, refreshDesktop, DiskConflict } from './workspace'
 import { request } from './api'
 import { ColorModeSelect, modeNames, useColorMode } from './ColorMode'
@@ -1407,6 +1407,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           <a
             hidden={!!custom}
             href={'https://docs.weirdware.net/boards/' + board.id + '/'}
+            onClick={openDocs(setError)}
             target="_blank"
             rel="noreferrer"
           >

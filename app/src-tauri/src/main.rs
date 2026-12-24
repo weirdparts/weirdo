@@ -141,6 +141,7 @@ fn main() {
             smoke_report,
             updates::check_update,
             updates::install_update,
+            desktop::open_docs,
             desktop::install_cli,
             desktop::identify_aria,
             projects::inspect_project,

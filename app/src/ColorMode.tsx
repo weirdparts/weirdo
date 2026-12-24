@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react'
-import { Monitor, Moon, Sun } from 'lucide-react'
+import { ChevronDown, Monitor, Moon, Sun } from 'lucide-react'
 import { colorModes, type ColorMode } from '../colorMode'
 
 const storageKey = 'weirdo:theme'
@@ -73,6 +73,7 @@ export function ColorModeSelect() {
           </option>
         ))}
       </select>
+      <ChevronDown aria-hidden="true" size={14} />
     </span>
   )
 }

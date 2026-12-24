@@ -19,6 +19,20 @@
     const card = await wait(() => el('[aria-label="Diretta Rust"]'))
     if (document.querySelectorAll('.starters button').length !== 7)
       throw Error('Expected all seven Chiare and Diretta starters')
+    const guides = document.querySelectorAll('a[href^="https://docs.weirdware.net/"]')
+    if (guides.length < 4) throw Error('Missing documentation links')
+    for (const link of guides) {
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+      if (link.dispatchEvent(click)) throw Error('Guide did not use the system browser bridge')
+    }
+    const mode = el('.color-mode select')
+    if (
+      !mode ||
+      parseFloat(getComputedStyle(mode).paddingLeft) < 30 ||
+      getComputedStyle(mode).appearance !== 'none'
+    )
+      throw Error('Theme selector overlaps the icon')
+    await send('Guide clicks and theme selector checked')
     card.click()
     await wait(() => el('.view-lines') || el('[role=alert]'))
     if (!el('.view-lines')) throw Error(el('[role=alert]').innerText)
