@@ -81,6 +81,15 @@ extern "C" fn browser_usb(op: u32, buf: *mut u8, len: usize) -> i32 {
     }
 }
 
+// On its own, so that the linker leaves it out of programs that don't use it.
+#[cfg(feature = "ag32vf303kcu6")]
+#[unsafe(no_mangle)]
+extern "C" fn browser_capture() {
+    let usb = &raw mut USB;
+    // SAFETY: as above. The circuit of a project that calls this has the recorder.
+    unsafe { *usb = (*usb).take().map(|usb| usb.with_capture()) };
+}
+
 #[cfg(feature = "ch32x035g8u6")]
 #[unsafe(no_mangle)]
 extern "C" fn browser_report(dst: *mut u8) -> usize {

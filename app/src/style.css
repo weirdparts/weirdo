@@ -544,6 +544,46 @@ aside {
   flex: none;
   color: var(--green);
 }
+.capture ol {
+  margin-bottom: 6px;
+}
+.capture li input {
+  width: 62px;
+  margin-left: auto;
+}
+.capture li button {
+  padding: 3px;
+  color: var(--muted);
+}
+.capture li span + button {
+  margin-left: auto;
+}
+.capture :is(input, select) {
+  min-width: 0;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+.capture > select {
+  width: 100%;
+}
+.capture input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.capture-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0;
+}
+.capture-row :is(input, select) {
+  width: 58%;
+}
 .schematic {
   position: relative;
   display: flex;

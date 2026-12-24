@@ -2,10 +2,10 @@
 use super::*;
 use serde::Serialize;
 use std::{collections::BTreeMap, fmt::Write};
+use weird_board_config::fabric::{TAP, clock_hz};
 
 /// Logic tiles of 16 slices each; a slice is a LUT with a register.
 const SLICES: usize = 132 * 16;
-const MEMORIES: usize = 4;
 
 /// Yosys commands that turn the design's files, beside the engine's `prims.v`,
 /// into `schematic.json`: the circuit as written, before any optimization.
@@ -142,6 +142,8 @@ pub struct Cell {
 pub struct Net {
     pub name: String,
     pub bits: Value,
+    /// Its bits in Verilog, such as `[7:0]`. Empty when it has one.
+    pub range: String,
     pub at: Option<Location>,
 }
 
@@ -185,6 +187,18 @@ fn entries(value: &Value) -> impl Iterator<Item = (&String, &Value)> {
     value.as_object().into_iter().flatten()
 }
 
+/// The bits that a signal was declared with.
+fn range(net: &Value) -> String {
+    let width = net["bits"].as_array().map_or(0, Vec::len) as i64;
+    let low = net["offset"].as_i64().unwrap_or(0);
+    let high = low + width - 1;
+    match (width, net["upto"] == 1) {
+        (..=1, _) if low == 0 => String::new(),
+        (_, false) => format!("[{high}:{low}]"),
+        (_, true) => format!("[{low}:{high}]"),
+    }
+}
+
 fn modules(design: &Design, netlist: &Value) -> Vec<Module> {
     entries(&netlist["modules"])
         .filter(|(_, module)| module["attributes"]["blackbox"].is_null())
@@ -193,6 +207,7 @@ fn modules(design: &Design, netlist: &Value) -> Vec<Module> {
             name: module_name(id).to_owned(),
             at: source(design, &module["attributes"]),
             ports: entries(&module["ports"])
+                .filter(|(name, _)| !name.starts_with(TAP))
                 .map(|(name, port)| Port {
                     name: name.clone(),
                     direction: port["direction"].clone(),
@@ -215,10 +230,11 @@ fn modules(design: &Design, netlist: &Value) -> Vec<Module> {
                 })
                 .collect(),
             nets: entries(&module["netnames"])
-                .filter(|(_, net)| net["hide_name"] != 1)
+                .filter(|(name, net)| net["hide_name"] != 1 && !name.starts_with(TAP))
                 .map(|(name, net)| Net {
                     name: name.clone(),
                     bits: net["bits"].clone(),
+                    range: range(net),
                     at: source(design, &net["attributes"]),
                 })
                 .collect(),
@@ -259,7 +275,7 @@ fn pins(fabric: &Fabric, design: &Design, netlist: &Value) -> Vec<Pin> {
 
 /// Slices, registers and memories in the synthesized netlist. Placement adds a
 /// few slices to reach pins.
-fn space(mapped: &Value) -> Vec<Space> {
+fn space(fabric: &Fabric, mapped: &Value) -> Vec<Space> {
     let count = |kinds: &[&str]| {
         entries(&mapped["modules"]["top"]["cells"])
             .filter(|(_, cell)| kinds.iter().any(|kind| cell["type"] == *kind))
@@ -279,7 +295,12 @@ fn space(mapped: &Value) -> Vec<Space> {
         Space {
             name: "Memory blocks",
             used: count(&["ALTA_BRAM9K"]),
-            total: MEMORIES,
+            // The chip has four, and this many are known to work together.
+            total: match (&fabric.external_clock, clock_hz(fabric)) {
+                (Some(_), _) => 4,
+                (None, 10_000_000) => 2,
+                _ => 1,
+            },
         },
     ]
 }
@@ -471,7 +492,7 @@ pub fn report(
     let (clocks, path) = timing(design, mapped, log);
     Report {
         pins: pins(fabric, design, netlist),
-        space: space(mapped),
+        space: space(fabric, mapped),
         clocks,
         path,
         modules: modules(design, netlist),
@@ -640,7 +661,7 @@ endmodule
 Space
   LUTs           1 of 2112 (1%)
   Registers      1 of 2112 (1%)
-  Memory blocks  0 of 4 (0%)
+  Memory blocks  0 of 2 (0%)
 
 Speed
   clk            up to 178.2 MHz, runs at 20 MHz

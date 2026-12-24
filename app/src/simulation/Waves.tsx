@@ -36,12 +36,16 @@ function tick(min: number) {
 export default function WaveView({
   waves,
   bench,
+  trigger,
   stale,
   save,
 }: {
   waves: Waves
   bench: string
-  stale: boolean
+  /** The time to start at, with a marker. */
+  trigger?: number
+  /** Why the waves are out of date. */
+  stale?: string
   save: () => void
 }) {
   const key = 'weirdo:waves:' + bench
@@ -57,8 +61,8 @@ export default function WaveView({
   }, [key, radix, closed])
   const [filter, setFilter] = useState('')
   const [selected, setSelected] = useState(waves.scopes[0]?.signals[0]?.path)
-  const [cursor, setCursor] = useState(0)
-  const [marker, setMarker] = useState<number>()
+  const [cursor, setCursor] = useState(trigger ?? 0)
+  const [marker, setMarker] = useState(trigger)
   // The visible time range, or everything when it is not set.
   const [range, setRange] = useState<[number, number]>()
   const [size, setSize] = useState({ width: 0, height: 0 })
@@ -109,8 +113,8 @@ export default function WaveView({
   }, [])
   // A new run keeps the view when it still fits.
   useEffect(() => {
-    setCursor((time) => Math.min(time, end))
-    setMarker((time) => (time !== undefined && time > end ? undefined : time))
+    setCursor((time) => trigger ?? Math.min(time, end))
+    setMarker((time) => trigger ?? (time !== undefined && time > end ? undefined : time))
     setRange((old) => (old && old[1] <= end ? old : undefined))
   }, [waves])
 
@@ -377,7 +381,7 @@ export default function WaveView({
           {span > 0 &&
             ` · Δ ${formatTime(span, waves.unit)} · ${(1e9 / (span * waves.unit)).toLocaleString('en-US', { maximumSignificantDigits: 4 })} MHz`}
         </span>
-        {stale && <span className="stale">Source changed. Simulate again.</span>}
+        {stale && <span className="stale">{stale}</span>}
         <button className="ml-auto" title="Download the waves as VCD" onClick={save}>
           <Download size={15} />
         </button>

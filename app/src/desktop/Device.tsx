@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useImperativeHandle } from 'react'
 import { Channel } from '@tauri-apps/api/core'
 import { Cable, Zap } from 'lucide-react'
 import { command, task } from './bridge'
+import { Link } from '../capture/link'
 import { reconnect, validUpload, type Port } from './ports'
 import type { DeviceProps } from '../Device'
 
@@ -40,6 +41,8 @@ export default function Device({
     [timestamps, stamp] = useState(false)
   const time = useRef(false)
   time.current = timestamps
+  // Answers of the board's recorder never reach the log.
+  const recorder = useRef<Link | undefined>(undefined)
   const active = useRef(false),
     end = useRef<HTMLPreElement>(null)
   const log = (value: string) => setOutput((s) => (s + value).slice(-100000))
@@ -77,9 +80,27 @@ export default function Device({
     command: async () => {
       throw Error('Use the native terminal.')
     },
+    async talk(use) {
+      if (busy) throw Error('Finish the upload in Serial first.')
+      if (!active.current)
+        await exclusive(async () => {
+          const rows = await refresh()
+          const boards = rows.filter((row) => row[1] === 'Diretta' && validUpload(row, target))
+          if (!chosen.current || !rows.some((row) => row[0] === chosen.current![0])) {
+            if (!boards.length) throw Error('Connect Diretta over USB, then try again.')
+            if (boards.length > 1) throw Error('Choose a port in Serial first.')
+            pick(boards[0])
+          }
+          await monitor(chosen.current![0])
+        })
+      if (!recorder.current) throw Error('Open serial, then try again.')
+      return use(recorder.current.ask)
+    },
   }))
   async function close() {
     generation.current++
+    recorder.current?.close(Error('Serial closed.'))
+    recorder.current = undefined
     if (active.current) {
       active.current = false
       opened(false)
@@ -98,6 +119,7 @@ export default function Device({
     const ticket = ++generation.current
     const data = new Channel<number[]>(),
       decoder = new TextDecoder()
+    const answers = new Link((text) => command('serial_send', { text }))
     data.onmessage = (bytes) => {
       if (ticket !== generation.current) return
       if (!bytes.length) {
@@ -105,9 +127,11 @@ export default function Device({
         void close()
         return
       }
+      const output = answers.receive(new Uint8Array(bytes))
+      if (!output.length) return
       log(
         (time.current ? new Date().toLocaleTimeString() + ' ' : '') +
-          decoder.decode(new Uint8Array(bytes), { stream: true }),
+          decoder.decode(output, { stream: true }),
       )
     }
     await command('serial_open', { id, path, baud, data })
@@ -116,20 +140,20 @@ export default function Device({
       return
     }
     active.current = true
+    recorder.current = answers
     opened(true)
   }
-  async function perform(fn: () => Promise<void>) {
+  async function exclusive(fn: () => Promise<void>) {
     busyState(true)
     onBusy(true)
     try {
       await fn()
-    } catch (e) {
-      report(String(e))
     } finally {
       busyState(false)
       onBusy(false)
     }
   }
+  const perform = (fn: () => Promise<void>) => exclusive(fn).catch((e) => report(String(e)))
   async function upload() {
     if (!build || !live()) throw Error('Rebuild before programming.')
     await ready?.()

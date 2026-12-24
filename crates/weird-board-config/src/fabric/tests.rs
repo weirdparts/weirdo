@@ -738,3 +738,104 @@ fn source_specific_timing_resolves_both_cores_and_refuses_ambiguous_rules() {
         );
     }
 }
+
+const COUNTERS: &str = "// module edges (fake);
+module edges #(parameter W = 4) (
+  input wire clk, // the clock
+  output wire out
+);
+  reg [15:0] count = 0;
+  wire \"endmodule\";
+  half #(.N(2)) inner (.clk(clk), .seen(out));
+  always @(posedge clk) count <= count + 1;
+endmodule
+module half (clk, seen);
+  input clk;
+  output seen;
+  reg [3:0] slow;
+endmodule
+";
+
+fn capturing(signals: &str) -> Result<Fabric> {
+    let mut fabric: Fabric = toml::from_str(&format!(
+        "[capture]\nsignals = {signals}\n[cores.edges]\nsource = \"fabric/edges.v\"\nmodule = \"edges\"\noutputs = {{ out = \"IO7\" }}\n[cores.lights]\ncore = \"gpio\"\npins = {{ p0 = \"IO18\" }}\n[cores.usb]\ncore = \"usb0\"\n"
+    ))?;
+    fabric.read_sources(&|_| Ok(COUNTERS.into()))?;
+    Ok(fabric)
+}
+
+#[test]
+fn captured_signals_come_out_of_their_modules() {
+    let fabric =
+        capturing("[\"edges.count[7:0]\", \"edges.inner.slow[3]\", \"lights.p0\"]").unwrap();
+    let design = design(&fabric).unwrap();
+    let v = &design.verilog;
+    for line in [
+        "  output wire out\n, output wire [7:0] weird_tap_0, output wire [0:0] weird_tap_1);",
+        "  half #(.N(2)) inner (.weird_tap_1(weird_tap_1), .clk(clk), .seen(out));",
+        "assign weird_tap_0 = count[7:0]; endmodule",
+        "module half (clk, seen, weird_tap_1); output wire [0:0] weird_tap_1;",
+        "assign weird_tap_1 = slow[3]; endmodule",
+        "  wire [7:0] weird_tap_0;\n  wire [0:0] weird_tap_1;",
+        "core_edges(.clk(clk), .weird_tap_0(weird_tap_0), .weird_tap_1(weird_tap_1), ",
+        ".probes({in_lights_p0, weird_tap_1, weird_tap_0})",
+        "weird_capture #(.WIDTH(10), .KEY(",
+    ] {
+        assert!(v.contains(line), "{line}\n{v}");
+    }
+    // Lines stay where they were.
+    let part = &design.parts[0];
+    assert_eq!(part.lines, COUNTERS.lines().count());
+    // The recorder comes after the cores that the program uses, and has no handle.
+    assert_eq!(
+        addresses(&fabric).unwrap(),
+        [("lights".to_owned(), 0x6000_0000)]
+    );
+    assert!(v.contains("bus_core == 3'd1 ? rdata_weird_capture"));
+    let board = board_source(&fabric, 0, 0).unwrap();
+    assert!(board.contains("UsbSerial::new().with_capture()"));
+    assert!(!board.contains("weird_capture"));
+
+    let recorder = recorder(&fabric).unwrap().unwrap();
+    assert_eq!(recorder.hz, core_hz(&fabric));
+    assert_eq!(
+        recorder.signals.iter().map(|s| s.width).collect::<Vec<_>>(),
+        [8, 1, 1]
+    );
+    assert!(v.contains(&format!(".KEY({})", recorder.key)));
+    let other = capturing("[\"edges.count[8:1]\"]").unwrap();
+    assert_ne!(super::recorder(&other).unwrap().unwrap().key, recorder.key);
+}
+
+#[test]
+fn a_capture_that_cannot_work_says_why() {
+    for (signals, reason) in [
+        ("[]", "at least one signal"),
+        ("[\"count\"]", "can't read \"count\""),
+        ("[\"edges.count[a]\"]", "can't read"),
+        ("[\"other.x\"]", "no core \"other\""),
+        ("[\"edges.nothing\"]", "module edges has no signal nothing"),
+        ("[\"edges.gone.x\"]", "module edges has no part gone"),
+        ("[\"lights.enable\"]", "only shows its pins"),
+        (
+            "[\"edges.count[15:0]\", \"edges.count[16:0]\"]",
+            "up to 18 bits, and its signals have 33",
+        ),
+    ] {
+        let error = capturing(signals)
+            .and_then(|fabric| design(&fabric))
+            .unwrap_err();
+        assert!(
+            format!("{error:#}").contains(reason),
+            "{signals}: {error:#}"
+        );
+    }
+    let mut fabric = capturing("[\"edges.out\"]").unwrap();
+    fabric.cores.remove("usb");
+    assert!(
+        design(&fabric)
+            .unwrap_err()
+            .to_string()
+            .contains("Add a core with core = \"usb0\"")
+    );
+}

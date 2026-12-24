@@ -35,6 +35,8 @@ pub(super) enum Handle {
     Comparators,
     Mac,
     Scope,
+    /// The recorder of `[fabric.capture]`, which only the IDE uses.
+    Capture,
     Registers(u32),
 }
 

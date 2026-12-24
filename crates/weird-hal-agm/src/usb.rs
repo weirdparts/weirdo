@@ -5,7 +5,7 @@
 //! service the controller in the USB0 interrupt. The loader and direct SWD
 //! projects call [`UsbSerial::poll`] every few milliseconds instead.
 
-use crate::irq;
+use crate::{capture, irq};
 use core::ptr::{addr_of_mut, read_volatile, write_volatile};
 
 const AHB_ENABLE: *mut u32 = 0x0300_0070 as *mut u32;
@@ -170,6 +170,10 @@ struct State {
     taken: usize,
     receiving: bool,
     transmitting: bool,
+    /// Answers the IDE's requests for recorded signals.
+    capture: Option<unsafe fn(&[u8], &mut [u8]) -> usize>,
+    /// Bytes of a request in the receive buffer that has no answer yet.
+    asked: usize,
 }
 
 impl State {
@@ -185,6 +189,8 @@ impl State {
             taken: 0,
             receiving: false,
             transmitting: false,
+            capture: None,
+            asked: 0,
         }
     }
 }
@@ -291,6 +297,16 @@ impl UsbSerial {
         self
     }
 
+    /// Let the IDE record the signals of `[fabric.capture]`. The driver answers
+    /// its requests, so the program never reads them.
+    ///
+    /// # Safety
+    /// The loaded circuit must have cores with registers on the processor's bus.
+    pub unsafe fn with_capture(self) -> Self {
+        with_state(|state| state.capture = Some(capture::answer_from_circuit));
+        self
+    }
+
     /// Set the USB product string before polling. The descriptor holds 16 ASCII bytes.
     pub fn set_product(&mut self, name: &'static str) {
         with_state(|state| state.product = name.as_bytes());
@@ -347,6 +363,7 @@ impl State {
                 self.transmitting = false;
                 self.received = 0;
                 self.taken = 0;
+                self.asked = 0;
             }
             // Consume the previous control transfer before a new SETUP can
             // reuse its descriptor and buffer. Only accept all seven bytes.
@@ -396,11 +413,29 @@ impl State {
                 self.received = PACKET - left as usize;
                 self.taken = 0;
                 self.receiving = false;
+                let packet = &(&(*addr_of_mut!(RECEIVE.0)))[..self.received];
+                if self.capture.is_some() && capture::is_request(packet) {
+                    self.asked = self.received;
+                    self.received = 0;
+                }
             }
             if complete & 1 << (16 + DATA) != 0 {
                 self.transmitting = false;
             }
-            if self.configured && !self.receiving && self.taken == self.received {
+            // The answer waits for the program's own packet to go out.
+            if let Some(answer) = self.capture
+                && self.asked != 0
+                && !self.transmitting
+            {
+                let request = &(&(*addr_of_mut!(RECEIVE.0)))[..self.asked];
+                let reply = &mut (&mut (*addr_of_mut!(TRANSMIT.0)))[..PACKET - 1];
+                let length = answer(request, reply);
+                self.asked = 0;
+                self.transmitting = true;
+                prime(DATA, true, addr_of_mut!(TRANSMIT.0).cast(), length);
+            }
+            if self.configured && !self.receiving && self.asked == 0 && self.taken == self.received
+            {
                 self.received = 0;
                 self.taken = 0;
                 self.receiving = true;

@@ -244,7 +244,7 @@ Pins
 Space
   LUTs           160 of 2112 (8%)
   Registers      81 of 2112 (4%)
-  Memory blocks  0 of 4 (0%)
+  Memory blocks  0 of 1 (0%)
 
 Speed
   clk            up to 122.7 MHz, runs at 20 MHz
@@ -261,6 +261,36 @@ prints every part and connection.
 
 A clock can't drive a pin directly. `assign out = clk;` stops the browser's
 build with an error. Toggle a register and put that on the pin.
+
+## Capture signals on the board
+
+`[fabric.capture]` records signals from inside your modules while the circuit
+runs. The IDE reads them over USB and
+[shows them as waves](/ide/build/#capture-signals-on-the-board).
+
+```toml
+[env.prototype.fabric.capture]
+signals = ["edges.count[7:0]", "edges.synced", "blinker.out"]
+```
+
+Name the core and then its signal. For a signal further inside, put the names of
+the module instances in between, such as `edges.filter.state[1:0]`. A signal with
+more than one bit needs its range. For a library core you can record its pins,
+such as `lights.p0`.
+
+- A capture holds 512 samples of up to 18 bits.
+- It uses the one memory block that works at USB clock speeds. If your circuit
+  or a `scope` core uses a memory block too, the build stops.
+- The circuit needs a `usb0` core. `external_clock` doesn't work with it.
+- Signals pass through three registers first, so they all show up three clocks late.
+- The modules need a port list in parentheses, and connections by name.
+- Your program keeps its serial port. The USB driver answers the IDE.
+
+A Rust project keeps its own copy of the SDK. If you made yours with Weirdo 0.1.3
+or earlier, create a new project and copy its `vendor/weird-hal` over yours.
+
+So far this has only run in a simulation of the recorder and with a stand-in for
+the board. The `scope` core below has run on a real one.
 
 ## Logic analyzer
 

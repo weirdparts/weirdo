@@ -61,6 +61,18 @@ pub struct Fabric {
     /// Timing exceptions and pin delays.
     #[serde(default, skip_serializing_if = "Timing::is_empty")]
     pub timing: Timing,
+    /// Signals that the IDE can record while the circuit runs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capture: Option<Capture>,
+}
+
+/// `[fabric.capture]`: up to 18 bits of the cores' signals, 512 samples each.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Capture {
+    /// `core.signal`, with the bits of a wide one: `edges.count[15:0]`. Name
+    /// the module instances in between for a signal further inside.
+    pub signals: Vec<String>,
 }
 
 /// How the PIN21 global clock gate accepts IO5.

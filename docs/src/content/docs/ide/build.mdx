@@ -74,6 +74,27 @@ include library circuits from `weird.toml`. A starter's own circuit comes ready
 to use, so it has no speed until you change it. In the browser, the tab doesn't
 work with MicroPython.
 
+## Capture signals on the board
+
+You can record signals inside your circuit while it runs on Diretta, and see
+them in the same viewer as a simulation.
+
+1. Open the **Circuit** tab. Under **Capture**, use **Add a signal** to choose what
+   to record. Weirdo writes the list to `weird.toml`.
+2. Build the project and upload it. The recorder is part of the circuit, so
+   do this again whenever you change the signals.
+3. Choose when to start: right away, or when a signal gets a value.
+4. Select **Capture**. In the browser, choose Diretta if it asks for a port.
+
+The waves open with the cursor at the trigger. If the trigger never comes,
+select **Stop** to see the latest samples.
+
+A capture has 512 samples of up to 18 bits. For a wide signal, edit the range
+next to its name to choose its bits. Raise **Clocks per sample** to cover more time.
+Changes between two samples don't show. The
+[Verilog guide](/hal/verilog/#capture-signals-on-the-board) lists what your
+circuit needs.
+
 ## Upload
 
 You need a USB-C cable that carries data. Some only charge. In the browser, use

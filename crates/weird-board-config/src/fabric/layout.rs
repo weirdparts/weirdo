@@ -303,9 +303,14 @@ pub(super) fn instances(fabric: &Fabric) -> Result<Vec<Instance<'_>>> {
             "external_clock requires autonomous project cores without registers, bus masters, interrupts or processor peripherals"
         );
     }
+    // After the others, so that recording doesn't move their addresses.
+    let captured = capture::signals(fabric)?;
+    if !captured.is_empty() {
+        out.push(capture::instance(fabric, &captured, slots.next().unwrap())?);
+    }
     ensure!(
         slots.start <= MAX_BUS_CORES,
-        "at most {MAX_BUS_CORES} fabric cores can have registers"
+        "at most {MAX_BUS_CORES} fabric cores can have registers, and [fabric.capture] counts as one"
     );
     for library in LIBRARY {
         ensure!(

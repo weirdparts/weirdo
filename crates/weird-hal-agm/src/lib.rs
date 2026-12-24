@@ -18,6 +18,7 @@ compile_error!("select the exact AG32 part feature `ag32vf303kcu6`");
 #[cfg(feature = "embassy-time-driver")]
 mod asynch;
 pub mod can;
+mod capture;
 pub mod countdown;
 pub mod crc;
 pub mod dma;

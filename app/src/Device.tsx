@@ -7,6 +7,7 @@ import type { Actions, ConsoleIO, MonitorOptions } from './shell'
 import { Cable, ChevronRight, Send, Usb, Zap } from 'lucide-react'
 
 import { boards, type Target } from './boards'
+import { Link, type Ask } from './capture/link'
 import { loaderCommand, connectLoader, type Loader, type Port } from './loader'
 
 export function canProgram(target: Target) {
@@ -18,6 +19,8 @@ export type DeviceHandle = {
   serial: () => string
   review: () => void
   command: Actions['device']
+  /** Ask the recorder in the board's circuit over serial, which stays open. */
+  talk: <T>(use: (ask: Ask) => Promise<T>) => Promise<T>
 }
 
 export type DeviceProps = {
@@ -67,6 +70,8 @@ export default function Device({
   const reading = useRef<(() => Promise<void>) | undefined>(undefined)
   const checkedBuild = useRef<Build | undefined>(undefined)
   const session = useRef<Loader | undefined>(undefined)
+  // Answers of the board's recorder never reach the log.
+  const recorder = useRef<Link | undefined>(undefined)
   const mounted = useRef(true)
   function forget() {
     const last = session.current
@@ -166,6 +171,19 @@ export default function Device({
         onBusy(false)
       }
     },
+    async talk(use) {
+      if (busy || session.current) throw Error('Finish the upload in Serial first.')
+      if (!reading.current) {
+        setBusy(true)
+        try {
+          await listen()
+        } finally {
+          setBusy(false)
+        }
+      }
+      if (!recorder.current) throw Error('Open serial, then try again.')
+      return use(recorder.current.ask)
+    },
   }))
   async function open(
     link: Port,
@@ -198,6 +216,9 @@ export default function Device({
     let closing: Promise<void> | undefined
     const close = () => (closing ??= link.close())
     reading.current = close
+    const encoder = new TextEncoder()
+    const answers = new Link((request) => link.write(encoder.encode(request)))
+    recorder.current = answers
     const timer = options.seconds ? setTimeout(close, options.seconds * 1000) : undefined
     if (io) {
       io.print(
@@ -208,7 +229,6 @@ export default function Device({
           ' Press Ctrl+C to close.',
       )
       io.signal.addEventListener('abort', close)
-      const encoder = new TextEncoder()
       if (!options.noInput)
         io.input = (data) => {
           void link.write(encoder.encode(data)).catch(close)
@@ -216,8 +236,9 @@ export default function Device({
     }
     try {
       while (reading.current === close && !closing) {
-        const data = await link.read()
-        if (!data) break
+        const received = await link.read()
+        if (!received) break
+        const data = answers.receive(received)
         if (options.log) {
           if (logged + data.length > 8 * 1024 * 1024) {
             io?.print('8 MiB log limit reached. Stopping the monitor.')
@@ -234,6 +255,8 @@ export default function Device({
       /* Closing a port cancels reads. */
     } finally {
       clearTimeout(timer)
+      answers.close(Error('Serial closed.'))
+      if (recorder.current === answers) recorder.current = undefined
       if (io) {
         delete io.input
         io.signal.removeEventListener('abort', close)

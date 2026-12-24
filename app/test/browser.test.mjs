@@ -1,4 +1,5 @@
 import { testbench } from '../src/simulation/testbench.ts'
+import { recorder } from './recorder.mjs'
 import { crc32 } from 'node:zlib'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -1788,6 +1789,109 @@ endmodule
   await terminal(p)
   await enter(p, 'weirdo circuit')
   assert.match(await terminalOutput(p, 'Speed'), /IO\d+\s+output\s+part\.out\s+fabric\/part\.v:3/)
+})
+
+/** A port whose board runs the project's circuit and prints a line with each answer. */
+async function mockRecorder(p, board) {
+  await p.exposeFunction('boardAnswer', (packet) => board.answer(packet))
+  await p.evaluate(() => {
+    const port = Object.assign(new EventTarget(), {
+      async open() {
+        port.readable = new ReadableStream({
+          start(output) {
+            port.writable = new WritableStream({
+              async write(bytes) {
+                const answer = await window.boardAnswer(new TextDecoder().decode(bytes))
+                if (answer) output.enqueue(new TextEncoder().encode('running\n' + answer))
+              },
+            })
+          },
+        })
+      },
+      async setSignals() {},
+      async close() {},
+    })
+    Object.defineProperty(navigator, 'serial', {
+      value: { getPorts: async () => [], requestPort: async () => port },
+    })
+  })
+}
+
+test('signals captured on the board open as waves', async (t) => {
+  const p = await start(t)
+  // The number that tells the project's recorder from others.
+  await p.addInitScript(() => {
+    const parse = JSON.parse
+    JSON.parse = (...args) => {
+      const value = parse(...args)
+      if (value?.capture) window.recorderKey = value.capture.key
+      return value
+    }
+  })
+  await p.reload()
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('part.v')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('part.v', { exact: true }).waitFor()
+  await p.context().setOffline(false)
+  await button(p, 'Circuit').click()
+  const capture = p.getByRole('region', { name: 'Capture' })
+  await capture.waitFor({ timeout: 120000 })
+  const add = (label) => capture.getByLabel('Add a signal').selectOption({ label })
+  await add('count[23:0]')
+  assert.equal(await capture.getByLabel('Bits of part.count[17:0]').inputValue(), '[17:0]')
+  assert.ok(await capture.getByLabel('Add a signal').isDisabled())
+  await capture.getByLabel('Bits of part.count[17:0]').fill('[7:0]')
+  await capture.getByLabel('Bits of part.count[17:0]').press('Enter')
+  await capture.getByLabel('Bits of part.count[7:0]').waitFor()
+  await add('out')
+  await capture.getByText('512 samples, 25.6 µs').waitFor()
+  await terminal(p)
+  await enter(p, 'cat weird.toml')
+  await terminalOutput(p, 'signals = ["part.count[7:0]", "part.out"]')
+
+  const board = recorder({
+    key: 1,
+    probes: (clock) => (clock & 255) | ((clock % 2000 >= 1500) << 8),
+  })
+  await mockRecorder(p, board)
+  await capture.getByLabel('Start').selectOption({ label: 'when out' })
+  await button(p, 'Capture').click()
+  await capture.getByText(/The board runs another circuit/).waitFor()
+  board.key = await p.evaluate(() => window.recorderKey)
+  await button(p, 'Capture').click()
+  const value = (path) => p.getByTitle(path, { exact: true }).locator('code').innerText()
+  await p.getByTitle('part.out', { exact: true }).waitFor()
+  // It opens at the trigger.
+  assert.equal(await value('part.out'), '1')
+  assert.equal(await value('part.count'), 'dc')
+  assert.match(await p.locator('.waves-tools').innerText(), /12\.8 µs/)
+  assert.ok(await p.getByRole('button', { name: 'Captured waves' }).isVisible())
+  await button(p, 'Serial').click()
+  assert.match(await p.locator('.device-panel pre').innerText(), /^(running\n?)+$/)
+
+  // Stop a capture whose trigger never comes.
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await capture.getByLabel('Start').selectOption({ label: 'when count[7:0]' })
+  await capture.getByLabel('Value').fill('0x100')
+  await capture.getByText('Use a number from 0 to 255.').waitFor()
+  assert.ok(await button(p, 'Capture').isDisabled())
+  await capture.getByLabel('Value').fill('0x10')
+  board.probes = () => 0
+  await button(p, 'Capture').click()
+  await capture.getByText('Waiting for the trigger').waitFor()
+  await capture.getByRole('button', { name: 'Stop' }).click()
+  await p.locator('.waves').waitFor()
+  assert.equal(await value('part.count'), '00')
+
+  // The circuit can be built with the recorder in it.
+  assert.match(await buildCircuit(p), /✓ Verified /)
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await p.getByRole('region', { name: 'Space' }).getByText('1 of 1').waitFor()
+  await capture.getByTitle('Remove part.out').click()
+  await capture.getByTitle('Remove part.count[7:0]').click()
+  await capture.getByText('Record signals on the board').waitFor()
 })
 
 test('a testbench runs offline and shows its waves', async (t) => {

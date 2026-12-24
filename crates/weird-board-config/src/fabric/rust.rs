@@ -4,6 +4,7 @@ use super::*;
 pub fn addresses(fabric: &Fabric) -> Result<Vec<(String, u32)>> {
     Ok(instances(fabric)?
         .iter()
+        .filter(|i| i.handle != Handle::Capture)
         .filter_map(|i| Some((i.name.to_owned(), BUS_BASE + i.slot? as u32 * CORE_SPAN)))
         .collect())
 }
@@ -42,10 +43,11 @@ pub(crate) fn board_source_for_boot(
     let instances = instances(fabric)?;
     let mut fields = String::new();
     let mut values = String::new();
-    for instance in &instances {
+    for instance in instances.iter().filter(|i| i.handle != Handle::Capture) {
         let base = instance.slot.map(|slot| BUS_BASE + slot as u32 * CORE_SPAN);
         let address = || base.context("fabric register handle has no bus slot");
         let (kind, value) = match instance.handle {
+            Handle::Capture => unreachable!("filtered out"),
             Handle::Core | Handle::ExtInt => (
                 "weird_hal::chip::fabric::Core".to_owned(),
                 "weird_hal::chip::fabric::Core::new()".to_owned(),
@@ -110,11 +112,15 @@ pub(crate) fn board_source_for_boot(
             ),
             Handle::Usb => (
                 "weird_hal::chip::usb::UsbSerial".to_owned(),
-                if usb_app {
-                    "weird_hal::chip::usb::UsbSerial::new().with_loader_reset()".to_owned()
-                } else {
-                    "weird_hal::chip::usb::UsbSerial::new()".to_owned()
-                },
+                format!(
+                    "weird_hal::chip::usb::UsbSerial::new(){}{}",
+                    if usb_app { ".with_loader_reset()" } else { "" },
+                    if fabric.capture.is_some() {
+                        ".with_capture()"
+                    } else {
+                        ""
+                    }
+                ),
             ),
             Handle::Pwm => (
                 "weird_hal::chip::fabric::Pwm".to_owned(),

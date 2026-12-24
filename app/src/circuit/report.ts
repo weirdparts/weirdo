@@ -9,8 +9,16 @@ export type Place = { path: string; line: number; column: number }
 /** A wire's number, or a constant 0, 1, x or z. */
 export type Bit = number | string
 export type Port = { name: string; direction: 'input' | 'output' | 'inout' | null; bits: Bit[] }
-export type Cell = { name: string; type: string; at: Place | null; ports: Port[] }
-export type Net = { name: string; bits: Bit[]; at: Place | null }
+export type Cell = {
+  name: string
+  type: string
+  at: Place | null
+  ports: Port[]
+  /** How a gate or register reads its inputs, such as `A_SIGNED`. */
+  parameters?: Record<string, string>
+}
+/** `range` is empty for one bit, else such as `[7:0]`. */
+export type Net = { name: string; bits: Bit[]; range: string; at: Place | null }
 export type Module = {
   id: string
   name: string

@@ -66,6 +66,14 @@ import {
   type Workspace,
 } from './workspace'
 import { addCircuit } from './circuits'
+import { captureSignals, capturedSignals } from './capture/manifest'
+import {
+  record,
+  time,
+  waves as captureWaves,
+  type Phase,
+  type CaptureSettings,
+} from './capture/record'
 import { loadReport, sameCircuit, type Report } from './circuit/report'
 import { cancelSimulation, runSimulation, type Simulation } from './simulation/run'
 import { benchFor, chooseBench, gather, testbench } from './simulation/testbench'
@@ -109,7 +117,13 @@ function savedStatus(ws: Workspace) {
   return ws.folder && !changed(ws) ? 'Saved to ' + ws.folder.name : 'Saved in browser'
 }
 
-type Recorded = { bench: string; waves: NonNullable<Simulation['waves']>; files: ProjectFiles }
+type Recorded = {
+  /** The testbench, or none for signals captured on the board. */
+  bench?: string
+  waves: NonNullable<Simulation['waves']>
+  files: ProjectFiles
+  trigger?: number
+}
 
 export default function Studio({ initial }: { initial: Workspace }) {
   const navigate = useNavigate()
@@ -146,6 +160,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
     error?: string
     progress?: string
   }>()
+  const [capturing, setCapturing] = useState<{
+    phase?: Phase
+    error?: string
+    stop?: AbortController
+  }>({})
   const openCircuit = useRef(circuit)
   openCircuit.current = circuit
   const lastBench = useRef<string | undefined>(undefined)
@@ -431,6 +450,30 @@ export default function Studio({ initial }: { initial: Workspace }) {
       set({ report, files: snapshot.files, loading: false })
     } catch (e) {
       set({ loading: false, error: (e as Error).message })
+    }
+  }
+  async function capture(settings: CaptureSettings) {
+    const recorder = config.capture
+    if (!recorder || !device.current || capturing.phase) return
+    const { files } = ws
+    const stop = new AbortController()
+    const progress = (phase: Phase) => setCapturing({ phase, stop })
+    progress('waiting')
+    try {
+      const { samples, trigger } = await device.current.talk((ask) =>
+        record(ask, recorder, settings, stop.signal, progress),
+      )
+      setSimulation({
+        waves: captureWaves(recorder, samples, settings.every),
+        files,
+        trigger: trigger === undefined ? trigger : time(recorder.hz, settings.every, trigger),
+      })
+      setPane('waves')
+      setSettingUp(false)
+      setExpanded(false)
+      setCapturing({})
+    } catch (e) {
+      setCapturing({ error: (e as Error).message })
     }
   }
   function closeSetup() {
@@ -1623,14 +1666,14 @@ export default function Studio({ initial }: { initial: Workspace }) {
               className={pane === 'waves' ? 'active' : ''}
             >
               <button
-                title={'Waves from ' + simulation.bench}
+                title={'Waves from ' + (simulation.bench ?? 'the board')}
                 onClick={() => {
                   setSettingUp(false)
                   setPane('waves')
                 }}
               >
                 <AudioWaveform size={15} />
-                {stem(simulation.bench)} waves
+                {simulation.bench ? stem(simulation.bench) + ' waves' : 'Captured waves'}
               </button>
               <button title="Close waves" onClick={closeWaves}>
                 <X size={14} />
@@ -1679,6 +1722,20 @@ export default function Studio({ initial }: { initial: Workspace }) {
               loading={!!circuit.loading}
               error={circuit.error ?? ''}
               progress={circuit.progress ?? ''}
+              capture={{
+                project: ws.id,
+                signals: capturedSignals(ws.files, config.environment),
+                setSignals: (signals) => {
+                  setCapturing({})
+                  update(captureSignals(ws.files, config.environment!, signals))
+                },
+                recorder: config.capture,
+                problem: config.diagnostics.find((d) => d.message.includes('[fabric.capture]'))
+                  ?.message,
+                ...capturing,
+                start: (settings) => void capture(settings),
+                stop: () => capturing.stop?.abort(),
+              }}
               refresh={() => void readCircuit()}
               go={jumpTo}
             />
@@ -1689,9 +1746,20 @@ export default function Studio({ initial }: { initial: Workspace }) {
             <Waves
               key={simulation.bench}
               waves={simulation.waves}
-              bench={simulation.bench}
-              stale={simulation.files !== ws.files}
-              save={() => download(stem(simulation.bench) + '.vcd', simulation.waves.bytes)}
+              bench={simulation.bench ?? ''}
+              trigger={simulation.trigger}
+              stale={
+                simulation.bench
+                  ? simulation.files !== ws.files
+                    ? 'Source changed. Simulate again.'
+                    : ''
+                  : sameCircuit(simulation.files, ws.files)
+                    ? ''
+                    : 'The circuit changed since.'
+              }
+              save={() =>
+                download(stem(simulation.bench ?? 'capture') + '.vcd', simulation.waves.bytes)
+              }
             />
           </Suspense>
         )}

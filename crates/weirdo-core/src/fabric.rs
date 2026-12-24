@@ -109,6 +109,16 @@ pub fn request(fabric: &Fabric, design: &Design) -> Value {
 
 /// Yosys' error in a build log, at its line in the project's own Verilog.
 pub fn explain(design: &Design, log: &str) -> Option<String> {
+    if log.contains("two-array RAM qualification") {
+        let capture = if design.verilog.contains("module weird_capture") {
+            ", and [fabric.capture] uses it"
+        } else {
+            ""
+        };
+        return Some(format!(
+            "error: the circuit needs more than one memory block. Diretta has one at this clock{capture}."
+        ));
+    }
     let line = log.lines().rev().find(|line| line.contains("ERROR: "))?;
     let (_, message) = line.split_once("ERROR: ")?;
     let at = design

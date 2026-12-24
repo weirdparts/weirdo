@@ -49,6 +49,23 @@ and verify the loader before writing.
   for the independent reset path. Unverified here are external GPIO wiring,
   narrow input pulses and recovery during an application stall in each runtime.
 
+## Signal capture
+
+`[fabric.capture]` adds a recorder to the circuit, and the USB driver answers the
+IDE's requests for its samples. Not run on a board yet.
+
+| Runtime | State |
+| --- | --- |
+| Rust, Embassy | Experimental. `with_capture()` is in `board.rs` when the project has the section |
+| Arduino | Experimental. Always enabled |
+| MicroPython | Experimental on desktop. The browser can't change its circuit |
+
+Checked so far: the recorder in Icarus with the trigger at the start, middle and
+end of the buffer, the request parser on the host, and a native build with 18
+captured bits at 20 and 60 MHz. The browser test reads a model of the recorder
+through Web Serial. Next: flash each runtime, capture a counter with and without
+a trigger while the program prints, and compare it with a logic analyzer.
+
 ## Capture excerpts
 
 The GPIO snapshots show the level, direction and latch words at the start

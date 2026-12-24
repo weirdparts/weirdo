@@ -166,6 +166,15 @@ pub fn build(project: &Project, example: Option<&str>) -> Result<PathBuf> {
     }
     .canonicalize()
     .context("finding application Cargo.toml")?;
+    let sdk = project
+        .root
+        .join("vendor/weird-hal/crates/weird-hal-agm/src");
+    ensure!(
+        r.fabric.as_ref().is_none_or(|f| f.capture.is_none())
+            || !sdk.is_dir()
+            || sdk.join("capture.rs").is_file(),
+        "the SDK in vendor/weird-hal is too old for [fabric.capture]. Create a new project and copy its vendor/weird-hal over this one"
+    );
     let binary = if let Some(p) = preset {
         p.binary
     } else {

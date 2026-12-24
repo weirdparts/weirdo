@@ -4,6 +4,7 @@ import type { Diagnostic } from './build'
 import type { Files } from './workspace'
 import type { Design } from './fabric/engine'
 import type { Report as CircuitReport } from './circuit/report'
+import type { Recorder } from './capture/record'
 import { isVerilog } from './verilog/files'
 
 type Api = {
@@ -98,6 +99,7 @@ type Report = {
   diagnostics: Diagnostic[]
   environment?: string
   wrongBoard?: boolean
+  capture?: Recorder | null
 }
 export function validateConfig(board: Pack, files: Files): Report {
   try {

@@ -440,7 +440,11 @@ arbitrary Cargo projects or program Aria.
 browser and the desktop app. The same Icarus checks Verilog files while you
 type. **Circuit** shows the result of `weirdo circuit`: pins, space, the slowest
 path and the netlist, which [`src/circuit/`](src/circuit/) draws with elkjs. Its
-Rust side is `crates/weirdo-core/src/fabric/report.rs`. The outline, definitions
+Rust side is `crates/weirdo-core/src/fabric/report.rs`. **Capture** in the same
+tab records the signals in `[fabric.capture]` on Diretta. The recorder is
+`crates/weird-board-config/fabric/capture.v`. The firmware's USB driver answers
+[`src/capture/`](src/capture/) between the program's own output, see
+`crates/weird-hal-agm/src/capture.rs`. The outline, definitions
 and suggestions come from a small parser in
 [`src/verilog/parse.ts`](src/verilog/parse.ts). [`toolchains/icarus/build.sh`](../toolchains/icarus/build.sh)
 compiles Icarus to `icarus.pack`, which is committed because it needs Zig, Bison,

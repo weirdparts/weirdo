@@ -11,6 +11,8 @@ unsafe extern "C" {
     fn browser_report(buf: *mut u8) -> usize;
     #[cfg(diretta)]
     fn browser_irq(op: u8, line: u8, handler: usize) -> bool;
+    #[cfg(diretta)]
+    fn browser_capture();
 }
 
 // The circuit handles are the native ones. pack.py copies their source here,
@@ -211,6 +213,12 @@ pub mod chip {
             /// # Safety
             /// As [`UsbSerial::new`]. The runtime already set this up.
             pub unsafe fn with_loader_reset(self) -> Self {
+                self
+            }
+            /// # Safety
+            /// The circuit must have cores with registers.
+            pub unsafe fn with_capture(self) -> Self {
+                unsafe { crate::browser_capture() };
                 self
             }
         }

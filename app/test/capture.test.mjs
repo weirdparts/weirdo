@@ -1,0 +1,185 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Link } from '../src/capture/link.ts'
+import { capturedSignals, captureSignals } from '../src/capture/manifest.ts'
+import { record, waves } from '../src/capture/record.ts'
+import { choices, lowest, widthOf } from '../src/capture/signals.ts'
+import { bits, changeAt } from '../src/simulation/vcd.ts'
+import { recorder } from './recorder.mjs'
+
+const bytes = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0))
+const text = (bytes) => String.fromCharCode(...bytes)
+
+const circuit = {
+  key: 0x1234abcd,
+  hz: 20_000_000,
+  samples: 512,
+  signals: [
+    { name: 'edges.count[7:0]', width: 8 },
+    { name: 'edges.lane.busy', width: 1 },
+  ],
+}
+/** A counter that steps every four clocks, and a bit that is high for 1000 of 4000 clocks. */
+const probes = (clock) => ((clock >> 2) & 255) | ((clock % 4000 >= 3000) << 8)
+
+function connect(board, before = () => '') {
+  const link = new Link(async (packet) => {
+    const answer = board.answer(packet)
+    if (answer) setTimeout(() => (output += text(link.receive(bytes(before() + answer)))))
+  })
+  let output = ''
+  return { ask: link.ask, link, output: () => output }
+}
+const never = new AbortController().signal
+
+test('answers are taken out of the program output', async () => {
+  const link = new Link(async () => {})
+  const pending = link.ask('r1')
+  let output = ''
+  for (const part of [
+    'Hello\x1b',
+    '[1mbold\x1b_',
+    'Wr0000000',
+    '01\x1b\\',
+    '\x1b_Wr1000',
+    '000ff\x1b',
+    '\\ok',
+  ])
+    output += text(link.receive(bytes(part)))
+  assert.equal(output, 'Hello\x1b[1mboldok')
+  // The answer to r0 came late, after another request.
+  assert.equal(await pending, 'r1000000ff')
+  const other = '\x1b_Gimage\x1b\\ \x1b_WHAT \x1b_W' + 'a'.repeat(80) + 'é'
+  assert.equal(text(link.receive(bytes(other + '.'))), other + '.')
+  const last = link.ask('r0')
+  link.close(Error('Serial closed.'))
+  await assert.rejects(last, /Serial closed/)
+})
+
+test('a capture starts at the trigger and keeps what led to it', async () => {
+  const board = recorder({ key: circuit.key, probes })
+  const { ask, output } = connect(board, () => 'tick\n')
+  const phases = []
+  const settings = { trigger: { signal: 'edges.lane.busy', value: 1 }, every: 2, before: 256 }
+  const { samples, trigger } = await record(ask, circuit, settings, never, (p) => phases.push(p))
+  assert.equal(samples.length, 512)
+  assert.equal(trigger, 256)
+  assert.equal(samples[trigger] >> 8, 1)
+  assert.equal(samples[trigger - 1] >> 8, 0)
+  // The counter goes on through the place where the memory starts over.
+  for (let i = 2; i < 512; i++) assert.equal((samples[i] - samples[i - 2]) & 255, 1)
+  assert.equal(new Set(phases).size, 3)
+  assert.match(output(), /^(tick\n)+$/)
+
+  const all = waves(circuit, samples, 2)
+  const [edges] = all.scopes
+  assert.deepEqual([edges.name, edges.signals[0].name], ['edges', 'count [7:0]'])
+  const busy = edges.scopes[0].signals[0]
+  assert.equal(busy.path, 'edges.lane.busy')
+  assert.equal(all.end, 512 * 2 * 50_000)
+  const at = changeAt(busy, 256 * 2 * 50_000)
+  assert.equal(busy.times[at], 256 * 2 * 50_000)
+  assert.equal(bits(all, busy, at), '1')
+  assert.equal(
+    parseInt(bits(all, edges.signals[0], changeAt(edges.signals[0], 300 * 100_000)), 2),
+    samples[300] & 255,
+  )
+})
+
+test('a capture without a trigger fills the memory once', async () => {
+  const board = recorder({ key: circuit.key, probes })
+  const { samples, trigger } = await record(
+    connect(board).ask,
+    circuit,
+    { every: 1, before: 256 },
+    never,
+    () => {},
+  )
+  assert.equal(trigger, 0)
+  assert.deepEqual(
+    samples,
+    Array.from({ length: 512 }, (_, i) => probes(i)),
+  )
+})
+
+test('stopping keeps the samples so far', async () => {
+  const stop = new AbortController()
+  const board = recorder({ key: circuit.key, probes: () => 7 })
+  const settings = { trigger: { signal: 'edges.count[7:0]', value: 9 }, every: 1, before: 32 }
+  let polls = 0
+  const { samples, trigger } = await record(
+    connect(board).ask,
+    circuit,
+    settings,
+    stop.signal,
+    () => ++polls === 2 && stop.abort(),
+  )
+  assert.equal(trigger, undefined)
+  assert.ok(samples.length > 0 && samples.length < 512)
+  assert.ok(samples.every((sample) => sample === 7))
+})
+
+test('another circuit, or none, is refused', async () => {
+  const run = (board) =>
+    record(connect(board).ask, circuit, { every: 1, before: 0 }, never, () => {})
+  await assert.rejects(run(recorder({ key: 1, probes })), /another circuit/)
+  await assert.rejects(run({ answer: () => '\x1b_Wn\x1b\\' }), /records no signals/)
+  await assert.rejects(run({ answer: () => undefined }), /No answer from Diretta/)
+})
+
+test('weird.toml keeps its text around the captured signals', () => {
+  const start = '[env.main]\nboard = "x"\n\n# Counts.\n[env.main.fabric.cores.a]\nsource = "a.v"\n'
+  const add = (text, signals) => ({
+    'weird.toml': text,
+    ...captureSignals({ 'weird.toml': text }, 'main', signals),
+  })
+  const one = add(start, ['a.count[7:0]'])
+  assert.equal(
+    one['weird.toml'],
+    start + '\n[env.main.fabric.capture]\nsignals = ["a.count[7:0]"]\n',
+  )
+  assert.deepEqual(capturedSignals(one, 'main'), ['a.count[7:0]'])
+  assert.deepEqual(capturedSignals(one, 'other'), [])
+  assert.equal(add(one['weird.toml'], [])['weird.toml'], start)
+  const long =
+    '# [env.main.fabric.capture]\n[env.main.fabric.capture] # Mine\nsignals = [\n  "a.x[1:0]", # "a.no"\n  \'a.y\',\n]\n\n# Next\n[env.main.fabric.cores.b]\nmodule = "b"\n'
+  assert.deepEqual(capturedSignals({ 'weird.toml': long }, 'main'), ['a.x[1:0]', 'a.y'])
+  assert.equal(
+    add(long, ['a.z'])['weird.toml'],
+    '# [env.main.fabric.capture]\n[env.main.fabric.capture] # Mine\nsignals = ["a.z"]\n\n# Next\n[env.main.fabric.cores.b]\nmodule = "b"\n',
+  )
+  assert.equal(
+    add(long, [])['weird.toml'],
+    '# [env.main.fabric.capture]\n\n# Next\n[env.main.fabric.cores.b]\nmodule = "b"\n',
+  )
+})
+
+test('signals are offered by instance, with the bits that fit', () => {
+  const at = { path: 'fabric/a.v', line: 1, column: 1 }
+  const net = (name, width, range = '') => ({ name, range, bits: Array(width).fill(2), at })
+  const cell = (name, type) => ({ name, type, at, ports: [] })
+  const module = (id, at, cells, nets) => ({ id, name: id, at, ports: [], cells, nets })
+  const modules = [
+    module('top', null, [cell('core_a', 'a'), cell('core_lights', 'gpio')], []),
+    module(
+      'a',
+      at,
+      [cell('lane', 'lane'), cell('$add$1', '$add')],
+      [net('clk', 1), net('count', 24, '[23:0]'), net('gen[0].x', 1)],
+    ),
+    module('lane', at, [], [net('busy', 1)]),
+    module('gpio', null, [], [net('secret', 1)]),
+  ]
+  const pins = [{ pin: 'IO18', direction: 'output', signal: 'lights.p0', at: null }]
+  const groups = choices({ modules, pins })
+  assert.deepEqual(
+    groups.map((g) => g.signals.map((s) => s.name)),
+    [['a.count'], ['a.lane.busy'], ['lights.p0']],
+  )
+  const [count] = groups[0].signals
+  assert.equal(lowest(count, 18), 'a.count[17:0]')
+  assert.equal(lowest(count, 1), 'a.count[0]')
+  assert.equal(lowest(count, 30), 'a.count[23:0]')
+  assert.equal(lowest({ name: 'b', range: '[0:7]', width: 8 }, 2), 'b[6:7]')
+  assert.deepEqual(['a.x', 'a.x[3]', 'a.x[7:0]', 'a.x[0:3]'].map(widthOf), [1, 1, 8, 4])
+})

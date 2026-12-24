@@ -5,7 +5,9 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 use serde_json::{Value, json};
 use weird_board_config::{
-    Board, Environment, Framework, ProjectFile, Resolved, resolve_files, resolve_snapshot,
+    Board, Environment, Framework, ProjectFile, Resolved,
+    fabric::{Recorder, design, recorder},
+    resolve_files, resolve_snapshot,
 };
 
 const PROJECT: &str = "weird.toml";
@@ -45,6 +47,8 @@ struct Report {
     environment: String,
     wrong_board: bool,
     rust_flash: bool,
+    /// The signals of `[fabric.capture]`.
+    capture: Option<Recorder>,
 }
 
 fn diagnostic(path: &str, text: &str, offset: usize, message: String) -> Diagnostic {
@@ -188,6 +192,7 @@ fn check(req: &Request) -> Result<Report> {
     let expected = resolve_snapshot(&base, definition(req)?)?;
     let mut actual = resolve_files(&env, text, &req.files);
     let mut diagnostics = vec![];
+    let mut capture = None;
     if let Ok(resolved) = &mut actual
         && let (Some(fabric), Some(packaged)) = (&resolved.fabric, &expected.fabric)
     {
@@ -195,6 +200,13 @@ fn check(req: &Request) -> Result<Report> {
             let mut at = vec!["env", name.as_str(), "fabric"];
             at.extend(keys.iter().map(String::as_str));
             diagnostics.push(field(PROJECT, manifest, &at, message));
+        }
+        match design(fabric).and_then(|_| recorder(fabric)) {
+            Ok(found) => capture = found,
+            Err(error) => {
+                let at = ["env", &name, "fabric", "capture", "signals"];
+                diagnostics.push(field(PROJECT, manifest, &at, format!("{error:#}")));
+            }
         }
         // The rest of the circuit is the project's own.
         resolved.fabric.clone_from(&expected.fabric);
@@ -323,15 +335,20 @@ fn check(req: &Request) -> Result<Report> {
     }
     if diagnostics.is_empty() && incompatible {
         // Circuit errors name their core first.
-        let core = resolved_error
-            .as_deref()
-            .and_then(|e| e.strip_prefix("fabric core "))
-            .and_then(|e| e.split(':').next())
-            .unwrap_or_default();
+        let error = resolved_error.as_deref().unwrap_or_default();
+        let at = if error.starts_with("[fabric.capture]") {
+            ["capture", "signals"]
+        } else {
+            let core = error.strip_prefix("fabric core ");
+            [
+                "cores",
+                core.and_then(|e| e.split(':').next()).unwrap_or_default(),
+            ]
+        };
         diagnostics.push(field(
             PROJECT,
             manifest,
-            &["env", &name, "fabric", "cores", core],
+            &["env", &name, "fabric", at[0], at[1]],
             resolved_error.clone().unwrap_or_else(|| {
                 "The resolved configuration requires a different browser SDK.".into()
             }),
@@ -341,6 +358,7 @@ fn check(req: &Request) -> Result<Report> {
         diagnostics,
         environment: name,
         rust_flash,
+        capture,
         wrong_board: board.id != expected.board.id || board.chip != expected.board.chip,
     })
 }
@@ -421,6 +439,38 @@ mod tests {
         assert_eq!(plan["circuit"]["request"]["usb_divider"], 5);
         assert_eq!(plan["circuit"]["packaged"], false);
         assert_eq!(ask("circuit", &rust(), "")["circuit"]["packaged"], true);
+    }
+
+    #[test]
+    fn capture_settings_are_checked_without_a_build() {
+        let capture = |signals: &str| {
+            let extra = format!("{CORE}\n[env.prototype.fabric.capture]\nsignals = [{signals}]\n");
+            ask("validate", &rust(), &extra)
+        };
+        let report = capture("\"edges.pulse\", \"edges.bus_wdata[7:0]\"");
+        assert_eq!(report["diagnostics"], json!([]));
+        assert_eq!(report["capture"]["hz"], 20_000_000);
+        assert_eq!(report["capture"]["samples"], 512);
+        assert_eq!(
+            report["capture"]["signals"][1],
+            json!({"name": "edges.bus_wdata[7:0]", "width": 8})
+        );
+        for (signals, expected) in [
+            ("\"edges.none\"", "no signal none"),
+            ("\"none.pulse\"", "no core"),
+            ("\"edges.bus_wdata[31:0]\"", "up to 18 bits"),
+            ("", "at least one"),
+        ] {
+            let report = capture(signals);
+            assert_eq!(report["capture"], Value::Null);
+            let first = &report["diagnostics"][0];
+            assert!(
+                first["message"].as_str().unwrap().contains(expected),
+                "{first}"
+            );
+            assert_eq!(first["line"], 28, "{first}");
+        }
+        assert_eq!(ask("validate", &rust(), "")["capture"], Value::Null);
     }
 
     #[test]

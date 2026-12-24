@@ -37,7 +37,8 @@ impl Platform {
         gpio.write(0);
         system::set_mtime_prescaler(0);
         Self {
-            console: Some(Console(usb)),
+            // SAFETY: `gpio` is a core on the processor's bus.
+            console: Some(Console(unsafe { usb.with_capture() })),
             gpio,
             pads,
             claimed: 0,

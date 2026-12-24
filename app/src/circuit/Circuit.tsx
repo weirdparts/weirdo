@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { Location } from '../QuickOpen'
+import Capture, { type CaptureProps } from '../capture/Capture'
 import type { Module, Place, Report } from './report'
 
 const Schematic = lazy(() => import('./Schematic'))
@@ -28,6 +29,7 @@ export default function Circuit({
   loading,
   error,
   progress,
+  capture,
   refresh,
   go,
 }: {
@@ -38,6 +40,7 @@ export default function Circuit({
   error: string
   /** What is happening while there is nothing to show. */
   progress: string
+  capture: CaptureProps
   refresh: () => void
   go: (location: Location) => void
 }) {
@@ -77,6 +80,7 @@ export default function Circuit({
             </button>
           </div>
         )}
+        <Capture {...capture} report={report} />
         <section aria-label="Speed">
           <h3>Speed</h3>
           {clocks.map((clock) => (

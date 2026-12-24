@@ -261,6 +261,7 @@ test('browser validates resolved board and active environment rather than TOML s
       environment: 'lab',
       rustFlash: false,
       wrongBoard: false,
+      capture: null,
       diagnostics: [],
     })
     assert.equal(browser(['--env', 'lab', 'build']).action, 'build')

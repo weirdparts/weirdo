@@ -113,16 +113,33 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
     let mut system_verilog = String::new();
     let mut parts: Vec<Part> = Vec::new();
     let mut seen = BTreeSet::new();
+    let captured = capture::signals(fabric)?;
     for instance in &instances {
         if seen.insert(instance.module) {
-            let path = fabric.cores[instance.name].source.as_ref();
+            let path = fabric
+                .cores
+                .get(instance.name)
+                .and_then(|core| core.source.as_ref());
             let system = path.is_some_and(|path| path.extension().is_some_and(|e| e == "sv"));
             let into = if system {
                 &mut system_verilog
             } else {
                 &mut verilog
             };
-            let source = instance.verilog.trim_end();
+            let tapped: Vec<_> = captured
+                .iter()
+                .enumerate()
+                .filter(|(_, signal)| {
+                    path.is_some()
+                        && instances
+                            .iter()
+                            .any(|i| i.name == signal.core && i.module == instance.module)
+                })
+                .collect();
+            let source = capture::tap(instance.verilog, instance.module, &tapped, &|n| {
+                fabric.capture.as_ref().unwrap().signals[n].clone()
+            })?;
+            let source = source.trim_end();
             if let Some(path) = path {
                 parts.push(Part {
                     path: path.clone(),
@@ -309,8 +326,13 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
             instance.name
         )?;
     }
+    let (wires, mut taps) = capture::wires(fabric, &captured, &instances);
+    if !captured.is_empty() {
+        verilog.push_str(&wires);
+    }
     for instance in &instances {
         let mut connections = vec![".clk(clk)".to_owned()];
+        connections.extend(taps.remove(instance.name).unwrap_or_default());
         if pin_clock5 {
             connections.push(".clk2(clk2)".to_owned());
         }
