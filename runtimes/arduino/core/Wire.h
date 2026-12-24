@@ -102,3 +102,6 @@ extern TwoWire Wire __attribute__((unavailable("CH32X035G8U6 QFN28 has no usable
 #else
 extern TwoWire Wire;
 #endif
+#ifdef WEIRD_DIRETTA
+extern TwoWire Wire1;
+#endif

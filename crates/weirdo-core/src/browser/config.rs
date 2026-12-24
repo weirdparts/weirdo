@@ -193,15 +193,6 @@ fn check(req: &Request) -> Result<Report> {
     let mut actual = resolve_files(&env, text, &req.files);
     let mut diagnostics = vec![];
     let mut capture = None;
-    // Sketches and Python reach their pins and Serial through these circuits.
-    if let Ok(resolved) = &actual
-        && expected.fabric.is_some()
-        && env.framework != Framework::Rust
-        && let Err(error) = weird_board_config::ag32::runtime_pins(resolved)
-    {
-        let at = ["env", &name, "fabric", "cores", "lights"];
-        diagnostics.push(field(PROJECT, manifest, &at, format!("{error:#}")));
-    }
     if let Ok(resolved) = &mut actual
         && let Some(fabric) = &resolved.fabric
     {
@@ -507,22 +498,27 @@ mod tests {
         assert_eq!(plan["clock_hz"], 60_000_000);
         let assembly = plan["assembly"].as_str().unwrap();
         for part in [
-            ".word 60000000,1,1610612736,0,weird_circuit_bytes",
-            ".byte 18,255,255,255,255,255,255,255",
+            ".word 60000000,1,60000000,1,weird_circuit_bytes,connections,2",
+            // The UART's pins are IO26 and IO9, and the lights' first is IO18.
+            "\n.word 327938,0,4278845210,4294967295,4294967295,4294967295\n",
+            "\n.word 0,1610612736,4294967058,4294967295,4294967295,4294967295\n",
             "\ncall weird_start_spi0\n",
-            "\nmv a0,s0\nli a1,115200\nli a2,0\nli a3,0\ncall weird_start_uart1\n",
         ] {
             assert!(assembly.contains(part), "{assembly}");
         }
+        assert!(!assembly.contains("weird_start_uart1"));
         // Another circuit can come first in the order of their registers.
         let plan = ask("circuit", ARDUINO, CORE);
         assert!(plan["assembly"].as_str().unwrap().contains(",1610612992,"));
+        // Only the drivers that the circuit needs are part of a Python program.
+        let links = ask("circuit", ARDUINO, peripherals)["links"].to_string();
+        assert!(links.contains("weird_machine_uart=weird_uart_type"));
+        assert!(links.contains("weird_machine_can=weird_machine_missing"));
     }
 
     #[test]
-    fn a_circuit_clocked_from_a_pin_runs_in_ram() {
+    fn a_circuit_can_take_its_clock_from_a_pin() {
         let clocked = |base: &str| {
-            let base = base.replace("[env.prototype.fabric.cores.usb]\ncore = \"usb0\"\n", "");
             let base = base.replace(
                 "[env.prototype.fabric.cores.lights]\ncore = \"gpio\"\npins = { p0 = \"IO18\" }\n",
                 "",
@@ -552,11 +548,7 @@ mod tests {
             "[env.prototype]\n",
             "[env.prototype]\nboot = \"ag32-usb\"\n",
         );
-        let first = ask(clocked(&flash))["diagnostics"][0].clone();
-        assert!(
-            first["message"].as_str().unwrap().contains("RAM"),
-            "{first}"
-        );
+        assert_eq!(ask(clocked(&flash))["diagnostics"], json!([]));
     }
 
     #[test]
@@ -571,13 +563,8 @@ mod tests {
             (&rust(), rust() + &none, "no such project file"),
             (
                 &ARDUINO.into(),
-                ARDUINO.replace("IO18", "IO19"),
-                "keep IO18 in the lights bank",
-            ),
-            (
-                &ARDUINO.into(),
-                ARDUINO.replace("core = \"usb0\"", "core = \"dac0\""),
-                "keep the usb circuit",
+                ARDUINO.replace("IO18", "IO2"),
+                "is not a fabric pin",
             ),
         ] {
             let found = first(base, &project);

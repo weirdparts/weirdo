@@ -14,7 +14,7 @@
 | Target | Rust | Embassy | Arduino | MicroPython |
 | --- | --- | --- | --- | --- |
 | Chiare and custom CH32X035 | Yes | Yes | Yes, package limits apply | No |
-| Diretta | Yes | Yes | Digital I/O, timing, USB Serial | Digital I/O, time, USB REPL |
+| Diretta | Yes | Yes | Digital I/O and interrupts, UART, I2C, SPI, PWM, ADC, CAN, USB Serial | The same, with a USB REPL |
 | Custom AG32 | Yes | No | No | No |
 | Aria | No | No | No | No |
 | Custom D121 | Yes | Yes | Yes | Yes |

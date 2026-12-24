@@ -240,13 +240,12 @@ Only use addresses that the build prints. Reading one where there is no core sto
 program until you press **RESET**. If you add or rename cores, check the
 addresses again.
 
-Both need the `usb` and `lights` cores, with IO18 in `lights` for D2. You can add more pins to `lights`,
-from `p0` to `p7`, for `digitalWrite` and `Pin`. A core such as `uart0` or `spi0` is
-connected and switched on, but neither language has a driver for it. Use Rust for those.
+The library's own cores have [ready-made drivers](/hal/ag32/#in-arduino-and-micropython) in both
+languages, such as `Serial1` for `uart1`.
 
-MicroPython keeps your circuit in the same 36 KiB as your Python files. If they don't
-fit, make either one smaller. On Windows, the desktop app doesn't have `mem32` yet. Use the
-browser there.
+MicroPython keeps your circuit, compressed, in the same 36 KiB as your Python files and some of
+the drivers. If they don't fit, make one of them smaller. A plain project leaves about 16 KiB. One
+with a UART, I2C, SPI, PWM and CAN leaves about 4 KiB.
 
 ### Pins, space and speed
 

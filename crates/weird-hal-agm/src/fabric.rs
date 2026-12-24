@@ -531,6 +531,66 @@ impl Pwm {
     }
 }
 
+/// The library `spi` core: an SPI controller that sends and receives at once.
+/// Drive each device's chip select yourself, from a `gpio` core.
+pub struct Spi {
+    registers: Registers<2>,
+    clock_hz: u32,
+    reversed: bool,
+}
+
+impl Spi {
+    /// # Safety
+    /// As [`Registers::at`], for a `spi` core clocked at `clock_hz`.
+    pub const unsafe fn at(base: usize, clock_hz: u32) -> Self {
+        Self {
+            // SAFETY: forwarded to the caller.
+            registers: unsafe { Registers::at(base) },
+            clock_hz,
+            reversed: false,
+        }
+    }
+
+    /// Set the fastest clock rate, the mode, 0 to 3, and whether the lowest bit
+    /// goes first. Returns the rate used, at most half the core's clock.
+    pub fn configure(&mut self, hz: u32, mode: u8, lowest_first: bool) -> u32 {
+        let half = self
+            .clock_hz
+            .div_ceil(hz.max(1).saturating_mul(2))
+            .clamp(1, 0x1000);
+        let (polarity, phase) = (u32::from(mode >> 1 & 1), u32::from(mode & 1));
+        let settings = phase << 17 | polarity << 16 | (half - 1);
+        self.reversed = lowest_first;
+        self.registers.write(1, settings);
+        self.clock_hz / (2 * half)
+    }
+
+    /// Send a byte and return the one received with it.
+    /// Call [`configure`](Self::configure) first.
+    pub fn exchange(&mut self, byte: u8) -> u8 {
+        let byte = if self.reversed {
+            byte.reverse_bits()
+        } else {
+            byte
+        };
+        self.registers.write(0, u32::from(byte));
+        while self.registers.read(1) != 0 {}
+        let byte = self.registers.read(0) as u8;
+        if self.reversed {
+            byte.reverse_bits()
+        } else {
+            byte
+        }
+    }
+
+    /// Send every byte, replacing it with the one received.
+    pub fn transfer(&mut self, bytes: &mut [u8]) {
+        for byte in bytes {
+            *byte = self.exchange(*byte);
+        }
+    }
+}
+
 /// The library `scope` core: a logic analyzer recording probes `p0` to `p7`
 /// (bit `n` of a sample is `p<n>`) into 512 samples around a trigger.
 pub struct Scope {
@@ -631,6 +691,21 @@ impl Gpio {
         let levels = self.registers.read(0) as u8;
         let bit = 1 << (pin & 7);
         self.write(if high { levels | bit } else { levels & !bit });
+    }
+
+    /// The levels last set, for the pins that are outputs.
+    pub fn levels(&self) -> u8 {
+        self.registers.read(0) as u8
+    }
+
+    /// The pins being driven.
+    pub fn outputs(&self) -> u8 {
+        self.registers.read(1) as u8
+    }
+
+    /// The pins whose change raises the interrupt.
+    pub fn watched(&self) -> u8 {
+        self.registers.read(3) as u8
     }
 
     /// The level on every pin, outputs included.

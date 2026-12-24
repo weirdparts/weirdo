@@ -7,8 +7,8 @@ static bool sweeping_vm;
 void weird_micropython_sweep_all(void) {
 #ifndef WEIRD_DIRETTA
     weird_timer_reset();
-    weird_pin_irq_reset();
 #endif
+    weird_irq_reset();
     sweeping_vm = true;
     gc_sweep_all();
     sweeping_vm = false;
@@ -50,16 +50,15 @@ static weird_device_t *device(mp_obj_t obj) {
         mp_raise_TypeError(MP_ERROR_TEXT("expected a device"));
     }
 #else
+// MicroPython checks that a method's object has the method's type. Naming the
+// types here would link the drivers that the circuit doesn't use.
 static weird_device_t *device(mp_obj_t obj) {
-    if (!mp_obj_is_type(obj, &weird_pin_type)) mp_raise_TypeError(MP_ERROR_TEXT("expected Pin"));
 #endif
     return MP_OBJ_TO_PTR(obj);
 }
 static mp_obj_t deinit(mp_obj_t obj) {
     weird_device_t *self = device(obj);
-#ifndef WEIRD_DIRETTA
-    if (mp_obj_is_type(obj, &weird_pin_type)) weird_pin_irq_detach(obj);
-#endif
+    if (mp_obj_is_type(obj, &weird_pin_type)) weird_irq_detach(obj);
     if (self->handle != 0) {
         uint32_t status = weird_close(self->handle);
         if (status != WEIRD_BUSY) self->handle = 0;
@@ -72,9 +71,7 @@ MP_DEFINE_CONST_FUN_OBJ_1(weird_device_deinit_obj, deinit);
 static mp_obj_t finalize(mp_obj_t obj) {
     weird_device_t *self = device(obj);
     if (sweeping_vm) return mp_const_none;
-#ifndef WEIRD_DIRETTA
-    if (mp_obj_is_type(obj, &weird_pin_type)) weird_pin_irq_detach(obj);
-#endif
+    if (mp_obj_is_type(obj, &weird_pin_type)) weird_irq_detach(obj);
     if (self->handle != 0) {
         // No allocation, event dispatch or exception from a GC callback.
         // Generation checks prevent old objects from closing a later owner.

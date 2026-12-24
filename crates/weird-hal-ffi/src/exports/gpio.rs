@@ -21,9 +21,6 @@ pub extern "C" fn weird_gpio_open(pin: u32, mode: u32, initial: u32) -> WeirdRes
 #[unsafe(no_mangle)]
 pub extern "C" fn weird_gpio_read(handle: u32) -> WeirdResult {
     result(with(|s| match s.handles.get(handle)? {
-        #[cfg(feature = "ag32vf303kcu6")]
-        Resource::Pin(p) => Ok(u32::from(s.platform.read(p))),
-        #[cfg(not(feature = "ag32vf303kcu6"))]
         Resource::Pin(p) => Ok(u32::from(p.read())),
         _ => Err(WEIRD_INVALID_HANDLE),
     }))
@@ -36,9 +33,6 @@ pub extern "C" fn weird_gpio_write(handle: u32, high: u32) -> u32 {
         return WEIRD_INVALID_ARGUMENT;
     }
     with(|s| match s.handles.get(handle)? {
-        #[cfg(feature = "ag32vf303kcu6")]
-        Resource::Pin(p) => s.platform.write(p, high != 0),
-        #[cfg(not(feature = "ag32vf303kcu6"))]
         Resource::Pin(p) => p.write(high != 0),
         _ => Err(WEIRD_INVALID_HANDLE),
     })

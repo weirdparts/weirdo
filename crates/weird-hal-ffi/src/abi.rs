@@ -1,7 +1,7 @@
 //! Fixed-width ABI values. Unknown integer tags are rejected at entry.
 
 /// Experimental ABI revision. Check for exact equality before using other calls.
-pub const WEIRD_ABI_VERSION: u32 = 9;
+pub const WEIRD_ABI_VERSION: u32 = 10;
 /// Operation completed.
 pub const WEIRD_OK: u32 = 0;
 /// Invalid integer tag, pin identity, pointer shape, or length.
@@ -26,6 +26,12 @@ pub const WEIRD_ADDRESS_NACK: u32 = 9;
 pub const WEIRD_DATA_NACK: u32 = 10;
 /// A bounded hardware operation exceeded its deadline.
 pub const WEIRD_TIMEOUT: u32 = 11;
+/// Diretta: use the pins that the circuit gives the peripheral.
+pub const WEIRD_PIN_ANY: u32 = 0xffff_ffff;
+/// WeirdCanFrame.flags bit: the identifier has 29 bits instead of 11.
+pub const WEIRD_CAN_EXTENDED: u32 = 1;
+/// WeirdCanFrame.flags bit: a request for data, which carries none.
+pub const WEIRD_CAN_REMOTE: u32 = 2;
 /// Digital input without a pull resistor.
 pub const WEIRD_INPUT: u32 = 0;
 /// Digital input with a pull-up.
@@ -115,6 +121,20 @@ pub struct WeirdUsbPdStatus {
     pub max_millivolts: u32,
 }
 
+/// One CAN frame.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WeirdCanFrame {
+    /// 11-bit identifier, or 29-bit with WEIRD_CAN_EXTENDED.
+    pub id: u32,
+    /// WEIRD_CAN_* bits.
+    pub flags: u32,
+    /// Bytes of data, 0 to 8.
+    pub len: u32,
+    /// Data; bytes past len are zero.
+    pub data: [u8; 8],
+}
+
 /// One active touch, within the board's configured coordinate bounds. ID follows the finger.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -179,6 +199,7 @@ pub struct WeirdTime {
 const _: () = {
     assert!(core::mem::size_of::<WeirdContact>() == 12);
     assert!(core::mem::size_of::<WeirdTouchReport>() == 68);
+    assert!(core::mem::size_of::<WeirdCanFrame>() == 20);
     assert!(core::mem::size_of::<WeirdDisplayInfo>() == 12);
     assert!(core::mem::size_of::<WeirdResult>() == 8);
     assert!(core::mem::offset_of!(WeirdResult, value) == 4);

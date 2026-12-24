@@ -264,6 +264,15 @@ unsafe fn prime(endpoint: usize, to_host: bool, buffer: *mut u8, length: usize) 
     }
 }
 
+/// What [`UsbSerial::with_capture`] does.
+///
+/// # Safety
+/// As [`UsbSerial::with_capture`].
+#[doc(hidden)]
+pub unsafe fn answer_captures() {
+    with_state(|state| state.capture = Some(capture::answer_from_circuit));
+}
+
 impl UsbSerial {
     /// Start the controller and attach to the bus.
     ///
@@ -337,7 +346,8 @@ impl UsbSerial {
     /// # Safety
     /// The loaded circuit must have cores with registers on the processor's bus.
     pub unsafe fn with_capture(self) -> Self {
-        with_state(|state| state.capture = Some(capture::answer_from_circuit));
+        // SAFETY: forwarded to the caller.
+        unsafe { answer_captures() };
         self
     }
 

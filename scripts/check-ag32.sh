@@ -330,9 +330,6 @@ END
     cd 'relocated clock project'
     "$cli" build 2>&1 | grep -q 'Fabric image: '
     sed -i.bak 's/boot = "ag32-dap-sram"/boot = "ag32-flash"/' weird.toml
-    if WEIRDO_AG32_OPENOCD="$tmp/no-openocd" "$cli" run --no-monitor >"$tmp/clock-flash.log" 2>&1; then
-        echo 'ERROR: external clock accepted unqualified persistent boot' >&2
-        exit 1
-    fi
-    grep -q 'external_clock only works in programs that run from RAM' "$tmp/clock-flash.log"
+    # A saved program can use an external clock too.
+    "$cli" build 2>&1 | grep -q 'flash bytes for diretta'
 )

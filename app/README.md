@@ -430,16 +430,17 @@ command palette adds a file in `fabric/` and its entry in `weird.toml`, the same
 layout desktop Weirdo builds. A build runs Yosys, then
 [`weird-agrv2k`](../crates/weird-agrv2k/) compiled to WebAssembly for placement,
 routing and the bitstream. Finished circuits stay in the browser's cache, so
-editing only firmware skips those steps. Arduino and MicroPython projects need the
-`usb` and `lights` cores. The browser can't build arbitrary Cargo projects or
-program Aria.
+editing only firmware skips those steps. The browser can't build arbitrary Cargo
+projects or program Aria.
 
 Rust projects compile the HAL's own drivers with the application; see
 [`web/compiler/rust/api.rs`](../web/compiler/rust/api.rs). Only startup, the trap and USB come
 from a runtime built in advance, which the generated `board.rs` starts with the
 project's clock and circuit. Arduino and MicroPython have no `board.rs`. Their runtime,
 [`runtimes/ag32/src/browser.rs`](../runtimes/ag32/src/browser.rs), reads a table that
-`crates/weirdo-core/src/browser/circuit.rs` writes as assembly.
+`crates/weirdo-core/src/browser/circuit.rs` writes as assembly. For MicroPython the
+IDE also gets a linker script and symbols, which link only the drivers that the
+circuit uses and put each in the flash slot that has room.
 
 **Simulate** runs a `_tb.v` or `_tb.sv` testbench with Icarus Verilog, in the
 browser and the desktop app. The same Icarus checks Verilog files while you

@@ -98,7 +98,16 @@ impl Design {
 }
 
 pub fn design(fabric: &Fabric) -> Result<Design> {
-    let instances = instances(fabric)?;
+    let mut instances = instances(fabric)?;
+    let usb = instances.iter().any(|i| i.handle == Handle::Usb);
+    if fabric.external_clock.is_some() {
+        // The USB core only keeps the PLL running, which a pin clock leaves on.
+        instances.retain(|i| i.handle != Handle::Usb);
+        ensure!(
+            !instances.is_empty(),
+            "[fabric] external_clock needs a core of your own"
+        );
+    }
     let bus: Vec<_> = instances
         .iter()
         .filter_map(|i| i.slot.map(|slot| (slot, i)))
@@ -431,7 +440,7 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
         }
     }
     Ok(Design {
-        usb: instances.iter().any(|i| i.handle == Handle::Usb),
+        usb,
         clock_mhz: clock_hz(fabric) / 1_000_000,
         timing_mhz: split.then(|| core_hz(fabric) / 1_000_000),
         pin_clock_hz: fabric.external_clock.as_ref().map(|clock| clock.max_hz),

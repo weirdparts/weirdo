@@ -29,7 +29,7 @@ pub(super) fn build(b: Build<'_>) -> Result<PathBuf> {
             )
         } else if ag32 {
             format!(
-                "{}#define WEIRD_PIN_COUNT 32\n#define WEIRD_ADC_PIN(id) 0\n#define WEIRD_PIN_STATUS_LED 18\n#define WEIRD_PIN_STATUS_LED_ACTIVE_HIGH 1\n#define LED_BUILTIN WEIRD_PIN_STATUS_LED\n#define F_CPU {}UL\n",
+                "{}#define WEIRD_DIRETTA 1\n#define WEIRD_PIN_COUNT 32\n#define WEIRD_ADC_PIN(id) ((id) >= 7 && (id) <= 14)\n#define WEIRD_PIN_STATUS_LED 18\n#define WEIRD_PIN_STATUS_LED_ACTIVE_HIGH 1\n#define LED_BUILTIN WEIRD_PIN_STATUS_LED\n#define F_CPU {}UL\n",
                 board_header_source(&p.resolved)?,
                 weird_board_config::fabric::clock_hz(
                     p.resolved.fabric.as_ref().context("missing circuit")?
@@ -107,6 +107,11 @@ pub(super) fn build(b: Build<'_>) -> Result<PathBuf> {
     flags.push("-Clink-arg=--whole-archive".to_owned());
     flags.push(format!("-Clink-arg={}", sketch.display()));
     flags.push("-Clink-arg=--no-whole-archive".to_owned());
+    if python {
+        for link in weird_board_config::ag32::python_links(&p.resolved)? {
+            flags.push(format!("-Clink-arg=--defsym={link}"));
+        }
+    }
     if p.config.debug {
         for symbol in weird_board_config::ag32::DEBUG_SYMBOLS {
             flags.push(format!("-Clink-arg={symbol}"));

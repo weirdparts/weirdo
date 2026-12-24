@@ -2,6 +2,7 @@
 // Rust owns registers and interrupt routing. No Python runs on a Rust frame.
 #include "device.h"
 #include "shared/runtime/mpirq.h"
+WEIRD_DRIVER_CODE(irq)
 
 #define IRQ_SLOTS 16
 MP_REGISTER_ROOT_POINTER(mp_obj_t weird_pin_irqs[16]);

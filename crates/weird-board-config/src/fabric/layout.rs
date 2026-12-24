@@ -142,7 +142,7 @@ pub(super) fn instances(fabric: &Fabric) -> Result<Vec<Instance<'_>>> {
                     .map(|(port, pin)| (port.as_str(), pin.as_str()))
                     .collect();
                 let assigned = pins(&core.pins, scope)?;
-                let tied: Vec<&str> = if scope {
+                let tied: Vec<&str> = if scope || library.handle == Handle::FabricSpi {
                     library
                         .inputs
                         .iter()
@@ -295,12 +295,12 @@ pub(super) fn instances(fabric: &Fabric) -> Result<Vec<Instance<'_>>> {
     }
     if fabric.external_clock.is_some() {
         ensure!(
-            fabric.cores.values().all(|core| core.source.is_some())
-                && out.iter().all(|instance| instance.slot.is_none()
+            out.iter().all(|instance| instance.handle == Handle::Usb
+                || fabric.cores[instance.name].source.is_some()
+                    && instance.slot.is_none()
                     && !instance.master
-                    && instance.irq.is_none()
-                    && instance.handle == Handle::Core),
-            "external_clock requires autonomous project cores without registers, bus masters, interrupts or processor peripherals"
+                    && instance.irq.is_none()),
+            "external_clock only works with usb0 and your own cores, without registers, a bus master or an interrupt"
         );
     }
     // After the others, so that recording doesn't move their addresses.

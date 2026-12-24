@@ -16,7 +16,21 @@ and press Enter. Type `led.on()` or `led.off()`. Use Ctrl-C to stop a loop
 and Ctrl-D for a soft reset. The starter creates `led` with
 `machine.Pin(18, machine.Pin.OUT)`.
 
-Diretta supports digital GPIO, time, garbage collection and the USB REPL.
+Diretta supports time, garbage collection, the USB REPL and a class in `machine` for
+[each core that you add](https://docs.weirdware.net/hal/ag32/#in-arduino-and-micropython)
+to `weird.toml`: `Pin`, `UART`, `I2C`, `SPI`, `PWM`, `ADC` and `CAN`. The circuit
+chooses the pins of a bus, so leave them out, as in `UART(1, 9600)`. Without its
+core, a class raises `ValueError: add a core for this to weird.toml`.
+
+- `UART.write` waits until the port has taken every byte. The port keeps up to 127
+  received bytes for `read`.
+- `CAN(0, bitrate=500000, loopback=False)` has `send(data, id, *, extframe=False,
+  rtr=False)`, `recv()`, which returns `(id, extframe, rtr, data)` or `None`, and
+  `errors()`, which returns the receive errors, the transmit errors and whether the
+  controller has left the bus. `loopback` needs a transceiver, or a wire between the
+  two pins.
+- `Pin.irq` takes `IRQ_RISING`, `IRQ_FALLING` or both.
+
 `machine.mem8`, `mem16` and `mem32` reach the registers of
 [your own circuit](https://docs.weirdware.net/hal/verilog/#in-arduino-and-micropython).
 Save changes in `src/main.py` and flash again. Modules are frozen into the

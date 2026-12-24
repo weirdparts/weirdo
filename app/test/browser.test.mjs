@@ -2486,6 +2486,93 @@ void loop() {
   await save('arduino')
 })
 
+// Everything that Arduino and Python have a driver for, without USB or lights.
+const connected = `
+[env.prototype.fabric]
+clock_mhz = 124
+
+[env.prototype.fabric.cores.link]
+core = "uart1"
+pins = { tx = "IO13", rx = "IO14" }
+
+[env.prototype.fabric.cores.sensors]
+core = "i2c0"
+pins = { scl = "IO7", sda = "IO8" }
+
+[env.prototype.fabric.cores.screen]
+core = "spi"
+pins = { sck = "IO9", mosi = "IO10", miso = "IO11" }
+
+[env.prototype.fabric.cores.motor]
+core = "gptimer0"
+pins = { ch0 = "IO5" }
+
+[env.prototype.fabric.cores.car]
+core = "can0"
+pins = { tx = "U0_TX", rx = "U0_RX" }
+
+[env.prototype.fabric.cores.buttons]
+core = "gpio2"
+pins = { o0 = "IO18", i1 = "IO26" }
+`
+
+test('Python and sketches have a driver for what the circuit connects', async (t) => {
+  const p = await start(t)
+  await p.context().setOffline(false)
+  const change = async (kind) => {
+    await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
+    const base = await readFile(`../web/compiler/${kind}/weird.toml`, 'utf8')
+    const text = base.slice(0, base.indexOf('[env.prototype.fabric.cores.usb]')) + connected
+    await source(p, text, { paste: true })
+  }
+  await circuit(p, /^MicroPython/)
+  await change('micropython')
+  await p.locator('.tree').getByText('main.py', { exact: true }).click()
+  const python = `from machine import CAN, I2C, PWM, Pin, SPI, UART
+
+uart = UART(1, 9600)
+can = CAN(0, bitrate=250000)
+bus = I2C(0)
+spi = SPI(0, baudrate=1000000)
+motor = PWM("IO5", freq=20000, duty_u16=1000)
+Pin("IO26").irq(lambda pin: uart.write("pressed"), Pin.IRQ_FALLING)
+`
+  await source(p, python, { paste: true })
+  assert.match(await buildCircuit(p), /✓ Verified /)
+  // A drawing of zeros takes little room in the source, but not in the program.
+  await source(p, python + `# ${'0123456789'.repeat(1000)}\n`, { paste: true })
+  assert.match(await buildCircuit(p), /drivers and the Python files don't fit together/)
+
+  await circuit(p, /^Arduino/)
+  await change('diretta')
+  await p.locator('.tree').getByText('main.cpp', { exact: true }).click()
+  await source(
+    p,
+    `#include <Arduino.h>
+#include <CAN.h>
+#include <SPI.h>
+#include <Wire.h>
+static_assert(F_CPU == 124000000);
+void pressed() { Serial1.println("pressed"); }
+void setup() {
+  Serial1.begin(9600);
+  CAN.begin(CanBitRate::BR_250k);
+  Wire.begin();
+  SPI.begin();
+  pinMode(18, OUTPUT);
+  analogWrite(5, 10);
+  attachInterrupt(digitalPinToInterrupt(26), pressed, FALLING);
+}
+void loop() {
+  digitalWrite(18, SPI.transfer(1) != 0);
+  if (CAN.available()) Serial1.println(CAN.read());
+}
+`,
+    { paste: true },
+  )
+  assert.match(await buildCircuit(p), /✓ Verified /)
+})
+
 test('a Rust circuit takes its clock from a pin or the oscillator', async (t) => {
   const p = await start(t)
   await p.context().setOffline(false)
@@ -2496,13 +2583,11 @@ test('a Rust circuit takes its clock from a pin or the oscillator', async (t) =>
   await p.getByLabel('Filename').press('Enter')
   await p.locator('.tree').getByText('tick.v', { exact: true }).waitFor()
   await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
-  const without = starter['weird.toml'].replace(
-    /\[env\.prototype\.fabric\.cores\.usb\]\ncore = "usb0"\n/,
-    '',
+  const flash = starter['weird.toml'].replace(
+    '[env.prototype]\n',
+    '[env.prototype]\nboot = "ag32-usb"\n',
   )
-  await source(
-    p,
-    `${without}
+  const clocked = `
 [env.prototype.fabric]
 external_clock = { pin = "U0_RX", max_hz = 500000 }
 
@@ -2510,18 +2595,15 @@ external_clock = { pin = "U0_RX", max_hz = 500000 }
 source = "fabric/tick.v"
 module = "tick"
 outputs = { out = "IO18" }
-`,
-    { paste: true },
-  )
+`
+  await source(p, starter['weird.toml'] + clocked, { paste: true })
   assert.match(await buildCircuit(p), /✓ Verified /)
   assert.ok(await button(p, 'Run…').isEnabled())
-  assert.equal(await p.locator('header').getByRole('button', { name: 'Debug' }).count(), 0)
+  await source(p, flash + clocked, { paste: true })
+  assert.match(await buildCircuit(p), /✓ Verified /)
+  assert.ok(await button(p, 'Flash…').isEnabled())
 
   await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
-  const flash = starter['weird.toml'].replace(
-    '[env.prototype]\n',
-    '[env.prototype]\nboot = "ag32-usb"\n',
-  )
   await source(p, `${flash}\n[env.prototype.fabric]\npll_input = "oscillator"\n`, { paste: true })
   await p.locator('.tree').getByText('main.rs', { exact: true }).click()
   await source(

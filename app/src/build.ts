@@ -119,8 +119,8 @@ export class Compiler {
       image,
     )
     if (!result) throw Error('Compiler returned no firmware.')
-    if (python) return result
-    return { ...(await this.pair(ws, result, design, log)), silent: design.usb === false }
+    const paired = python ? result : await this.pair(ws, result, design, log)
+    return { ...paired, silent: design.usb === false }
   }
   async prepare(ws: Workspace, log: (s: string) => void) {
     await this.request(ws, log, true)
@@ -237,6 +237,8 @@ export class Compiler {
             files: inputs,
             board: design?.board ?? undefined,
             assembly: design?.assembly,
+            links: design?.links,
+            linker: design?.linker,
             clock: design?.clock_hz,
             fabric,
             elf: imported?.elf,

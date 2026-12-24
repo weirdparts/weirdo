@@ -3,6 +3,19 @@
 #include "py/objstr.h"
 #ifdef WEIRD_DIRETTA
 #include "extmod/modmachine.h"
+// The linker sets each of these to its driver, or to weird_machine_missing when
+// the circuit doesn't connect one, which leaves that driver out of the program.
+// python_links in weird-board-config lists them.
+extern const mp_obj_type_t weird_machine_uart, weird_machine_i2c, weird_machine_spi,
+    weird_machine_adc, weird_machine_pwm, weird_machine_can;
+extern const mp_obj_fun_builtin_var_t weird_machine_irq;
+static mp_obj_t missing(size_t n, const mp_obj_t *args, mp_map_t *kw) {
+    mp_raise_ValueError(MP_ERROR_TEXT("add a core for this to weird.toml"));
+}
+MP_DEFINE_CONST_FUN_OBJ_KW(weird_machine_missing, 0, missing);
+void weird_irq_missing(void) {}
+#else
+#define weird_machine_irq weird_pin_irq_obj
 #endif
 
 uint32_t weird_pin_id(mp_obj_t value) {
@@ -18,6 +31,8 @@ uint32_t weird_pin_id(mp_obj_t value) {
             }
             if (pad < 32) return pad;
         }
+        if (len == 5 && !memcmp(s, "U0_TX", 5)) return 20;
+        if (len == 5 && !memcmp(s, "U0_RX", 5)) return 21;
 #else
         if (len >= 3 && len <= 4 && s[0] == 'P' && s[1] >= 'A' && s[1] <= 'E') {
             unsigned pad = 0;
@@ -93,10 +108,10 @@ static const mp_rom_map_elem_t methods[] = {
 #ifndef WEIRD_DIRETTA
     {MP_ROM_QSTR(MP_QSTR_PULL_UP), MP_ROM_INT(1)},
     {MP_ROM_QSTR(MP_QSTR_PULL_DOWN), MP_ROM_INT(2)},
+#endif
     {MP_ROM_QSTR(MP_QSTR_IRQ_RISING), MP_ROM_INT(1)},
     {MP_ROM_QSTR(MP_QSTR_IRQ_FALLING), MP_ROM_INT(2)},
-    {MP_ROM_QSTR(MP_QSTR_irq), MP_ROM_PTR(&weird_pin_irq_obj)},
-#endif
+    {MP_ROM_QSTR(MP_QSTR_irq), MP_ROM_PTR(&weird_machine_irq)},
     {MP_ROM_QSTR(MP_QSTR_value), MP_ROM_PTR(&value_obj)},
     {MP_ROM_QSTR(MP_QSTR_on), MP_ROM_PTR(&on_obj)},
     {MP_ROM_QSTR(MP_QSTR_off), MP_ROM_PTR(&off_obj)},
@@ -121,6 +136,12 @@ static const mp_rom_map_elem_t globals[] = {
     {MP_ROM_QSTR(MP_QSTR_reset), MP_ROM_PTR(&weird_reset_obj)},
     {MP_ROM_QSTR(MP_QSTR_reset_flags), MP_ROM_PTR(&weird_reset_flags_obj)},
 #else
+    {MP_ROM_QSTR(MP_QSTR_UART), MP_ROM_PTR(&weird_machine_uart)},
+    {MP_ROM_QSTR(MP_QSTR_I2C), MP_ROM_PTR(&weird_machine_i2c)},
+    {MP_ROM_QSTR(MP_QSTR_SPI), MP_ROM_PTR(&weird_machine_spi)},
+    {MP_ROM_QSTR(MP_QSTR_ADC), MP_ROM_PTR(&weird_machine_adc)},
+    {MP_ROM_QSTR(MP_QSTR_PWM), MP_ROM_PTR(&weird_machine_pwm)},
+    {MP_ROM_QSTR(MP_QSTR_CAN), MP_ROM_PTR(&weird_machine_can)},
     {MP_ROM_QSTR(MP_QSTR_mem8), MP_ROM_PTR(&machine_mem8_obj)},
     {MP_ROM_QSTR(MP_QSTR_mem16), MP_ROM_PTR(&machine_mem16_obj)},
     {MP_ROM_QSTR(MP_QSTR_mem32), MP_ROM_PTR(&machine_mem32_obj)},

@@ -1,5 +1,7 @@
 #include "SPI.h"
-#ifdef WEIRD_SPI_SCK
+#ifdef WEIRD_DIRETTA
+WeirdSPI SPI(0);
+#elif defined(WEIRD_SPI_SCK)
 // The chip's only offered hardware SPI route; chip select stays with the sketch.
 WeirdSPI SPI(1, WEIRD_SPI_SCK, WEIRD_SPI_MOSI, WEIRD_SPI_MISO);
 #else

@@ -20,8 +20,16 @@ Run `weirdo init sketch --board diretta --runtime arduino`, enter the
 serial input. Use `LED_BUILTIN` for D2. To use IO7, add `p1 = "IO7"` beside
 `p0 = "IO18"` in the `lights` circuit and call `pinMode(7, OUTPUT)`.
 
-Diretta provides digital input and output, timing, and USB Serial. The
-analog, bus, interrupt and storage examples below apply to other chips.
+`Serial1`, `SPI`, `Wire`, `CAN`, `analogWrite`, `analogRead` and
+`attachInterrupt` each work with a core that you add to `weird.toml`. See the
+[list of cores](https://docs.weirdware.net/hal/ag32/#in-arduino-and-micropython).
+The circuit chooses the pins of a bus, so sketches don't call `setPins`.
+
+`CAN` follows [Arduino's CAN interface](https://docs.arduino.cc/learn/communication/can/).
+`CAN.loopback(true)` also receives the frames that the board sends, and needs no
+second device. A transceiver, or a wire between the two pins, must return them.
+
+The storage, touch and power examples below apply to other chips.
 
 ## Create a project
 

@@ -9,7 +9,7 @@
 /*
  Experimental ABI revision. Check for exact equality before using other calls.
  */
-#define WEIRD_ABI_VERSION 9
+#define WEIRD_ABI_VERSION 10
 
 /*
  Operation completed.
@@ -70,6 +70,21 @@
  A bounded hardware operation exceeded its deadline.
  */
 #define WEIRD_TIMEOUT 11
+
+/*
+ Diretta: use the pins that the circuit gives the peripheral.
+ */
+#define WEIRD_PIN_ANY 4294967295
+
+/*
+ WeirdCanFrame.flags bit: the identifier has 29 bits instead of 11.
+ */
+#define WEIRD_CAN_EXTENDED 1
+
+/*
+ WeirdCanFrame.flags bit: a request for data, which carries none.
+ */
+#define WEIRD_CAN_REMOTE 2
 
 /*
  Digital input without a pull resistor.
@@ -241,6 +256,28 @@ typedef struct {
    */
   uint32_t value;
 } WeirdResult;
+
+/*
+ One CAN frame.
+ */
+typedef struct {
+  /*
+   11-bit identifier, or 29-bit with WEIRD_CAN_EXTENDED.
+   */
+  uint32_t id;
+  /*
+   WEIRD_CAN_* bits.
+   */
+  uint32_t flags;
+  /*
+   Bytes of data, 0 to 8.
+   */
+  uint32_t len;
+  /*
+   Data; bytes past len are zero.
+   */
+  uint8_t data[8];
+} WeirdCanFrame;
 
 /*
  Installed display dimensions, or zero dimensions on error.
@@ -568,6 +605,38 @@ WeirdResult weird_uart_read(uint32_t handle, uint8_t *data, uint32_t len);
  Poll TX completion for a general UART; console handles are rejected.
  */
 uint32_t weird_uart_flush(uint32_t handle);
+
+/*
+ Acquire a CAN controller at a bit rate of 5000 to 1000000. It receives
+ every frame. Only Diretta has one, index 0, with a `can0` core.
+ */
+WeirdResult weird_can_open(uint32_t index, uint32_t bitrate);
+
+/*
+ Queue a frame. WEIRD_WOULD_BLOCK while the previous one is still being sent.
+ # Safety
+ frame must point to a readable WeirdCanFrame.
+ */
+uint32_t weird_can_send(uint32_t handle, const WeirdCanFrame *frame);
+
+/*
+ Take the next received frame, or WEIRD_WOULD_BLOCK. The controller holds 64
+ bytes of frames and drops new ones when it is full.
+ # Safety
+ frame must point to a writable WeirdCanFrame.
+ */
+uint32_t weird_can_receive(uint32_t handle, WeirdCanFrame *frame);
+
+/*
+ With on=1, a frame needs no other node and is received by this one too.
+ */
+uint32_t weird_can_self_test(uint32_t handle, uint32_t on);
+
+/*
+ Receive errors in bits 0 to 7, transmit errors in bits 8 to 15, and bit 16
+ once too many errors have taken the controller off the bus.
+ */
+WeirdResult weird_can_errors(uint32_t handle);
 
 /*
  Copy little-endian RGB565 pixels into the owned back buffer, clipping at its

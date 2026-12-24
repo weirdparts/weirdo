@@ -106,7 +106,7 @@ pub(super) fn check_clock(fabric: &Fabric) -> Result<()> {
             );
             ensure!(
                 clock_hz(fabric) == 10_000_000,
-                "the two-pin clock profile requires a 10 MHz system clock"
+                "two external clocks need a 10 MHz system clock, so remove usb0"
             );
         }
         if let Some(enable) = &clock.enable {

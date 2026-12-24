@@ -121,6 +121,10 @@ export type Circuit = {
   board?: string | null
   /** What the runtime of a sketch or Python reads instead. */
   assembly?: string | null
+  /** Linker symbols that choose MicroPython's drivers. */
+  links?: string[] | null
+  /** The memory layout, with each driver where there is room. */
+  linker?: string | null
   clock_hz?: number
   /** The circuit has USB, for Serial and automatic uploads. */
   usb?: boolean

@@ -22,6 +22,7 @@ extern const mp_obj_type_t weird_storage_type;
 extern void weird_micropython_sweep_all(void);
 extern void weird_pin_irq_poll(void);
 extern void weird_timer_poll(void);
+extern void weird_irq_poll(void);
 
 #if WEIRD_BOARD_MODULE
 static void mount_storage(void) {
@@ -70,6 +71,9 @@ void weird_micropython_poll(void) {
     #if WEIRD_BOARD_MODULE
     weird_pin_irq_poll();
     weird_timer_poll();
+    #elif defined(WEIRD_DIRETTA)
+    weird_irq_poll();
+    if (!console) return;
     #endif
     uint8_t bytes[32];
     // Bounded work, including when a host sends continuously. Poll through the
@@ -112,7 +116,8 @@ _Noreturn void weird_foreign_main(void) {
     mp_cstack_init_with_sp_here(15 * 1024);
     for (;;) {
         WeirdResult opened = weird_console_open();
-        if (opened.status != WEIRD_OK) fail();
+        // A Diretta circuit without USB has no console. The program still runs.
+        if (opened.status != WEIRD_OK && opened.status != WEIRD_BUSY) fail();
         console = opened.value;
         gc_init(heap, heap + sizeof(heap));
         mp_init();
@@ -179,7 +184,7 @@ int mp_hal_stdin_rx_chr(void) {
 }
 
 mp_uint_t mp_hal_stdout_tx_strn(const char *bytes, size_t length) {
-    size_t sent = 0;
+    size_t sent = console ? 0 : length;
     while (sent < length) {
         size_t remaining = length - sent;
         uint32_t chunk = remaining > 4096 ? 4096 : remaining;

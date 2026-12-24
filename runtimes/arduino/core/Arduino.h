@@ -64,3 +64,31 @@ class WeirdConsoleSerial final : public arduino::HardwareSerial {
     }
 };
 extern WeirdConsoleSerial Serial;
+
+#ifdef WEIRD_DIRETTA
+// The processor's UART n, on the pins of the project's `uartn` core. Received
+// bytes wait in a 128-byte buffer.
+class WeirdUartSerial final : public arduino::HardwareSerial {
+    uint32_t index, handle = 0;
+    int pending = -1;
+
+  public:
+    explicit WeirdUartSerial(uint32_t uart) : index(uart) {}
+    WeirdUartSerial(const WeirdUartSerial &) = delete;
+    WeirdUartSerial &operator=(const WeirdUartSerial &) = delete;
+    void begin(unsigned long baud) override;
+    void begin(unsigned long baud, uint16_t config) override;
+    void end() override;
+    int available() override;
+    int peek() override;
+    int read() override;
+    void flush() override;
+    size_t write(uint8_t byte) override;
+    using arduino::Print::write;
+    operator bool() override {
+        return handle != 0;
+    }
+};
+extern WeirdUartSerial Serial0, Serial1, Serial2, Serial3, Serial4;
+constexpr pin_size_t U0_TX = 20, U0_RX = 21;
+#endif

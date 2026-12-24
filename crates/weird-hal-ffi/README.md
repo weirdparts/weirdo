@@ -32,7 +32,7 @@ runtime's existing startup and interrupt ownership.
 
 Link the generated [weird_hal.h](include/weird_hal.h) with the matching Rust
 static archive. Check `weird_abi_version() == WEIRD_ABI_VERSION` before other calls.
-ABI revision 9 is experimental and requires an exact match. C and C++ callers
+ABI revision 10 is experimental and requires an exact match. C and C++ callers
 get fixed-width integer statuses, integer handles and `repr(C)` result records.
 
 A console polling loop looks like this:

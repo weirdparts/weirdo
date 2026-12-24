@@ -174,8 +174,8 @@ pub fn validate_board(b: &Board) -> Result<()> {
     Ok(())
 }
 
-/// Resolve physical IO numbers for the Arduino and MicroPython GPIO bank.
-pub fn runtime_pins(r: &Resolved) -> Result<[u8; 8]> {
+/// What the circuit connects for Arduino and MicroPython.
+pub fn runtime_connections(r: &Resolved) -> Result<Vec<[u32; 6]>> {
     ensure!(
         matches!(r.boot.as_str(), BOOT_USB | BOOT_USB_PACKED) && r.runtime == "none",
         "This runtime needs the saved USB slot. Use weirdo flash"
@@ -184,24 +184,41 @@ pub fn runtime_pins(r: &Resolved) -> Result<[u8; 8]> {
         .fabric
         .as_ref()
         .ok_or_else(|| anyhow::anyhow!("missing Diretta fabric"))?;
-    ensure!(
-        fabric.cores.get("usb").and_then(|c| c.core.as_deref()) == Some("usb0"),
-        "keep the usb circuit for Serial and automatic uploads"
-    );
-    let gpio = fabric
-        .cores
-        .get("lights")
-        .filter(|c| c.core.as_deref() == Some("gpio"))
-        .ok_or_else(|| anyhow::anyhow!("This runtime requires a gpio core named lights"))?;
-    let mut pads = [255; 8];
-    for (i, pad) in pads.iter_mut().enumerate() {
-        if let Some(pin) = gpio.pins.get(&format!("p{i}")) {
-            validate_pin(pin)?;
-            *pad = pin[2..].parse()?;
-        }
-    }
-    ensure!(pads.contains(&18), "keep IO18 in the lights bank for D2");
-    Ok(pads)
+    crate::fabric::connections(fabric)
+}
+
+/// Linker symbols that give MicroPython's `machine` module the drivers for
+/// what the circuit connects, and no others. See `runtimes/micropython/pin.c`.
+pub fn python_links(r: &Resolved) -> Result<Vec<String>> {
+    let kinds: BTreeSet<u32> = runtime_connections(r)?
+        .iter()
+        .map(|c| c[0] & 0xff)
+        .collect();
+    let links: [(&str, &str, &[u32]); 10] = [
+        ("machine_irq", "pin_irq_obj", &[0, 1]),
+        ("irq_poll", "pin_irq_poll", &[0, 1]),
+        ("irq_reset", "pin_irq_reset", &[0, 1]),
+        ("irq_detach", "pin_irq_detach", &[0, 1]),
+        ("machine_uart", "uart_type", &[2]),
+        ("machine_spi", "hardware_spi_type", &[3]),
+        ("machine_i2c", "i2c_type", &[4]),
+        ("machine_pwm", "pwm_type", &[5, 6]),
+        ("machine_adc", "adc_type", &[7]),
+        ("machine_can", "can_type", &[8]),
+    ];
+    Ok(links
+        .iter()
+        .map(|(name, driver, wanted)| {
+            let driver = if wanted.iter().any(|kind| kinds.contains(kind)) {
+                driver
+            } else if name.starts_with("irq") {
+                "irq_missing"
+            } else {
+                "machine_missing"
+            };
+            format!("weird_{name}=weird_{driver}")
+        })
+        .collect())
 }
 
 pub fn validate_resolved(r: &Resolved) -> Result<()> {
@@ -220,7 +237,7 @@ pub fn validate_resolved(r: &Resolved) -> Result<()> {
             r.memory.stack_size >= 16384,
             "Diretta MicroPython needs a 16 KiB stack"
         );
-        runtime_pins(r)?;
+        runtime_connections(r)?;
     }
     if r.boot == BOOT_LOADER {
         ensure!(
@@ -232,14 +249,8 @@ pub fn validate_resolved(r: &Resolved) -> Result<()> {
         );
     }
     ensure!(
-        r.runtime == "none"
-            || (r.runtime == "embassy"
-                && r.boot == BOOT_USB
-                && r.fabric
-                    .as_ref()
-                    .is_some_and(|f| crate::fabric::clock_hz(f) == 20_000_000
-                        && f.cores.values().any(|c| c.core.as_deref() == Some("usb0")))),
-        "Embassy on Diretta requires a 20 MHz USB fabric and saved program. Use weirdo flash, the SRAM slot is only 8 KiB"
+        r.runtime == "none" || (r.runtime == "embassy" && r.boot == BOOT_USB && r.fabric.is_some()),
+        "Embassy on Diretta needs a saved program with a circuit. Use weirdo flash, because a RAM program only has 8 KiB"
     );
     ensure!(
         r.flash.is_none(),
@@ -259,10 +270,6 @@ pub fn validate_resolved(r: &Resolved) -> Result<()> {
     );
     if let Some(fabric) = &r.fabric {
         fabric.validate()?;
-        ensure!(
-            fabric.external_clock.is_none() || matches!(r.boot.as_str(), BOOT | BOOT_USB_SRAM),
-            "external_clock only works in programs that run from RAM. Use weirdo run"
-        );
         // The host stages the fabric image in SRAM under the stack.
         ensure!(
             in_flash(&r.boot)
@@ -275,6 +282,44 @@ pub fn validate_resolved(r: &Resolved) -> Result<()> {
     Ok(())
 }
 
+/// MicroPython's drivers that don't fit in the second slot with the
+/// interpreter, and go in the first one with the project's files.
+fn near_drivers(r: &Resolved) -> Result<Vec<&'static str>> {
+    // What the interpreter leaves free with the browser's linker, in bytes, less
+    // a margin. The desktop's leaves 800 more.
+    const ROOM: u32 = 4500;
+    const CAPTURE: u32 = 700;
+    // Measured bytes that always stay with the interpreter, bytes that can
+    // move, and the kinds of connection that need the driver.
+    const DRIVERS: [(&str, u32, u32, &[u32]); 6] = [
+        ("uart", 1680, 920, &[2]),
+        ("spi", 80, 1900, &[3]),
+        ("i2c", 580, 2500, &[4]),
+        ("pwm", 1070, 1480, &[5, 6]),
+        ("adc", 250, 520, &[7]),
+        ("can", 790, 1660, &[8]),
+    ];
+    let connections = runtime_connections(r)?;
+    let used: Vec<_> = DRIVERS
+        .iter()
+        .filter(|(.., kinds)| connections.iter().any(|c| kinds.contains(&(c[0] & 0xff))))
+        .collect();
+    let capture = r.fabric.as_ref().is_some_and(|f| f.capture.is_some());
+    let fixed = used.iter().map(|(_, stays, ..)| stays).sum::<u32>();
+    let room = ROOM.saturating_sub(fixed + if capture { CAPTURE } else { 0 });
+    // Bit n puts driver n with the interpreter. Fill that slot first.
+    let size = |far: u32| -> u32 {
+        let far = used.iter().enumerate().filter(|(n, _)| far >> n & 1 != 0);
+        far.map(|(_, (_, _, moves, _))| moves).sum()
+    };
+    let far = (0..1 << used.len())
+        .filter(|&far| size(far) <= room)
+        .max_by_key(|&far| size(far))
+        .unwrap_or_default();
+    let near = used.iter().enumerate().filter(|(n, _)| far >> n & 1 == 0);
+    Ok(near.map(|(_, (name, ..))| *name).collect())
+}
+
 /// Program in main flash, data and BSS in SRAM above the diagnostic mailbox,
 /// stack at the top of SRAM. `.eh_frame` only stays in the file, where a
 /// debugger finds the callers of a function with it.
@@ -283,20 +328,24 @@ fn flash_linker(r: &Resolved) -> Result<String> {
     let start = application_start(r);
     let ram = data_start(r);
     let (segment, region, code, extra) = if r.boot == BOOT_USB_PACKED {
+        let near: String = near_drivers(r)?
+            .iter()
+            .map(|name| format!(" *(.text.weird_driver_{name})"))
+            .collect();
         (
             " vm PT_LOAD;",
             format!(
                 "  VM (rx) : ORIGIN = {USB_FABRIC:#x}, LENGTH = {:#x}\n",
                 crate::fabric::IMAGE_BYTES
             ),
-            "",
+            near,
             "  .vm : { *(.text*) *(.usb_service) . = ALIGN(4); } > VM :vm\n",
         )
     } else {
-        ("", "".into(), "*(.text*) *(.usb_service)", "")
+        ("", "".into(), "*(.text*) *(.usb_service)".to_owned(), "")
     };
     Ok(format!(
-        "ENTRY(_start)\nPHDRS {{ text PT_LOAD; data PT_LOAD; bss PT_LOAD;{segment} }}\nMEMORY {{\n{region}  FLASH (rx) : ORIGIN = {start:#x}, LENGTH = {:#x}\n  SRAM (rwx) : ORIGIN = {ram:#x}, LENGTH = {:#x}\n}}\nSECTIONS {{\n  .text : {{ KEEP(*(.text.start)) KEEP(*(.weirdo.board)) {code} *(.rodata*) *(.srodata*) . = ALIGN(4); PROVIDE_HIDDEN(__preinit_array_start = .); KEEP(*(.preinit_array)) PROVIDE_HIDDEN(__preinit_array_end = .); PROVIDE_HIDDEN(__init_array_start = .); KEEP(*(SORT(.init_array.*))) KEEP(*(.init_array)) PROVIDE_HIDDEN(__init_array_end = .); }} > FLASH :text\n{extra}  .data : {{ __data_start = .; *(.data*) *(.sdata*) . = ALIGN(4); __data_end = .; }} > SRAM AT > FLASH :data\n  __data_load_start = LOADADDR(.data);\n  .bss (NOLOAD) : {{ __bss_start = .; *(.bss*) *(.sbss*) *(COMMON) . = ALIGN(4); __bss_end = .; }} > SRAM :bss\n  .eh_frame 0 (INFO) : {{ KEEP(*(.eh_frame .eh_frame.*)) }}\n  /DISCARD/ : {{ *(.eh_frame_hdr) }}\n  __global_pointer$ = MIN(__data_start + 0x800, MAX(__data_start + 0x800, __bss_end - 0x800));\n  __stack_top = {top:#x};\n  __stack_bottom = __stack_top - {};\n}}\n{HOOKS}ASSERT(_start == {start:#x}, \"AG32 entry must be the flash base\")\nASSERT(__bss_end <= __stack_bottom, \"AG32 BSS overlaps the stack\")\n",
+        "ENTRY(_start)\nPHDRS {{ text PT_LOAD; data PT_LOAD; bss PT_LOAD;{segment} }}\nMEMORY {{\n{region}  FLASH (rx) : ORIGIN = {start:#x}, LENGTH = {:#x}\n  SRAM (rwx) : ORIGIN = {ram:#x}, LENGTH = {:#x}\n}}\nSECTIONS {{\n  .text : {{ KEEP(*(.text.start)) KEEP(*(.weirdo.board)) {code} *(.rodata*) *(.srodata*) . = ALIGN(4); PROVIDE_HIDDEN(__preinit_array_start = .); KEEP(*(.preinit_array)) PROVIDE_HIDDEN(__preinit_array_end = .); PROVIDE_HIDDEN(__init_array_start = .); KEEP(*(SORT(.init_array.*))) KEEP(*(.init_array)) PROVIDE_HIDDEN(__init_array_end = .); }} > FLASH :text\n{extra}  .data : {{ __data_start = .; *(.data*) *(.sdata*) *(.got*) . = ALIGN(4); __data_end = .; }} > SRAM AT > FLASH :data\n  __data_load_start = LOADADDR(.data);\n  .bss (NOLOAD) : {{ __bss_start = .; *(.bss*) *(.sbss*) *(COMMON) . = ALIGN(4); __bss_end = .; }} > SRAM :bss\n  .eh_frame 0 (INFO) : {{ KEEP(*(.eh_frame .eh_frame.*)) }}\n  /DISCARD/ : {{ *(.eh_frame_hdr) }}\n  __global_pointer$ = MIN(__data_start + 0x800, MAX(__data_start + 0x800, __bss_end - 0x800));\n  __stack_top = {top:#x};\n  __stack_bottom = __stack_top - {};\n}}\n{HOOKS}ASSERT(_start == {start:#x}, \"AG32 entry must be the flash base\")\nASSERT(__bss_end <= __stack_bottom, \"AG32 BSS overlaps the stack\")\n",
         application_size(r),
         top - ram,
         r.memory.stack_size
@@ -359,8 +408,13 @@ pub fn board_source(r: &Resolved, identity: bool) -> Result<String> {
             bytes
         )?;
     }
-    if let Ok(pads) = runtime_pins(r) {
-        writeln!(s, "pub const RUNTIME_PADS: [u8; 8] = {pads:?};")?;
+    if let (Ok(connections), Some(fabric)) = (runtime_connections(r), &r.fabric) {
+        writeln!(
+            s,
+            "pub const CONNECTIONS: &[[u32; 6]] = &{connections:?};\npub fn runtime_usb(_fabric: Fabric) -> Option<weird_hal::chip::usb::UsbSerial> {{ {} }}",
+            crate::fabric::usb_core(fabric)
+                .map_or("None".to_owned(), |name| format!("Some(_fabric.{name})"))
+        )?;
     }
     match &r.fabric {
         Some(fabric) => s.push_str(&crate::fabric::board_source_for_boot(

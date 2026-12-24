@@ -244,7 +244,8 @@ function packedCircuit(tools, fabric, log) {
   return text;
 }
 
-async function freeze(tools, files, log, { assembly, fabric = tools.fabric }) {
+async function freeze(tools, files, log, settings) {
+  const { assembly, links, linker, fabric = tools.fabric } = settings;
   const start = performance.now();
   const board = await assembleBoard(
     tools,
@@ -276,6 +277,12 @@ async function freeze(tools, files, log, { assembly, fabric = tools.fabric }) {
         "sdk/link.x",
         "-o",
         "app.elf",
+        // The drivers of the machine module that this circuit needs.
+        ...links.flatMap((link) => [
+          "-u",
+          link.split("=")[1],
+          "--defsym=" + link,
+        ]),
         "sdk/runtime.o",
         "--whole-archive",
         "sdk/core.a",
@@ -284,13 +291,20 @@ async function freeze(tools, files, log, { assembly, fabric = tools.fabric }) {
         "board.o",
         "sdk/builtins.a",
       ],
-      { ...tools.objects, "frozen.o": obj, "board.o": board },
+      {
+        ...tools.objects,
+        "sdk/link.x": linker,
+        "frozen.o": obj,
+        "board.o": board,
+      },
       "app.elf",
       read,
     )
     .catch((error) => {
       if (!full) throw error;
-      throw Error("The circuit and Python files don't fit together.");
+      throw Error(
+        "The circuit, its drivers and the Python files don't fit together.",
+      );
     });
   const result = await checked(tools, elf, log, start, false);
   if (!result.packed) throw Error("Expected both MicroPython slots");

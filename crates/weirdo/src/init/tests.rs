@@ -683,22 +683,21 @@ fn diretta_runtimes_preserve_boot_and_usb() {
             assert_eq!(resolved.target(), "riscv32imc-unknown-none-elf");
         }
         if selection.runtime.foreign() {
-            assert_eq!(ag32::runtime_pins(&resolved).unwrap()[0], 18);
+            let lights = ag32::runtime_connections(&resolved).unwrap()[0];
+            assert_eq!(lights, [0, 0x6000_0000, 0xffff_ff12, !0, !0, !0]);
             let mut extra = resolved.clone();
-            let bank = extra
-                .fabric
-                .as_mut()
-                .unwrap()
-                .cores
-                .get_mut("lights")
-                .unwrap();
+            let cores = &mut extra.fabric.as_mut().unwrap().cores;
+            let bank = cores.get_mut("lights").unwrap();
             bank.pins.insert("p7".into(), "IO7".into());
             assert_eq!(
-                ag32::runtime_pins(&extra).unwrap(),
-                [18, 255, 255, 255, 255, 255, 255, 7]
+                ag32::runtime_connections(&extra).unwrap()[0][3],
+                0x07ff_ffff
             );
             extra.fabric.as_mut().unwrap().cores.remove("lights");
-            assert!(ag32::runtime_pins(&extra).is_err());
+            assert_eq!(
+                ag32::runtime_connections(&extra).unwrap(),
+                Vec::<[u32; 6]>::new()
+            );
             crate::foreign::validate(&crate::project::Project {
                 root: root.into(),
                 name,
@@ -722,9 +721,12 @@ fn diretta_runtimes_preserve_boot_and_usb() {
         assert!(debugged.debug().is_err());
         config.boot = ag32::BOOT_USB_SRAM.into();
         assert!(weird_board_config::resolve(root, &config).is_err());
-        config.boot = ag32::BOOT_USB.into();
-        config.fabric.as_mut().unwrap().cores.remove("usb");
-        assert!(weird_board_config::resolve(root, &config).is_err());
+        config.boot = debugged.resolved.boot.clone();
+        // Every runtime also works without USB, at a clock that USB can't use.
+        let fabric = config.fabric.as_mut().unwrap();
+        fabric.cores.remove("usb");
+        fabric.clock_mhz = Some(124);
+        weird_board_config::resolve(root, &config).unwrap();
         assert!(
             resolve(
                 &[

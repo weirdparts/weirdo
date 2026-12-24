@@ -51,6 +51,16 @@ fn external_clock_is_autonomous_and_reserves_its_pad() {
     );
     let board = board_source(&fabric, 0x20002000, 115200).unwrap();
     assert!(board.contains("CORE_CLOCK_HZ: u32 = 500000"));
+    // USB needs the PLL, which keeps running, and nothing in the circuit.
+    let mut usb = fabric.clone();
+    let port = parse("[cores.usb]\ncore = \"usb0\"\n");
+    usb.cores.extend(port.cores);
+    let generated = design(&usb).unwrap();
+    assert!(generated.usb && !generated.verilog.contains("weird_usb0"));
+    assert_eq!(generated.clock_mhz, 20);
+    assert_eq!(usb_core(&usb), Some("usb"));
+    usb.cores.remove("count");
+    assert!(design(&usb).is_err());
     let mut bad = fabric.clone();
     bad.cores.get_mut("count").unwrap().registers = 1;
     assert!(design(&bad).is_err());
@@ -838,4 +848,25 @@ fn a_capture_that_cannot_work_says_why() {
             .to_string()
             .contains("Add a core with core = \"usb0\"")
     );
+}
+
+#[test]
+fn arduino_and_python_get_a_list_of_what_the_circuit_connects() {
+    let fabric = parse(
+        "[cores.bus]\ncore = \"spi\"\npins = { sck = \"IO9\", mosi = \"IO10\" }\n[cores.link]\ncore = \"uart1\"\npins = { tx = \"U0_TX\", rx = \"U0_RX\" }\n[cores.motor]\ncore = \"gptimer4\"\npins = { ch1 = \"IO12\" }\n[cores.more]\ncore = \"gpio\"\npins = { p0 = \"IO1\" }\n[cores.port]\ncore = \"gpio1\"\npins = { o0 = \"IO19\", i1 = \"IO26\" }\n",
+    );
+    const NONE: u32 = u32::MAX;
+    assert_eq!(
+        connections(&fabric).unwrap(),
+        [
+            // An unused MISO reads 0.
+            [0x0003_0003, 0x6000_0000, 0xffff_0a09, NONE, NONE, NONE],
+            [0x0005_0102, 0, 0xff15_ff14, NONE, NONE, NONE],
+            [0, 0x6000_0100, 0xffff_ff01, NONE, NONE, NONE],
+            [0x0002_0406, 0, 0xffff_0cff, NONE, NONE, NONE],
+            [0x0201_0101, 0, 0xffff_ff13, NONE, 0xffff_1aff, NONE],
+        ]
+    );
+    assert!(design(&fabric).unwrap().verilog.contains(".miso(1'b0)"));
+    assert_eq!(usb_core(&fabric), None);
 }

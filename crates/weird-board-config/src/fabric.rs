@@ -50,7 +50,7 @@ pub use verilog::{Design, Part, design};
 
 mod rust;
 pub(crate) use rust::board_source_for_boot;
-pub use rust::{Start, addresses, board_source, starts, uses_jtag_pins};
+pub use rust::{Start, addresses, board_source, connections, starts, usb_core, uses_jtag_pins};
 
 #[cfg(test)]
 mod tests;

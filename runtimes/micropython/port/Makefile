@@ -18,6 +18,9 @@ AS = $(CC)
 SIZE = $(LLVM_BIN)/llvm-size
 TARGET_FLAGS ?= --target=riscv32-unknown-none-elf -march=rv32imac -mabi=ilp32 -mcmodel=medany
 CFLAGS += $(TARGET_FLAGS)
+ifeq ($(DIRETTA),1)
+CFLAGS += -msave-restore
+endif
 ifneq ($(BOARD_HEADER),)
 CFLAGS += -include $(BOARD_HEADER)
 endif

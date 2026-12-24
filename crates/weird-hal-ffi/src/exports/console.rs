@@ -161,6 +161,10 @@ fn flush(handle: u32, serial: bool) -> u32 {
 /// Acquire a non-console UART at 8N1. Pins use the GPIO pad-ID encoding.
 /// The HAL validates supported pin pairs and baud rates; failed opens return
 /// every reservation. Close discards pending traffic and frees pads/controller.
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_uart")
+)]
 #[unsafe(no_mangle)]
 pub extern "C" fn weird_uart_open(index: u32, tx: u32, rx: u32, baud: u32) -> WeirdResult {
     result(with(|s| {
@@ -174,6 +178,10 @@ pub extern "C" fn weird_uart_open(index: u32, tx: u32, rx: u32, baud: u32) -> We
 /// Console handles are rejected; no buffer is retained.
 /// # Safety
 /// `data` must satisfy the complete pointer contract of weird_console_write.
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_uart")
+)]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn weird_uart_write(handle: u32, data: *const u8, len: u32) -> WeirdResult {
     // SAFETY: identical buffer contract, forwarded unchanged.
@@ -183,12 +191,20 @@ pub unsafe extern "C" fn weird_uart_write(handle: u32, data: *const u8, len: u32
 /// Console handles are rejected; no buffer is retained.
 /// # Safety
 /// `data` must satisfy the complete pointer contract of weird_console_read.
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_uart")
+)]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn weird_uart_read(handle: u32, data: *mut u8, len: u32) -> WeirdResult {
     // SAFETY: identical buffer contract, forwarded unchanged.
     unsafe { read(handle, data, len, true) }
 }
 /// Poll TX completion for a general UART; console handles are rejected.
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_uart")
+)]
 #[unsafe(no_mangle)]
 pub extern "C" fn weird_uart_flush(handle: u32) -> u32 {
     flush(handle, true)

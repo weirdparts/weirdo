@@ -12,6 +12,9 @@ extern "C" void weirdWireTargetBegin(TwoWire *wire, uint8_t address) {
 #endif
 #if !defined(WEIRD_CH32)
 TwoWire Wire;
+#ifdef WEIRD_DIRETTA
+TwoWire Wire1(1);
+#endif
 #elif defined(WEIRD_CH32_I2C) && defined(WEIRD_I2C_SCL)
 // CH32X035 I2C1, on the route the board definition declares in [buses.i2c1].
 TwoWire Wire(1, WEIRD_I2C_SCL, WEIRD_I2C_SDA);

@@ -1082,7 +1082,7 @@ fn resolve_with(
             ),
             "use weirdo flash with the matching Diretta runtime layout"
         );
-        ag32::runtime_pins(&r)?;
+        ag32::runtime_connections(&r)?;
     }
     ensure!(
         !ch32::is_chip(&r.board.chip) || environment.experimental,

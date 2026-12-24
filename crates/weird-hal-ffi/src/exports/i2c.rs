@@ -4,6 +4,10 @@ use super::*;
 /// D121 temporarily borrows the owned bus pads as open-drain GPIO at <=100 kHz;
 /// stretching is bounded by 100 ms. CH32X035 probes through the controller.
 /// Aborts an earlier held sequence first.
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_i2c")
+)]
 #[unsafe(no_mangle)]
 pub extern "C" fn weird_i2c_probe(handle: u32, address: u32) -> u32 {
     if address > 127 {
@@ -28,6 +32,10 @@ pub extern "C" fn weird_i2c_probe(handle: u32, address: u32) -> u32 {
 /// Acquire a seven-bit I2C master at 100000 or 400000 Hz. CH32X035C8T6 offers
 /// index 1 on PA10/PA11 or PA13/PA14 (SCL/SDA); CH32X035G8U6 has no route.
 /// The controller and pins must not be owned by touch or another handle.
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_i2c")
+)]
 #[unsafe(no_mangle)]
 pub extern "C" fn weird_i2c_open(index: u32, scl: u32, sda: u32, frequency: u32) -> WeirdResult {
     #[cfg(not(feature = "i2c"))]
@@ -57,6 +65,10 @@ pub extern "C" fn weird_i2c_open(index: u32, scl: u32, sda: u32, frequency: u32)
 /// writable bytes in their respective allocations. The ranges must not overlap
 /// each other, Rust-owned state, or registers, and must be exclusively accessible
 /// for this call. Pointer-shape checks cannot establish foreign memory validity.
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_i2c")
+)]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn weird_i2c_segment(
     handle: u32,
@@ -117,6 +129,10 @@ pub unsafe extern "C" fn weird_i2c_segment(
 }
 
 /// Abort a held I2C sequence without relinquishing its pins or handle.
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_i2c")
+)]
 #[unsafe(no_mangle)]
 pub extern "C" fn weird_i2c_cancel(handle: u32) -> u32 {
     #[cfg(not(feature = "i2c"))]
@@ -137,6 +153,10 @@ pub extern "C" fn weird_i2c_cancel(handle: u32) -> u32 {
 
 /// Change I2C frequency: 100000 or 400000 Hz. An unfinished held
 /// sequence is aborted before reconfiguration. Invalid speed preserves state.
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_i2c")
+)]
 #[unsafe(no_mangle)]
 pub extern "C" fn weird_i2c_set_frequency(handle: u32, hz: u32) -> u32 {
     #[cfg(not(feature = "i2c"))]

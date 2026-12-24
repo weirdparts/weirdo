@@ -76,6 +76,58 @@ pub fn starts(fabric: &Fabric, baud: u32) -> Result<Vec<Start>> {
     Ok(out)
 }
 
+/// What Arduino and MicroPython reach through the circuit, one entry per core:
+/// its kind, number and used lanes, the address of its registers, and the pin
+/// on each lane, 255 for none. `weird-hal-ffi` reads these words.
+pub fn connections(fabric: &Fabric) -> Result<Vec<[u32; 6]>> {
+    let mut out = Vec::new();
+    for instance in instances(fabric)? {
+        let (kind, number) = match instance.handle {
+            Handle::Gpio => (0, instance.irq.unwrap_or_default() as u8),
+            Handle::Port(n) => (1, n),
+            Handle::Uart(n) => (2, n),
+            Handle::FabricSpi => (3, 0),
+            Handle::I2c(n) => (4, n),
+            Handle::Pwm => (5, 0),
+            Handle::Timer(n) => (6, n),
+            Handle::Adc(n) => (7, n),
+            Handle::Can => (8, 0),
+            _ => continue,
+        };
+        let library = LIBRARY.iter().find(|l| l.handle == instance.handle);
+        let library = library.expect("the core is in the library");
+        let pins = &fabric.cores[instance.name].pins;
+        let mut pads = [255; 16];
+        for (pad, port) in pads.iter_mut().zip(
+            library
+                .outputs
+                .iter()
+                .chain(library.inputs)
+                .chain(library.inouts),
+        ) {
+            if let Some(pin) = pins.get(*port) {
+                *pad = package_pin(pin)? as u8;
+            }
+        }
+        let base = instance
+            .slot
+            .map_or(0, |slot| BUS_BASE + slot as u32 * CORE_SPAN);
+        let lanes = timer_lanes(library, pins) << 16;
+        let mut words = [kind | u32::from(number) << 8 | lanes, base, 0, 0, 0, 0];
+        for (word, pads) in words[2..].iter_mut().zip(pads.chunks_exact(4)) {
+            *word = u32::from_le_bytes(pads.try_into()?);
+        }
+        out.push(words);
+    }
+    Ok(out)
+}
+
+/// The field of `Fabric` with the USB port, if the circuit has it.
+pub fn usb_core(fabric: &Fabric) -> Option<&str> {
+    let mut cores = fabric.cores.iter();
+    cores.find_map(|(name, core)| (core.core.as_deref() == Some("usb0")).then_some(name.as_str()))
+}
+
 /// `board.rs` items for a fabric: the handles and the `init()` that loads it.
 pub fn board_source(fabric: &Fabric, image: u32, baud: u32) -> Result<String> {
     board_source_for_boot(fabric, Some(image), baud, false)
@@ -87,9 +139,13 @@ pub(crate) fn board_source_for_boot(
     baud: u32,
     usb_app: bool,
 ) -> Result<String> {
-    let start = match image {
-        Some(address) => format!("start({address:#x} as *const u32"),
-        None => "start_from_words(weird_flash_protocol::fabric::unpack(include_bytes!(env!(\"WEIRDO_PACKED_FABRIC\")))".to_owned(),
+    let (start, separate) = match image {
+        Some(address) => (format!("start({address:#x} as *const u32"), ""),
+        // Unpacking takes 4 KiB of stack, which the caller gets back.
+        None => (
+            "start_from_words(weird_flash_protocol::fabric::unpack(include_bytes!(env!(\"WEIRDO_PACKED_FABRIC\")))".to_owned(),
+            "#[inline(never)]\n",
+        ),
     };
     let instances = instances(fabric)?;
     let mut fields = String::new();
@@ -124,6 +180,13 @@ pub(crate) fn board_source_for_boot(
                 } else {
                     format!("weird_hal::chip::spi::Spi{n}::new()")
                 },
+            ),
+            Handle::FabricSpi => (
+                "weird_hal::chip::fabric::Spi".to_owned(),
+                format!(
+                    "weird_hal::chip::fabric::Spi::at({:#x}, CORE_CLOCK_HZ)",
+                    address()?
+                ),
             ),
             Handle::I2c(n) => (
                 format!("weird_hal::chip::i2c::I2c{n}"),
@@ -247,6 +310,6 @@ pub(crate) fn board_source_for_boot(
     let clock = clock_hz(fabric);
     let core_clock = core_hz(fabric);
     Ok(format!(
-        "/// One handle per core in `[fabric.cores]`.\npub struct Fabric {{\n{fields}}}\n/// The chip and the cores loaded into its fabric.\npub struct Board {{\n    pub chip: weird_hal::chip::Peripherals,\n    pub fabric: Fabric,\n}}\n/// Fabric and bus clock in hertz, if the fabric PLL locks.\npub const FABRIC_CLOCK_HZ: u32 = {clock};\n/// Configured core clock in hertz; maximum input rate for an external clock.\npub const CORE_CLOCK_HZ: u32 = {core_clock};\n/// Load the fabric and take its cores. Call once.\npub fn init() -> Board {{\n    let chip = weird_hal::chip::init();\n    // SAFETY: a complete image for this part is at this address before the\n    // program starts, and the handles below match the cores built into it.\n    let fabric = unsafe {{\n        let clock_hz = weird_hal::chip::fabric::{start}, {jtag}, FABRIC_CLOCK_HZ);\n        let _ = clock_hz;\n        Fabric {{\n{values}        }}\n    }};\n    Board {{ chip, fabric }}\n}}\n"
+        "/// One handle per core in `[fabric.cores]`.\npub struct Fabric {{\n{fields}}}\n/// The chip and the cores loaded into its fabric.\npub struct Board {{\n    pub chip: weird_hal::chip::Peripherals,\n    pub fabric: Fabric,\n}}\n/// Fabric and bus clock in hertz, if the fabric PLL locks.\npub const FABRIC_CLOCK_HZ: u32 = {clock};\n/// Configured core clock in hertz; maximum input rate for an external clock.\npub const CORE_CLOCK_HZ: u32 = {core_clock};\n/// Load the fabric and take its cores. Call once.\n{separate}pub fn init() -> Board {{\n    let chip = weird_hal::chip::init();\n    // SAFETY: a complete image for this part is at this address before the\n    // program starts, and the handles below match the cores built into it.\n    let fabric = unsafe {{\n        let clock_hz = weird_hal::chip::fabric::{start}, {jtag}, FABRIC_CLOCK_HZ);\n        let _ = clock_hz;\n        Fabric {{\n{values}        }}\n    }};\n    Board {{ chip, fabric }}\n}}\n"
     ))
 }

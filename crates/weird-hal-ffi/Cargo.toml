@@ -10,7 +10,7 @@ publish.workspace = true
 
 [features]
 default = []
-ag32vf303kcu6 = ["dep:weird-hal", "weird-hal/ag32vf303kcu6", "weird-hal/rt"]
+ag32vf303kcu6 = ["dep:weird-hal", "weird-hal/ag32vf303kcu6", "weird-hal/rt", "i2c", "spi", "analog", "irq", "can"]
 d121bav = ["dep:weird-hal", "weird-hal/d121bav"]
 d121bbv = ["dep:weird-hal", "weird-hal/d121bbv"]
 # Experimental CH32X035: USB CDC console, bonded GPIO, USART1-4, SysTick time and
@@ -29,6 +29,8 @@ analog = []
 # CH32X035 op-amps, comparators and touch keys; needs `analog` for the ADC.
 analog-front = ["analog"]
 irq = ["weird-hal?/gpio-irq"]
+# Exported by every backend; only Diretta and the host fixture have a controller.
+can = []
 soft-spi = ["dep:bitbang-hal-ng"]
 # CH32X035 PIOC co-processor: program loading, mailbox and NeoPixel output.
 pioc = ["pioc-abi", "weird-hal?/pioc"]
@@ -45,7 +47,7 @@ usb-hid-abi = []
 usb-midi-abi = []
 pd-sink-abi = []
 # Internal conformance testing only. Rejected for bare-metal targets.
-host-test = ["dep:critical-section", "dep:weird-pioc", "dep:weird-pioc-programs", "i2c", "i2c-target", "spi", "analog", "analog-front", "irq", "soft-spi", "storage", "usb-hid-abi", "usb-midi-abi", "pd-sink-abi", "pioc-abi"]
+host-test = ["dep:critical-section", "dep:weird-pioc", "dep:weird-pioc-programs", "i2c", "i2c-target", "spi", "analog", "analog-front", "irq", "soft-spi", "storage", "usb-hid-abi", "usb-midi-abi", "pd-sink-abi", "pioc-abi", "can"]
 
 [dependencies]
 weird-hal = { workspace = true, optional = true }

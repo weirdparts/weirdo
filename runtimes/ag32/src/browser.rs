@@ -9,24 +9,26 @@ struct Setup {
     clock_hz: u32,
     /// Hand the debug port's pins IO26 to IO28 to the circuit.
     release_jtag: u32,
-    /// Registers of the `lights` core.
-    lights: usize,
-    /// The circuit has a recorder.
-    capture: u32,
+    core_hz: u32,
+    usb: u32,
     /// Bytes of the packed circuit.
     circuit: usize,
-    pads: [u8; 8],
+    /// What the circuit connects, for `weird_hal_ffi::Platform`.
+    connections: *const [u32; 6],
+    connected: usize,
 }
 
 unsafe extern "C" {
     static weird_board: Setup;
-    /// Starts the peripherals that the circuit connects.
+    /// Starts what the circuit connects.
     fn weird_board_start(clock_hz: u32);
     #[cfg(feature = "micropython")]
     static weird_circuit: u8;
 }
 
 /// What the generated `board::init()` does in other builds. Call once.
+// Unpacking the circuit takes 4 KiB of stack, which the caller gets back.
+#[inline(never)]
 pub fn platform() -> Platform {
     // SAFETY: the linked symbols describe the circuit that the loader checked,
     // or the one packed into this program. Nothing else uses these handles.
@@ -41,16 +43,13 @@ pub fn platform() -> Platform {
         };
         #[cfg(not(feature = "micropython"))]
         let clock_hz = fabric::start(CIRCUIT, jtag, setup.clock_hz);
+        let usb = (setup.usb != 0).then(|| UsbSerial::new().with_loader_reset());
         weird_board_start(clock_hz);
-        let mut usb = UsbSerial::new().with_loader_reset();
-        if setup.capture != 0 {
-            usb = usb.with_capture();
-        }
         Platform::new(
             usb,
-            fabric::Gpio::at(setup.lights),
-            setup.pads,
+            core::slice::from_raw_parts(setup.connections, setup.connected),
             setup.clock_hz,
+            setup.core_hz,
         )
     }
 }
@@ -71,18 +70,13 @@ macro_rules! starts {
     )*};
 }
 
-use weird_hal::chip::{can, i2c, mac, port, spi, timer, uart};
+use weird_hal::chip::{mac, port, spi, timer, usb};
+// The UART, I2C and CAN drivers start their own peripherals.
 starts! {
-    weird_start_uart0(hz, baud, cts, rts) => uart::Uart0::new(hz, baud).with_flow_control(cts != 0, rts != 0);
-    weird_start_uart1(hz, baud, cts, rts) => uart::Uart1::new(hz, baud).with_flow_control(cts != 0, rts != 0);
-    weird_start_uart2(hz, baud, cts, rts) => uart::Uart2::new(hz, baud).with_flow_control(cts != 0, rts != 0);
-    weird_start_uart3(hz, baud, cts, rts) => uart::Uart3::new(hz, baud).with_flow_control(cts != 0, rts != 0);
-    weird_start_uart4(hz, baud, cts, rts) => uart::Uart4::new(hz, baud).with_flow_control(cts != 0, rts != 0);
+    weird_start_capture() => usb::answer_captures();
     weird_start_spi0() => spi::Spi0::new();
     weird_start_spi1() => spi::Spi1::new();
     weird_start_qspi0() => spi::Spi0::new_quad();
-    weird_start_i2c0(hz) => i2c::I2c0::new(hz);
-    weird_start_i2c1(hz) => i2c::I2c1::new(hz);
     weird_start_gptimer0(hz, lanes) => timer::Timer0::new(hz, lanes);
     weird_start_gptimer1(hz, lanes) => timer::Timer1::new(hz, lanes);
     weird_start_gptimer2(hz, lanes) => timer::Timer2::new(hz, lanes);
@@ -91,6 +85,5 @@ starts! {
     weird_start_gpio1(lanes) => port::Port1::new(lanes);
     weird_start_gpio2(lanes) => port::Port2::new(lanes);
     weird_start_gpio3(lanes) => port::Port3::new(lanes);
-    weird_start_can0(hz, bitrate) => can::Can::new(hz, bitrate);
     weird_start_mac0(hz) => mac::Mac::new(hz);
 }

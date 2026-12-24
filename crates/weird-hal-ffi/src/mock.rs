@@ -109,6 +109,7 @@ pub struct Platform {
     pub(crate) storage_claimed: bool,
     pub(crate) hid: Option<Hid>,
     pub(crate) hid_claimed: bool,
+    pub(crate) can_claimed: bool,
     pub(crate) midi: Option<Midi>,
     pub(crate) midi_claimed: bool,
     pub(crate) usbpd: Option<UsbPd>,
@@ -250,6 +251,7 @@ impl Platform {
             storage_claimed: false,
             hid: Some(Hid { pending: false }),
             hid_claimed: false,
+            can_claimed: false,
             midi: Some(Midi { packet: None }),
             midi_claimed: false,
             usbpd: Some(UsbPd {
@@ -615,6 +617,47 @@ impl Platform {
         for p in bus.pins {
             self.taken &= !(1 << p);
         }
+    }
+}
+
+/// Loops frames back in self-test mode, and never has a free bus otherwise.
+pub(crate) struct Can {
+    held: Option<WeirdCanFrame>,
+    self_test: bool,
+}
+impl Can {
+    pub(crate) fn send(&mut self, frame: &WeirdCanFrame) -> bool {
+        let sent = self.self_test && self.held.is_none();
+        if sent {
+            self.held = Some(*frame);
+        }
+        sent
+    }
+    pub(crate) fn receive(&mut self) -> Option<WeirdCanFrame> {
+        self.held.take()
+    }
+    pub(crate) fn self_test(&mut self, on: bool) {
+        self.self_test = on;
+    }
+    pub(crate) fn errors(&self) -> u32 {
+        0
+    }
+}
+impl Platform {
+    pub(crate) fn open_can(&mut self, index: u32, bitrate: u32) -> Result<Can, u32> {
+        if index != 0 || bitrate < 5_000 {
+            return Err(WEIRD_NOT_SUPPORTED);
+        }
+        if core::mem::replace(&mut self.can_claimed, true) {
+            return Err(WEIRD_BUSY);
+        }
+        Ok(Can {
+            held: None,
+            self_test: false,
+        })
+    }
+    pub(crate) fn release_can(&mut self, _: Can) {
+        self.can_claimed = false;
     }
 }
 

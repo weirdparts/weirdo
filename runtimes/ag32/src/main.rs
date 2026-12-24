@@ -13,6 +13,8 @@ use weird_hal_ffi::Platform;
 use weird_hal_ffi::install;
 #[cfg(browser_board)]
 mod browser;
+#[cfg(feature = "micropython")]
+mod registers;
 #[allow(dead_code)]
 mod board {
     include!(concat!(env!("OUT_DIR"), "/board.rs"));
@@ -46,8 +48,17 @@ fn main() -> ! {
     let platform = browser::platform();
     #[cfg(not(browser_board))]
     let platform = {
-        let f = board::init().fabric;
-        Platform::new(f.usb, f.lights, board::RUNTIME_PADS, board::FABRIC_CLOCK_HZ)
+        let usb = board::runtime_usb(board::init().fabric);
+        // SAFETY: `init` loaded the circuit that `board.rs` describes and
+        // started its peripherals. Their other handles are gone.
+        unsafe {
+            Platform::new(
+                usb,
+                board::CONNECTIONS,
+                board::FABRIC_CLOCK_HZ,
+                board::CORE_CLOCK_HZ,
+            )
+        }
     };
     if install(platform).is_err() {
         panic!("FFI already installed");

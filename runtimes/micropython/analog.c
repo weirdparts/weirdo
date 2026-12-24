@@ -1,4 +1,5 @@
 #include "device.h"
+WEIRD_DRIVER_CODE(adc)
 
 static mp_obj_t adc_make_new(const mp_obj_type_t *type, size_t n, size_t nkw, const mp_obj_t *args) {
     mp_arg_check_num(n, nkw, 1, 1, false);
@@ -27,6 +28,7 @@ static MP_DEFINE_CONST_DICT(adc_dict, adc_methods);
 MP_DEFINE_CONST_OBJ_TYPE(weird_adc_type, MP_QSTR_ADC, MP_TYPE_FLAG_NONE,
     make_new, adc_make_new, locals_dict, &adc_dict);
 
+WEIRD_DRIVER_CODE(pwm)
 typedef struct {
     weird_device_t device;
     uint32_t hz;

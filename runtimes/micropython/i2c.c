@@ -1,19 +1,20 @@
 #include "device.h"
 #include "py/mperrno.h"
+WEIRD_DRIVER_CODE(i2c)
 
 static mp_obj_t make_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, const mp_obj_t *args) {
     enum { ARG_id, ARG_scl, ARG_sda, ARG_freq };
     static const mp_arg_t allowed[] = {
         {MP_QSTR_id, MP_ARG_REQUIRED | MP_ARG_INT, {.u_int = 0}},
-        {MP_QSTR_scl, MP_ARG_REQUIRED | MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
-        {MP_QSTR_sda, MP_ARG_REQUIRED | MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_scl, WEIRD_BUS_PIN, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_sda, WEIRD_BUS_PIN, {.u_obj = MP_OBJ_NULL}},
         {MP_QSTR_freq, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 100000}},
     };
     mp_arg_val_t parsed[MP_ARRAY_SIZE(allowed)];
     mp_arg_parse_all_kw_array(n_args, n_kw, args, MP_ARRAY_SIZE(allowed), allowed, parsed);
     if (parsed[ARG_id].u_int < 0 || parsed[ARG_id].u_int > 1 || (parsed[ARG_freq].u_int != 100000 && parsed[ARG_freq].u_int != 400000))
         mp_raise_ValueError(MP_ERROR_TEXT("I2C requires controller 0/1 and 100000 or 400000 Hz"));
-    uint32_t scl = weird_pin_id(parsed[ARG_scl].u_obj), sda = weird_pin_id(parsed[ARG_sda].u_obj);
+    uint32_t scl = weird_bus_pin(parsed[ARG_scl].u_obj), sda = weird_bus_pin(parsed[ARG_sda].u_obj);
     weird_device_t *self = mp_obj_malloc_with_finaliser(weird_device_t, type);
     self->handle = 0;
     WeirdResult opened = weird_i2c_open(parsed[ARG_id].u_int, scl, sda, parsed[ARG_freq].u_int);

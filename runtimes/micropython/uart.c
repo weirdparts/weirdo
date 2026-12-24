@@ -1,6 +1,7 @@
 #include "device.h"
 #include "py/stream.h"
 #include "py/mperrno.h"
+WEIRD_DRIVER_CODE(uart)
 
 typedef struct {
     weird_device_t device;
@@ -12,14 +13,14 @@ static mp_obj_t make_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, 
     static const mp_arg_t allowed[] = {
         {MP_QSTR_id, MP_ARG_REQUIRED | MP_ARG_INT, {.u_int = 0}},
         {MP_QSTR_baudrate, MP_ARG_INT, {.u_int = 115200}},
-        {MP_QSTR_tx, MP_ARG_REQUIRED | MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
-        {MP_QSTR_rx, MP_ARG_REQUIRED | MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_tx, WEIRD_BUS_PIN, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_rx, WEIRD_BUS_PIN, {.u_obj = MP_OBJ_NULL}},
     };
     mp_arg_val_t parsed[MP_ARRAY_SIZE(allowed)];
     mp_arg_parse_all_kw_array(n_args, n_kw, args, MP_ARRAY_SIZE(allowed), allowed, parsed);
-    if (parsed[ARG_id].u_int < 0 || parsed[ARG_id].u_int > 3 || parsed[ARG_baudrate].u_int <= 0)
+    if (parsed[ARG_id].u_int < 0 || parsed[ARG_id].u_int > 4 || parsed[ARG_baudrate].u_int <= 0)
         mp_raise_ValueError(MP_ERROR_TEXT("invalid UART configuration"));
-    uint32_t tx = weird_pin_id(parsed[ARG_tx].u_obj), rx = weird_pin_id(parsed[ARG_rx].u_obj);
+    uint32_t tx = weird_bus_pin(parsed[ARG_tx].u_obj), rx = weird_bus_pin(parsed[ARG_rx].u_obj);
     uart_t *self = mp_obj_malloc_with_finaliser(uart_t, type);
     self->device.handle = 0;
     self->peek = -1;
@@ -45,9 +46,18 @@ static mp_uint_t uart_read(mp_obj_t obj, void *buffer, mp_uint_t size, int *erro
     return MP_STREAM_ERROR;
 }
 static mp_uint_t uart_write(mp_obj_t obj, const void *buffer, mp_uint_t size, int *error) {
-    WeirdResult result = weird_uart_write(weird_handle(obj, &weird_uart_type), buffer,
+    WeirdResult result;
+#ifdef WEIRD_DIRETTA
+    // The UART holds 16 bytes. Wait for room, unless flow control stops it.
+    mp_uint_t start = mp_hal_ticks_ms();
+    do {
+#endif
+    result = weird_uart_write(weird_handle(obj, &weird_uart_type), buffer,
         size > WEIRD_MAX_TRANSFER ? WEIRD_MAX_TRANSFER : size);
     mp_event_handle_nowait();
+#ifdef WEIRD_DIRETTA
+    } while (size && !result.value && result.status == WEIRD_WOULD_BLOCK && mp_hal_ticks_ms() - start < 1000);
+#endif
     if (result.value || result.status == WEIRD_OK) return result.value;
     *error = result.status == WEIRD_WOULD_BLOCK ? MP_EAGAIN : MP_EIO;
     return MP_STREAM_ERROR;

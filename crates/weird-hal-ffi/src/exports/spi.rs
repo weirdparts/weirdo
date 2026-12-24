@@ -2,6 +2,10 @@ use super::*;
 /// Acquire a hardware SPI bus; chip select remains caller-owned. On D121 only
 /// SPI1 is exposed here, on PB4/PB5/PB1 or PB9/PB8/PB7 (SCK/MOSI/MISO). On
 /// CH32X035C8T6 SPI1 uses PA5/PA7/PA6 or PA11/PA10/PA9; CH32X035G8U6 offers none.
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_spi")
+)]
 #[unsafe(no_mangle)]
 pub extern "C" fn weird_spi_open(index: u32, sck: u32, mosi: u32, miso: u32) -> WeirdResult {
     #[cfg(not(feature = "spi"))]
@@ -19,6 +23,10 @@ pub extern "C" fn weird_spi_open(index: u32, sck: u32, mosi: u32, miso: u32) -> 
 }
 /// Configure hardware SPI. Returns achieved clock rate, never greater than hz.
 /// mode is 0..3, lsb_first is 0 or 1. Invalid settings preserve prior config.
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_spi")
+)]
 #[unsafe(no_mangle)]
 pub extern "C" fn weird_spi_configure(
     handle: u32,
@@ -86,6 +94,10 @@ pub extern "C" fn weird_soft_spi_open(
 #[cfg_attr(
     all(feature = "spi", not(feature = "soft-spi")),
     allow(clippy::needless_return)
+)]
+#[cfg_attr(
+    feature = "ag32vf303kcu6",
+    unsafe(link_section = ".text.weird_driver_spi")
 )]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn weird_spi_transfer(

@@ -2,7 +2,7 @@
 //! design that the fabric engine builds from it.
 use super::{Request, config};
 use crate::fabric::{explain, report, request};
-use anyhow::{Context, Result};
+use anyhow::Result;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, fmt::Write};
 use weird_board_config::{
@@ -13,27 +13,39 @@ use weird_board_config::{
 /// Assembly with what the packaged runtime of a sketch or Python needs to know
 /// about the circuit. `runtimes/ag32/src/browser.rs` reads it.
 fn board_assembly(resolved: &Resolved, fabric: &Fabric) -> Result<String> {
-    let lights = fabric::addresses(fabric)?
-        .into_iter()
-        .find_map(|(name, address)| (name == "lights").then_some(address))
-        .context("missing the lights circuit")?;
-    let pads = ag32::runtime_pins(resolved)?.map(|pad| pad.to_string());
-    let words = [
-        fabric::clock_hz(fabric),
-        fabric::uses_jtag_pins(fabric)?.into(),
-        lights,
-        fabric.capture.is_some().into(),
-    ]
-    .map(|word| word.to_string());
+    let connections = ag32::runtime_connections(resolved)?;
+    let words = |words: &[u32]| {
+        let words: Vec<_> = words.iter().map(u32::to_string).collect();
+        words.join(",")
+    };
     let mut out = format!(
-        ".section .rodata.weird_board,\"a\"\n.balign 4\n.globl weird_board\nweird_board:\n.word {},weird_circuit_bytes\n.byte {}\n\
-         .weak weird_circuit_bytes\n\
-         .section .text.weird_board_start,\"ax\"\n.globl weird_board_start\nweird_board_start:\n\
-         addi sp,sp,-16\nsw ra,12(sp)\nsw s0,8(sp)\nmv s0,a0\n",
-        words.join(","),
-        pads.join(",")
+        ".section .rodata.weird_board,\"a\"\n.balign 4\n.globl weird_board\nweird_board:\n\
+         .word {},weird_circuit_bytes,connections,{}\nconnections:\n",
+        words(&[
+            fabric::clock_hz(fabric),
+            fabric::uses_jtag_pins(fabric)?.into(),
+            fabric::core_hz(fabric),
+            fabric::usb_core(fabric).is_some().into(),
+        ]),
+        connections.len()
     );
+    for connection in connections {
+        writeln!(out, ".word {}", words(&connection))?;
+    }
+    out += ".weak weird_circuit_bytes\n\
+         .section .text.weird_board_start,\"ax\"\n.globl weird_board_start\nweird_board_start:\n\
+         addi sp,sp,-16\nsw ra,12(sp)\nsw s0,8(sp)\nmv s0,a0\n";
+    if fabric.capture.is_some() {
+        out += "call weird_start_capture\n";
+    }
     for start in fabric::starts(fabric, resolved.board.console.baud)? {
+        // Their drivers start these.
+        if ["uart", "i2c", "can"]
+            .iter()
+            .any(|kind| start.core.starts_with(kind))
+        {
+            continue;
+        }
         if start.clock {
             out += "mv a0,s0\n";
         }
@@ -80,6 +92,8 @@ pub(super) fn plan(req: &Request) -> Result<Value> {
     Ok(json!({
         "board": rust.then(|| ag32::board_source(&resolved, false)).transpose()?,
         "assembly": (!rust).then(|| board_assembly(&resolved, fabric)).transpose()?,
+        "links": (!rust).then(|| ag32::python_links(&resolved)).transpose()?,
+        "linker": (!rust).then(|| ag32::linker(&resolved)).transpose()?,
         "clock_hz": fabric::clock_hz(fabric),
         "usb": fabric.cores.values().any(|core| core.core.as_deref() == Some("usb0")),
         "circuit": {

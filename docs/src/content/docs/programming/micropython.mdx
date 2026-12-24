@@ -72,10 +72,10 @@ last only until Python restarts.
 Try [a double flash](/programming/beacon/). Can you put the length of
 the pause in a variable and change it at the prompt?
 
-This experimental MicroPython build supports
-digital pins, USB serial and integer timing. It has no writable filesystem
-or floating-point arithmetic. For a sensor on I²C or SPI, use
-[Diretta's Rust drivers](/hal/ag32/#read-a-sensor-over-i2c).
+This experimental MicroPython build has drivers for
+[pins, serial ports, I²C, SPI, PWM, analog inputs and CAN](/hal/ag32/#in-arduino-and-micropython).
+Add each one that you need to `weird.toml`. It has no writable filesystem
+or floating-point arithmetic.
 
 ## Add your own circuit
 

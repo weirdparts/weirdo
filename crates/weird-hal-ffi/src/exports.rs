@@ -3,6 +3,7 @@ mod analog_front;
 mod console;
 pub use analog::*;
 pub use analog_front::*;
+mod can;
 mod display;
 mod gpio;
 mod i2c;
@@ -15,8 +16,8 @@ mod time;
 mod touch;
 mod usb;
 pub use {
-    console::*, display::*, gpio::*, i2c::*, pioc::*, power::*, spi::*, storage::*, time::*,
-    touch::*, usb::*,
+    can::*, console::*, display::*, gpio::*, i2c::*, pioc::*, power::*, spi::*, storage::*,
+    time::*, touch::*, usb::*,
 };
 
 use crate::{
@@ -42,6 +43,8 @@ enum Resource {
     Spi(crate::backend::SoftSpi),
     #[cfg(feature = "spi")]
     HardwareSpi(crate::backend::HardwareSpi),
+    #[cfg(feature = "can")]
+    Can(crate::backend::Can),
     #[cfg(feature = "analog")]
     Adc(crate::backend::AnalogPin),
     #[cfg(feature = "analog")]
@@ -93,6 +96,8 @@ impl State {
             Resource::Spi(bus) => self.platform.release_spi(bus),
             #[cfg(feature = "spi")]
             Resource::HardwareSpi(bus) => self.platform.release_hardware_spi(bus),
+            #[cfg(feature = "can")]
+            Resource::Can(can) => self.platform.release_can(can),
             #[cfg(feature = "analog")]
             Resource::Adc(pin) => self.platform.release_adc(pin),
             #[cfg(feature = "analog")]
@@ -337,6 +342,7 @@ mod tests {
         assert_eq!(weird_touch_open(1).status, WEIRD_OK);
         assert_eq!(weird_release_all(), WEIRD_OK);
         usb::tests::usb_functions_are_claimed_validated_and_released();
+        can::tests::frames_are_checked_and_handles_are_exclusive();
         analog_front::tests::analog_front_handles_are_kind_checked();
     }
 }

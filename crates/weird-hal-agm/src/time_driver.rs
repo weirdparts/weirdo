@@ -15,12 +15,14 @@ struct Clock {
     queue: Queue,
     alarm: Countdown<3>,
     epoch: u64,
-    cycles_per_tick: u32,
+    mhz: u32,
 }
+
+const TICKS_PER_US: u64 = embassy_time_driver::TICK_HZ / 1_000_000;
 
 impl Clock {
     fn now(&self) -> u64 {
-        system::mtime().wrapping_sub(self.epoch) / u64::from(self.cycles_per_tick)
+        system::mtime().wrapping_sub(self.epoch) * TICKS_PER_US / u64::from(self.mhz)
     }
 
     fn arm(&mut self) {
@@ -36,7 +38,9 @@ impl Clock {
                 continue;
             };
             // Long sleeps re-arm at each 32-bit boundary.
-            let cycles = delta.saturating_mul(u64::from(self.cycles_per_tick));
+            let cycles = delta
+                .saturating_mul(u64::from(self.mhz))
+                .div_ceil(TICKS_PER_US);
             self.alarm.start(
                 cycles.min(u64::from(u32::MAX)) as u32,
                 Prescale::By1,
@@ -76,8 +80,6 @@ impl Driver for Time {
 }
 
 pub(crate) fn init(hz: u32) {
-    let tick = embassy_time_driver::TICK_HZ as u32;
-    assert!(hz.is_multiple_of(tick));
     critical_section::with(|cs| {
         let mut clock = TIME.0.borrow(cs).borrow_mut();
         assert!(clock.is_none());
@@ -86,7 +88,7 @@ pub(crate) fn init(hz: u32) {
             queue: Queue::new(),
             alarm: Countdown::new(),
             epoch: system::mtime(),
-            cycles_per_tick: hz / tick,
+            mhz: hz / 1_000_000,
         });
     });
     // SAFETY: the time-driver feature removes both counters from Peripherals.

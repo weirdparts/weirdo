@@ -57,7 +57,7 @@ pub fn validate(project: &Project) -> Result<()> {
                 && c.features.is_empty(),
             "Diretta supports Arduino and MicroPython without additional features"
         );
-        weird_board_config::ag32::runtime_pins(&project.resolved)?;
+        weird_board_config::ag32::runtime_connections(&project.resolved)?;
         return Ok(());
     }
     let ch32 = weird_board_config::ch32::is_chip(&project.resolved.board.chip);

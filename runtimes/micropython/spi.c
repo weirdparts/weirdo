@@ -1,5 +1,6 @@
 #include "device.h"
 #include "py/mperrno.h"
+WEIRD_DRIVER_CODE(spi)
 
 typedef struct {
     weird_device_t device;
@@ -34,9 +35,9 @@ static mp_obj_t hardware_make_new(const mp_obj_type_t *type, size_t n, size_t nk
     enum { ID, SCK, MOSI, MISO, BAUD, POLARITY, PHASE, BITS, FIRST };
     static const mp_arg_t allowed[] = {
         {MP_QSTR_id, MP_ARG_REQUIRED | MP_ARG_INT, {.u_int = 0}},
-        {MP_QSTR_sck, MP_ARG_REQUIRED | MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
-        {MP_QSTR_mosi, MP_ARG_REQUIRED | MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
-        {MP_QSTR_miso, MP_ARG_REQUIRED | MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_sck, WEIRD_BUS_PIN, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_mosi, WEIRD_BUS_PIN, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_miso, WEIRD_BUS_PIN, {.u_obj = MP_OBJ_NULL}},
         {MP_QSTR_baudrate, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 1000000}},
         {MP_QSTR_polarity, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 0}},
         {MP_QSTR_phase, MP_ARG_KW_ONLY | MP_ARG_INT, {.u_int = 0}},
@@ -45,11 +46,11 @@ static mp_obj_t hardware_make_new(const mp_obj_type_t *type, size_t n, size_t nk
     };
     mp_arg_val_t p[MP_ARRAY_SIZE(allowed)];
     mp_arg_parse_all_kw_array(n, nkw, args, MP_ARRAY_SIZE(allowed), allowed, p);
-    if (p[ID].u_int != 1 || p[BAUD].u_int <= 0 || p[BITS].u_int != 8 || p[POLARITY].u_int < 0
+    if (p[ID].u_int < 0 || p[BAUD].u_int <= 0 || p[BITS].u_int != 8 || p[POLARITY].u_int < 0
         || p[POLARITY].u_int > 1 || p[PHASE].u_int < 0 || p[PHASE].u_int > 1
         || p[FIRST].u_int < 0 || p[FIRST].u_int > 1)
         mp_raise_ValueError(MP_ERROR_TEXT("unsupported hardware SPI configuration"));
-    uint32_t sck = weird_pin_id(p[SCK].u_obj), mosi = weird_pin_id(p[MOSI].u_obj), miso = weird_pin_id(p[MISO].u_obj);
+    uint32_t sck = weird_bus_pin(p[SCK].u_obj), mosi = weird_bus_pin(p[MOSI].u_obj), miso = weird_bus_pin(p[MISO].u_obj);
     hardware_spi_t *self = mp_obj_malloc_with_finaliser(hardware_spi_t, type);
     self->device.handle = 0;
     self->baud = p[BAUD].u_int;
@@ -71,6 +72,7 @@ static mp_obj_t hardware_init(size_t n, const mp_obj_t *args, mp_map_t *kw) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(init_obj, 1, hardware_init);
 
+#ifndef WEIRD_DIRETTA
 static mp_obj_t make_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, const mp_obj_t *args) {
     enum { BAUD, POLARITY, PHASE, BITS, FIRST, SCK, MOSI, MISO };
     static const mp_arg_t allowed[] = {
@@ -97,9 +99,13 @@ static mp_obj_t make_new(const mp_obj_type_t *type, size_t n_args, size_t n_kw, 
     weird_check(opened.status);
     return MP_OBJ_FROM_PTR(self);
 }
+#endif
 static void transfer(mp_obj_t self, const void *tx, void *rx, size_t len, mp_int_t fill) {
     if (len > WEIRD_MAX_TRANSFER || fill < 0 || fill > 255) mp_raise_ValueError(MP_ERROR_TEXT("invalid SPI transfer"));
-    const mp_obj_type_t *type = mp_obj_is_type(self, &weird_hardware_spi_type) ? &weird_hardware_spi_type : &weird_spi_type;
+    const mp_obj_type_t *type = &weird_hardware_spi_type;
+#ifndef WEIRD_DIRETTA
+    if (!mp_obj_is_type(self, type)) type = &weird_spi_type;
+#endif
     WeirdResult result = weird_spi_transfer(weird_handle(self, type), tx, rx, len, fill);
     mp_event_handle_nowait();
     if (result.status != WEIRD_OK) mp_raise_OSError(MP_EIO);
@@ -137,6 +143,7 @@ static mp_obj_t write_readinto(mp_obj_t self, mp_obj_t tx, mp_obj_t rx) {
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_3(write_readinto_obj, write_readinto);
+#ifndef WEIRD_DIRETTA
 static const mp_rom_map_elem_t methods[] = {
     {MP_ROM_QSTR(MP_QSTR_MSB), MP_ROM_INT(0)},
     {MP_ROM_QSTR(MP_QSTR_LSB), MP_ROM_INT(1)},
@@ -150,6 +157,7 @@ static const mp_rom_map_elem_t methods[] = {
 static MP_DEFINE_CONST_DICT(methods_dict, methods);
 MP_DEFINE_CONST_OBJ_TYPE(weird_spi_type, MP_QSTR_SoftSPI, MP_TYPE_FLAG_NONE,
     make_new, make_new, locals_dict, &methods_dict);
+#endif
 static const mp_rom_map_elem_t hardware_methods[] = {
     {MP_ROM_QSTR(MP_QSTR_MSB), MP_ROM_INT(0)},
     {MP_ROM_QSTR(MP_QSTR_LSB), MP_ROM_INT(1)},
