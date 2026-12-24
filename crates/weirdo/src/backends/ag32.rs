@@ -204,6 +204,7 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
                 ));
                 command
                     .env("PATH", std::env::join_paths(path)?)
+                    .env("XDG_CACHE_HOME", tools.root.join("cache"))
                     .env("TCL_LIBRARY", suite.join("lib/tcl8.6"));
             }
             if let Some(yosys) = &engine.yosys {

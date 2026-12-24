@@ -22,6 +22,26 @@ pub(super) fn add_host(release: &mut Release) -> Result<()> {
     Ok(())
 }
 
+// rustc uses dlltool for raw-dylib imports even in dependencies compiled
+// for the host. GNU dlltool splits paths containing spaces and requires
+// a separate assembler. The pinned llvm-ar also implements llvm-dlltool:
+// expose it by its driver name on the private PATH used by Tools::apply.
+#[cfg(windows)]
+pub(super) fn install_dlltool(tools: &Tools) -> Result<()> {
+    let bin = tools.root.join("bin");
+    let dest = bin.join("dlltool.exe");
+    if !dest.is_file() {
+        fs::create_dir_all(&bin)?;
+        let ar = tools.llvm("llvm-ar");
+        if fs::hard_link(&ar, &dest).is_err() {
+            let tmp = bin.join("dlltool.partial");
+            store::copy_writable(&ar, &tmp)?;
+            fs::rename(tmp, dest)?;
+        }
+    }
+    Ok(())
+}
+
 // Official Rust archives contain the final directory tree, plus an installer
 // manifest. Copy the component payload without requiring sh or symlink rights.
 pub(super) fn component(root: &Path, package: &Path) -> Result<()> {

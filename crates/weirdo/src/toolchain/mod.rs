@@ -143,6 +143,8 @@ impl Tools {
         }
         tools.certificates()?;
         tools.install_rust(&release, release_text)?;
+        #[cfg(windows)]
+        windows::install_dlltool(&tools)?;
         if framework != Framework::Rust
             && !(host == windows::HOST && framework == Framework::Micropython)
         {
