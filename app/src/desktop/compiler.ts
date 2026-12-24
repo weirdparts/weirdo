@@ -14,7 +14,12 @@ export class Compiler {
   async prepare(ws: Workspace, log: (s: string) => void) {
     await task(ws.id, 'sync', log)
   }
-  async build(ws: Workspace, log: (s: string) => void): Promise<Build> {
+  async build(
+    ws: Workspace,
+    log: (s: string) => void,
+    _external?: unknown,
+    debug = false,
+  ): Promise<Build> {
     this.active = ws.id
     const start = performance.now()
     try {
@@ -27,7 +32,7 @@ export class Compiler {
         board: string
         target: 'chiare' | 'd121' | 'diretta'
         boot: string
-      }>(ws.id, 'build', log)
+      }>(ws.id, debug ? 'build-debug' : 'build', log)
       if (b.target !== ws.native?.board.target || b.board !== ws.native?.board.board)
         throw Error('Board changed. Reopen the folder before uploading.')
       const image = new Uint8Array(b.image),
@@ -41,6 +46,7 @@ export class Compiler {
         ms: Math.round(performance.now() - start),
         ram: b.boot === 'ag32-usb-sram' || b.boot === 'd121-rom-sram',
         packed: b.packed,
+        debug,
       }
       return b.target !== 'diretta'
         ? { ...result, target: b.target }

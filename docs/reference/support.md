@@ -19,6 +19,9 @@
 | Aria | No | No | No | No |
 | Custom D121 | Yes | Yes | Yes | Yes |
 
+The IDE can [debug](https://docs.weirdware.net/ide/debug/) Rust, Embassy and Arduino on
+Diretta. Other boards and MicroPython have no debugger.
+
 These entries describe the project types Weirdo can generate. A successful
 build does not verify the supply, pinout or recovery circuit on a specific PCB.
 All runtimes are experimental. See [choosing a runtime](runtimes.md).

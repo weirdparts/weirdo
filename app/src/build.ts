@@ -25,6 +25,8 @@ export type Build = (
   ms: number
   ram: boolean
   packed: boolean
+  /** The program holds the debugger. */
+  debug?: boolean
   extension?: string
   imported?: string
 }
@@ -65,7 +67,12 @@ export class Compiler {
     this.abort?.()
     cancelCircuit()
   }
-  async build(ws: Workspace, log: (s: string) => void, external?: ImageRequest): Promise<Build> {
+  async build(
+    ws: Workspace,
+    log: (s: string) => void,
+    external?: ImageRequest,
+    debug = false,
+  ): Promise<Build> {
     const generation = this.generation
     const { files } = ws
     const board = resolveBoard(ws)
@@ -96,6 +103,8 @@ export class Compiler {
       false,
       design,
       sketch(sources(files, board.runtime, inputs.roots)),
+      undefined,
+      debug,
     )
     if (!result) throw Error('Compiler returned no firmware.')
     return this.pair(ws, result, design, log)
@@ -154,6 +163,7 @@ export class Compiler {
     design?: Circuit,
     inputs?: Files,
     imported?: { name: string; elf: Uint8Array; ram: boolean },
+    debug = false,
   ): Promise<Build | undefined> {
     if (import.meta.env.PROD) await controller()
     if (this.abort) throw Error('Build already running')
@@ -164,7 +174,8 @@ export class Compiler {
     const runtime = imported && board.runtime === 'micropython' ? 'arduino' : board.runtime
     const python = runtime === 'micropython'
     const bare = target === 'diretta' && runtime === 'rust'
-    const flash = bare && !!validateConfig(board, ws.files).rustFlash
+    // The debugger does not fit in the 8 KiB of a program in RAM.
+    const flash = bare && (debug || !!validateConfig(board, ws.files).rustFlash)
     const ram = imported ? imported.ram : bare && !flash
     if (runtimes[runtime].cargo) {
       if (ram !== (bare && !flash))
@@ -208,6 +219,7 @@ export class Compiler {
             jtag: design?.circuit?.packaged ? undefined : design?.circuit?.jtag,
             elf: imported?.elf,
             ram,
+            debug,
           })
       }
       worker.onmessage = ({ data }) => {
@@ -228,7 +240,7 @@ export class Compiler {
               (target === 'diretta' && (data.fabric?.length !== 99944 || !data.fabricHash))
             )
               reject(Error('Compiler returned an incomplete or mismatched board image.'))
-            else resolve({ ...data, imported: imported?.name })
+            else resolve({ ...data, debug, imported: imported?.name })
             break
           case 'error':
             worker.terminate()

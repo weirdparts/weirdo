@@ -23,6 +23,8 @@ const messages = execFileSync(
     target,
     '-p',
     'weirdo-core',
+    '-p',
+    'weirdo-debug',
     '--message-format=json-render-diagnostics',
   ],
   {
@@ -36,11 +38,15 @@ const messages = execFileSync(
     },
   },
 )
-const artifact = messages
+const artifacts = messages
   .trim()
   .split('\n')
   .map((s) => JSON.parse(s))
-  .find((m) => m.reason === 'compiler-artifact' && m.target.name === 'weirdo_core')
-const file = artifact?.filenames.find((f) => f.endsWith('.wasm'))
-if (!file) throw Error('Missing Weirdo CLI Wasm artifact')
-copyFileSync(file, 'weirdo-core.wasm')
+for (const name of ['weirdo-core', 'weirdo-debug']) {
+  const artifact = artifacts.find(
+    (m) => m.reason === 'compiler-artifact' && m.target.name === name.replace('-', '_'),
+  )
+  const file = artifact?.filenames.find((f) => f.endsWith('.wasm'))
+  if (!file) throw Error('Missing ' + name + ' Wasm artifact')
+  copyFileSync(file, name + '.wasm')
+}

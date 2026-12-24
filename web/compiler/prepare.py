@@ -92,7 +92,9 @@ def capture(args):
     if "weird_foreign_main" not in definitions or definitions.intersection({"loop", "setup"}):
         raise ValueError("SDK must contain the runtime entry point and no sketch")
     for obj in ("runtime.o", "core.a"):
-        subprocess.run([tools / "llvm-objcopy", "--strip-debug", sdk / obj], check=True)
+        # The debugger finds the callers of library functions with .debug_frame.
+        subprocess.run([tools / "llvm-objcopy", "--strip-debug", "--keep-section=.debug_frame",
+                        "--keep-section=.rela.debug_frame", sdk / obj], check=True)
     if board == "diretta":
         # The AG32 timer uses compiler-rt's unsigned 64-bit divide. Retain
         # the target objects from the native link, without Cargo/LLVM metadata.

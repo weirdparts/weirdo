@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Link } from '../src/capture/link.ts'
+import { Link } from '../src/link.ts'
 import { capturedSignals, captureSignals } from '../src/capture/manifest.ts'
 import { record, waves } from '../src/capture/record.ts'
 import { choices, lowest, widthOf } from '../src/capture/signals.ts'
@@ -28,13 +28,15 @@ function connect(board, before = () => '') {
     if (answer) setTimeout(() => (output += text(link.receive(bytes(before() + answer)))))
   })
   let output = ''
-  return { ask: link.ask, link, output: () => output }
+  return { ask: (request) => link.ask('recorder', request), link, output: () => output }
 }
 const never = new AbortController().signal
 
 test('answers are taken out of the program output', async () => {
   const link = new Link(async () => {})
-  const pending = link.ask('r1')
+  const sent = () => new Promise(setImmediate)
+  const pending = link.ask('recorder', 'r1')
+  await sent()
   let output = ''
   for (const part of [
     'Hello\x1b',
@@ -51,7 +53,14 @@ test('answers are taken out of the program output', async () => {
   assert.equal(await pending, 'r1000000ff')
   const other = '\x1b_Gimage\x1b\\ \x1b_WHAT \x1b_W' + 'a'.repeat(80) + 'é'
   assert.equal(text(link.receive(bytes(other + '.'))), other + '.')
-  const last = link.ask('r0')
+  // The debugger in the program uses the same port, one request after another.
+  const both = [link.ask('debugger', 'm200000001'), link.ask('recorder', 'r0')]
+  await sent()
+  assert.equal(text(link.receive(bytes('\x1b_Dm20000000000000ff\x1b\\'))), '')
+  await sent()
+  link.receive(bytes('\x1b_Wn\x1b\\'))
+  assert.deepEqual(await Promise.all(both), ['m20000000000000ff', 'n'])
+  const last = link.ask('recorder', 'r0')
   link.close(Error('Serial closed.'))
   await assert.rejects(last, /Serial closed/)
 })

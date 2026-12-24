@@ -1,21 +1,31 @@
-const open = '\x1b_W'
+const open = '\x1b_'
 const close = '\x1b\\'
 /** The longest answer fits one USB packet. */
 const longest = 64
 
-/** Send a request to the board's recorder and get its answer. */
+/** Who answers a request: the recorder in the circuit or the debugger in the program. */
+export type Service = 'recorder' | 'debugger'
+const letters = { recorder: 'W', debugger: 'D' }
+/** Characters of a request that its answer starts with. One without a number has 1. */
+const echoes: Record<Service, Record<string, number>> = {
+  recorder: { r: 2, w: 2, s: 5 },
+  debugger: { m: 9, u: 9, g: 3, b: 2, c: 3 },
+}
+
+/** Send a request and get its answer. */
 export type Ask = (request: string) => Promise<string>
 
 /**
- * Talks to the recorder over the serial port that the program also uses. The
+ * Talks to the board over the serial port that the program also uses. The
  * driver in the firmware answers, in application strings such as `ESC _ W r0 ESC \`.
- * See `crates/weird-hal-agm/src/capture.rs`.
+ * See `capture.rs` and `debug.rs` in `crates/weird-hal-agm/src`.
  */
 export class Link {
   private held = ''
-  private waiting?: { request: string; done: (answer?: string) => void; fail: (e: Error) => void }
+  private waiting?: { echo: string; done: (answer?: string) => void; fail: (e: Error) => void }
   private closed?: Error
   private send: (text: string) => Promise<unknown>
+  private last: Promise<unknown> = Promise.resolve()
 
   constructor(send: (text: string) => Promise<unknown>) {
     this.send = send
@@ -43,16 +53,25 @@ export class Link {
     this.waiting?.fail(error)
   }
 
-  ask: Ask = async (request) => {
+  /** One request is under way at a time. */
+  ask(service: Service, request: string): Promise<string> {
+    const answer = this.last.then(() => this.exchange(service, request))
+    this.last = answer.catch(() => {})
+    return answer
+  }
+
+  private async exchange(service: Service, request: string) {
+    const packet = letters[service] + request
+    const echo = packet.slice(0, 1 + (echoes[service][request[0]] ?? 1))
     for (let attempt = 0; attempt < 3; attempt++) {
       if (this.closed) throw this.closed
       let timer: ReturnType<typeof setTimeout> | undefined
       const answer = new Promise<string | undefined>((done, fail) => {
-        this.waiting = { request, done, fail }
+        this.waiting = { echo, done, fail }
         timer = setTimeout(() => done(undefined), 500)
       })
       try {
-        const [, text] = await Promise.all([this.send(open + request + close), answer])
+        const [, text] = await Promise.all([this.send(open + packet + close), answer])
         if (text !== undefined) return text
       } finally {
         clearTimeout(timer)
@@ -66,14 +85,15 @@ export class Link {
     const { held } = this
     return held.length <= open.length
       ? open.startsWith(held)
-      : held.length <= longest && /^[0-9a-z?]*(\x1b\\?)?$/.test(held.slice(open.length))
+      : held.length <= longest && /^[WD][0-9a-z?]*(\x1b\\?)?$/.test(held.slice(open.length))
   }
 
   private answer(text: string) {
     const { waiting } = this
     if (!waiting) return
+    const body = text.slice(1)
     // A late answer to an earlier request has another start.
-    const echo = waiting.request.slice(0, waiting.request[0] === 's' ? 5 : 2)
-    if (text === 'n' || text === '?' || text.startsWith(echo)) waiting.done(text)
+    if (text.startsWith(waiting.echo) || (text[0] === waiting.echo[0] && /^[n?]$/.test(body)))
+      waiting.done(body)
   }
 }

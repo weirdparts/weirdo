@@ -8,6 +8,9 @@ import { readOnly, type Files } from './workspace'
 import type { Diagnostic } from './build'
 import { decorate } from './moment/decorate'
 import type { Moment } from './moment/store'
+import { decorate as decorateDebug } from './debug/decorate'
+import type { Breakpoints } from './debug/breakpoints'
+import type { Debugger } from './debug/debugger'
 
 type Props = {
   path: string
@@ -16,6 +19,9 @@ type Props = {
   problems: Diagnostic[]
   jump?: Location
   moment: Moment
+  /** Set when the board has a debugger. */
+  breakpoints?: Breakpoints
+  session?: Debugger
   symbols: SymbolInfo[]
   go: (loc: Location) => void
   pane?: string
@@ -41,6 +47,8 @@ export default function Editor({
   problems,
   jump,
   moment,
+  breakpoints,
+  session,
   onCursor,
 }: Props) {
   const host = useRef<HTMLDivElement>(null)
@@ -51,6 +59,8 @@ export default function Editor({
   const syncing = useRef(false)
   const tools = useRef({ symbols, go })
   tools.current = { symbols, go }
+  const running = useRef(session)
+  running.current = session
   const edit = useRef(onEdit)
   edit.current = onEdit
   const sources = useRef(files)
@@ -122,6 +132,27 @@ export default function Editor({
     [fontSize, wrap, minimap],
   )
   useEffect(() => monaco.editor.setTheme(themeName(dark)), [dark])
+  useEffect(() => {
+    if (!breakpoints) return
+    const { later, stop } = decorateDebug(view.current!, {
+      breakpoints,
+      session: () => running.current,
+    })
+    const look = () => {
+      later()
+      const state = session?.read()
+      if (state?.status !== 'stopped') return
+      const { path, line } = state.stack[state.index] ?? {}
+      if (path === view.current?.getModel()?.uri.path.split('/').slice(2).join('/') && line)
+        view.current!.revealLineInCenterIfOutsideViewport(line)
+    }
+    look()
+    const unsubscribe = session?.subscribe(look)
+    return () => {
+      unsubscribe?.()
+      stop()
+    }
+  }, [breakpoints, session, path])
   useEffect(() => {
     const editor = view.current!
     const locked = readOnly(path)

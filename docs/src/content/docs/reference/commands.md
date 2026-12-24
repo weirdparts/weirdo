@@ -15,6 +15,7 @@ anything to use them in the app's **Terminal**.
 | `weirdo build` | Builds your code without touching the board |
 | `weirdo circuit` | Shows a Diretta circuit's pins, space and slowest path. Build first to measure its speed |
 | `weirdo flash` | Builds, then replaces the program saved on the board |
+| `weirdo flash --debug` | Uploads a program that you can [debug in the app](/ide/debug/). Diretta only |
 | `weirdo run` | Builds, then runs a regular Rust project on Diretta until the next reset |
 | `weirdo monitor` | Shows what the board prints and sends what you type. **Ctrl+]** closes it |
 

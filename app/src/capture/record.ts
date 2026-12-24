@@ -1,5 +1,5 @@
 import { parse, type Waves } from '../simulation/vcd.ts'
-import type { Ask } from './link.ts'
+import type { Ask } from '../link.ts'
 
 /** What the recorder in the circuit is made for. `weirdo-core` reads it from `weird.toml`. */
 export type Recorder = {

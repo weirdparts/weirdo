@@ -1,5 +1,6 @@
 import { testbench } from '../src/simulation/testbench.ts'
 import { recorder } from './recorder.mjs'
+import { processor } from './processor.mjs'
 import { crc32 } from 'node:zlib'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -1982,6 +1983,256 @@ test('signals captured on the board open as waves', async (t) => {
   await capture.getByTitle('Remove part.out').click()
   await capture.getByTitle('Remove part.count[7:0]').click()
   await capture.getByText('Record signals on the board').waitFor()
+})
+
+/** Diretta's loader, which starts the uploaded program in an emulated processor. */
+async function mockBoard(p) {
+  const board = { uploads: 0 }
+  await p.exposeFunction('loaderAnswer', (bytes) => {
+    const packet = Buffer.from(bytes)
+    assert.equal(packet.toString('ascii', 0, 4), 'DUB1')
+    const answer = Buffer.alloc(20)
+    answer.write('DUR1')
+    answer.writeUInt32LE(packet.readUInt32LE(4), 4)
+    answer.writeUInt32LE(0x40200001, 8)
+    answer.writeUInt32LE(crc32(answer.subarray(0, 16)), 16)
+    const finished = packet[14] === 4
+    if (finished) {
+      board.uploads++
+      board.processor = processor(board.elf)
+    }
+    return { answer: Array.from(answer), finished }
+  })
+  await p.exposeFunction('boardAnswer', (packet) => board.processor.answer(packet))
+  await p.evaluate(() => {
+    let loader = true
+    const port = Object.assign(new EventTarget(), {
+      async open({ baudRate }) {
+        if (baudRate === 1200) loader = true
+        port.readable = new ReadableStream({
+          start(output) {
+            port.writable = new WritableStream({
+              async write(bytes) {
+                if (loader) {
+                  const { answer, finished } = await window.loaderAnswer(Array.from(bytes))
+                  output.enqueue(new Uint8Array(answer))
+                  if (finished) loader = false
+                  return
+                }
+                const answer = await window.boardAnswer(new TextDecoder().decode(bytes))
+                if (answer) output.enqueue(new TextEncoder().encode('hello\n' + answer))
+              },
+            })
+          },
+        })
+      },
+      async setSignals() {},
+      async close() {},
+    })
+    Object.defineProperty(navigator, 'serial', {
+      value: { getPorts: async () => [port], requestPort: async () => port },
+    })
+  })
+  return board
+}
+
+test('the debugging guide finds its bug', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  const guide = await readFile('../docs/src/content/docs/ide/debug.mdx', 'utf8')
+  const [sketch, fix] = guide
+    .split('```cpp\n')
+    .slice(1)
+    .map((block) => block.split('```')[0].replace(/^   /gm, ''))
+  await source(p, sketch.replace(/^ *int pause = .*$/m, '    ' + fix.trim()), { paste: true })
+  assert.match(await build(p), /Verified /)
+  await source(p, sketch, { paste: true })
+  const board = await mockBoard(p)
+  await button(p, 'Debug').first().click()
+  await p.getByText(/Built with the debugger/).waitFor({ timeout: 60000 })
+  await button(p, 'Output').click()
+  board.elf = await artifact(p, 'ELF')
+  await button(p, 'Serial').click()
+  await button(p, 'Connect Diretta').click()
+  await button(p, 'Replace the saved program and debug').click()
+
+  // It stops at the first line, runs into the bug and shows it.
+  const bar = p.getByRole('group', { name: 'Debugger' })
+  const at = (place) => bar.getByRole('button', { name: place, exact: true }).waitFor()
+  await at('setup · main.cpp:11')
+  await p.keyboard.press('F5')
+  await bar.getByText('Running').waitFor()
+  await p.waitForTimeout(1500)
+  await p.keyboard.press('F5')
+  await at('loop · main.cpp:19')
+  const values = async (text) =>
+    p.locator('.view-line').filter({ hasText: text }).locator('.line-value').allInnerTexts()
+  await p.waitForFunction(() => document.querySelector('.line-value'))
+  assert.deepEqual(
+    (await values('delay(wait)')).map((v) => v.trim()),
+    ['-100'],
+  )
+
+  await p.locator('.margin-view-overlays .line-numbers', { hasText: '18' }).click()
+  // The board is known now, so this builds nothing and asks nothing.
+  await button(p, 'Debug').first().click()
+  await at('loop · main.cpp:18')
+  assert.equal(board.uploads, 2)
+  for (const pause of ['500', '400']) {
+    await p.keyboard.press('F11')
+    await at('pauseAfter · main.cpp:6')
+    await p.keyboard.press('F10')
+    await at('pauseAfter · main.cpp:7')
+    await p.waitForFunction(
+      (pause) =>
+        [...document.querySelectorAll('.line-value')].some((v) => v.textContent.trim() === pause),
+      pause,
+    )
+    await p.keyboard.press('F5')
+    await at('loop · main.cpp:18')
+  }
+})
+
+test('an Embassy task can be debugged', async (t) => {
+  const p = await start(t)
+  await circuit(p, /Embassy/)
+  const starters = JSON.parse(await readFile('rust-starters.json', 'utf8'))
+  const starter = starters.diretta.embassy['src/main.rs']
+  const line = starter.split('\n').findIndex((l) => l.includes('led.write(1)')) + 1
+  await p.keyboard.press('Control+g')
+  await p.keyboard.type(String(line))
+  await p.keyboard.press('Enter')
+  await p.locator('footer').getByText(`Ln ${line}, Col 1`).waitFor()
+  await p.keyboard.press('F9')
+  const board = await mockBoard(p)
+  await button(p, 'Debug').first().click()
+  await p.getByText(/Built with the debugger/).waitFor({ timeout: 60000 })
+  await button(p, 'Output').click()
+  board.elf = await artifact(p, 'ELF')
+  await button(p, 'Serial').click()
+  await button(p, 'Connect Diretta').click()
+  await button(p, 'Replace the saved program and debug').click()
+  const bar = p.getByRole('group', { name: 'Debugger' })
+  const at = (line) =>
+    bar.getByRole('button', { name: `blink · main.rs:${line}`, exact: true }).waitFor()
+  await at(line)
+  // The next line starts a timer and leaves the task.
+  await p.keyboard.press('F10')
+  await at(line + 1)
+})
+
+const robot = `#include <Arduino.h>
+
+struct Reading {
+  int16_t raw;
+  float volts;
+};
+int total = 0;
+
+Reading measure(int step) {
+  Reading reading = {static_cast<int16_t>(step * 100), step * 0.25f};
+  return reading;
+}
+
+void setup() {
+  Serial.begin(115200);
+}
+
+void loop() {
+  static int step = 0;
+  step++;
+  Reading now = measure(step);
+  total += now.raw;
+  if (step == 3) *reinterpret_cast<volatile int *>(0x20) = step;
+  Serial.println(total);
+}
+`
+
+test('the debugger stops and steps the program on the board', async (t) => {
+  const p = await start(t)
+  await p.evaluate(() => window.scrollTo(0, 0))
+  await circuit(p)
+  await source(p, robot, { paste: true })
+  const line = (n) => p.locator('.margin-view-overlays .line-numbers', { hasText: String(n) })
+  await line(21).first().click()
+  await p.locator('.breakpoint:not(.hint)').waitFor()
+  const board = await mockBoard(p)
+
+  await button(p, 'Debug').first().click()
+  await p.getByText(/Built with the debugger/).waitFor({ timeout: 60000 })
+  await button(p, 'Output').click()
+  board.elf = await artifact(p, 'ELF')
+  await button(p, 'Serial').click()
+  await button(p, 'Connect Diretta').click()
+  await button(p, 'Replace the saved program and debug').click()
+
+  const bar = p.getByRole('group', { name: 'Debugger' })
+  const at = (place) => bar.getByRole('button', { name: place, exact: true }).waitFor()
+  await bar.getByText('Stopped at a breakpoint').waitFor({ timeout: 30000 })
+  await at('loop · main.cpp:21')
+  const view = p.locator('.debug-view')
+  const value = (name) =>
+    view
+      .locator('.debug-value')
+      .filter({ has: p.locator('span', { hasText: new RegExp('^' + name + '$') }) })
+      .locator('code')
+      .first()
+      .innerText()
+  assert.equal(await value('step'), '1')
+  assert.equal(board.uploads, 1)
+
+  // Into the function on this line, over a line in it, and out again.
+  await p.keyboard.press('F11')
+  await at('measure · main.cpp:10')
+  await view.getByRole('button', { name: /^loop/ }).waitFor()
+  await p.keyboard.press('F10')
+  await at('measure · main.cpp:11')
+  assert.equal(await value('reading'), '{raw: 100, volts: 0.25}')
+  await p.keyboard.press('Shift+F11')
+  await at('loop · main.cpp:21')
+  await p.keyboard.press('F10')
+  await at('loop · main.cpp:22')
+  await p.waitForFunction(() =>
+    [...document.querySelectorAll('.line-value')].some((v) => v.textContent.trim() === '1'),
+  )
+  await view.getByRole('button', { name: 'Open now' }).click()
+  assert.equal(await value('volts'), '0.25')
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/debug1.png' })
+
+  // Change a value on the board, and stop when the program changes it.
+  await view.getByText('0', { exact: true }).last().dblclick()
+  await view.getByLabel('New value of total').fill('7')
+  await view.getByLabel('New value of total').press('Enter')
+  await view.locator('.debug-value.changed').getByText('7', { exact: true }).waitFor()
+  await line(21).first().click()
+  await p.waitForFunction(() => !document.querySelector('.breakpoint:not(.hint)'))
+  await view.getByTitle('Stop when it changes').first().click()
+  await view.getByText('total changes').waitFor()
+  await p.keyboard.press('F5')
+  await bar.getByText('total changed').waitFor()
+  assert.equal(await value('total'), '107')
+  await view.getByTitle('Remove').click()
+
+  // The end of the line shows the member that it uses.
+  await p.waitForFunction(() =>
+    [...document.querySelectorAll('.line-value-name')].some(
+      (v) => v.textContent.trim() === 'now.raw',
+    ),
+  )
+  // A crash shows where it happened, and what there was.
+  await p.keyboard.press('F5')
+  await bar.getByText('The program wrote to 0x00000020, which it cannot change.').waitFor()
+  await at('loop · main.cpp:23')
+  assert.equal(await value('step'), '3')
+  assert.ok(await bar.getByTitle('Continue (F5)').isDisabled())
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/debug2.png' })
+
+  // An edit builds and uploads again without questions.
+  await source(p, robot.replace('* 100', '* 200'), { paste: true })
+  await bar.getByText(/Source changed/).waitFor()
+  await p.keyboard.press('Shift+F5')
+  await bar.waitFor({ state: 'detached' })
+  assert.deepEqual(await p.locator('.toast.error').allInnerTexts(), [])
 })
 
 test('a testbench runs offline and shows its waves', async (t) => {

@@ -920,6 +920,236 @@ aside {
   height: 24px;
   color: var(--green);
 }
+.debug-status {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+  margin-left: 8px;
+  color: var(--ink);
+}
+.debug-status > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.debug-status > i {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.debug-status:is(.running, .stepping) > i {
+  background: var(--green);
+}
+.debug-status.stopped > i {
+  background: var(--warn);
+}
+.debug-status.crash > i {
+  background: var(--danger);
+}
+.debug-status.crash > span {
+  color: var(--danger);
+}
+.debug-status .moment-line {
+  flex: none;
+  font: 12px var(--font-mono);
+}
+.moment.debug .stale {
+  color: var(--warn);
+}
+.breakpoint {
+  cursor: pointer;
+}
+.breakpoint::before,
+.debug-breakpoint > i {
+  content: '';
+  display: block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin: auto;
+  border: 2px solid var(--danger);
+  border-radius: 50%;
+  background: var(--danger);
+}
+.breakpoint {
+  display: flex;
+  align-items: center;
+}
+.breakpoint.hint::before {
+  opacity: 0.35;
+}
+.breakpoint.unplaced::before,
+.debug-breakpoint > i.unplaced {
+  background: none;
+  opacity: 0.6;
+}
+.debug-line.next {
+  background: color-mix(in srgb, var(--mark) 45%, transparent);
+}
+.debug-line.waiting {
+  background: color-mix(in srgb, var(--selection) 70%, transparent);
+}
+.debug-line.crashed {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+}
+.debug-arrow::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  background: var(--warn);
+  clip-path: polygon(0 25%, 55% 25%, 55% 0, 100% 50%, 55% 100%, 55% 75%, 0 75%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.debug-arrow.waiting::after {
+  background: var(--green);
+}
+.debug-arrow.crashed::after {
+  background: var(--danger);
+}
+.debug-view {
+  overflow: auto;
+  height: 100%;
+  font-size: 13px;
+}
+.debug-view p {
+  margin: 0;
+  padding: 4px 16px 8px;
+  color: var(--muted);
+}
+.debug-view p.crash {
+  color: var(--danger);
+}
+.debug-start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding-bottom: 14px;
+}
+.debug-start :is(button, a) {
+  margin-left: 16px;
+}
+.debug-section {
+  border-top: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.debug-section > button:first-child {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 30px;
+  padding: 0 12px;
+  font-weight: 600;
+}
+.debug-section > button:first-child small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.debug-value,
+.debug-breakpoint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding-right: 10px;
+  font: 12px var(--font-mono);
+}
+.debug-value:hover {
+  background: var(--soft);
+}
+.debug-value > :is(button, i) {
+  flex: none;
+  width: 14px;
+  height: 20px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.debug-value > span {
+  flex: none;
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.debug-value > code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--green);
+}
+.debug-value.changed > code {
+  background: var(--mark);
+  color: var(--ink);
+}
+.debug-value > input {
+  min-width: 0;
+  flex: 1;
+  height: 21px;
+  padding: 0 4px;
+  font: inherit;
+}
+.debug-value > input[aria-invalid] {
+  border-color: var(--danger);
+}
+.debug-value > button:last-child:not(:first-child) {
+  margin-left: auto;
+  color: var(--muted);
+  opacity: 0;
+}
+.debug-value:is(:hover, :focus-within) > button:last-child,
+.debug-value > button:last-child.on {
+  opacity: 1;
+}
+.debug-value > button.on {
+  color: var(--green);
+}
+.debug-call {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 26px;
+  padding: 0 14px 0 28px;
+  border-radius: 0;
+  font: 12px var(--font-mono);
+}
+.debug-call.selected {
+  background: var(--selection);
+}
+.debug-call span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.debug-call small {
+  color: var(--muted);
+}
+.debug-breakpoint {
+  padding-left: 16px;
+}
+.debug-breakpoint > i {
+  margin: 0;
+}
+.debug-breakpoint > button {
+  height: 22px;
+  padding: 0 4px;
+  font: inherit;
+}
+.debug-breakpoint > button:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
 .line-value-name {
   color: var(--muted) !important;
   opacity: 0.75;

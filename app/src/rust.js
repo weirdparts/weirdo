@@ -105,7 +105,13 @@ async function run(code, args, root, log) {
   }
 }
 
-export async function compileRust(tools, files, log, board = 'pub use weird_hal::board::*;') {
+export async function compileRust(
+  tools,
+  files,
+  log,
+  board = 'pub use weird_hal::board::*;',
+  symbols = undefined,
+) {
   const { code, core, builtins, embassy, triple } = tools.rust
   const api = new WebAssembly.Instance(tools.check).exports
   const sources = Object.entries(files)
@@ -156,7 +162,7 @@ export async function compileRust(tools, files, log, board = 'pub use weird_hal:
       '--emit=obj',
       '--error-format=short',
       '-Cpanic=abort',
-      '-Copt-level=z',
+      ...(symbols ? ['-Copt-level=0', '-Cdebug-assertions=off', '-g'] : ['-Copt-level=z']),
       '-Ccodegen-units=1',
       '-Zno-parallel-backend',
       '--cfg',
@@ -181,7 +187,7 @@ export async function compileRust(tools, files, log, board = 'pub use weird_hal:
     [
       '-m',
       'elf32lriscv',
-      '-S',
+      ...(symbols ?? ['-S']),
       '--gc-sections',
       '--no-relax',
       '-Lsdk',

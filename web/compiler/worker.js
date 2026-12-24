@@ -260,10 +260,27 @@ const jtagPins = `__attribute__((constructor)) static void weirdoReleaseJtagPins
 }
 `;
 
-async function build(tools, files, log, { board, jtag }) {
+// Put the debugger of weird-hal-agm in the program. Other builds drop it.
+const debugSymbols = [
+  "-u",
+  "weird_debug_entry",
+  "-u",
+  "weird_debug_ready",
+  "--defsym=__trap_entry=weird_debug_entry",
+  "--defsym=__debug_ready=weird_debug_ready",
+];
+
+async function build(tools, files, log, { board, jtag, debug }) {
+  const symbols = debug ? debugSymbols : ["-S"];
   if (tools.rust) {
     const start = performance.now();
-    const elf = await compileRust(tools, files, log, board);
+    const elf = await compileRust(
+      tools,
+      files,
+      log,
+      board,
+      debug ? symbols : undefined,
+    );
     return checked(tools, elf, log, start, tools.rust.ram);
   }
   if (tools.python) return freeze(tools, files, log);
@@ -300,8 +317,19 @@ async function build(tools, files, log, { board, jtag }) {
   const objects = {};
   for (const name of sources.filter((s) => s.endsWith(".cpp"))) {
     log("Compiling " + name);
+    // The project's own code keeps every variable and the order of its lines.
+    const level = debug && name.startsWith("src/") ? ["-O0", "-g"] : [];
     const asm = await tools.compile(
-      [...arch, ...flags, ...libraries, platform, "-o", "out.s", name],
+      [
+        ...arch,
+        ...flags,
+        ...level,
+        ...libraries,
+        platform,
+        "-o",
+        "out.s",
+        name,
+      ],
       { ...tools.headers, ...files },
       "out.s",
       log,
@@ -319,7 +347,7 @@ async function build(tools, files, log, { board, jtag }) {
     [
       "-m",
       "elf32lriscv",
-      "-S",
+      ...symbols,
       "--gc-sections",
       "--no-relax",
       "-Lsdk",

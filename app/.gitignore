@@ -2,6 +2,7 @@ node_modules/
 dist/
 *.tsbuildinfo
 weirdo-core.wasm
+weirdo-debug.wasm
 rust-starters.json
 rust-sdk.zip
 worker/bindings.d.ts

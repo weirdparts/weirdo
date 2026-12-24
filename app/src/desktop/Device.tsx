@@ -2,8 +2,9 @@ import { useEffect, useState, useRef, useImperativeHandle } from 'react'
 import { Channel } from '@tauri-apps/api/core'
 import { Cable, Zap } from 'lucide-react'
 import { command, task } from './bridge'
-import { Link } from '../capture/link'
+import { Link } from '../link'
 import { reconnect, validUpload, type Port } from './ports'
+import type { Build } from '../build'
 import type { DeviceProps } from '../Device'
 
 export const canProgram = () => true
@@ -17,6 +18,7 @@ export default function Device({
   live,
   visible,
   onBusy,
+  onDebug,
   show,
   settingUp,
   ready,
@@ -41,8 +43,10 @@ export default function Device({
     [timestamps, stamp] = useState(false)
   const time = useRef(false)
   time.current = timestamps
-  // Answers of the board's recorder never reach the log.
-  const recorder = useRef<Link | undefined>(undefined)
+  // Answers of the board's recorder and debugger never reach the log.
+  const answers = useRef<Link | undefined>(undefined)
+  // The debug build that the board runs.
+  const debugging = useRef<Build | undefined>(undefined)
   const active = useRef(false),
     end = useRef<HTMLPreElement>(null)
   const log = (value: string) => setOutput((s) => (s + value).slice(-100000))
@@ -70,7 +74,14 @@ export default function Device({
     },
     [],
   )
-  useEffect(() => confirm(false), [build])
+  useEffect(() => {
+    confirm(false)
+    if (!build?.debug) return
+    show()
+    // Debug is one step once the board is known. The first upload asks.
+    if (debugging.current && chosen.current) void perform(upload)
+    else confirm(true)
+  }, [build])
   useImperativeHandle(ref, () => ({
     serial: () => output,
     review: () => {
@@ -80,7 +91,7 @@ export default function Device({
     command: async () => {
       throw Error('Use the native terminal.')
     },
-    async talk(use) {
+    async talk(service, use) {
       if (busy) throw Error('Finish the upload in Serial first.')
       if (!active.current)
         await exclusive(async () => {
@@ -93,14 +104,15 @@ export default function Device({
           }
           await monitor(chosen.current![0])
         })
-      if (!recorder.current) throw Error('Open serial, then try again.')
-      return use(recorder.current.ask)
+      const link = answers.current
+      if (!link) throw Error('Open serial, then try again.')
+      return use((request) => link.ask(service, request))
     },
   }))
   async function close() {
     generation.current++
-    recorder.current?.close(Error('Serial closed.'))
-    recorder.current = undefined
+    answers.current?.close(Error('Serial closed.'))
+    answers.current = undefined
     if (active.current) {
       active.current = false
       opened(false)
@@ -119,7 +131,7 @@ export default function Device({
     const ticket = ++generation.current
     const data = new Channel<number[]>(),
       decoder = new TextDecoder()
-    const answers = new Link((text) => command('serial_send', { text }))
+    const board = new Link((text) => command('serial_send', { text }))
     data.onmessage = (bytes) => {
       if (ticket !== generation.current) return
       if (!bytes.length) {
@@ -127,7 +139,7 @@ export default function Device({
         void close()
         return
       }
-      const output = answers.receive(new Uint8Array(bytes))
+      const output = board.receive(new Uint8Array(bytes))
       if (!output.length) return
       log(
         (time.current ? new Date().toLocaleTimeString() + ' ' : '') +
@@ -140,8 +152,9 @@ export default function Device({
       return
     }
     active.current = true
-    recorder.current = answers
+    answers.current = board
     opened(true)
+    if (debugging.current) onDebug(debugging.current, (request) => board.ask('debugger', request))
   }
   async function exclusive(fn: () => Promise<void>) {
     busyState(true)
@@ -168,15 +181,17 @@ export default function Device({
     const matches = rows.filter((row) => validUpload(row, family, nativeBoard?.usb))
     if (!previous && matches.length > 1)
       throw Error('Multiple matching devices. Choose a port first.')
-    const resume = open
+    const resume = open || build.debug
     const source = previous ?? matches[0]
     let transferred = false
     confirm(false)
     await close()
     let owner = generation.current
+    debugging.current = undefined
     try {
-      await task(id!, ram ? 'run' : 'flash', report, port)
+      await task(id!, build.debug ? 'debug' : ram ? 'run' : 'flash', report, port)
       transferred = true
+      if (build.debug) debugging.current = build
       report('Transfer completed.')
     } finally {
       const listen =
@@ -302,15 +317,17 @@ export default function Device({
           <div className="flex flex-wrap gap-2 items-center">
             <span>
               {nativeBoard?.board ?? target} ·{' '}
-              {ram
-                ? 'Run in RAM until reset'
-                : build.packed
-                  ? 'Replace program and MicroPython VM in flash'
-                  : build.target === 'diretta'
-                    ? 'Replace program and circuit in flash'
-                    : 'Replace program in flash'}
+              {build.debug
+                ? 'Replace the saved program and debug it'
+                : ram
+                  ? 'Run in RAM until reset'
+                  : build.packed
+                    ? 'Replace program and MicroPython VM in flash'
+                    : build.target === 'diretta'
+                      ? 'Replace program and circuit in flash'
+                      : 'Replace program in flash'}
             </span>
-            {!open && nativeBoard?.target !== 'd121' && (
+            {!open && !build.debug && nativeBoard?.target !== 'd121' && (
               <label>
                 <input
                   type="checkbox"
@@ -322,7 +339,7 @@ export default function Device({
               </label>
             )}
             <button className="primary" disabled={busy || !live()} onClick={() => perform(upload)}>
-              {ram ? 'Run in RAM' : 'Write flash'}
+              {build.debug ? 'Write flash and debug' : ram ? 'Run in RAM' : 'Write flash'}
             </button>
             <button onClick={() => confirm(false)}>Cancel</button>
           </div>

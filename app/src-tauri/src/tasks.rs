@@ -118,19 +118,26 @@ pub async fn task(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .stdin(Stdio::null());
-    let build = action == "build";
+    let build = action.starts_with("build");
     match action.as_str() {
         "build" => {
             cmd.arg("build").env("WEIRDO_OUTPUT", "json-v1");
         }
+        "build-debug" => {
+            cmd.args(["build", "--debug"])
+                .env("WEIRDO_OUTPUT", "json-v1");
+        }
         "sync" => {
             cmd.arg("sync");
         }
-        "info" | "run" | "flash" => {
+        "info" | "run" | "flash" | "debug" => {
             if let Some(port) = port {
                 cmd.arg("--port").arg(port);
             }
-            cmd.arg(&action);
+            match action.as_str() {
+                "debug" => cmd.args(["flash", "--debug"]),
+                action => cmd.arg(action),
+            };
             if action == "run" {
                 cmd.arg("--no-monitor");
             }

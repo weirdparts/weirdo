@@ -15,6 +15,7 @@ import {
   GitBranch,
   GitCompareArrows,
   Bot,
+  Bug,
   Settings as SettingsIcon,
   ChevronDown,
   ChevronRight,
@@ -76,6 +77,12 @@ import {
 } from './capture/record'
 import { draw, loadReport, sameCircuit, type Report } from './circuit/report'
 import MomentBar, { type Live } from './moment/MomentBar'
+import { Breakpoints, isCode } from './debug/breakpoints'
+import DebugBar from './debug/DebugBar'
+import DebugView from './debug/DebugView'
+import { Debugger, type Watch } from './debug/debugger'
+import { Program } from './debug/program'
+import type { Ask } from './link'
 import { instances, ticks } from './moment/scopes'
 import { firstSignal, Moment, signalAt } from './moment/store'
 import { useFollow } from './moment/useFollow'
@@ -115,7 +122,7 @@ const Conflict = lazy(() => import('./desktop/Conflict'))
 const Shell = lazy(() => import('./Terminal'))
 type Panel = 'Output' | 'Problems' | 'Terminal' | 'Serial'
 const panels: Panel[] = ['Output', 'Problems', 'Terminal', 'Serial']
-type View = 'explorer' | 'search' | 'git' | 'assistant' | 'settings' | 'pins' | 'history'
+type View = 'explorer' | 'search' | 'git' | 'debug' | 'assistant' | 'settings' | 'pins' | 'history'
 function savedStatus(ws: Workspace) {
   if (ws.native) return 'Saved to ' + ws.native.root
   return ws.folder && !changed(ws) ? 'Saved to ' + ws.folder.name : 'Saved in browser'
@@ -166,6 +173,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [simulation, setSimulation] = useState<Recorded>()
   const [moment] = useState(() => new Moment())
   const [follow, setFollow] = usePreference<boolean>('live', true)
+  const [breakpoints] = useState(() => new Breakpoints(initial.id))
+  const [watches, setWatches] = useState<Watch[]>([])
+  const [debug, setDebug] = useState<{ session: Debugger; files: ProjectFiles }>()
+  const canDebug =
+    board.id === 'diretta' &&
+    board.runtime !== 'micropython' &&
+    /core\s*=\s*"usb0"/.test(ws.files['weird.toml'] ?? '')
   const [rerun, setRerun] = useState<{ status: Live['status']; ms?: number; output: string[] }>()
   // The tab for the circuit is open when this is set.
   const [circuit, setCircuit] = useState<{
@@ -499,7 +513,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const progress = (phase: Phase) => setCapturing({ phase, stop })
     progress('waiting')
     try {
-      const { samples, trigger } = await device.current.talk((ask) =>
+      const { samples, trigger } = await device.current.talk('recorder', (ask) =>
         record(ask, recorder, settings, stop.signal, progress),
       )
       present({
@@ -547,7 +561,60 @@ export default function Studio({ initial }: { initial: Workspace }) {
   function log(line: string) {
     setLines((old) => [...old.slice(-499), line])
   }
-  async function build(io?: ConsoleIO, prepareOnly = false, external?: ImageRequest) {
+  /** The board runs a debug build. Attach to it before it starts. */
+  async function attach(image: Build, ask: Ask) {
+    const files = compiled.current ?? ws.files
+    try {
+      const program = await Program.load(image.elf)
+      program.ask({ files: Object.keys(files).filter(isCode) })
+      const session = new Debugger(ask, program)
+      setDebug({ session, files })
+      let seen = ''
+      session.subscribe(() => {
+        const state = session.read()
+        if (state.status === 'ended') {
+          setDebug((old) => (old?.session === session ? undefined : old))
+          if (state.error) notifyError(Error('Debugging ended. ' + state.error))
+        }
+        if (state.status !== 'stopped') return void (seen = '')
+        const call = state.stack[state.index]
+        const at = call?.path + ':' + call?.line
+        if (seen === at || !call?.path) return
+        seen = at
+        showStop.current(call.path)
+      })
+      reveal('debug')
+      void session.start(breakpoints.list)
+    } catch (e) {
+      notifyError(e)
+    }
+  }
+  const showStop = useRef<(path: string) => void>(() => {})
+  showStop.current = (file) => {
+    if (activeFile !== file && split !== file) open(file, true)
+  }
+  useEffect(() => {
+    const place = () => void debug?.session.setBreakpoints(breakpoints.list, watches)
+    place()
+    return breakpoints.subscribe(place)
+  }, [debug, watches])
+  const toggleWatch = (watch: Watch) =>
+    setWatches((old) =>
+      old.some((w) => w.at === watch.at) ? old.filter((w) => w.at !== watch.at) : [...old, watch],
+    )
+  async function startDebug() {
+    if (running || busy || settingUp) return
+    await debug?.session.detach()
+    setWatches([])
+    if (result?.debug && live()) return setResult({ ...result })
+    await build(undefined, false, undefined, true)
+  }
+  async function build(
+    io?: ConsoleIO,
+    prepareOnly = false,
+    external?: ImageRequest,
+    withDebugger = false,
+  ) {
     if (running || busy) return
     if (!io && settingUp) return
     const snapshot = current.current
@@ -586,6 +653,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           report(line)
         },
         external,
+        withDebugger,
       )
       if (files !== current.current.files) {
         report('Source changed during build. Build again.')
@@ -1012,6 +1080,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
       ],
     )
   }
+  const cursorLine = () => +(cursor.match(/\d+/)?.[0] ?? 1)
+  const toggleBreakpoint = () => breakpoints.toggle(path, cursorLine())
+  function resumeOrPause() {
+    if (debug?.session.read().status === 'stopped') void debug.session.resume()
+    else void debug?.session.pause()
+  }
   const revealFolder = () => void attempt(() => command<void>('reveal_project', { id: ws.id }))
   const commands: Command[] = [
     { label: 'File: Go to File', keys: shortcut('Mod+P'), run: () => picker() },
@@ -1146,6 +1220,42 @@ export default function Studio({ initial }: { initial: Workspace }) {
       disabled: busy || running || settingUp || !result || !live(),
     },
     {
+      label: 'Debug: Start Debugging',
+      disabled: !canDebug || running || busy || settingUp,
+      run: () => void startDebug(),
+    },
+    {
+      label: 'Debug: Stop Debugging',
+      keys: shortcut('Shift+F5'),
+      disabled: !debug,
+      run: () => void debug?.session.detach(),
+    },
+    {
+      label: 'Debug: Continue or Pause',
+      keys: 'F5',
+      disabled: !debug,
+      run: resumeOrPause,
+    },
+    { label: 'Debug: Step Over', keys: 'F10', disabled: !debug, run: () => debug?.session.over() },
+    { label: 'Debug: Step Into', keys: 'F11', disabled: !debug, run: () => debug?.session.into() },
+    {
+      label: 'Debug: Step Out',
+      keys: shortcut('Shift+F11'),
+      disabled: !debug,
+      run: () => debug?.session.out(),
+    },
+    {
+      label: 'Debug: Toggle Breakpoint',
+      keys: 'F9',
+      disabled: !canDebug || !activeFile || !isCode(activeFile),
+      run: toggleBreakpoint,
+    },
+    {
+      label: 'Debug: Run to the Cursor',
+      disabled: !debug || !activeFile || !isCode(activeFile),
+      run: () => void debug?.session.to(path, cursorLine()),
+    },
+    {
       label: 'Weirdo: Choose Board and Runtime',
       run: () => newProject(board.id, board.runtime),
       disabled: busy || running,
@@ -1251,6 +1361,17 @@ export default function Studio({ initial }: { initial: Workspace }) {
     if (k === 'f1' || (command && k === 'p' && !e.altKey)) picker(k === 'f1' || shift ? '>' : '')
     else if (quick !== undefined) return
     else if (k === 'f8') nextProblem(shift ? -1 : 1)
+    else if (k === 'f9' && !shift && canDebug && activeFile && isCode(activeFile))
+      toggleBreakpoint()
+    else if (debug && k === 'f5' && shift) void debug.session.detach()
+    else if (debug && k === 'f5') resumeOrPause()
+    else if (debug && k === 'f11') void (shift ? debug.session.out() : debug.session.into())
+    else if (
+      debug &&
+      k === 'f10' &&
+      !(simulation && (pane || (activeFile && isVerilog(activeFile))))
+    )
+      void debug.session.over()
     else if ((k === 'f9' || k === 'f10') && simulation && !shift) moment.step(k === 'f9' ? -1 : 1)
     else if (e.ctrlKey && e.code === 'Backquote') {
       if (panelOpen && panel === 'Terminal' && inTerminal) togglePanel()
@@ -1419,8 +1540,20 @@ export default function Studio({ initial }: { initial: Workspace }) {
           live={live}
           visible={panelOpen && panel === 'Serial'}
           onBusy={setBusy}
+          onDebug={(image, ask) => void attach(image, ask)}
           show={() => show('Serial')}
         />
+        {canDebug && (
+          <button
+            className="tool"
+            disabled={running || busy || settingUp}
+            onClick={() => void startDebug()}
+            title="Run the program line by line on the board"
+          >
+            <Bug size={15} />
+            Debug
+          </button>
+        )}
         {hasCircuit && (
           <button
             className="tool"
@@ -1457,6 +1590,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             ['explorer', 'Explorer', Files, 'Mod+Shift+E'],
             ['search', 'Search', SearchIcon, 'Mod+Shift+F'],
             ['git', 'Source Control', GitBranch, 'Ctrl+Shift+G'],
+            ...(canDebug ? ([['debug', 'Debug', Bug, '']] as const) : []),
             ['assistant', 'Assistant (MCP)', Bot, ''],
           ] as const
         ).map(([key, label, Icon, keys]) => (
@@ -1473,6 +1607,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 {pending > 99 ? '99+' : pending}
               </span>
             )}
+            {key === 'debug' && debug && <span className="badge dot" title="Debugging" />}
             {key === 'assistant' && paired && <span className="badge dot" title="Connected" />}
           </button>
         ))}
@@ -1571,6 +1706,15 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 }}
               />
             </Suspense>
+          ) : view === 'debug' ? (
+            <DebugView
+              session={debug?.session}
+              breakpoints={breakpoints}
+              watches={watches}
+              watch={toggleWatch}
+              start={running || busy || settingUp ? undefined : () => void startDebug()}
+              go={jumpTo}
+            />
           ) : view === 'pins' || view === 'history' ? (
             <>
               <div className="row">
@@ -1954,6 +2098,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 problems={problems}
                 jump={jump}
                 moment={moment}
+                breakpoints={canDebug ? breakpoints : undefined}
+                session={debug?.session}
                 onCursor={setCursor}
               />
             </Suspense>
@@ -1982,6 +2128,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     onEdit={edit}
                     problems={problems}
                     moment={moment}
+                    breakpoints={canDebug ? breakpoints : undefined}
+                    session={debug?.session}
                     onCursor={setCursor}
                   />
                 </Suspense>
@@ -1989,6 +2137,16 @@ export default function Studio({ initial }: { initial: Workspace }) {
             </div>
           )}
         </div>
+        {debug && (
+          <DebugBar
+            session={debug.session}
+            stale={Object.keys({ ...debug.files, ...ws.files }).some(
+              (file) => isCode(file) && debug.files[file] !== ws.files[file],
+            )}
+            stop={() => void debug.session.detach()}
+            go={jumpTo}
+          />
+        )}
         {simulation && (pane ? pane !== 'comparison' : activeFile && isVerilog(activeFile)) && (
           <MomentBar
             moment={moment}

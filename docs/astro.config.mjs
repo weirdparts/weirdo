@@ -159,7 +159,7 @@ export default defineConfig({
 				] },
 				{ label: 'Using Weirdo', items: [
 					{ label: 'Find your way around', slug: 'ide' },
-					'ide/projects', 'ide/build', 'ide/shortcuts', 'ide/assistant',
+					'ide/projects', 'ide/build', 'ide/debug', 'ide/shortcuts', 'ide/assistant',
 					'help/troubleshooting',
 				] },
 				{ label: 'Projects', items: [

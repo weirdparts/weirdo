@@ -7,7 +7,7 @@ import type { Actions, ConsoleIO, MonitorOptions } from './shell'
 import { Cable, ChevronRight, Send, Usb, Zap } from 'lucide-react'
 
 import { boards, type Target } from './boards'
-import { Link, type Ask } from './capture/link'
+import { Link, type Ask, type Service } from './link'
 import { loaderCommand, connectLoader, type Loader, type Port } from './loader'
 
 export function canProgram(target: Target) {
@@ -19,8 +19,8 @@ export type DeviceHandle = {
   serial: () => string
   review: () => void
   command: Actions['device']
-  /** Ask the recorder in the board's circuit over serial, which stays open. */
-  talk: <T>(use: (ask: Ask) => Promise<T>) => Promise<T>
+  /** Ask the board over serial, which stays open. */
+  talk: <T>(service: Service, use: (ask: Ask) => Promise<T>) => Promise<T>
 }
 
 export type DeviceProps = {
@@ -35,6 +35,8 @@ export type DeviceProps = {
   visible: boolean
   settingUp: boolean
   onBusy: (busy: boolean) => void
+  /** The board runs a debug build, and serial is open. */
+  onDebug: (build: Build, ask: Ask) => void
   show: () => void
 }
 export default function Device({
@@ -46,6 +48,7 @@ export default function Device({
   visible,
   settingUp,
   onBusy,
+  onDebug,
   show,
 }: DeviceProps) {
   const { name } = boards[target]
@@ -70,8 +73,10 @@ export default function Device({
   const reading = useRef<(() => Promise<void>) | undefined>(undefined)
   const checkedBuild = useRef<Build | undefined>(undefined)
   const session = useRef<Loader | undefined>(undefined)
-  // Answers of the board's recorder never reach the log.
-  const recorder = useRef<Link | undefined>(undefined)
+  // Answers of the board's recorder and debugger never reach the log.
+  const answers = useRef<Link | undefined>(undefined)
+  // The debug build that the board runs.
+  const debugging = useRef<Build | undefined>(undefined)
   const mounted = useRef(true)
   function forget() {
     const last = session.current
@@ -171,7 +176,7 @@ export default function Device({
         onBusy(false)
       }
     },
-    async talk(use) {
+    async talk(service, use) {
       if (busy || session.current) throw Error('Finish the upload in Serial first.')
       if (!reading.current) {
         setBusy(true)
@@ -181,8 +186,9 @@ export default function Device({
           setBusy(false)
         }
       }
-      if (!recorder.current) throw Error('Open serial, then try again.')
-      return use(recorder.current.ask)
+      const link = answers.current
+      if (!link) throw Error('Open serial, then try again.')
+      return use((request) => link.ask(service, request))
     },
   }))
   async function open(
@@ -217,8 +223,10 @@ export default function Device({
     const close = () => (closing ??= link.close())
     reading.current = close
     const encoder = new TextEncoder()
-    const answers = new Link((request) => link.write(encoder.encode(request)))
-    recorder.current = answers
+    const board = new Link((request) => link.write(encoder.encode(request)))
+    answers.current = board
+    if (debugging.current && !io)
+      onDebug(debugging.current, (request) => board.ask('debugger', request))
     const timer = options.seconds ? setTimeout(close, options.seconds * 1000) : undefined
     if (io) {
       io.print(
@@ -238,7 +246,7 @@ export default function Device({
       while (reading.current === close && !closing) {
         const received = await link.read()
         if (!received) break
-        const data = answers.receive(received)
+        const data = board.receive(received)
         if (options.log) {
           if (logged + data.length > 8 * 1024 * 1024) {
             io?.print('8 MiB log limit reached. Stopping the monitor.')
@@ -255,8 +263,8 @@ export default function Device({
       /* Closing a port cancels reads. */
     } finally {
       clearTimeout(timer)
-      answers.close(Error('Serial closed.'))
-      if (recorder.current === answers) recorder.current = undefined
+      board.close(Error('Serial closed.'))
+      if (answers.current === board) answers.current = undefined
       if (io) {
         delete io.input
         io.signal.removeEventListener('abort', close)
@@ -280,6 +288,24 @@ export default function Device({
       }
     }
   }
+  // Debug is one step once the board is known. The first upload asks.
+  useEffect(() => {
+    if (!build?.debug) return
+    show()
+    void perform(async () => {
+      if (monitor) await stop()
+      if (!port || !debugging.current) {
+        setMessage(
+          'Built with the debugger. ' +
+            (port ? 'Prepare the upload' : 'Connect Diretta') +
+            ' to replace the saved program and debug it.',
+        )
+        return
+      }
+      await start(true)
+      if (session.current) await flash(session.current)
+    })
+  }, [build])
   async function start(reset: boolean) {
     if (!build || build.target !== target || !live()) return
     const selected = reset ? (port ?? (await choosePort(target))) : undefined
@@ -324,7 +350,7 @@ export default function Device({
             : 'CH32X035G8U6 verified. Flash replaces the program. USB cannot back it up.',
     )
   }
-  async function flash() {
+  async function flash(loader = session.current) {
     if (
       !loader ||
       !build ||
@@ -335,6 +361,7 @@ export default function Device({
       return
     session.current = undefined
     setLoader(undefined)
+    debugging.current = undefined
     let result
     try {
       result = await loader.program((n) =>
@@ -344,11 +371,12 @@ export default function Device({
       setMessage('Upload outcome uncertain. No automatic retry. ' + String(e))
       return
     }
+    if (build.debug) debugging.current = build
     if (!result.resetAcknowledged) {
       setMessage('Verified. Press RESET to start the program.')
       return
     }
-    if (loader.selected && listenAfterUpload) {
+    if (loader.selected && (listenAfterUpload || build.debug)) {
       setMessage('Verified. Waiting for ' + name + ' to restart…')
       const link = await returningPort(loader.selected, () => mounted.current)
       if (link && mounted.current) {
@@ -363,9 +391,11 @@ export default function Device({
       }
     }
     setMessage(
-      diretta
-        ? 'Verified. Click Open serial and choose Diretta to see its output.'
-        : 'Verified. Reconnect Chiare to open serial.',
+      build.debug
+        ? 'Verified. Select Open serial and choose Diretta to start debugging.'
+        : diretta
+          ? 'Verified. Click Open serial and choose Diretta to see its output.'
+          : 'Verified. Reconnect Chiare to open serial.',
     )
   }
   return (
@@ -458,7 +488,7 @@ export default function Device({
                     ' bytes · ' +
                     build.fabricHash.slice(0, 12)}
               </code>
-              {loader.selected && (
+              {loader.selected && !build.debug && (
                 <label>
                   <input
                     type="checkbox"
@@ -468,14 +498,16 @@ export default function Device({
                   Open serial after upload
                 </label>
               )}
-              <button className="danger" onClick={() => perform(flash)}>
-                {build.ram
-                  ? 'Run in RAM on Diretta'
-                  : build.packed
-                    ? 'Install MicroPython on Diretta'
-                    : diretta
-                      ? 'Replace program and FPGA circuit on Diretta'
-                      : 'Replace program on Chiare'}
+              <button className="danger" onClick={() => perform(() => flash())}>
+                {build.debug
+                  ? 'Replace the saved program and debug'
+                  : build.ram
+                    ? 'Run in RAM on Diretta'
+                    : build.packed
+                      ? 'Install MicroPython on Diretta'
+                      : diretta
+                        ? 'Replace program and FPGA circuit on Diretta'
+                        : 'Replace program on Chiare'}
               </button>
               <button
                 onClick={() => {

@@ -77,7 +77,7 @@ export async function task<T>(
   log.onmessage = report
   report(
     'weirdo ' +
-      action +
+      ({ 'build-debug': 'build --debug', debug: 'flash --debug' }[action] ?? action) +
       (action === 'run' ? ' --no-monitor' : '') +
       (port ? ' --port ' + port : ''),
   )

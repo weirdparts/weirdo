@@ -289,9 +289,6 @@ such as `lights.p0`.
 A Rust project keeps its own copy of the SDK. If you made yours with Weirdo 0.1.3
 or earlier, create a new project and copy its `vendor/weird-hal` over yours.
 
-So far this has only run in a simulation of the recorder and with a stand-in for
-the board. The `scope` core below has run on a real one.
-
 ## Logic analyzer
 
 Use the [three-core example](/hal/ag32/#fabric-cores) for this section.

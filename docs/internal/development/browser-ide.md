@@ -123,7 +123,8 @@ last build and last successful upload separately so edits never look deployed.
 - **Iteration.** Cancel a build, inspect warnings, download the ELF, map and
   checked upload bundle, and compare sizes with the last successful build.
   Save reusable serial commands and run example smoke checks after upload.
-  Source-level debugging needs a separately qualified debug transport.
+  Source-level debugging works on Diretta over its USB port. Other boards need a
+  separately qualified debug transport.
 
 ## App architecture
 

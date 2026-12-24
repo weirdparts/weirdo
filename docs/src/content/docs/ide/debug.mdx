@@ -1,0 +1,200 @@
+---
+title: Debug your program
+description: Stop a program on Diretta, run it one line at a time and look at its variables, in the browser or the desktop app. All you need is the USB cable.
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+
+When a program does something odd, you can stop it on the board and look inside.
+You see the line it's on and what each variable holds. Then you run one line and
+look again.
+
+Debugging works on **Diretta** with Arduino, Rust and Embassy, in the
+browser and the desktop app. You only need the USB cable, not a separate debug
+probe. In the browser, use Chrome or Edge on a computer.
+
+<Screenshot name="debug" alt="A program stopped on line 19. The variable wait shows minus 100 at the end of the line, and the side bar lists the variables and the breakpoint." />
+
+## Find your first bug
+
+This light should blink faster and faster. Instead, it blinks seven times and
+then stops for good. Find out why.
+
+1. Create a **Diretta** project with **Arduino** and replace `src/main.cpp`.
+
+   ```cpp
+   #include <Arduino.h>
+
+   int blinks = 0;
+
+   int pauseAfter(int count) {
+       int pause = 500 - count * 100;
+       return pause;
+   }
+
+   void setup() {
+       pinMode(LED_BUILTIN, OUTPUT);
+   }
+
+   void loop() {
+       digitalWrite(LED_BUILTIN, HIGH);
+       delay(50);
+       digitalWrite(LED_BUILTIN, LOW);
+       int wait = pauseAfter(blinks);
+       delay(wait);
+       blinks++;
+   }
+   ```
+
+2. Select **Debug**. Weirdo builds the program and opens **Serial**. Connect your
+   board there and confirm the upload. It replaces the program saved on the board.
+   In the browser, if serial doesn't open by itself afterward, select **Open serial**
+   and choose Diretta.
+3. The program stops at its first line, in `setup`. Press <kbd>F5</kbd> to let
+   it run, and watch the light. It blinks faster, then stops.
+4. Press <kbd>F5</kbd> again to pause. The program is on line 19, `delay(wait)`,
+   and at the end of the line you see `wait -100`.
+
+That's the bug. On the seventh blink, `pauseAfter` returns less than zero. `delay`
+only takes positive numbers, so it reads `-100` as a number over four billion.
+That's a pause of 49 days.
+
+Now watch it happen.
+
+1. Select the space to the left of line number 18. A red dot appears. That's a
+   **breakpoint**, and the program stops each time it gets there.
+2. Select **Debug** to start over. This time the program runs until it gets to line 18.
+3. Press <kbd>F11</kbd> to step into `pauseAfter`, then <kbd>F10</kbd> to run
+   its first line. The value of `pause` appears.
+4. Press <kbd>F5</kbd> to go around again. `pause` is 100 smaller every time.
+
+To fix it, never go below a tenth of a second. Change line 6 and select **Debug**
+to check.
+
+```cpp
+int pause = max(100, 500 - count * 100);
+```
+
+When it works, select **Stop**, then **Build** and **Flash…** to save a normal copy
+without the debugger.
+
+## Move through the program
+
+The bar under your code runs the program.
+
+| Button | Key | What it does |
+| --- | --- | --- |
+| Continue, Pause | <kbd>F5</kbd> | Runs to the next breakpoint, or stops where the program is |
+| Step over | <kbd>F10</kbd> | Runs this line, with everything it calls |
+| Step into | <kbd>F11</kbd> | Goes into the function on this line, if it's in your project |
+| Step out | <kbd>Shift+F11</kbd> | Runs to the end of this function and stops where it was called |
+| Stop | <kbd>Shift+F5</kbd> | Ends debugging. The program goes on without stopping |
+
+Steps skip library code, so stepping into `Serial.println` runs it like any
+other line.
+
+To run to a line without a breakpoint, put the cursor there, press <kbd>F1</kbd> and choose
+**Debug: Run to the Cursor**.
+
+## Set breakpoints
+
+Select the space beside a line number, or press <kbd>F9</kbd> with the cursor on
+the line. Do it again to remove it. Breakpoints move with your code as you edit,
+and Weirdo keeps them for next time.
+
+You can add or remove them while the program runs. If a line has no code, like a
+comment, the program stops at the next line that does. Diretta can hold six at a
+time. Some lines need more than one, because the compiler can put a function's
+code in several places.
+
+## Look at your variables
+
+Values appear at the end of each line, up to the one the program stopped on.
+Yellow means that a value changed since the last stop. **Debug** in the
+side bar has the full list.
+
+- Select the arrow beside a struct, array or object to see what's in it.
+- Double-click a number to change it on the board. Type `0x` first for
+  hexadecimal. Then continue with the new value.
+- **Called from** lists the functions that led here. Select one to see its
+  line and its variables.
+
+`not kept` means the compiler has thrown the value away because the program won't
+use it again. That's rare in your own files.
+
+### Stop when a value changes
+
+Sometimes a variable is wrong and you don't know who changed it. Point at it under
+**Global variables** and select the eye. The program stops right after any line that
+changes the value, wherever that line is. This works for global and `static`
+variables, and counts as one of the six breakpoints.
+
+## See why a program crashed
+
+If the program reads or writes memory it shouldn't, it stops with the reason, such
+as **The program wrote to 0x00000020, which it cannot change**. The red
+line is the one that did it. Look at its pointers and array indexes, and select
+the functions under **Called from** to see where a wrong value came from.
+
+A crashed program can't go on. Fix the code and select **Debug** again.
+
+## Rust and Embassy
+
+Everything above works the same in Rust. Enums, options, tuples, slices and text appear
+as you'd write them, such as `Some(Move {x: 3, y: -4})`.
+
+In an Embassy task, stepping over a line with `.await` lets the other tasks run, and stops at
+the next line of this task.
+
+A Rust project from an older version of Weirdo has an older copy of the HAL. If Weirdo
+says that it's too old for debugging, create a new project and copy its
+`vendor/weird-hal` folder over yours. In the browser, create a new project and move
+your code to it.
+
+## Debug your circuit
+
+For Verilog, [step through a circuit](/ide/build/#step-through-a-circuit) in a simulation,
+forward and back, or
+[capture its signals](/ide/build/#capture-signals-on-the-board) while it runs on the board.
+
+## What to expect
+
+A debug build isn't quite the program you'll ship.
+
+- It's at least 5 KB larger, and slower, because the compiler keeps every line and
+  variable apart. If it doesn't fit, Weirdo makes it smaller, and then steps can jump
+  around and more values are `not kept`.
+- While it's stopped, everything in your code is stopped. Timers in the chip and
+  your circuit keep going. After a stop, `millis()` jumps ahead.
+- It uses the USB cable, so it needs the `usb0` circuit that new projects have.
+- Each time it starts, it waits for Weirdo, up to a minute when plugged into a
+  computer and about two seconds on other power. A normal build starts right away.
+
+To see fast signals without stopping anything, use a
+[capture](/ide/build/#capture-signals-on-the-board) instead.
+
+## If something doesn't work
+
+**The program never stops at my breakpoint.** It may not get there. Press
+<kbd>F5</kbd> to pause and see where it is. An outlined dot can't be used. Point at it to see why. In Rust,
+the program doesn't stop inside `critical_section::with` either, because Weirdo can't reach it there.
+
+**It says the source changed.** The board still runs the program from before
+your edit, so lines may be off. Select **Debug** to run the new one.
+
+**Debugging ended by itself.** The USB connection closed. Check the cable, then select
+**Debug** again. Restarting the board ends debugging too.
+
+**It connects, but doesn't answer.** The board runs a normal build. Select **Debug**, not
+**Flash…**, to upload one with the debugger.
+
+**I can't pause it.** A program that has turned off interrupts for good can't hear
+Weirdo. Double-tap **RESET** and set a breakpoint before that line.
+
+**There's no Debug button.** It's for Diretta. Chiare, Aria and MicroPython don't
+have a debugger yet.
+
+## Use the command line
+
+`weirdo build --debug` builds a program with the debugger, and `weirdo flash --debug`
+uploads it. The debugger's screen is in the app, so select **Debug** there to step through it.

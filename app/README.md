@@ -448,8 +448,17 @@ tab records the signals in `[fabric.capture]` on Diretta. The recorder is
 and signal that the waves, the code and the schematic share.
 `src/circuit/evaluate.ts` computes every wire of the netlist from the recorded signals, and
 `src/circuit/why.ts` follows a value back to its causes. `test/moment.test.mjs`
-checks both against Icarus. The outline, definitions
-and suggestions come from a small parser in
+checks both against Icarus.
+
+**Debug** builds a Diretta program with the debugger of
+`crates/weird-hal-agm/src/debug.rs` in it, which stops and steps the program with the
+processor's own triggers. It answers over the program's serial port, like the
+recorder. [`crates/weirdo-debug`](../crates/weirdo-debug/) reads the ELF's debug
+information as WebAssembly: lines, variables, the stack and how to step.
+[`src/debug/`](src/debug/) connects the two. `test/processor.mjs` emulates the board
+for the tests.
+
+The Verilog outline, definitions and suggestions come from a small parser in
 [`src/verilog/parse.ts`](src/verilog/parse.ts). [`toolchains/icarus/build.sh`](../toolchains/icarus/build.sh)
 compiles Icarus to `icarus.pack`, which is committed because it needs Zig, Bison,
 Flex and gperf. Run the script and commit the result after changing it.
