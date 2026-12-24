@@ -9,7 +9,7 @@ above or below half scale.
 
 ## Create a Rust project
 
-[Install weirdo](/start/install/) and start in a new folder. The Arduino
+[Install Weirdo](/start/install/) and start in a new folder. The Arduino
 project from the [first guide](/boards/chiare/) can stay where it is.
 
 ```sh

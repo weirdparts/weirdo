@@ -83,9 +83,13 @@ export const windowsDesktop = import.meta.env.MODE === 'desktop' && navigator.pl
 export const starterBoards = Object.values(boards).filter(
   (b) => !windowsDesktop || b.id === 'chiare',
 )
+export function supportedOnWindows(target: Target, runtime: Runtime) {
+  return target === 'chiare' && (runtime === 'rust' || runtime === 'embassy')
+}
 export function starterRuntimes(target: Target): Runtime[] {
-  if (windowsDesktop) return target === 'chiare' ? ['rust', 'embassy'] : []
-  return available(target)
+  return available(target).filter(
+    (runtime) => !windowsDesktop || supportedOnWindows(target, runtime),
+  )
 }
 
 export function starter(target: Target, runtime: Runtime): Record<string, string> {

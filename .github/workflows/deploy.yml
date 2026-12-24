@@ -162,7 +162,7 @@ jobs:
       - name: Build and test the IDE and Worker
         working-directory: app
         env:
-          VITE_DESKTOP_AVAILABLE: ${{ needs.downloads.outputs.desktop != '' }}
+          VITE_DESKTOP_DOWNLOADS: ${{ needs.downloads.outputs.desktop }}
         run: |
           pnpm build
           pnpm check:worker

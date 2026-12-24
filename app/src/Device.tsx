@@ -417,9 +417,8 @@ export default function Device({
         <p role="status">
           {!canFlash && desktopAvailable && message === instructions ? (
             <>
-              You can edit and build here. To upload,{' '}
-              <DesktopLink>use the Weirdo desktop app</DesktopLink> or open the project in Chrome or
-              Edge on a computer.
+              You can edit and build here. To upload, open the project in Chrome or Edge on a
+              computer or <DesktopLink>check desktop support for your project</DesktopLink>.
             </>
           ) : (
             message

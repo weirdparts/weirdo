@@ -328,7 +328,7 @@ test('opening a local Diretta folder checks both profile files before switching 
   await button(p, 'Save in new folder').click()
   await p.locator('footer').filter({ hasText: 'Saved to my-diretta' }).waitFor()
   await p.locator('.name').click()
-  if (process.env.VITE_DESKTOP_AVAILABLE === 'true') {
+  if (process.env.VITE_DESKTOP_DOWNLOADS) {
     await p.locator('.desktop-transfer summary').click()
     await p
       .locator('.desktop-transfer')
@@ -1619,10 +1619,23 @@ test('starter choices, keyboard access and recent drafts work at phone width', a
   await p.locator('.name').click()
   await button(p, 'Welcome').click()
   await p.locator('body.dark .recent').waitFor()
-  assert.equal(
-    await p.locator('.welcome .desktop-link').count(),
-    process.env.VITE_DESKTOP_AVAILABLE === 'true' ? 1 : 0,
-  )
+  const desktop = button(p, 'Get Weirdo for desktop')
+  const downloads = process.env.VITE_DESKTOP_DOWNLOADS
+  assert.equal(await desktop.count(), downloads ? 1 : 0)
+  if (downloads) {
+    const { version, ...links } = JSON.parse(downloads)
+    await desktop.press('Enter')
+    const panel = p.getByRole('region', { name: 'Desktop downloads' })
+    await panel.getByText('Weirdo ' + version, { exact: true }).waitFor()
+    const urls = await panel
+      .locator('.installers a')
+      .evaluateAll((items) => items.map((a) => a.href))
+    assert.deepEqual(urls.sort(), Object.values(links).sort())
+    assert.match(await panel.textContent(), /Chiare with Rust or Embassy/)
+    assert.ok(await p.locator('.welcome').evaluate((el) => el.scrollWidth <= el.clientWidth))
+    await desktop.click()
+    assert.equal(await panel.count(), 0)
+  }
   assert.equal(await p.locator('.starters button').count(), 7)
   assert.equal(await p.locator('.welcome').evaluate((el) => el.scrollWidth <= el.clientWidth), true)
   assert.equal(
@@ -1643,12 +1656,13 @@ test('desktop transfer keeps the current draft local and includes edited source'
   await source(p, 'void setup() {} void loop() {} // keep this edit')
   await p.locator('.name').click()
   const details = p.locator('.desktop-transfer')
-  if (process.env.VITE_DESKTOP_AVAILABLE !== 'true') {
+  if (!process.env.VITE_DESKTOP_DOWNLOADS) {
     assert.equal(await details.count(), 0)
     return
   }
   await details.locator('summary').click()
   assert.match(await details.textContent(), /Import project ZIP/)
+  assert.match(await details.textContent(), /On Windows, keep building this project in the browser/)
   assert.equal(
     await details.locator('a').getAttribute('href'),
     'https://docs.weirdware.net/start/install/#desktop',
@@ -1673,7 +1687,7 @@ test('an unsupported browser can build without being sent to a disabled upload b
   await p.waitForSelector('.view-lines')
   await build(p)
   await p.locator('.output [role=status]').filter({ hasText: 'Chrome or Edge' }).waitFor()
-  if (process.env.VITE_DESKTOP_AVAILABLE === 'true') {
+  if (process.env.VITE_DESKTOP_DOWNLOADS) {
     await p.locator('.output .desktop-link').waitFor()
     assert.ok((await artifact(p, 'Export project ZIP')).length)
   }

@@ -64,7 +64,14 @@ import {
   type Files as ProjectFiles,
   type Workspace,
 } from './workspace'
-import { starterBoards, starterRuntimes, resolveBoard, runtimes, type Target } from './boards'
+import {
+  starterBoards,
+  starterRuntimes,
+  resolveBoard,
+  runtimes,
+  supportedOnWindows,
+  type Target,
+} from './boards'
 import Pinout from './Pinout'
 import { symbols } from './symbols'
 import Explorer, { FileIcon, dirty, nameOf } from './Explorer'
@@ -981,6 +988,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     </summary>
                     <div>
                       <DesktopLink />
+                      {!supportedOnWindows(board.id, board.runtime) && (
+                        <p>
+                          On Windows, keep building this project in the browser. The desktop app can
+                          build it on macOS or Linux.
+                        </p>
+                      )}
                       {ws.folder ? (
                         <p>
                           {changed(ws) && (
@@ -1685,8 +1698,9 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   (!canProgram(board.id) ? (
                     desktopAvailable ? (
                       <>
-                        Build complete. To upload, <DesktopLink>get Weirdo for desktop</DesktopLink>{' '}
-                        and import your project ZIP, or use Chrome or Edge on a computer.
+                        Build complete. To upload, use Chrome or Edge on a computer, or import your
+                        project ZIP into <DesktopLink>Weirdo for desktop</DesktopLink>
+                        {supportedOnWindows(board.id, board.runtime) ? '.' : ' on macOS or Linux.'}
                       </>
                     ) : (
                       'Build complete. To upload, export the project and open it in Chrome or Edge on a computer.'

@@ -1,4 +1,4 @@
-import { DesktopLink, desktopAvailable } from './DesktopLink'
+import { DesktopDownloads } from './DesktopLink'
 import Updates from './desktop/Updates'
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from '@tanstack/react-router'
@@ -124,9 +124,9 @@ export default function Welcome() {
         >
           <BookOpen size={17} /> <span>Documentation</span> <ArrowUpRight size={14} />
         </a>
-        {desktopAvailable && <DesktopLink />}
         {desktop && <Updates disabled={busy} installing={setUpdating} />}
         <ColorModeSelect />
+        <DesktopDownloads />
       </div>
       {projects.isError && (
         <p role="alert">Couldn’t load recent projects. Check that browser storage is enabled.</p>

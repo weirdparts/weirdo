@@ -24,9 +24,13 @@ You can try the buttons below or [start in the terminal](#1-create-the-project).
 
 ## 1. Create the project
 
-[Install weirdo](/start/install/) and open a terminal in your projects
-folder. The terminal version uses a simpler Arduino sketch. It blinks at
-a fixed speed and echoes what you type.
+On Windows, use the browser starter above for Arduino. On macOS and
+Linux, [install Weirdo](/start/install/) and choose **Arduino** under
+**Chiare** on the welcome screen. The desktop sketch blinks at a fixed
+speed and echoes what you type.
+
+If you're using the standalone CLI, open a terminal in your projects
+folder and run these commands to create the same sketch.
 
 ```sh
 weirdo init chiare-led --board chiare --runtime arduino
@@ -37,6 +41,8 @@ Open `src/main.cpp` in your editor. In this sketch, `LED_BUILTIN` means D1,
 the little light on Chiare. Weirdo also sets up the USB connection for you.
 
 ## 2. Build the sketch
+
+Select **Build** in Weirdo or run this command in the project folder.
 
 ```sh
 weirdo build
@@ -52,7 +58,8 @@ Uploading replaces the program on Chiare. USB can't back it up. If you
 need to keep the current program, make a backup first.
 :::
 
-Connect Chiare with a USB-C data cable and run the following command.
+Connect Chiare with a USB-C data cable. In Weirdo, select **Flash…**,
+review the upload and choose **Write flash**. In a terminal, run
 
 ```sh
 weirdo flash
@@ -72,8 +79,8 @@ Open `src/main.cpp` and find `millis() - last >= 500`. The sketch waits
 500 milliseconds before switching the LED on or off. A complete blink
 takes two switches.
 
-Change `500` to `250` and save. Leave the board plugged in and run
-`weirdo flash` again. This time you should see **two blinks per second**.
+Change `500` to `250` and save. Leave the board plugged in and repeat
+[the upload](#3-upload-over-usb). This time you should see **two blinks per second**.
 
 ## What would you like to build next?
 

@@ -17,7 +17,7 @@ const enabled = import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true'
     </a>
   ))}
   </div>
-  {import.meta.env.PUBLIC_DESKTOP_DOWNLOADS && <p>To keep working in <a href="/start/install/#desktop">Weirdo for desktop</a>, choose <strong>Export ZIP</strong> from the project menu.</p>}
+  {import.meta.env.PUBLIC_DESKTOP_DOWNLOADS && <p>To move your project to <a href="/start/install/#desktop">Weirdo for desktop</a>, click the project name and choose <strong>Continue on desktop</strong>. {runtime === 'arduino' || runtime === 'micropython' ? 'On Windows, keep using the browser for this starter.' : 'On Windows, the desktop app builds Chiare projects only.'}</p>}
 </div>}
 <style>
 .ide-start { margin-block: 1.25rem; padding: 1rem; border-left: 3px solid var(--weird-link-text); background: var(--sl-color-gray-6); }

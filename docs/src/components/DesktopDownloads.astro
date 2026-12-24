@@ -2,20 +2,20 @@
 const downloads = JSON.parse(import.meta.env.PUBLIC_DESKTOP_DOWNLOADS || 'null')
 ---
 {downloads && <section id="desktop" aria-labelledby="desktop-title">
-  <h2 id="desktop-title">Weirdo</h2>
-  <p>Work in a local folder, open a full terminal and upload over USB even if your browser can’t.
-    The app includes <code>weirdo</code>. Stay online for your first build so it can download the tools for your board.</p>
+  <h2 id="desktop-title">Download Weirdo for desktop</h2>
+  <p>Work in a local folder, upload over USB and read messages from your board in <strong>Serial</strong>.
+    The app includes a terminal and the <code>weirdo</code> command-line tool.</p>
   <div class="downloads not-content">
     <div>
-      <strong>macOS</strong>
+      <strong>macOS 13 or later</strong>
       <a aria-label="Download for Mac with Apple silicon" href={downloads['darwin-aarch64']}>Apple silicon</a>
       <a aria-label="Download for Mac with Intel" href={downloads['darwin-x86_64']}>Intel</a>
-      <p>Unzip the file and drag Weirdo.app into Applications.</p>
+      <p>Unzip the file and drag <strong>Weirdo.app</strong> into Applications. Apple has notarized the app and CLI.</p>
     </div>
     <div>
       <strong>Windows</strong>
       <a aria-label="Download for Windows x64" href={downloads['windows-x86_64']}>x64 installer</a>
-      <p>Run the .exe for Chiare with Rust or Embassy. For other starters, use the <a href="https://app.weirdware.net/">browser IDE</a>.</p>
+      <p>The installer is unsigned. Build Chiare with Rust or Embassy. For Arduino or Diretta, use the <a href="https://app.weirdware.net/">browser IDE</a>.</p>
     </div>
     <div>
       <strong>Debian / Ubuntu</strong>
@@ -25,19 +25,24 @@ const downloads = JSON.parse(import.meta.env.PUBLIC_DESKTOP_DOWNLOADS || 'null')
     </div>
   </div>
   <p class="release">Version {downloads.version} · <a href={`https://github.com/weirdparts/weirdo/releases/tag/v${downloads.version}`}>Release notes and checksums</a></p>
-  <h3>Bring your project with you</h3>
+  <p>On a Mac with Homebrew, you can also install the app with <code>brew install weirdparts/weirdo/weirdo-desktop</code>.</p>
+  <h3>Open your first project</h3>
   <ul>
-    <li><strong>Saved in the browser?</strong> Click the project name and choose <strong>Export ZIP</strong>.
-      In Weirdo, select <strong>Import project ZIP</strong>, choose the ZIP, then pick a folder for your new copy. Your browser draft stays separate.</li>
-    <li><strong>Already using a folder?</strong> Save any edits to the folder, then choose <strong>Open folder</strong> in Weirdo.</li>
+    <li><strong>Starting fresh?</strong> Choose a language under your board on the welcome screen. New projects go in <strong>Documents → Weirdo</strong> unless you choose a different folder.</li>
+    <li><strong>Saved in the browser?</strong> Click the project name and choose <strong>Export ZIP</strong>. On the desktop welcome screen, choose <strong>Import project ZIP</strong> and pick a folder. This creates a copy. Changes stay separate.</li>
+    <li><strong>Already using a folder?</strong> Save your edits, then choose <strong>Open folder</strong> in Weirdo and select the folder containing <code>weird.toml</code>.</li>
   </ul>
-  <p>For a new project, choose a board and language on the welcome screen. You can run the commands in these guides in the app’s <strong>Terminal</strong>.</p>
+  <p>Select <strong>Build</strong> before connecting your board. Stay online the first time so Weirdo can download the tools it needs.</p>
+  <h3>Update the app</h3>
+  <p>Weirdo checks for updates automatically. To check now, choose <strong>Weirdo → Check for Updates…</strong>.
+    Save your work, then install the update from the welcome screen. Weirdo verifies the signature and restarts with the updated CLI.</p>
+  {downloads.version === '0.1.1' && <p>Used the 0.1.0 preview? Save your projects and install this release directly. Open your existing folders in Weirdo.</p>}
 </section>}
 <style>
   #desktop { scroll-margin-top: calc(var(--sl-nav-height) + 1rem); }
   .downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; margin-block: 1rem; }
   .downloads div { border: 1px solid var(--weird-rule); border-radius: .8rem; padding: 1rem; }
-  .downloads strong { display: block; margin-bottom: .5rem; }
+  .downloads div > strong { display: block; margin-bottom: .5rem; }
   .downloads a { color: var(--weird-link-text); display: inline-block; padding-block: .35rem; text-underline-offset: .2em; }
   .downloads a + a { margin-inline-start: .85rem; }
   .downloads p, .release { margin-top: .6rem; color: var(--sl-color-gray-2); font-size: .9rem; }

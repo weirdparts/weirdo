@@ -75,7 +75,15 @@ full Cargo, build scripts, additional libraries, custom board definitions and
 native FPGA synthesis. Explain browser limitations when exporting. Browser
 drafts stay in their original origin until explicitly exported or synced.
 
-## First release matrix
+## Published packages
+
+[Weirdo 0.1.1](https://github.com/weirdparts/weirdo/releases/tag/v0.1.1) ships
+notarized ZIPs containing Weirdo.app for Apple silicon and Intel, Debian
+packages for x64 and ARM64, and an unsigned Windows x64 installer. All five
+targets use signed updates. Windows native builds cover Chiare Rust and
+Embassy. The browser covers the other starters on Windows.
+
+## Packaging and test goals
 
 These architectures and OS baselines are proposed test targets. Every OS
 participates in the first working build and every release candidate.

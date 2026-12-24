@@ -21,18 +21,21 @@ Try the circuit below or [build it in the terminal](#1-create-the-project).
 
 ## 1. Create the project
 
-[Install weirdo](/start/install/) and connect Diretta to your computer
-with a USB-C data cable. Diretta comes ready for USB uploads.
+Changing this circuit requires macOS or Linux. On Windows, you can run
+the example above or [edit a program for D2](#what-would-you-like-to-build-next)
+in your browser.
 
-Open a terminal in the folder where you keep your projects. Run both lines.
+[Install Weirdo](/start/install/) and choose **Rust** under **Diretta**
+on the welcome screen. Connect Diretta with a USB-C data cable.
+
+If you're using the standalone CLI, create the same project in a terminal.
 
 ```sh
 weirdo init diretta-led --board diretta
 cd diretta-led
 ```
 
-Open the new `diretta-led` folder in a text editor. You'll see two files
-that matter for this project.
+Find these two files in your project.
 
 - `src/main.rs` contains the Rust program. It already loads your circuit at startup.
 - `weird.toml` is where you choose the circuit. This is the only file you'll edit.
@@ -55,7 +58,7 @@ the pin wired to D2. The last line sets the speed to two blinks per second.
 
 ## 3. Try it over USB
 
-In the terminal, run
+Open **Terminal** in Weirdo or use your own terminal in the project folder. Run
 
 ```sh
 weirdo run

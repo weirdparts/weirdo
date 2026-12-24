@@ -1186,11 +1186,11 @@ body.dark {
   outline-offset: 1px;
 }
 @media (max-width: 450px) {
-  .welcome-bar a span,
-  .welcome-bar a svg:last-child {
+  .welcome-bar > a span,
+  .welcome-bar > a svg:last-child {
     display: none;
   }
-  .welcome-bar a {
+  .welcome-bar > a {
     width: 34px;
   }
 }
@@ -1351,15 +1351,49 @@ body.dark {
 }
 .desktop-link {
   display: inline-flex;
+  max-width: 100%;
+  white-space: normal;
   align-items: center;
   gap: 3px;
   color: var(--green);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.welcome-bar .desktop-link {
-  width: auto;
-  text-decoration: none;
+.get-desktop {
+  padding: 7px 10px;
+  color: var(--green);
+  background: var(--tint);
+  border: 1px solid var(--line);
+  font-weight: 500;
+}
+.get-desktop[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+#installers {
+  min-width: 0;
+  flex-basis: 100%;
+  padding-top: 10px;
+}
+.installers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 12px;
+  margin: 14px 0 8px;
+}
+.installers > div {
+  background: var(--tint);
+  padding: 14px;
+  border-radius: 8px;
+}
+.installers b {
+  display: block;
+}
+.installers a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-right: 14px;
 }
 .desktop-transfer {
   font-size: 13px;

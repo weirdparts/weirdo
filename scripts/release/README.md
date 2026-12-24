@@ -53,7 +53,11 @@ verifies the contents. Until a release qualifies, both sites hide the links.
 If you publish through a workflow using `GITHUB_TOKEN` or add assets after
 publication, run **Deploy websites** on `main` to refresh both sites. Verify
 the five links on [the install page](https://docs.weirdware.net/start/install/#desktop)
-and **Continue on desktop** in the browser IDE’s project menu.
+and in **Get Weirdo for desktop** on the browser welcome screen. Check
+**Continue on desktop** in the project menu for both folder and ZIP transfers.
+For local testing, pass the JSON value of the `desktop` output from
+`website.py` to `PUBLIC_DESKTOP_DOWNLOADS` for the docs and
+`VITE_DESKTOP_DOWNLOADS` for the IDE build and tests.
 
 ## Apple credentials
 

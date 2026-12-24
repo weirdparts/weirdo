@@ -10,7 +10,13 @@ and [Diretta](../docs/internal/development/validation/diretta-browser-compiler.m
 for the tested configurations. The [product proposal](../docs/internal/development/browser-ide.md)
 covers the wider design.
 
-## Desktop preview
+## Desktop app
+
+[Download Weirdo](https://docs.weirdware.net/start/install/#desktop) or
+choose **Get Weirdo for desktop** on the [browser welcome screen](https://app.weirdware.net/).
+On macOS and Linux, all seven starters work on desktop. Windows x64 builds
+Chiare Rust and Embassy projects. Use the browser on Windows for Chiare
+Arduino or any Diretta starter. Custom FPGA builds require macOS or Linux.
 
 The [Tauri app](../docs/internal/development/desktop-ide.md) uses the same
 workbench. Choose a parent folder when creating a project or use the default
@@ -22,7 +28,7 @@ read-only. Aria uploads are unavailable.
 Weirdo checks GitHub for a new desktop release on launch and every six
 hours. To check manually, choose **Weirdo → Check for Updates…**. If a new
 version is available, select it in the status bar to return to Welcome.
-Choose **Install and restart** when you're ready. The app verifies the
+Choose **Install … and restart** when you're ready. The app verifies the
 download and its version before installing. The bundled CLI updates with
 the app. A separately installed CLI has its own update process.
 

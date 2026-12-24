@@ -6,10 +6,19 @@ the program to your board.
 
 ## Start here
 
-[Try a starter in the browser](https://app.weirdware.net/) or
-[install the Weirdo app or CLI](https://docs.weirdware.net/start/install/).
-Windows builds currently support Chiare with Rust or Embassy. On macOS and
-Linux you can also use Arduino, MicroPython and the Diretta FPGA tools.
+[Try a starter in your browser](https://app.weirdware.net/) or
+[download Weirdo for desktop](https://docs.weirdware.net/start/install/#desktop).
+The app includes the CLI, a terminal and a USB serial monitor. To bring a
+browser project with you, choose **Export ZIP** in the project menu and
+**Import project ZIP** on the desktop welcome screen.
+
+On Windows, the app and CLI build Chiare projects with Rust or Embassy.
+Use the browser for Arduino or Diretta. macOS and Linux support all seven
+starters and custom FPGA circuits.
+
+With Homebrew, run `brew install weirdparts/weirdo/weirdo-desktop` for the
+Mac app or `brew install weirdparts/weirdo/weirdo` for the standalone CLI
+on macOS or Linux. [All downloads and checksums](https://github.com/weirdparts/weirdo/releases/latest).
 
 | Board | First project |
 | --- | --- |
