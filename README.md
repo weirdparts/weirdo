@@ -6,8 +6,10 @@ the program to your board.
 
 ## Start here
 
-[Install weirdo](https://docs.weirdware.net/start/install/) on macOS or Linux,
-then choose a project.
+[Try a starter in the browser](https://app.weirdware.net/) or
+[install Weirdware Desktop or the CLI](https://docs.weirdware.net/start/install/).
+Windows builds currently support Chiare with Rust or Embassy. On macOS and
+Linux you can also use Arduino, MicroPython and the Diretta FPGA tools.
 
 | Board | First project |
 | --- | --- |

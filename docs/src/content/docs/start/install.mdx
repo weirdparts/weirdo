@@ -11,18 +11,35 @@ import DesktopDownloads from '../../../components/DesktopDownloads.astro';
 
 ## Install the command-line tool
 
-Use these steps if you want to build and upload projects from your own
-terminal. You only need to install `weirdo` once.
+If you installed Weirdware Desktop, open its terminal to use `weirdo`.
+To run it from any terminal, choose one of the options below.
 
-Use a Mac with macOS 13 or later (Intel or Apple silicon), or a 64-bit
-Linux computer with glibc (x86-64 or ARM64).
+### Install with Homebrew
 
-Install [Git](https://git-scm.com/downloads) to download the project
-and [Rust with rustup](https://rustup.rs/) to build weirdo. You'll need
-Rust even if you plan to write an Arduino sketch. Weirdo takes care of
-the Arduino tools.
+On macOS or Linux, run this command in your terminal.
+
+```sh
+brew install weirdparts/weirdo/weirdo
+```
+
+To install the desktop app on macOS with Homebrew, run
+`brew install weirdparts/weirdo/weirdo-desktop`.
+
+### Download a prebuilt CLI
+
+Open the [latest release](https://github.com/weirdparts/weirdo/releases/latest)
+and choose the **CLI** link for your computer. Extract the archive and put
+`weirdo` or `weirdo.exe` in a folder on your `PATH`.
+
+- **Mac** — macOS 13 or later, on Apple silicon or Intel.
+- **Linux** — x86-64 or ARM64 with glibc.
+- **Windows** — x64. You can build Chiare projects with Rust or Embassy.
+  For the other starters, use the [browser IDE](https://app.weirdware.net/).
 
 ### Build from source
+
+If you want to build the CLI yourself, install [Git](https://git-scm.com/downloads)
+and [Rust with rustup](https://rustup.rs/).
 
 Open a new terminal. On a Mac, open **Terminal** from Applications →
 Utilities. Run each line in order and wait for the prompt to come back
