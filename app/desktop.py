@@ -138,6 +138,18 @@ def check_diretta_circuit(cli, parent, env):
             raise SystemExit("Unexpected size for the custom Diretta circuit")
         print("Diretta Verilog passed", flush=True)
 
+        # The Rust starter defaults to RAM. Check the same circuit with the
+        # persistent USB image layout too, without touching a device.
+        manifest = project / "weird.toml"
+        contents = manifest.read_text(encoding="utf-8")
+        manifest.write_text(contents.replace("[env.prototype]\n",
+                            '[env.prototype]\nboot = "ag32-usb"\n', 1), encoding="utf-8")
+        assert tomllib.loads(manifest.read_text(encoding="utf-8"))["env"]["prototype"]["boot"] == "ag32-usb"
+        offline = {**env, "CARGO_NET_OFFLINE": "true"}
+        subprocess.run([cli, "sync", "--offline"], cwd=project, env=offline, check=True)
+        subprocess.run([cli, "build"], cwd=project, env=offline, check=True)
+        print("Diretta Rust flash image passed", flush=True)
+
 
 def starters(cli, store, bundle):
     env = {k: v for k, v in os.environ.items() if not k.startswith(
