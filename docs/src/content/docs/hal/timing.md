@@ -17,6 +17,8 @@ sets it, up to 248 MHz:
 clock_mhz = 100
 ```
 
+Embassy projects need 20 MHz and `usb0`.
+
 If you choose a clock that conflicts with USB, remove the `usb0` section.
 While that program runs, use [manual recovery](/hal/diretta-usb/#if-weirdo-cant-find-the-board)
 to upload another program.
@@ -83,7 +85,11 @@ clock buffer 0, at up to 500 kHz. The compiler rejects processor-connected
 cores, BRAM, other external clock routes and additional domains. The processor
 keeps its 10 MHz PLL clock and can initialize while the external clock is
 stopped. U0_RX and optional IO5 are reserved for this profile; they cannot also
-be core data pins. Use SRAM boot. Persistent boot is refused for this profile.
+be core data pins. It only works in Rust programs that run from RAM. Use `weirdo run`,
+or **Run…** in the browser.
+
+Remove the `usb` core first, because it needs the PLL. The board then disconnects from USB while the
+program runs. Double-tap **RESET** to upload again, or press it once for the saved program.
 
 ## Timing constraints
 

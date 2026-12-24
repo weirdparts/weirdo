@@ -2,100 +2,49 @@
 //! design that the fabric engine builds from it.
 use super::{Request, config};
 use crate::fabric::{explain, report, request};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, fmt::Write};
 use weird_board_config::{
-    Framework, ag32,
+    Resolved, ag32,
     fabric::{self, Fabric},
 };
 
-/// Circuits the browser SDK has a handle for. The others connect processor
-/// peripherals, whose drivers are only in the desktop SDK.
-const CIRCUITS: [&str; 12] = [
-    "adc0", "adc1", "adc2", "blink", "cmp", "cmp0", "dac0", "dac1", "gpio", "pwm", "scope", "usb0",
-];
-
-/// Settings under `[fabric]` that need other firmware than the packaged one,
-/// as their keys and what to do about them.
-pub(super) fn unsupported(
-    fabric: &Fabric,
-    packaged: &Fabric,
-    framework: Framework,
-) -> Vec<(Vec<String>, String)> {
-    let mut out = vec![];
-    let mut refuse = |keys: &[&str], message: String| {
-        out.push((keys.iter().map(|k| k.to_string()).collect(), message));
-    };
-    if fabric == packaged {
-        return out;
-    }
-    if framework == Framework::Micropython {
-        refuse(
-            &[],
-            "MicroPython projects with their own circuit need desktop Weirdo.".into(),
-        );
-        return out;
-    }
-    if fabric.external_clock.is_some() {
-        refuse(
-            &["external_clock"],
-            "A circuit clocked from a pin needs desktop Weirdo.".into(),
-        );
-    }
-    if fabric.pll_input != packaged.pll_input {
-        refuse(
-            &["pll_input"],
-            "Changing pll_input needs desktop Weirdo.".into(),
-        );
-    }
-    let clock = fabric::clock_hz(packaged) / 1_000_000;
-    if fabric::clock_hz(fabric) != clock * 1_000_000 {
-        refuse(
-            &["clock_mhz"],
-            format!(
-                "Browser builds run at {clock} MHz. Set clock_mhz = {clock}, or use desktop Weirdo."
-            ),
-        );
-    }
-    if fabric.cores.get("usb") != packaged.cores.get("usb") {
-        refuse(
-            &["cores", "usb"],
-            "Keep the usb circuit from the starter. Uploads and Serial use it.".into(),
-        );
-    }
-    let arduino = framework == Framework::Arduino;
-    if arduino && fabric.cores.get("lights") != packaged.cores.get("lights") {
-        refuse(
-            &["cores", "lights"],
-            "Keep the lights circuit from the starter. Browser Arduino builds use it for D2. Other pins need desktop Weirdo.".into(),
-        );
-    }
-    for (name, core) in &fabric.cores {
-        let library = core.core.as_deref();
-        if let Some(kind) = library.filter(|kind| !CIRCUITS.contains(kind)) {
-            refuse(
-                &["cores", name, "core"],
-                format!(
-                    "The {kind} circuit needs desktop Weirdo. The browser SDK has no driver for it."
-                ),
-            );
+/// Assembly with what the packaged runtime of a sketch or Python needs to know
+/// about the circuit. `runtimes/ag32/src/browser.rs` reads it.
+fn board_assembly(resolved: &Resolved, fabric: &Fabric) -> Result<String> {
+    let lights = fabric::addresses(fabric)?
+        .into_iter()
+        .find_map(|(name, address)| (name == "lights").then_some(address))
+        .context("missing the lights circuit")?;
+    let pads = ag32::runtime_pins(resolved)?.map(|pad| pad.to_string());
+    let words = [
+        fabric::clock_hz(fabric),
+        fabric::uses_jtag_pins(fabric)?.into(),
+        lights,
+        fabric.capture.is_some().into(),
+    ]
+    .map(|word| word.to_string());
+    let mut out = format!(
+        ".section .rodata.weird_board,\"a\"\n.balign 4\n.globl weird_board\nweird_board:\n.word {},weird_circuit_bytes\n.byte {}\n\
+         .weak weird_circuit_bytes\n\
+         .section .text.weird_board_start,\"ax\"\n.globl weird_board_start\nweird_board_start:\n\
+         addi sp,sp,-16\nsw ra,12(sp)\nsw s0,8(sp)\nmv s0,a0\n",
+        words.join(","),
+        pads.join(",")
+    );
+    for start in fabric::starts(fabric, resolved.board.console.baud)? {
+        if start.clock {
+            out += "mv a0,s0\n";
         }
-        // Registers take addresses in name order, and the packaged Arduino
-        // runtime expects lights at the first one.
-        if arduino
-            && name.as_str() < "lights"
-            && (core.registers != 0 || !matches!(library, None | Some("blink")))
-        {
-            refuse(
-                &["cores", name],
-                format!(
-                    "Rename {name} so that it sorts after lights, such as my_{name}. Browser Arduino builds need lights at the first register address."
-                ),
-            );
+        for (index, argument) in start.arguments.iter().enumerate() {
+            let register = index + usize::from(start.clock);
+            writeln!(out, "li a{register},{argument}")?;
         }
+        writeln!(out, "call weird_start_{}", start.core)?;
     }
-    out
+    out += "lw ra,12(sp)\nlw s0,8(sp)\naddi sp,sp,16\nret\n";
+    Ok(out)
 }
 
 /// What the FPGA tools made of the circuit, for a report about it.
@@ -127,8 +76,12 @@ pub(super) fn plan(req: &Request) -> Result<Value> {
         return Ok(json!({"text": report.text(), "report": report}));
     }
     let settings = request(fabric, &design);
+    let rust = req.rust_project()?;
     Ok(json!({
-        "board": ag32::board_source(&resolved, false)?,
+        "board": rust.then(|| ag32::board_source(&resolved, false)).transpose()?,
+        "assembly": (!rust).then(|| board_assembly(&resolved, fabric)).transpose()?,
+        "clock_hz": fabric::clock_hz(fabric),
+        "usb": fabric.cores.values().any(|core| core.core.as_deref() == Some("usb0")),
         "circuit": {
             // The browser firmware comes with this circuit's image.
             "packaged": resolved.fabric == packaged.fabric,
@@ -138,7 +91,6 @@ pub(super) fn plan(req: &Request) -> Result<Value> {
             "pcf": design.pcf,
             "request": settings,
             "cores": fabric.cores.len(),
-            "jtag": fabric::uses_jtag_pins(fabric)?,
             "addresses": fabric::addresses(fabric)?,
         },
     }))

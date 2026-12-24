@@ -1,6 +1,6 @@
 //! Resolve drafts using desktop semantics, then check what the installed
 //! browser pack can actually build. Never choose hardware from an edit.
-use super::{Request, circuit};
+use super::Request;
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -193,14 +193,18 @@ fn check(req: &Request) -> Result<Report> {
     let mut actual = resolve_files(&env, text, &req.files);
     let mut diagnostics = vec![];
     let mut capture = None;
-    if let Ok(resolved) = &mut actual
-        && let (Some(fabric), Some(packaged)) = (&resolved.fabric, &expected.fabric)
+    // Sketches and Python reach their pins and Serial through these circuits.
+    if let Ok(resolved) = &actual
+        && expected.fabric.is_some()
+        && env.framework != Framework::Rust
+        && let Err(error) = weird_board_config::ag32::runtime_pins(resolved)
     {
-        for (keys, message) in circuit::unsupported(fabric, packaged, env.framework) {
-            let mut at = vec!["env", name.as_str(), "fabric"];
-            at.extend(keys.iter().map(String::as_str));
-            diagnostics.push(field(PROJECT, manifest, &at, message));
-        }
+        let at = ["env", &name, "fabric", "cores", "lights"];
+        diagnostics.push(field(PROJECT, manifest, &at, format!("{error:#}")));
+    }
+    if let Ok(resolved) = &mut actual
+        && let Some(fabric) = &resolved.fabric
+    {
         match design(fabric).and_then(|_| recorder(fabric)) {
             Ok(found) => capture = found,
             Err(error) => {
@@ -334,10 +338,16 @@ fn check(req: &Request) -> Result<Report> {
         diagnostics.push(field(PROJECT, manifest, &parts, message));
     }
     if diagnostics.is_empty() && incompatible {
-        // Circuit errors name their core first.
+        // Circuit errors name their core or setting first.
         let error = resolved_error.as_deref().unwrap_or_default();
+        let setting = error.strip_prefix("[fabric] ").unwrap_or(error);
+        let setting = setting.split([' ', '=']).next().unwrap_or_default();
         let at = if error.starts_with("[fabric.capture]") {
             ["capture", "signals"]
+        } else if error.starts_with("[fabric.external_clock]") {
+            ["external_clock", ""]
+        } else if matches!(setting, "clock_mhz" | "core_mhz" | "external_clock") {
+            [setting, ""]
         } else {
             let core = error.strip_prefix("fabric core ");
             [
@@ -402,13 +412,16 @@ mod tests {
     const CORE: &str = "\n[env.prototype.fabric.cores.edges]\nsource = \"fabric/edges.v\"\nmodule = \"edges\"\nregisters = 2\ninputs = { pulse = \"IO26\" }\n";
 
     fn ask(kind: &str, base: &str, extra: &str) -> Value {
+        ask_about(kind, base, &format!("{base}{extra}"))
+    }
+    fn ask_about(kind: &str, base: &str, project: &str) -> Value {
         execute(
             &serde_json::to_vec(&json!({
                 kind: true,
                 "target": "diretta",
                 "base": base,
                 "files": {
-                    "weird.toml": format!("{base}{extra}"),
+                    "weird.toml": project,
                     "boards/diretta.toml": weird_board_config::DIRETTA,
                     "fabric/edges.v": EDGES,
                 },
@@ -435,7 +448,6 @@ mod tests {
                 .unwrap()
                 .contains("pub edges: weird_hal::chip::fabric::Registers<2>")
         );
-        assert_eq!(plan["circuit"]["jtag"], true);
         assert_eq!(plan["circuit"]["request"]["usb_divider"], 5);
         assert_eq!(plan["circuit"]["packaged"], false);
         assert_eq!(ask("circuit", &rust(), "")["circuit"]["packaged"], true);
@@ -474,27 +486,104 @@ mod tests {
     }
 
     #[test]
-    fn frozen_firmware_limits_the_circuit() {
-        let first =
-            |base: &str, extra: &str| ask("validate", base, extra)["diagnostics"][0].clone();
-        let moved = first(ARDUINO, CORE);
-        assert_eq!(moved["line"], 22);
-        assert!(moved["message"].as_str().unwrap().contains("my_edges"));
-        let renamed = CORE.replace("cores.edges", "cores.my_edges");
-        assert_eq!(ask("validate", ARDUINO, &renamed)["diagnostics"], json!([]));
-        for (extra, expected) in [
+    fn circuits_change_the_clock_and_connect_peripherals() {
+        let peripherals = "\n[env.prototype.fabric]\nclock_mhz = 60\n\n[env.prototype.fabric.cores.bus]\ncore = \"spi0\"\npins = { sck = \"IO1\", cs = \"IO5\", mosi = \"IO7\", miso = \"IO8\" }\n\n[env.prototype.fabric.cores.console]\ncore = \"uart1\"\npins = { tx = \"IO26\", rx = \"IO9\" }\n";
+        assert_eq!(
+            ask("validate", &rust(), peripherals)["diagnostics"],
+            json!([])
+        );
+        let plan = ask("circuit", &rust(), peripherals);
+        let board = plan["board"].as_str().unwrap();
+        assert!(board.contains("weird_hal::chip::uart::Uart1::new(clock_hz, 115200)"));
+        assert!(board.contains("FABRIC_CLOCK_HZ: u32 = 60000000;"));
+
+        // Sketches and Python have no board.rs. Their runtime reads a table.
+        assert_eq!(
+            ask("validate", ARDUINO, peripherals)["diagnostics"],
+            json!([])
+        );
+        let plan = ask("circuit", ARDUINO, peripherals);
+        assert_eq!(plan["board"], Value::Null);
+        assert_eq!(plan["clock_hz"], 60_000_000);
+        let assembly = plan["assembly"].as_str().unwrap();
+        for part in [
+            ".word 60000000,1,1610612736,0,weird_circuit_bytes",
+            ".byte 18,255,255,255,255,255,255,255",
+            "\ncall weird_start_spi0\n",
+            "\nmv a0,s0\nli a1,115200\nli a2,0\nli a3,0\ncall weird_start_uart1\n",
+        ] {
+            assert!(assembly.contains(part), "{assembly}");
+        }
+        // Another circuit can come first in the order of their registers.
+        let plan = ask("circuit", ARDUINO, CORE);
+        assert!(plan["assembly"].as_str().unwrap().contains(",1610612992,"));
+    }
+
+    #[test]
+    fn a_circuit_clocked_from_a_pin_runs_in_ram() {
+        let clocked = |base: &str| {
+            let base = base.replace("[env.prototype.fabric.cores.usb]\ncore = \"usb0\"\n", "");
+            let base = base.replace(
+                "[env.prototype.fabric.cores.lights]\ncore = \"gpio\"\npins = { p0 = \"IO18\" }\n",
+                "",
+            );
+            format!(
+                "{base}\n[env.prototype.fabric]\nexternal_clock = {{ pin = \"U0_RX\", max_hz = 500000 }}\n\n[env.prototype.fabric.cores.tick]\nsource = \"fabric/edges.v\"\nmodule = \"tick\"\noutputs = {{ out = \"IO18\" }}\n"
+            )
+        };
+        let ask = |project: String| {
+            execute(
+                &serde_json::to_vec(&json!({
+                    "validate": true,
+                    "target": "diretta",
+                    "base": rust(),
+                    "files": {
+                        "weird.toml": project,
+                        "boards/diretta.toml": weird_board_config::DIRETTA,
+                        "fabric/edges.v": "module tick(input wire clk, output reg out = 0);\nalways @(posedge clk) out <= ~out;\nendmodule\n",
+                    },
+                }))
+                .unwrap(),
+            )
+            .unwrap()
+        };
+        assert_eq!(ask(clocked(&rust()))["diagnostics"], json!([]));
+        let flash = rust().replace(
+            "[env.prototype]\n",
+            "[env.prototype]\nboot = \"ag32-usb\"\n",
+        );
+        let first = ask(clocked(&flash))["diagnostics"][0].clone();
+        assert!(
+            first["message"].as_str().unwrap().contains("RAM"),
+            "{first}"
+        );
+    }
+
+    #[test]
+    fn mistakes_in_the_circuit_are_shown_at_their_setting() {
+        let first = |base: &str, project: &str| {
+            ask_about("validate", base, project)["diagnostics"][0].clone()
+        };
+        let clock = "\n[env.prototype.fabric]\nclock_mhz = 7\n";
+        let none = CORE.replace("fabric/edges.v", "fabric/none.v");
+        for (base, project, expected) in [
+            (&rust(), rust() + clock, "at least 20 MHz"),
+            (&rust(), rust() + &none, "no such project file"),
             (
-                "\n[env.prototype.fabric.cores.spi]\ncore = \"spi0\"\npins = { sck = \"IO1\", cs = \"IO5\", mosi = \"IO7\", miso = \"IO8\" }\n",
-                "no driver",
+                &ARDUINO.into(),
+                ARDUINO.replace("IO18", "IO19"),
+                "keep IO18 in the lights bank",
             ),
-            ("\n[env.prototype.fabric]\nclock_mhz = 60\n", "20 MHz"),
             (
-                &CORE.replace("fabric/edges.v", "fabric/none.v"),
-                "no such project file",
+                &ARDUINO.into(),
+                ARDUINO.replace("core = \"usb0\"", "core = \"dac0\""),
+                "keep the usb circuit",
             ),
         ] {
-            let message = first(&rust(), extra)["message"].to_string();
-            assert!(message.contains(expected), "{message}");
+            let found = first(base, &project);
+            let message = found["message"].as_str().unwrap_or_default();
+            assert!(message.contains(expected), "{found}");
         }
+        assert_eq!(first(&rust(), &(rust() + clock))["line"], 22);
     }
 }

@@ -27,6 +27,8 @@ export type Build = (
   packed: boolean
   /** The program holds the debugger. */
   debug?: boolean
+  /** The circuit has no USB, so the board does not come back after an upload. */
+  silent?: boolean
   extension?: string
   imported?: string
 }
@@ -52,6 +54,11 @@ export const diagnose = (line: string): Diagnostic[] => {
         },
       ]
     : []
+}
+
+async function sha256(bytes: Uint8Array) {
+  const hash = await crypto.subtle.digest('SHA-256', bytes.slice())
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
 }
 
 export class Compiler {
@@ -97,6 +104,10 @@ export class Compiler {
     const inputs = plan([], '', board, files, undefined, true)
     if (!('action' in inputs) || inputs.action !== 'inputs') throw Error('Missing compiler inputs.')
     const design = this.circuit(ws)
+    // MicroPython holds its circuit in the program. The others are saved beside it.
+    const python = board.runtime === 'micropython'
+    const image =
+      python && !design.circuit?.packaged ? await this.image(ws, design, log) : undefined
     const result = await this.request(
       ws,
       log,
@@ -105,26 +116,28 @@ export class Compiler {
       sketch(sources(files, board.runtime, inputs.roots)),
       undefined,
       debug,
+      image,
     )
     if (!result) throw Error('Compiler returned no firmware.')
-    return this.pair(ws, result, design, log)
+    if (python) return result
+    return { ...(await this.pair(ws, result, design, log)), silent: design.usb === false }
   }
   async prepare(ws: Workspace, log: (s: string) => void) {
     await this.request(ws, log, true)
   }
   private circuit(ws: Workspace): Circuit {
     const board = resolveBoard(ws)
-    return board.id === 'diretta' && board.runtime !== 'micropython' ? circuit(board, ws.files) : {}
+    return board.id === 'diretta' ? circuit(board, ws.files) : {}
   }
   // The compiler pairs firmware with the starter's circuit. Replace it with the project's.
   private async pair(
     ws: Workspace,
     build: Build,
-    { circuit }: Circuit,
+    design: Circuit,
     log: (s: string) => void,
   ): Promise<Build> {
     if (build.target !== 'diretta') return build
-    if (!circuit || circuit.packaged) {
+    if (!design.circuit || design.circuit.packaged) {
       if (!build.packed)
         log(
           'Paired FPGA circuit · USB serial' +
@@ -132,13 +145,23 @@ export class Compiler {
         )
       return build
     }
-    const generation = this.generation
     const start = performance.now()
-    for (const [name, address] of circuit.addresses)
+    const fabric = await this.image(ws, design, log)
+    return {
+      ...build,
+      fabric,
+      fabricHash: await sha256(fabric),
+      ms: build.ms + Math.round(performance.now() - start),
+    }
+  }
+  /** Build the project's own circuit. */
+  private async image(ws: Workspace, { circuit }: Circuit, log: (s: string) => void) {
+    const generation = this.generation
+    for (const [name, address] of circuit!.addresses)
       log('Circuit ' + name + ' · registers at 0x' + address.toString(16))
     let fabric: Uint8Array
     try {
-      const { files, pcf, request } = circuit
+      const { files, pcf, request } = circuit!
       fabric = await buildCircuit({ files, pcf, request }, log)
     } catch (error) {
       if (generation !== this.generation) throw error
@@ -149,12 +172,8 @@ export class Compiler {
       throw Error(reason ? 'Check the Verilog.' : 'The circuit did not fit or route.')
     }
     if (generation !== this.generation) throw Error('Build canceled')
-    const hash = await crypto.subtle.digest('SHA-256', fabric.slice())
-    const fabricHash = Array.from(new Uint8Array(hash), (b) =>
-      b.toString(16).padStart(2, '0'),
-    ).join('')
-    log('Built the circuit · SHA-256 ' + fabricHash.slice(0, 12))
-    return { ...build, fabric, fabricHash, ms: build.ms + Math.round(performance.now() - start) }
+    log('Built the circuit · SHA-256 ' + (await sha256(fabric)).slice(0, 12))
+    return fabric
   }
   private async request(
     ws: Workspace,
@@ -164,6 +183,7 @@ export class Compiler {
     inputs?: Files,
     imported?: { name: string; elf: Uint8Array; ram: boolean },
     debug = false,
+    fabric?: Uint8Array,
   ): Promise<Build | undefined> {
     if (import.meta.env.PROD) await controller()
     if (this.abort) throw Error('Build already running')
@@ -215,8 +235,10 @@ export class Compiler {
           worker.postMessage({
             type: 'build',
             files: inputs,
-            board: design?.board,
-            jtag: design?.circuit?.packaged ? undefined : design?.circuit?.jtag,
+            board: design?.board ?? undefined,
+            assembly: design?.assembly,
+            clock: design?.clock_hz,
+            fabric,
             elf: imported?.elf,
             ram,
             debug,

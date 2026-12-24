@@ -267,6 +267,10 @@ name = "weird-chip-config"
 version = "0.1.0"
 
 [[package]]
+name = "weird-flash-protocol"
+version = "0.1.0"
+
+[[package]]
 name = "weirdo-browser-check"
 version = "0.1.0"
 dependencies = [
@@ -277,6 +281,7 @@ dependencies = [
  "syn 2.0.119",
  "toml",
  "weird-board-config",
+ "weird-flash-protocol",
 ]
 
 [[package]]

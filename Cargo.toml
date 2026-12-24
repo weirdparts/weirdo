@@ -24,6 +24,8 @@ weird-hal-agm = { path = "crates/weird-hal-agm", default-features = false }
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 missing_docs = "warn"
+# The drivers as the browser IDE compiles them; see web/compiler/rust/api.rs.
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(browser)'] }
 
 [package]
 license.workspace = true

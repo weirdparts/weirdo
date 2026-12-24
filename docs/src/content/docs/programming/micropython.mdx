@@ -77,4 +77,10 @@ digital pins, USB serial and integer timing. It has no writable filesystem
 or floating-point arithmetic. For a sensor on I²C or SPI, use
 [Diretta's Rust drivers](/hal/ag32/#read-a-sensor-over-i2c).
 
+## Add your own circuit
+
+Diretta can run a circuit you design next to your Python code. Press <kbd>F1</kbd> in Weirdo and
+choose **FPGA: New Verilog Circuit**, then read its values from Python with
+[`machine.mem32`](/hal/verilog/#in-arduino-and-micropython).
+
 [MicroPython license](/micropython-license.txt)

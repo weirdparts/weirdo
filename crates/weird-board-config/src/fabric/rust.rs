@@ -1,5 +1,8 @@
 use super::*;
 
+/// What a CAN controller starts at.
+const CAN_BITRATE: u32 = 125_000;
+
 /// Where each core with registers answers on the processor's bus.
 pub fn addresses(fabric: &Fabric) -> Result<Vec<(String, u32)>> {
     Ok(instances(fabric)?
@@ -23,6 +26,54 @@ fn takes_jtag(instances: &[Instance<'_>]) -> bool {
             .chain(&instance.inouts)
             .any(|(_, pin)| (26..=28).contains(pin))
     })
+}
+
+/// A processor peripheral that `board::init()` sets up, for firmware that has
+/// no generated `board.rs`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Start {
+    /// The library core, such as `uart1`.
+    pub core: String,
+    /// The system clock is the first argument.
+    pub clock: bool,
+    pub arguments: Vec<u32>,
+}
+
+/// What [`board_source`] does for each core besides naming its registers.
+pub fn starts(fabric: &Fabric, baud: u32) -> Result<Vec<Start>> {
+    let mut out = Vec::new();
+    for instance in instances(fabric)? {
+        let start = |core: String, clock, arguments| {
+            Some(Start {
+                core,
+                clock,
+                arguments,
+            })
+        };
+        let lanes = || {
+            let library = LIBRARY.iter().find(|l| l.handle == instance.handle);
+            let library = library.expect("a peripheral core is in the library");
+            timer_lanes(library, &fabric.cores[instance.name].pins)
+        };
+        let has = |port| {
+            let mut ports = instance.inputs.iter().chain(&instance.outputs);
+            u32::from(ports.any(|(name, _)| *name == port))
+        };
+        out.extend(match instance.handle {
+            Handle::Uart(n) => start(format!("uart{n}"), true, vec![baud, has("cts"), has("rts")]),
+            Handle::Spi(_) if instance.module == "weird_qspi0" => {
+                start("qspi0".into(), false, vec![])
+            }
+            Handle::Spi(n) => start(format!("spi{n}"), false, vec![]),
+            Handle::I2c(n) => start(format!("i2c{n}"), true, vec![]),
+            Handle::Timer(n) => start(format!("gptimer{n}"), true, vec![lanes()]),
+            Handle::Port(n) => start(format!("gpio{n}"), false, vec![lanes()]),
+            Handle::Can => start("can0".into(), true, vec![CAN_BITRATE]),
+            Handle::Mac => start("mac0".into(), true, vec![]),
+            _ => None,
+        });
+    }
+    Ok(out)
 }
 
 /// `board.rs` items for a fabric: the handles and the `init()` that loads it.

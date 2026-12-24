@@ -206,29 +206,47 @@ repository is private, weirdo downloads them with the token in `GH_TOKEN` or
 
 ### In the browser
 
-Open a Diretta project in Arduino, Rust or Embassy. Press F1 and choose
+Open a Diretta project. Press F1 and choose
 **FPGA: New Verilog Circuit** to add a file in `fabric/` and its section in
 `weird.toml`, or create both yourself. **Build** compiles the circuit, then the
 firmware. The first circuit downloads about 45 MB of FPGA tools, which then work
 offline. The browser keeps your last 20 circuits, so a firmware edit doesn't
 build the circuit again.
 
-An Arduino sketch reads a core through its address. The build prints it, such as
-`registers at 0x60000100`.
+Every [library core](/hal/ag32/#fabric-cores), [clock](/hal/timing/#clock) and pin setting
+works in the browser as it does on the desktop.
+
+### In Arduino and MicroPython
+
+Rust gets a handle for each core. A sketch or Python program reads a core through its
+address. The build prints it, such as `registers at 0x60000000`. In Arduino, use a pointer.
 
 ```cpp
-auto edges = reinterpret_cast<volatile uint32_t *>(0x60000100);
+auto edges = reinterpret_cast<volatile uint32_t *>(0x60000000);
 ```
 
-Arduino also needs the `usb` and `lights` sections unchanged, and `lights` must
-keep the first address. Give a core with registers a name that sorts after it.
-Use `my_edges`, not `edges`.
+In Python, use `mem32`. This prints the number of pulses twice a second.
 
-Desktop Weirdo is required for these:
+```python
+import time
+from machine import mem32
 
-- MicroPython with your own circuit
-- `external_clock`, another PLL input, or a fabric clock other than 20 MHz
-- the `uart`, `spi`, `i2c`, `timers`, `port`, `can`, `mac` and `extint` cores
+while True:
+    print(mem32[0x60000000])
+    time.sleep_ms(500)
+```
+
+Only use addresses that the build prints. Reading one where there is no core stops the
+program until you press **RESET**. If you add or rename cores, check the
+addresses again.
+
+Both need the `usb` and `lights` cores, with IO18 in `lights` for D2. You can add more pins to `lights`,
+from `p0` to `p7`, for `digitalWrite` and `Pin`. A core such as `uart0` or `spi0` is
+connected and switched on, but neither language has a driver for it. Use Rust for those.
+
+MicroPython keeps your circuit in the same 36 KiB as your Python files. If they don't
+fit, make either one smaller. On Windows, the desktop app doesn't have `mem32` yet. Use the
+browser there.
 
 ### Pins, space and speed
 

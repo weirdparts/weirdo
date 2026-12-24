@@ -157,7 +157,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const hasCircuit =
     board.id === 'diretta' &&
     [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})].some(isVerilog)
-  const canInspect = board.id === 'diretta' && (desktop || board.runtime !== 'micropython')
+  const canInspect = board.id === 'diretta'
   const [starter, setStarter] = useState<Starter>()
   const [settingUp, setSettingUp] = useState(false)
   const [editing, setEditing] = useState<Editing>()
@@ -993,7 +993,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     setEditing(state)
   }
-  const canAddCircuit = board.id === 'diretta' && !custom && board.runtime !== 'micropython'
+  const canAddCircuit = board.id === 'diretta' && !custom
   const newFile = () => editName({ dir: 'src' })
   const example = (state?: Editing) =>
     state && 'dir' in state && state.dir.startsWith('fabric') ? 'blinker.v' : runtime.example

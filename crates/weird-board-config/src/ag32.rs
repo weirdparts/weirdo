@@ -260,8 +260,8 @@ pub fn validate_resolved(r: &Resolved) -> Result<()> {
     if let Some(fabric) = &r.fabric {
         fabric.validate()?;
         ensure!(
-            fabric.external_clock.is_none() || r.boot == BOOT,
-            "external-clock fabric currently requires SRAM boot; persistent qualification is incomplete"
+            fabric.external_clock.is_none() || matches!(r.boot.as_str(), BOOT | BOOT_USB_SRAM),
+            "external_clock only works in programs that run from RAM. Use weirdo run"
         );
         // The host stages the fabric image in SRAM under the stack.
         ensure!(

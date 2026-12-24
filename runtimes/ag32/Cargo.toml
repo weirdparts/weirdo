@@ -30,6 +30,9 @@ weird-hal-ffi = { path = "../../crates/weird-hal-ffi" }
 [build-dependencies]
 weird-board-config = { path = "../../crates/weird-board-config" }
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(browser_board)'] }
+
 [profile.release]
 opt-level = "s"
 lto = true

@@ -2333,6 +2333,231 @@ test('the debugger stops and steps the program on the board', async (t) => {
   assert.deepEqual(await p.locator('.toast.error').allInnerTexts(), [])
 })
 
+test('a Rust circuit runs at another clock and connects every kind of peripheral', async (t) => {
+  const p = await start(t)
+  await p.context().setOffline(false)
+  await circuit(p, /^Rust/)
+  const starter = JSON.parse(await readFile('rust-starters.json', 'utf8')).diretta.rust
+  const manifest = starter['weird.toml'].replace(
+    '[env.prototype]\n',
+    '[env.prototype]\nboot = "ag32-usb"\n',
+  )
+  await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
+  await source(p, manifest + (await readFile('test/peripherals/cores.toml', 'utf8')), {
+    paste: true,
+  })
+  await p.locator('.tree').getByText('main.rs', { exact: true }).click()
+  await source(p, await readFile('test/peripherals/main.rs', 'utf8'), { paste: true })
+  const log = await buildCircuit(p)
+  assert.match(log, /✓ Verified /, log)
+  if (process.env.SAVE) {
+    const { writeFileSync } = await import('node:fs')
+    writeFileSync(process.env.SAVE + '/per.elf', await artifact(p, 'ELF'))
+    writeFileSync(process.env.SAVE + '/per.fab', await artifact(p, 'FPGA circuit'))
+  }
+
+  // Ethernet takes most of the pins.
+  const ethernet = `
+[env.prototype.fabric.cores.eth]
+core = "mac0"
+pins = { ref_clk = "IO1", crs_dv = "IO5", rxd0 = "IO7", rxd1 = "IO8", txd0 = "IO9", txd1 = "IO10", tx_en = "IO11", mdc = "IO12", mdio = "IO13" }
+`
+  await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
+  await source(p, manifest + ethernet, { paste: true })
+  await p.locator('.tree').getByText('main.rs', { exact: true }).click()
+  await source(
+    p,
+    starter['src/main.rs'].replace(
+      'let _ = board::init();',
+      'let id = board::init().fabric.eth.mdio_read(1, 2);\n    core::hint::black_box(id.is_ok());',
+    ),
+    { paste: true },
+  )
+  assert.match(await buildCircuit(p), /✓ Verified /)
+})
+
+const counter = `module counter (
+  input wire clk,
+  input wire bus_we,
+  input wire [0:0] bus_addr,
+  input wire [31:0] bus_wdata,
+  output wire [31:0] bus_rdata,
+  output wire out
+);
+  reg [31:0] count = 0;
+  always @(posedge clk)
+    if (bus_we) count <= bus_wdata;
+    else count <= count + 1;
+  assign bus_rdata = count;
+  assign out = count[22];
+endmodule
+`
+
+test('Python and sketches run with their own circuit, clock and pins', async (t) => {
+  const p = await start(t)
+  await p.context().setOffline(false)
+  const save = async (name, second = 'FPGA circuit') => {
+    if (!process.env.SAVE) return
+    const { writeFileSync } = await import('node:fs')
+    writeFileSync(process.env.SAVE + `/${name}.bin`, await artifact(p, 'Binary'))
+    writeFileSync(process.env.SAVE + `/${name}.fab`, await artifact(p, second))
+  }
+  const change = async (kind, extra = '') => {
+    await command(p, 'FPGA: New Verilog Circuit')
+    await p.getByLabel('Filename').fill('counter.v')
+    await p.getByLabel('Filename').press('Enter')
+    await p.locator('.tree').getByText('counter.v', { exact: true }).waitFor()
+    await source(p, counter, { paste: true })
+    await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
+    const base = await readFile(`../web/compiler/${kind}/weird.toml`, 'utf8')
+    // The lights bank gets another pin, and the counter the first registers.
+    const text = base.replace('{ p0 = "IO18" }', '{ p0 = "IO18", p1 = "IO7" }')
+    await source(
+      p,
+      `${text}
+[env.prototype.fabric]
+clock_mhz = 50
+
+[env.prototype.fabric.cores.counter]
+source = "fabric/counter.v"
+module = "counter"
+registers = 2
+outputs = { out = "IO8" }
+${extra}`,
+      { paste: true },
+    )
+  }
+  await circuit(p, /^MicroPython/)
+  await change('micropython')
+  await p.locator('.tree').getByText('main.py', { exact: true }).click()
+  await source(
+    p,
+    `import time
+from machine import mem32
+
+while True:
+    mem32[0x60000000] = 0
+    time.sleep_ms(10)
+    print("ticks", mem32[0x60000000])
+    time.sleep_ms(500)
+`,
+    { paste: true },
+  )
+  const python = await buildCircuit(p)
+  assert.match(python, /Circuit counter · registers at 0x60000000/)
+  assert.match(python, /Packed the circuit into [\d,]+ bytes/)
+  assert.match(python, /✓ Verified /)
+  await save('python', 'MicroPython VM')
+  await button(p, 'Circuit').click()
+  await p
+    .getByRole('region', { name: 'Pins' })
+    .getByText('counter.out')
+    .waitFor({ timeout: 120000 })
+
+  await circuit(p, /^Arduino/)
+  await change(
+    'diretta',
+    `
+[env.prototype.fabric.cores.link]
+core = "uart1"
+pins = { tx = "IO26", rx = "IO27" }
+`,
+  )
+  await p.locator('.tree').getByText('main.cpp', { exact: true }).click()
+  await source(
+    p,
+    `#include <Arduino.h>
+auto counter = reinterpret_cast<volatile uint32_t *>(0x60000000);
+void setup() { Serial.begin(115200); }
+void loop() {
+  counter[0] = 0;
+  delay(10);
+  uint32_t ticks = counter[0];
+  Serial.print("ticks ");
+  Serial.print(ticks);
+  Serial.print(" of ");
+  Serial.println(F_CPU / 100);
+  delay(500);
+}
+`,
+    { paste: true },
+  )
+  assert.match(await buildCircuit(p), /✓ Verified /)
+  await save('arduino')
+})
+
+test('a Rust circuit takes its clock from a pin or the oscillator', async (t) => {
+  const p = await start(t)
+  await p.context().setOffline(false)
+  await circuit(p, /^Rust/)
+  const starter = JSON.parse(await readFile('rust-starters.json', 'utf8')).diretta.rust
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('tick.v')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('tick.v', { exact: true }).waitFor()
+  await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
+  const without = starter['weird.toml'].replace(
+    /\[env\.prototype\.fabric\.cores\.usb\]\ncore = "usb0"\n/,
+    '',
+  )
+  await source(
+    p,
+    `${without}
+[env.prototype.fabric]
+external_clock = { pin = "U0_RX", max_hz = 500000 }
+
+[env.prototype.fabric.cores.tick]
+source = "fabric/tick.v"
+module = "tick"
+outputs = { out = "IO18" }
+`,
+    { paste: true },
+  )
+  assert.match(await buildCircuit(p), /✓ Verified /)
+  assert.ok(await button(p, 'Run…').isEnabled())
+  assert.equal(await p.locator('header').getByRole('button', { name: 'Debug' }).count(), 0)
+
+  await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
+  const flash = starter['weird.toml'].replace(
+    '[env.prototype]\n',
+    '[env.prototype]\nboot = "ag32-usb"\n',
+  )
+  await source(p, `${flash}\n[env.prototype.fabric]\npll_input = "oscillator"\n`, { paste: true })
+  await p.locator('.tree').getByText('main.rs', { exact: true }).click()
+  await source(
+    p,
+    `#![no_std]
+#![no_main]
+use core::fmt::Write;
+use weird_hal::chip::fcb::OscillatorTrim;
+#[allow(dead_code)]
+mod board { include!(concat!(env!("OUT_DIR"), "/board.rs")); }
+#[weird_hal::entry]
+fn main() -> ! {
+    let mut usb = board::init().fabric.usb;
+    let mut trim = OscillatorTrim::new(board::FABRIC_CLOCK_HZ);
+    let mut last = 0;
+    loop {
+        usb.poll();
+        if let Some(calibration) = trim.update(usb.frame()) { last = calibration; }
+        if usb.is_open() && usb.read_byte().is_some() {
+            let _ = writeln!(usb, "calibration {last}");
+        }
+    }
+}
+#[panic_handler]
+fn panic(_: &core::panic::PanicInfo<'_>) -> ! { loop {} }
+`,
+    { paste: true },
+  )
+  assert.match(await buildCircuit(p), /✓ Verified /)
+  if (process.env.SAVE) {
+    const { writeFileSync } = await import('node:fs')
+    writeFileSync(process.env.SAVE + '/oscillator.elf', await artifact(p, 'ELF'))
+    writeFileSync(process.env.SAVE + '/oscillator.fab', await artifact(p, 'FPGA circuit'))
+  }
+})
+
 test('a testbench runs offline and shows its waves', async (t) => {
   const p = await start(t)
   await circuit(p)
@@ -2460,22 +2685,13 @@ fn panic(_: &core::panic::PanicInfo<'_>) -> ! { loop {} }
   await circuit(p, /^Arduino/)
   const arduino = await readFile('../web/compiler/diretta/weird.toml', 'utf8')
   await add(arduino + '\n' + block('toml'))
-  await button(p, 'Build').click()
-  await p
-    .locator('.problems')
-    .getByText(/my_edges/)
-    .waitFor()
-  await source(p, arduino + '\n' + block('toml').replace('cores.edges', 'cores.my_edges'), {
-    paste: true,
-  })
   await p.locator('.tree').getByText('main.cpp', { exact: true }).click()
   await source(
     p,
-    'auto edges = reinterpret_cast<volatile uint32_t *>(0x60000100);\nvoid setup() { edges[0] = 0; }\nvoid loop() { Serial.println(edges[0]); delay(500); }\n',
+    'auto edges = reinterpret_cast<volatile uint32_t *>(0x60000000);\nvoid setup() { edges[0] = 0; }\nvoid loop() { Serial.println(edges[0]); delay(500); }\n',
   )
   const second = await buildCircuit(p)
-  assert.match(second, /Circuit my_edges · registers at 0x60000100/)
-  assert.match(second, /weirdo_jtag_pins/)
+  assert.match(second, /Circuit edges · registers at 0x60000000/)
   assert.match(second, /✓ Verified /)
 })
 

@@ -49,7 +49,10 @@ def capture(args):
     sdk.mkdir()
     # LLD's repro contains exactly the inputs used, including generated scripts.
     archive = out.parent / "link.tar"
-    subprocess.run([tools / "rust-lld", "-flavor", "gnu", *args, f"--reproduce={archive}"], check=True)
+    # The IDE generates these from weird.toml for each build.
+    generated = [f"--defsym={name}=0" for name in ("weird_board", "weird_board_start", "weird_circuit")]
+    subprocess.run([tools / "rust-lld", "-flavor", "gnu", *args, *(generated if arch == "ag32" else []),
+                    f"--reproduce={archive}"], check=True)
     with tarfile.open(archive) as tar:
         for entry in tar:
             name = Path(entry.name).name
@@ -131,9 +134,9 @@ def board_pack(temp, stage, board):
     else:
         shutil.copytree(HERE / board, project)
     env = dict(os.environ, WEIRDO_SDK=str(ROOT), CAPTURE=str(inputs), PROFILE=board,
-               CARGO_ENCODED_RUSTFLAGS=f"-Clinker={temp / 'ld.lld'}")
+               CARGO_ENCODED_RUSTFLAGS="\x1f".join([f"-Clinker={temp / 'ld.lld'}", "--cfg=browser_board"]))
     subprocess.run([cli, "build"], cwd=project, env=env, check=True)
-    if board == "diretta":
+    if board != "chiare":
         # Keep the exact circuit validated by the CLI with this SDK's runtime.
         fabric = one(project.glob("target/weirdo/prototype/fabric-*/fabric.bin"))
         shutil.copyfile(fabric, inputs / "fabric.bin")

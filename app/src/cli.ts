@@ -118,11 +118,15 @@ export function validateConfig(board: Pack, files: Files): Report {
 
 export type Circuit = {
   /** The generated `board.rs` of a Rust project. */
-  board?: string
+  board?: string | null
+  /** What the runtime of a sketch or Python reads instead. */
+  assembly?: string | null
+  clock_hz?: number
+  /** The circuit has USB, for Serial and automatic uploads. */
+  usb?: boolean
   circuit?: Design & {
     /** The project uses the starter's circuit, which is built already. */
     packaged: boolean
-    jtag: boolean
     addresses: [string, number][]
     /** Yosys commands for the netlist that the schematic shows. */
     schematic: string

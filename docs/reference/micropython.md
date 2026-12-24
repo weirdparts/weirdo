@@ -17,6 +17,8 @@ and Ctrl-D for a soft reset. The starter creates `led` with
 `machine.Pin(18, machine.Pin.OUT)`.
 
 Diretta supports digital GPIO, time, garbage collection and the USB REPL.
+`machine.mem8`, `mem16` and `mem32` reach the registers of
+[your own circuit](https://docs.weirdware.net/hal/verilog/#in-arduino-and-micropython).
 Save changes in `src/main.py` and flash again. Modules are frozen into the
 application. Diretta has no writable Python filesystem.
 

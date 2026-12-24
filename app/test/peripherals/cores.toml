@@ -1,0 +1,32 @@
+
+[env.prototype.fabric]
+clock_mhz = 60
+pull_ups = ["IO9", "IO10"]
+
+[env.prototype.fabric.cores.bus]
+core = "i2c0"
+pins = { scl = "IO10", sda = "IO9" }
+
+[env.prototype.fabric.cores.can]
+core = "can0"
+pins = { tx = "IO7", rx = "IO8" }
+
+[env.prototype.fabric.cores.device]
+core = "spi0"
+pins = { sck = "IO14", mosi = "IO13", miso = "IO12", cs = "IO11" }
+
+[env.prototype.fabric.cores.link]
+core = "uart1"
+pins = { tx = "IO26", rx = "IO27" }
+
+[env.prototype.fabric.cores.motor]
+core = "gptimer0"
+pins = { ch0 = "IO18" }
+
+[env.prototype.fabric.cores.pins]
+core = "gpio2"
+pins = { o0 = "IO5", i1 = "IO31" }
+
+[env.prototype.fabric.cores.wake]
+core = "extint"
+pins = { i0 = "IO1" }

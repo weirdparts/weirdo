@@ -8,7 +8,11 @@ mod arduino_heap;
 const ARDUINO_HEAP_SIZE: usize = 4 * 1024;
 
 use riscv as _;
-use weird_hal_ffi::{Platform, install};
+#[cfg(not(browser_board))]
+use weird_hal_ffi::Platform;
+use weird_hal_ffi::install;
+#[cfg(browser_board)]
+mod browser;
 #[allow(dead_code)]
 mod board {
     include!(concat!(env!("OUT_DIR"), "/board.rs"));
@@ -38,8 +42,13 @@ unsafe fn constructors(mut at: *const u32, end: *const u32) {
 
 #[weird_hal::entry]
 fn main() -> ! {
-    let f = board::init().fabric;
-    let platform = Platform::new(f.usb, f.lights, board::RUNTIME_PADS, board::FABRIC_CLOCK_HZ);
+    #[cfg(browser_board)]
+    let platform = browser::platform();
+    #[cfg(not(browser_board))]
+    let platform = {
+        let f = board::init().fabric;
+        Platform::new(f.usb, f.lights, board::RUNTIME_PADS, board::FABRIC_CLOCK_HZ)
+    };
     if install(platform).is_err() {
         panic!("FFI already installed");
     }

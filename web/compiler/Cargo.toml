@@ -15,6 +15,7 @@ syn = { version = "2", features = ["full"] }
 quote = "1"
 proc-macro2 = { version = "1", features = ["span-locations"] }
 weird-board-config = { path = "../../crates/weird-board-config" }
+weird-flash-protocol = { path = "../../crates/weird-flash-protocol" }
 anyhow = "1"
 toml = "1.1"
 object = { version = "0.40", default-features = false, features = ["read_core", "elf", "std", "unaligned"] }

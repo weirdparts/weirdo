@@ -376,6 +376,13 @@ export default function Device({
       setMessage('Verified. Press RESET to start the program.')
       return
     }
+    if (build.silent) {
+      setMessage(
+        'Verified. This circuit has no USB, so the board disconnects while it runs. ' +
+          'Double-tap RESET to upload again.',
+      )
+      return
+    }
     if (loader.selected && (listenAfterUpload || build.debug)) {
       setMessage('Verified. Waiting for ' + name + ' to restart…')
       const link = await returningPort(loader.selected, () => mounted.current)

@@ -1,6 +1,9 @@
 #include "device.h"
 #include "py/builtin.h"
 #include "py/objstr.h"
+#ifdef WEIRD_DIRETTA
+#include "extmod/modmachine.h"
+#endif
 
 uint32_t weird_pin_id(mp_obj_t value) {
     if (mp_obj_is_str(value)) {
@@ -117,6 +120,10 @@ static const mp_rom_map_elem_t globals[] = {
     {MP_ROM_QSTR(MP_QSTR_WDT), MP_ROM_PTR(&weird_wdt_type)},
     {MP_ROM_QSTR(MP_QSTR_reset), MP_ROM_PTR(&weird_reset_obj)},
     {MP_ROM_QSTR(MP_QSTR_reset_flags), MP_ROM_PTR(&weird_reset_flags_obj)},
+#else
+    {MP_ROM_QSTR(MP_QSTR_mem8), MP_ROM_PTR(&machine_mem8_obj)},
+    {MP_ROM_QSTR(MP_QSTR_mem16), MP_ROM_PTR(&machine_mem16_obj)},
+    {MP_ROM_QSTR(MP_QSTR_mem32), MP_ROM_PTR(&machine_mem32_obj)},
 #endif
     {MP_ROM_QSTR(MP_QSTR_soft_reset), MP_ROM_PTR(&mp_sys_exit_obj)},
 };

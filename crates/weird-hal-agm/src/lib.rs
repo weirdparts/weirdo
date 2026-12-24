@@ -30,6 +30,7 @@ pub mod i2c;
 pub mod irq;
 pub mod iwdg;
 pub mod mac;
+mod peripherals;
 pub mod port;
 pub mod rtc;
 pub mod spi;
@@ -41,6 +42,8 @@ pub mod uart;
 pub mod usb;
 pub mod watchdog;
 
+pub use peripherals::Peripherals;
+
 /// Volatile execution proof area, also read by the host loader.
 pub const DIAGNOSTIC: *mut u32 = 0x2000_1000u32 as *mut u32;
 /// Fabric staging begins here when one is supplied by the host.
@@ -49,52 +52,6 @@ pub const FABRIC_STAGE: usize = 0x2000_2000;
 pub const SRAM_TOP: usize = 0x2002_0000;
 /// Device ID register read by the upstream open toolchain.
 pub const DEVICE_ID: *const u32 = 0x0300_0100u32 as *const u32;
-
-/// The processor peripherals that need no pins. Peripherals that reach pins
-/// come from the board's fabric.
-pub struct Peripherals {
-    /// WATCHDOG0.
-    pub watchdog: watchdog::Watchdog,
-    /// CRC0.
-    pub crc: crc::Crc,
-    /// The real-time clock.
-    pub rtc: rtc::Rtc,
-    /// The independent watchdog.
-    pub iwdg: iwdg::Iwdg,
-    /// DMAC0.
-    pub dma: dma::Dma,
-    /// The internal flash.
-    pub flash: flash::Flash,
-    /// TIMER0's first counter.
-    pub countdown0: countdown::Countdown<0>,
-    /// TIMER0's second counter.
-    pub countdown1: countdown::Countdown<1>,
-    /// TIMER1's first counter.
-    #[cfg(not(feature = "embassy-time-driver"))]
-    pub countdown2: countdown::Countdown<2>,
-    /// TIMER1's second counter.
-    #[cfg(not(feature = "embassy-time-driver"))]
-    pub countdown3: countdown::Countdown<3>,
-}
-
-impl Peripherals {
-    const fn new() -> Self {
-        Self {
-            watchdog: watchdog::Watchdog::new(),
-            crc: crc::Crc::new(),
-            rtc: rtc::Rtc::new(),
-            iwdg: iwdg::Iwdg::new(),
-            dma: dma::Dma::new(),
-            flash: flash::Flash::new(),
-            countdown0: countdown::Countdown::new(),
-            countdown1: countdown::Countdown::new(),
-            #[cfg(not(feature = "embassy-time-driver"))]
-            countdown2: countdown::Countdown::new(),
-            #[cfg(not(feature = "embassy-time-driver"))]
-            countdown3: countdown::Countdown::new(),
-        }
-    }
-}
 
 #[inline(always)]
 #[cfg(target_arch = "riscv32")]

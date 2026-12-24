@@ -34,6 +34,9 @@
 #define MICROPY_PY_VFS (1)
 #define MICROPY_PY_OS (1)
 #define MICROPY_PY_IO (1)
+#else
+// Registers of the project's own circuit.
+#define MICROPY_PY_MACHINE_MEMX (1)
 #endif
 #define MICROPY_MODULE_BUILTIN_SUBPACKAGES (1)
 #define MICROPY_HELPER_REPL (1)

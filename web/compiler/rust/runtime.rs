@@ -24,15 +24,11 @@ static mut USB: Option<Console> = None;
 
 #[weird_hal::entry]
 fn main() -> ! {
-    let p = board::init();
     #[cfg(feature = "ch32x035g8u6")]
     unsafe {
+        let p = board::init();
         led::take(board::pin!(p, status_led));
         USB = Some(board::usb_console(p.USBFS, p.PC16, p.PC17));
-    }
-    #[cfg(feature = "ag32vf303kcu6")]
-    unsafe {
-        USB = Some(p.fabric.usb);
     }
     #[cfg(browser_async)]
     executor::run();
@@ -54,6 +50,7 @@ fn panic(_: &core::panic::PanicInfo<'_>) -> ! {
 }
 
 #[unsafe(no_mangle)]
+#[cfg_attr(feature = "ag32vf303kcu6", unsafe(link_section = ".usb_service"))]
 extern "C" fn browser_usb(op: u32, buf: *mut u8, len: usize) -> i32 {
     // SAFETY: initialization precedes browser_main and calls do not overlap.
     let usb = unsafe { (*(&raw mut USB)).as_mut().unwrap() };
@@ -81,7 +78,35 @@ extern "C" fn browser_usb(op: u32, buf: *mut u8, len: usize) -> i32 {
     }
 }
 
-// On its own, so that the linker leaves it out of programs that don't use it.
+// These are on their own, so that the linker leaves them out of programs that
+// don't use them.
+#[cfg(feature = "ag32vf303kcu6")]
+#[unsafe(no_mangle)]
+extern "C" fn browser_usb_more(op: u32, buf: *mut u8, len: usize) -> i32 {
+    // SAFETY: as above. `set_product` passes a text that lasts.
+    unsafe {
+        let usb = (*(&raw mut USB)).as_mut().unwrap();
+        match op {
+            0 => usb.is_configured() as i32,
+            1 => usb.tx_idle() as i32,
+            2 => {
+                usb.poll();
+                0
+            }
+            3 => usb.frame().into(),
+            4 => {
+                usb.write_all(core::slice::from_raw_parts(buf, len));
+                0
+            }
+            _ => {
+                let name = core::slice::from_raw_parts(buf, len);
+                usb.set_product(core::str::from_utf8_unchecked(name));
+                0
+            }
+        }
+    }
+}
+
 #[cfg(feature = "ag32vf303kcu6")]
 #[unsafe(no_mangle)]
 extern "C" fn browser_capture() {
@@ -107,20 +132,43 @@ extern "C" fn browser_delay(ms: u32) {
     weird_hal::chip::delay::Delay.delay_ms(ms);
 }
 
+// The application's own board.rs starts the chip through these, with the clock
+// and circuit of its weird.toml. Programs in RAM have little room for code, and
+// more beside the USB driver.
 #[cfg(feature = "ag32vf303kcu6")]
 #[unsafe(no_mangle)]
-extern "C" fn browser_irq(op: u8, line: u8, handler: usize) -> bool {
-    // SAFETY: the application holds the one handle for this line, and only
-    // passes the address of a function without arguments.
+#[cfg_attr(feature = "ag32vf303kcu6", unsafe(link_section = ".usb_service"))]
+extern "C" fn browser_start(image: *const u32, release_jtag: bool, clock_hz: u32) -> u32 {
+    // SAFETY: board.rs calls this once, with the address of the circuit that
+    // the loader put there.
+    unsafe { weird_hal::chip::fabric::start(image, release_jtag, clock_hz) }
+}
+
+#[cfg(feature = "ag32vf303kcu6")]
+#[unsafe(no_mangle)]
+#[cfg_attr(feature = "ag32vf303kcu6", unsafe(link_section = ".usb_service"))]
+extern "C" fn browser_usb_start() {
+    let usb = &raw mut USB;
+    // SAFETY: board.rs calls this once, for a circuit with the USB clock.
+    unsafe { *usb = Some(Console::new().with_loader_reset()) };
+}
+
+/// Call `handler` for one of the processor's interrupt sources, or for a line of
+/// the circuit from 64.
+#[cfg(feature = "ag32vf303kcu6")]
+#[unsafe(no_mangle)]
+extern "C" fn browser_handler(source: usize, handler: usize) {
+    use weird_hal::chip::{fabric, irq};
+    // SAFETY: the application holds the one handle for this source, and passes
+    // the address of a function without arguments.
     unsafe {
-        let mut irq = weird_hal::chip::fabric::Interrupt::new(line);
-        match op {
-            0 => irq.enable(core::mem::transmute::<usize, fn()>(handler)),
-            1 => irq.disable(),
-            _ => return irq.is_pending(),
+        let handler = core::mem::transmute::<usize, fn()>(handler);
+        if source < 64 {
+            irq::Interrupt::new(source as u8).enable(handler);
+        } else {
+            fabric::Interrupt::new((source - 64) as u8).enable(handler);
         }
     }
-    false
 }
 
 #[cfg(browser_async)]

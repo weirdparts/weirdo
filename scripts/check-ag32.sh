@@ -334,5 +334,5 @@ END
         echo 'ERROR: external clock accepted unqualified persistent boot' >&2
         exit 1
     fi
-    grep -q 'external-clock fabric currently requires SRAM boot' "$tmp/clock-flash.log"
+    grep -q 'external_clock only works in programs that run from RAM' "$tmp/clock-flash.log"
 )

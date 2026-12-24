@@ -92,7 +92,7 @@ async function load(root, target, python, runtime, flash) {
     ...JSON.parse(decode.decode(sdk)),
   };
   let fabric;
-  if (diretta && !python) {
+  if (diretta) {
     fabric = Uint8Array.from(atob(input["fabric.bin"]), (ch) =>
       ch.charCodeAt(0),
     );
@@ -217,8 +217,40 @@ function frozen(files) {
   );
 }
 
-async function freeze(tools, files, log) {
+function assembleBoard(tools, text, log) {
+  return tools.assemble(
+    ["-march=rv32imac", "-mabi=ilp32", "-o", "board.o", "board.s"],
+    { "board.s": text },
+    "board.o",
+    log,
+  );
+}
+
+/** The circuit in the program's first slot, which the runtime loads at startup. */
+function packedCircuit(tools, fabric, log) {
+  const api = new WebAssembly.Instance(tools.check).exports;
+  new Uint8Array(api.memory.buffer, api.ELF.value, fabric.length).set(fabric);
+  const size = api.pack(fabric.length);
+  if (!size) throw Error("Could not pack the circuit.");
+  const bytes = new Uint8Array(api.memory.buffer, api.OUTPUT.value, size);
+  log("Packed the circuit into " + size.toLocaleString("en-US") + " bytes");
+  let text =
+    '.section .rodata.weird_circuit,"a"\n.globl weird_circuit,weird_circuit_bytes\n' +
+    ".set weird_circuit_bytes," +
+    size +
+    "\nweird_circuit:\n";
+  for (let i = 0; i < size; i += 64)
+    text += ".byte " + bytes.subarray(i, i + 64).join(",") + "\n";
+  return text;
+}
+
+async function freeze(tools, files, log, { assembly, fabric = tools.fabric }) {
   const start = performance.now();
+  const board = await assembleBoard(
+    tools,
+    assembly + packedCircuit(tools, fabric, log),
+    log,
+  );
   log(
     "Freezing Python sources for Diretta. The board compiles them on startup.",
   );
@@ -228,37 +260,42 @@ async function freeze(tools, files, log) {
     "frozen.o",
     log,
   );
+  let full = false;
+  const read = (line) => {
+    full ||= /will not fit in region|overflowed by/.test(line);
+    log(line);
+  };
   // Shorten RISC-V calls as in the native VM link to fit the second slot.
-  const elf = await tools.link(
-    [
-      "--gc-sections",
-      "--relax",
-      "-Lsdk",
-      "-T",
-      "sdk/link.x",
-      "-o",
+  const elf = await tools
+    .link(
+      [
+        "--gc-sections",
+        "--relax",
+        "-Lsdk",
+        "-T",
+        "sdk/link.x",
+        "-o",
+        "app.elf",
+        "sdk/runtime.o",
+        "--whole-archive",
+        "sdk/core.a",
+        "--no-whole-archive",
+        "frozen.o",
+        "board.o",
+        "sdk/builtins.a",
+      ],
+      { ...tools.objects, "frozen.o": obj, "board.o": board },
       "app.elf",
-      "sdk/runtime.o",
-      "--whole-archive",
-      "sdk/core.a",
-      "--no-whole-archive",
-      "frozen.o",
-      "sdk/builtins.a",
-    ],
-    { ...tools.objects, "frozen.o": obj },
-    "app.elf",
-    log,
-  );
+      read,
+    )
+    .catch((error) => {
+      if (!full) throw error;
+      throw Error("The circuit and Python files don't fit together.");
+    });
   const result = await checked(tools, elf, log, start, false);
   if (!result.packed) throw Error("Expected both MicroPython slots");
   return result;
 }
-
-// IO26 to IO28 belong to the debug port until released. SWD keeps working.
-const jtagPins = `__attribute__((constructor)) static void weirdoReleaseJtagPins() {
-  *reinterpret_cast<volatile unsigned long *>(0x03000014) = 0x1c;
-}
-`;
 
 // Put the debugger of weird-hal-agm in the program. Other builds drop it.
 const debugSymbols = [
@@ -270,7 +307,8 @@ const debugSymbols = [
   "--defsym=__debug_ready=weird_debug_ready",
 ];
 
-async function build(tools, files, log, { board, jtag, debug }) {
+async function build(tools, files, log, settings) {
+  const { board, assembly, clock, debug } = settings;
   const symbols = debug ? debugSymbols : ["-S"];
   if (tools.rust) {
     const start = performance.now();
@@ -283,14 +321,13 @@ async function build(tools, files, log, { board, jtag, debug }) {
     );
     return checked(tools, elf, log, start, tools.rust.ram);
   }
-  if (tools.python) return freeze(tools, files, log);
+  if (tools.python) return freeze(tools, files, log, settings);
   const started = performance.now();
   const diretta = tools.target === "diretta";
   const isa = diretta ? "rv32imac" : "rv32imc";
   const arch = ["-march=" + isa, "-mabi=ilp32"];
   const platform = diretta ? "-DARDUINO_ARCH_AG32" : "-DARDUINO_ARCH_CH32";
 
-  if (jtag) files = { ...files, "src/weirdo_jtag_pins.cpp": jtagPins };
   const sources = Object.keys(files).sort();
   if (
     sources.length > 256 ||
@@ -315,6 +352,16 @@ async function build(tools, files, log, { board, jtag, debug }) {
       libraries.add("-I" + name.split("/").slice(0, 3).join("/"));
   }
   const objects = {};
+  let headers = tools.headers;
+  if (diretta) {
+    objects["board.o"] = await assembleBoard(tools, assembly, log);
+    const path = "core/weird_board.h";
+    const text = decode.decode(headers[path]);
+    headers = {
+      ...headers,
+      [path]: text.replace(/(#define F_CPU )\d+UL/, "$1" + clock + "UL"),
+    };
+  }
   for (const name of sources.filter((s) => s.endsWith(".cpp"))) {
     log("Compiling " + name);
     // The project's own code keeps every variable and the order of its lines.
@@ -330,7 +377,7 @@ async function build(tools, files, log, { board, jtag, debug }) {
         "out.s",
         name,
       ],
-      { ...tools.headers, ...files },
+      { ...headers, ...files },
       "out.s",
       log,
     );

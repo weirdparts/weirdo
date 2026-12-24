@@ -53,6 +53,7 @@ fn wait(mask: u32) -> bool {
 /// for this part. Call once, before anything uses the fabric or the pins it
 /// drives. With `release_jtag` the JTAG-only pins IO26, IO27 and IO28 are
 /// handed to the fabric; SWD keeps working.
+#[cfg(not(browser))]
 pub unsafe fn start(image: *const u32, release_jtag: bool, pll_hz: u32) -> u32 {
     // SAFETY: the caller supplies IMAGE_WORDS valid words for this device.
     unsafe {
@@ -69,6 +70,7 @@ pub unsafe fn start(image: *const u32, release_jtag: bool, pll_hz: u32) -> u32 {
 /// # Safety
 /// Supply exactly IMAGE_WORDS words for this part, with the clock and pad
 /// assignments promised by the generated board, as for [`start`].
+#[cfg(not(browser))]
 pub unsafe fn start_from_words(
     mut words: impl Iterator<Item = u32>,
     release_jtag: bool,
@@ -658,6 +660,8 @@ pub struct Interrupt {
     line: u8,
 }
 
+// See `irq` about the browser.
+#[cfg(not(browser))]
 static HANDLERS: [crate::irq::AtomicUsize; 4] = [const { crate::irq::AtomicUsize::new(0) }; 4];
 
 impl Interrupt {
@@ -676,8 +680,11 @@ impl Interrupt {
     /// Call `handler` from the trap whenever the line is high, and enable it.
     /// The handler runs with interrupts off and must be short.
     pub fn enable(&mut self, handler: fn()) {
+        #[cfg(not(browser))]
         HANDLERS[usize::from(self.line)]
             .store(handler as usize, core::sync::atomic::Ordering::Release);
+        #[cfg(browser)]
+        crate::set_handler(crate::FABRIC_LINES + usize::from(self.line), handler);
         #[cfg(target_arch = "riscv32")]
         // SAFETY: sets this line's enable and the global machine enable; the
         // trap entry and a handler are in place.
@@ -723,6 +730,7 @@ fn mask(cause: u32) {
 }
 
 /// Run the handler of a fabric interrupt. Returns false for any other cause.
+#[cfg(not(browser))]
 #[cfg_attr(not(target_arch = "riscv32"), allow(dead_code))]
 pub(crate) fn dispatch(cause: u32) -> bool {
     if cause & 0x8000_0000 == 0 || !(16..20).contains(&(cause & 0xfff)) {

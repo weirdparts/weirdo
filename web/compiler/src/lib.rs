@@ -37,6 +37,27 @@ const PACKED_LEN: usize = (weird_board_config::ag32::USB_RECORD - weird_board_co
 #[unsafe(no_mangle)]
 pub static mut OUTPUT: [u8; PACKED_LEN] = [0; PACKED_LEN];
 
+/// Pack the circuit in `ELF` for MicroPython, which holds it in its program.
+/// Returns the byte count in `OUTPUT`, or 0 when it does not fit.
+#[unsafe(no_mangle)]
+pub fn pack(len: usize) -> usize {
+    let (input, out) = (&raw const ELF, &raw mut OUTPUT);
+    // The module imports no functions. JS cannot access memory during this call.
+    let (input, out) = unsafe { (&*input, &mut *out) };
+    let words: Vec<u32> = input[..len]
+        .chunks_exact(4)
+        .map(|word| u32::from_le_bytes(word.try_into().unwrap()))
+        .collect();
+    let mut packed = Vec::new();
+    weird_flash_protocol::fabric::pack(&words, |byte| packed.push(byte));
+    let same = weird_flash_protocol::fabric::unpack(&packed).eq(words);
+    if !same || packed.len() > out.len() {
+        return 0;
+    }
+    out[..packed.len()].copy_from_slice(&packed);
+    packed.len()
+}
+
 /// Returns the byte count, or the negated length of a UTF-8 error message.
 #[unsafe(no_mangle)]
 pub fn check(len: usize, target: u32) -> i32 {

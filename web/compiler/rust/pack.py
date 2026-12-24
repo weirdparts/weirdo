@@ -43,7 +43,7 @@ def compiler(stage, work):
             tar.extractall(work, filter="data")
     for name in ("api.rs", "tasks.rs"):
         shutil.copyfile(HERE / name, work / name)
-    shutil.copyfile(ROOT / "crates/weird-hal-agm/src/fabric.rs", work / "fabric.rs")
+    shutil.copytree(ROOT / "crates/weird-hal-agm/src", work / "hal")
     for arch in ("imc", "imac"):
         triple = f"riscv32{arch}-unknown-none-elf"
         lib = Path("lib/rustlib") / triple / "lib"
@@ -64,7 +64,8 @@ def compiler(stage, work):
                 if (arch == "imac") != (board == "diretta" and mode == "rust"):
                     continue
                 subprocess.run([*flags, "--crate-name", "weird_hal", "--edition", "2024",
-                                "-Zunstable-options", "--cfg", board, "--cfg", mode,
+                                "-Zunstable-options", "--cfg", board, "--cfg", mode, "--cfg", "browser",
+                                *(["--cfg", 'feature="embassy-time-driver"'] if mode == "embassy" else []),
                                 "api.rs", "-o", f"lib{board}-{mode}.rlib"], cwd=work, check=True)
 
 

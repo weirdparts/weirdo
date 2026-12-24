@@ -6,15 +6,17 @@
 //! The peripheral must also be told to raise its interrupt, and the handler
 //! must clear the cause or the source interrupts again at once.
 
-#[cfg(target_has_atomic = "ptr")]
+#[cfg(all(not(browser), target_has_atomic = "ptr"))]
 pub(crate) use core::sync::atomic::AtomicUsize;
+#[cfg(not(browser))]
 use core::sync::atomic::Ordering;
-#[cfg(not(target_has_atomic = "ptr"))]
+#[cfg(all(not(browser), not(target_has_atomic = "ptr")))]
 pub(crate) use portable_atomic::AtomicUsize;
 
 const PLIC: usize = 0x0c00_0000;
 const ENABLE: usize = PLIC + 0x2000;
 const THRESHOLD: *mut u32 = (PLIC + 0x20_0000) as *mut u32;
+#[cfg(not(browser))]
 const CLAIM: *mut u32 = (PLIC + 0x20_0004) as *mut u32;
 const SOURCES: usize = 45;
 const EXTERNAL: u32 = 11;
@@ -57,7 +59,17 @@ pub const USB0: u8 = 35;
 /// leaves each line pending once, so enabling it calls the handler once.
 pub const EXT_INT0: u8 = 37;
 
+// The browser IDE compiles the drivers with the application. The trap and its
+// handlers are in the runtime that comes with it.
+#[cfg(not(browser))]
 static HANDLERS: [AtomicUsize; SOURCES] = [const { AtomicUsize::new(0) }; SOURCES];
+
+fn set_handler(source: usize, handler: fn()) {
+    #[cfg(not(browser))]
+    HANDLERS[source].store(handler as usize, Ordering::Release);
+    #[cfg(browser)]
+    crate::set_handler(source, handler);
+}
 
 /// One processor peripheral interrupt source, 1 to 44.
 pub struct Interrupt {
@@ -75,7 +87,7 @@ impl Interrupt {
     /// it. The handler runs with interrupts off and must be short.
     pub fn enable(&mut self, handler: fn()) {
         let source = usize::from(self.source) % SOURCES;
-        HANDLERS[source].store(handler as usize, Ordering::Release);
+        set_handler(source, handler);
         // SAFETY: this source's priority and enable bit, owned through this
         // handle; the threshold is left at zero, which passes every priority.
         unsafe {
@@ -134,6 +146,7 @@ fn mask(source: u32) {
 }
 
 /// Run the handlers of every claimed source. Returns false for any other cause.
+#[cfg(not(browser))]
 #[cfg_attr(not(target_arch = "riscv32"), allow(dead_code))]
 pub(crate) fn dispatch(cause: u32) -> bool {
     if cause != 0x8000_0000 | EXTERNAL {
