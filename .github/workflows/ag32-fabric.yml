@@ -10,6 +10,11 @@ on:
       - "toolchains/yosys/**"
       - ".github/workflows/ag32-fabric.yml"
   workflow_dispatch:
+    inputs:
+      cross_arm64:
+        description: Cross-compile Apple silicon on Intel (test the resulting package on a Mac before publishing)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,7 +29,7 @@ jobs:
           - { os: macos-26-intel, target: x86_64-apple-darwin }
           - { os: ubuntu-24.04, target: x86_64-unknown-linux-gnu, glibc: "2.28" }
           - { os: ubuntu-24.04, target: aarch64-unknown-linux-gnu, glibc: "2.28" }
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ inputs.cross_arm64 && matrix.target == 'aarch64-apple-darwin' && 'macos-26-intel' || matrix.os }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -76,11 +81,14 @@ jobs:
           newest=$(objdump -T target/${{ matrix.target }}/release/ag32-fabric | grep -o 'GLIBC_[0-9.]*' | sed 's/GLIBC_//' | sort -V | tail -1)
           echo "newest glibc symbol: $newest"
           test "$(printf '%s\n%s\n' "$newest" "${{ matrix.glibc }}" | sort -V | tail -1)" = "${{ matrix.glibc }}"
+      - name: Check the Mach-O architecture when cross-compiling
+        if: inputs.cross_arm64 && matrix.target == 'aarch64-apple-darwin'
+        run: lipo -verify_arch arm64 target/aarch64-apple-darwin/release/ag32-fabric
       - name: Run it
-        if: matrix.target != 'aarch64-unknown-linux-gnu'
+        if: matrix.target != 'aarch64-unknown-linux-gnu' && !(inputs.cross_arm64 && matrix.target == 'aarch64-apple-darwin')
         run: target/${{ matrix.target }}/release/ag32-fabric --version
       - name: Build masked, write-first and no-change RAM with the packaged engine
-        if: matrix.target != 'aarch64-unknown-linux-gnu'
+        if: matrix.target != 'aarch64-unknown-linux-gnu' && !(inputs.cross_arm64 && matrix.target == 'aarch64-apple-darwin')
         run: python3 scripts/check-ag32-fabric-archive.py dist/ag32-fabric-*.tar.xz
       - uses: actions/upload-artifact@v4
         with:
