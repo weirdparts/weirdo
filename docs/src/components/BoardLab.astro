@@ -47,6 +47,7 @@ const name = diretta ? 'Diretta' : 'Chiare';
                     <button data-save class:list={{primary: !diretta}} hidden>{diretta && blink ? 'Save to board…' : 'Install lesson…'}</button>
                     <button data-disconnect hidden>Disconnect</button>
                 </div>}
+                {!keyboard && <label data-resume hidden><input type="checkbox" data-auto-serial checked /> Open serial after upload</label>}
                 {(!diretta || lesson === 'switch') && <div class="buttons">
                     {!diretta && !keyboard && <button data-slow disabled>1 blink/s</button>}
                     {!keyboard && <button data-fast disabled>2 blinks/s</button>}
@@ -91,11 +92,11 @@ const name = diretta ? 'Diretta' : 'Chiare';
             </div>
         </div>
     </div>
-    {!diretta && !keyboard && <p class="after">Once D1 blinks, select <strong>Open serial</strong> and choose
+    {!diretta && !keyboard && <p class="after">If serial doesn’t open automatically, click <strong>Open serial</strong> and choose
         <strong> Chiare</strong>. The speed buttons send <code>s</code> and <code>f</code>.
         Send <code>1</code> for steady light or <code>0</code> to turn it off.</p>}
-    {diretta && blink && <p class="after">This prebuilt example also echoes text. After uploading,
-        select <strong>Open serial</strong>, choose <strong>Diretta</strong>, and send a message.
+    {diretta && blink && <p class="after">Send a message to see it echoed back. If serial doesn’t open automatically,
+        select <strong>Open serial</strong> and choose <strong>Diretta</strong>.
         To change the circuit, follow the terminal steps below.</p>}
 </weirdo-lab>
 {!keyboard && <p class="no-device">Browser uploads need USB access. Try a recent desktop version of
@@ -149,7 +150,7 @@ const name = diretta ? 'Diretta' : 'Chiare';
     .controls > * + *, form, [data-confirm] .buttons { margin-top: 0.85rem; }
     label { gap: 0.8rem; }
     p { margin: 0; font-size: 0.9375rem; color: var(--sl-color-gray-2); line-height: 1.45; overflow-wrap: anywhere; }
-    button, select, input {
+    button, select, form input {
         color: inherit;
         font: inherit;
         border-radius: 0.45rem;
@@ -180,7 +181,7 @@ const name = diretta ? 'Diretta' : 'Chiare';
         max-height: 15rem;
         border-radius: 0.4rem;
     }
-    input { flex: 1; min-width: 6rem; }
+    form input { flex: 1; min-width: 6rem; }
     @media (max-width: 32rem) {
         img { display: none; }
         .body, .serial, [data-confirm], .panel > .topline { padding: 0.9rem; }

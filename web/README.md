@@ -69,7 +69,13 @@ If the port changes, ask the user to select Diretta Boot again and call
 `enterLoader(link, { restart: false })`. The library never switches to
 another authorized board on its own.
 
-For serial, select the running application with a fresh click, call
+After a verified upload and reset, call `await returningPort(selected)` with
+the application port the user chose. It never prompts. It returns a fresh
+link only for the original Web Serial port or an unambiguous matching
+WebUSB application. If it returns nothing, offer **Open serial** and call
+`choosePort` from that click. Manual WCH recovery has no application port.
+
+For serial output, call
 `link.open(115200)`, then `link.dtr(true)`. Use `link.read()` and
 `link.write(bytes)` with Uint8Array data. Close in a finally block, including
 on errors. The [tutorial controller](../docs/src/components/board-lab.js)

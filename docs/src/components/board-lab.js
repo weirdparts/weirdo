@@ -1,4 +1,4 @@
-import { capabilities, chooseChiare, choosePort, enterLoader, identify, upload, verifiedAsset } from '../../../web/index.js';
+import { capabilities, chooseChiare, choosePort, enterLoader, identify, returningPort, upload, verifiedAsset } from '../../../web/index.js';
 import hashes from '../lessons/sha256.json';
 
 const assets = import.meta.glob('../lessons/*.bin', { eager: true, query: '?url', import: 'default' });
@@ -15,7 +15,8 @@ class BoardLab extends HTMLElement {
         this.hidden = false;
         const get = selector => this.querySelector(selector);
         const field = key => get('[data-' + key + ']');
-        const chiare = !diretta && !this.hasAttribute('data-keyboard');
+        const keyboard = this.hasAttribute('data-keyboard');
+        const chiare = !diretta && !keyboard;
         if (chiare && !serial) {
             field('auto').hidden = true;
             get('details').open = true;
@@ -32,6 +33,8 @@ class BoardLab extends HTMLElement {
         const listen = (target, event, fn) => target?.addEventListener(event, fn, { signal: abort.signal });
         const click = (key, fn) => listen(field(key), 'click', fn);
         let link;
+        let application;
+        let generation = 0;
         let mode = 'idle';
         let busy = false;
         let reconnect = false;
@@ -50,16 +53,17 @@ class BoardLab extends HTMLElement {
             if (diretta || chiare) {
                 field('connect').hidden = mode === 'loader';
                 if (diretta) {
-                    field('connect').textContent = reconnect ? 'Choose loader' : 'Connect Diretta';
+                    field('connect').textContent = mode === 'selected' ? 'Prepare upload' : 'Connect Diretta';
                     if (blink) field('run').hidden = mode !== 'loader';
                 } else {
                     field('connect').hidden ||= !serial;
                     field('connect').textContent = mode === 'selected' ? 'Start loader' : 'Connect Chiare';
                     field('boot').hidden = mode !== 'idle';
                 }
+                field('resume').hidden = mode !== 'loader' || !application;
                 field('save').hidden = mode !== 'loader';
                 field('disconnect').hidden = mode !== 'loader' && mode !== 'selected';
-                field('monitor').disabled ||= mode === 'loader' || mode === 'selected';
+                field('monitor').disabled ||= mode === 'loader';
                 field('connect').disabled ||= mode === 'monitor';
             }
             if (field('on')) {
@@ -71,6 +75,7 @@ class BoardLab extends HTMLElement {
         async function close() {
             const current = link;
             link = undefined;
+            application = undefined;
             mode = 'idle';
             if (diretta || chiare) field('confirm').hidden = true;
             await current?.close();
@@ -105,6 +110,7 @@ class BoardLab extends HTMLElement {
         }
 
         listen(window, 'pagehide', () => {
+            generation++;
             void close();
             render(initial);
         });
@@ -122,9 +128,11 @@ class BoardLab extends HTMLElement {
                 }
                 render(manual ? 'Hold BOOT while plugging in Chiare, release it and choose the WCH USB device.'
                     : 'Starting the loader. Choose the WCH device now. Chrome may call it “Unknown device from QinHeng Electronics”.');
-                link = await chooseChiare({ restartFrom: manual ? undefined : link });
+                application = manual ? undefined : link;
+                link = await chooseChiare({ restartFrom: application });
             } else {
-                link = await choosePort('diretta');
+                link = mode === 'selected' ? link : await choosePort('diretta');
+                application = link;
                 const restart = !reconnect;
                 reconnect = true;
                 render('Waiting for Diretta Boot…');
@@ -151,6 +159,28 @@ class BoardLab extends HTMLElement {
             render(selected ? initial : 'Disconnected. Press RESET once to restart your saved project.');
         }));
 
+        async function uploaded(text, restart = true) {
+            const previous = application;
+            const ticket = generation;
+            const active = () => !abort.signal.aborted && ticket === generation;
+            await close();
+            const name = chiare ? 'Chiare' : 'Diretta';
+            if (previous && restart && field('auto-serial').checked && active()) {
+                render('Verified. Waiting for ' + name + ' to restart…');
+                const port = await returningPort(previous, active);
+                if (!active()) return;
+                if (port) {
+                    try {
+                        await monitor(port);
+                        return;
+                    } catch {
+                        await close();
+                    }
+                }
+            }
+            if (active()) render(text + ' Open serial and choose ' + name + ' to connect.');
+        }
+
         function program(target) {
             return operate(async () => {
                 if (mode !== 'loader') throw new Error('Connect the board first.');
@@ -163,9 +193,7 @@ class BoardLab extends HTMLElement {
                         meter.value = value;
                         render('Installing · ' + Math.floor(value * 100) + '% · Keep Chiare connected.');
                     });
-                    await close();
-                    render('Sketch verified. ' + (resetAcknowledged ? '' : 'If D1 stays off, press RESET. ') +
-                        'Open serial and choose Chiare to control D1.');
+                    await uploaded('Sketch verified.' + (resetAcknowledged ? '' : ' If D1 stays off, press RESET.'), resetAcknowledged);
                     return;
                 }
                 if (!blink && target !== 'flash') throw new Error('This lesson requires flash.');
@@ -180,16 +208,8 @@ class BoardLab extends HTMLElement {
                     meter.value = value;
                     render((target === 'ram' ? 'Uploading' : 'Saving') + ' · ' + Math.floor(value * 100) + '% · Keep Diretta connected.');
                 });
-                await close();
-                if (!blink) {
-                    render('Saved and verified. Open serial and choose Diretta. ' +
-                        (python ? 'After three blinks, try led.on().' : example === 'switch' ?
-                            'Send 1 for light or 0 for dark.' : 'Send a message while D2 blinks.'));
-                    return;
-                }
-                render((target === 'ram' ? 'Running until reset. ' : 'Saved and verified. ') +
-                    'Watch D2 blink ' + (hz === '1' ? 'once' : 'twice') +
-                    ' per second. Open serial and choose Diretta to try the echo.');
+                await uploaded((target === 'ram' ? 'Running until reset.' : 'Saved and verified.') +
+                    (blink ? ' Watch D2 blink ' + (hz === '1' ? 'once' : 'twice') + ' per second.' : ''));
             });
         }
         click('run', () => program('ram'));
@@ -222,16 +242,26 @@ class BoardLab extends HTMLElement {
         }
         click('monitor', () => operate(async () => {
             if (mode === 'monitor') {
+                const previous = link;
                 await close();
-                render(initial);
+                if (!keyboard) {
+                    link = previous;
+                    mode = 'selected';
+                }
+                render(keyboard ? initial : 'Serial closed. Open serial again to resume.');
                 return;
             }
-            link = await choosePort(chiare ? 'chiare' : 'diretta');
+            await monitor(mode === 'selected' ? link : await choosePort(diretta ? 'diretta' : 'chiare'));
+        }));
+        async function monitor(port) {
+            link = port;
             if (link.product === 'Diretta Boot') throw new Error('Choose the running app for serial output.');
-            await link.open(115200);
+            await port.open(115200);
+            if (link !== port) return port.close();
             // Some USB serial drivers already assert DTR on open. Pulsing
             // it low here makes the lesson send its greeting twice.
-            await link.dtr(true);
+            await port.dtr(true);
+            if (link !== port) return port.close();
             mode = 'monitor';
             reconnect = false;
             log.textContent = '';
@@ -242,7 +272,7 @@ class BoardLab extends HTMLElement {
                 'Use the buttons to send 1 or 0. Watch D1 on Chiare.');
             void receive(link);
             if (python) await link.write(Uint8Array.of(13));
-        }));
+        }
         const send = text => operate(async () => {
             await link.write(new TextEncoder().encode(text));
         });
@@ -255,7 +285,7 @@ class BoardLab extends HTMLElement {
         click('clear', () => { log.textContent = ''; });
         listen(get('form'), 'submit', async event => {
             event.preventDefault();
-            const input = get('input');
+            const input = get('form input');
             await send(input.value + (python ? '\r' : '\n'));
             input.value = '';
             input.focus();

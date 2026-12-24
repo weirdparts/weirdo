@@ -109,8 +109,41 @@ class UsbPort {
     }
 }
 
-// Call directly from a click. Never enumerate or silently switch to
-// another previously authorized board across a USB reset.
+// Reuse only the user's original permission. VID/PID alone identifies a
+// board model, not an individual unit. Never prompt or reset from this path.
+async function authorizedPort(selected) {
+    if (selected instanceof SerialPort && navigator.serial?.getPorts) {
+        const ports = await navigator.serial.getPorts();
+        if (ports.includes(selected.port) && selected.port.connected !== false) {
+            return new SerialPort(selected.port);
+        }
+    } else if (selected instanceof UsbPort && navigator.usb?.getDevices) {
+        const d = selected.device;
+        const matches = (await navigator.usb.getDevices()).filter(candidate =>
+            candidate.vendorId === d.vendorId && candidate.productId === d.productId &&
+            candidate.productName === 'Diretta' &&
+            (candidate === d || (d.serialNumber && candidate.serialNumber === d.serialNumber)));
+        if (matches.length === 1) return new UsbPort(matches[0]);
+    }
+}
+
+// A successful upload resets USB. Give the application time to enumerate.
+// A denied permission or changed port is a manual reconnect, not a failed upload.
+export async function returningPort(selected, active = () => true) {
+    if (!selected) return;
+    for (const ms of [750, 250, 400, 600, 1000]) {
+        await delay(ms);
+        if (!active()) return;
+        try {
+            const port = await authorizedPort(selected);
+            if (port && active()) return port;
+        } catch {
+            return;
+        }
+    }
+}
+
+// Call directly from a click. Never silently switch to another board.
 export async function choosePort(board = 'diretta') {
     const productId = productIds.get(board);
     if (productId === undefined) throw new Error('Select a supported board.');

@@ -52,8 +52,9 @@ If another program edits the same file, compare the two copies, choose
 which one to keep for each file and apply the choices before building.
 
 Use **Serial** for the board's console. Review the selected port and RAM or
-flash destination before programming. The monitor pauses for an upload and
-tries to reconnect. If the board can't be identified, select it again.
+flash destination before programming. The monitor pauses for an upload.
+Leave **Open serial after upload** checked to connect when the program starts.
+If Weirdo can't identify the returning board, select it again.
 Close other Weirdo monitors for that device family before uploading.
 
 Source Control uses the Git installation and credentials on your computer.
@@ -333,8 +334,9 @@ are already configured in `boards/chiare.toml`.
   use **Start loader** and choose the WCH USB device promptly. For manual
   recovery choose **Use BOOT**, then hold BOOT while connecting the USB cable.
   Confirm replacement only on the intended Chiare. Programming erases the
-  previous sketch and USB cannot back it up. Select the application again
-  after verification. See [Weirdo Web](../web/README.md) for picker behavior.
+  previous sketch and USB cannot back it up. Weirdo reopens the same
+  application port after verification when possible. If you used **Use BOOT**,
+  select **Open serial** and choose **Chiare**. See [Weirdo Web](../web/README.md) for picker behavior.
 
 ## Program Diretta
 
@@ -349,7 +351,8 @@ are already configured in `boards/chiare.toml`.
 4. Check the program and circuit details before confirming replacement. Both
    stay on the board after power-off. The USB bootloader stays installed.
    Leave the board plugged in until the IDE reports verification.
-5. Click **Open serial** and choose **Diretta**. Send `?` to see
+5. If serial didn’t open automatically, click **Open serial** and choose
+   **Diretta**. Send `?` to see
    `Hello from Diretta`.
 
 ### Try MicroPython on Diretta

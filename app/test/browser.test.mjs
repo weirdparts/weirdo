@@ -296,8 +296,14 @@ test('Diretta builds offline and flashes the confirmed program and FPGA pair ove
   assert.match(await build(p), /Verified /)
   await flash.click()
   await boot.click()
+  const before = await p.evaluate(() => {
+    window.allowReuse = true
+    return window.pickers
+  })
+  assert.ok(await p.getByLabel('Open serial after upload').isChecked())
   await replace.click()
-  await p.getByText(/Verified. Click Open serial/).waitFor()
+  await p.getByText(/Verified. Listening at 115200/).waitFor()
+  assert.equal(await p.evaluate(() => window.pickers), before)
   assert.deepEqual(
     packets.slice(0, 6).map((p) => p.op),
     [0, 0, 0, 0, 0, 2],
@@ -307,13 +313,14 @@ test('Diretta builds offline and flashes the confirmed program and FPGA pair ove
     Buffer.concat([image, circuit]),
   )
   assert.equal(packets.at(-1).op, 4)
+  await button(p, 'Close serial').click()
   await p.evaluate(() => {
     window.rates = []
-    window.monitorOnly = true
   })
   await button(p, 'Open serial').click()
   await button(p, 'Close serial').click()
   assert.deepEqual(await p.evaluate(() => window.rates), [115200])
+  assert.equal(await p.evaluate(() => window.pickers), before)
   await source(
     p,
     'volatile unsigned char large[40000] = {1}; void setup(){large[0]++;} void loop(){}',
@@ -493,8 +500,7 @@ test('terminal sync, cancellation, build, review and identification use the offl
   assert.deepEqual(await p.evaluate(() => window.commands), [0xa1, 0xa7])
 })
 
-test('terminal monitor uses one serial reader and releases it on interrupt', async (t) => {
-  const p = await start(t)
+async function mockChiarePort(p) {
   await p.evaluate(() => {
     window.events = []
     const serial = new EventTarget()
@@ -519,9 +525,32 @@ test('terminal monitor uses one serial reader and releases it on interrupt', asy
       window.events.push('closed')
     }
     serial.getPorts = async () => [port]
-    serial.requestPort = async () => port
+    window.picks = 0
+    serial.requestPort = async () => {
+      window.picks++
+      return port
+    }
     Object.defineProperty(navigator, 'serial', { value: serial })
   })
+}
+
+test('Chiare resumes the selected serial port after WCH verification', async (t) => {
+  const p = await start(t)
+  await mockChiarePort(p)
+  assert.match(await build(p), /Verified/)
+  await button(p, 'Flash…').click()
+  await button(p, 'Connect Chiare').click()
+  await button(p, 'Start loader').click()
+  await button(p, 'Replace program on Chiare').click()
+  await p.getByText(/Verified. Listening at 115200/).waitFor()
+  assert.deepEqual(await p.evaluate(() => window.events), [1200, 'closed', 115200])
+  assert.equal(await p.evaluate(() => window.picks), 1)
+  await button(p, 'Close serial').click()
+})
+
+test('terminal monitor uses one serial reader and releases it on interrupt', async (t) => {
+  const p = await start(t)
+  await mockChiarePort(p)
   await terminal(p)
   await enter(p, 'weirdo ports')
   await terminalOutput(p, '16d0:1600')
@@ -718,6 +747,11 @@ async function mockDiretta(p) {
     })
     Object.defineProperty(navigator, 'serial', {
       value: {
+        getPorts: async () => {
+          if (!window.allowReuse) return []
+          window.monitorOnly = true
+          return [port]
+        },
         requestPort: async () => {
           window.pickers++
           return port
@@ -791,6 +825,7 @@ for (const packed of [false, true]) {
       await p.getByText(packed ? /test.elf · Flash · MicroPython/ : /test.elf · RAM/).waitFor()
       assert.deepEqual(packets, [])
       await button(p, 'Connect Diretta').click()
+      if (packed) await p.getByLabel('Open serial after upload').uncheck()
       await button(p, packed ? 'Install MicroPython on Diretta' : 'Run in RAM on Diretta').click()
       await p.getByText(/Verified. Click Open serial/).waitFor()
       assert.deepEqual(

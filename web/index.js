@@ -4,7 +4,7 @@ export { identifyAria } from './wch.js';
 export const chooseChiare = (options) => openChiare(protocol, options);
 
 // One isolated WASM instance per transfer. No board traffic on module import.
-export { capabilities, choosePort, enterLoader } from './transport.js';
+export { capabilities, choosePort, enterLoader, returningPort } from './transport.js';
 
 let compiled;
 async function protocol() {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { capabilities, choosePort, enterLoader } from '../index.js';
+import { capabilities, choosePort, enterLoader, returningPort } from '../index.js';
 
 function browser(t, devices, secure = true) {
     for (const [name, value] of Object.entries({ navigator: devices, isSecureContext: secure })) {
@@ -139,4 +139,33 @@ test('serial chooser only lists the requested product', async t => {
     for (const name of ['chiare', 'diretta', 'aria']) await choosePort(name);
     assert.deepEqual(seen, [0x1600, 0x1601, 0x1602].map(usbProductId => [{ usbVendorId: 0x16d0, usbProductId }]));
     await assert.rejects(choosePort('unknown'), /supported board/);
+});
+
+test('after upload reuse only the original serial permission, including Chiare', async t => {
+    const selected = {};
+    const other = {};
+    let available = [other, selected];
+    let picks = 0;
+    browser(t, { serial: {
+        requestPort: async () => { picks++; return selected; },
+        getPorts: async () => available,
+    } });
+    const port = await choosePort('chiare');
+    assert.equal((await returningPort(port)).port, selected);
+    available = [other];
+    let checks = 0;
+    assert.equal(await returningPort(port, () => ++checks === 1), undefined);
+    assert.equal(picks, 1);
+});
+
+test('WebUSB follows the same serial number only into one Diretta application', async t => {
+    const boot = { vendorId: 0x16d0, productId: 0x1601, serialNumber: 'A', productName: 'Diretta Boot' };
+    const app = { ...boot, productName: 'Diretta' };
+    let devices = [boot, { ...app, serialNumber: 'B' }, app];
+    browser(t, { usb: { requestDevice: async () => boot, getDevices: async () => devices } });
+    const selected = await choosePort();
+    assert.equal((await returningPort(selected)).device, app);
+    devices.push({ ...app });
+    let checks = 0;
+    assert.equal(await returningPort(selected, () => ++checks < 2), undefined);
 });

@@ -11,6 +11,7 @@ import type { Build } from './build'
 
 export type Port = Awaited<ReturnType<typeof choosePort>>
 export type Loader = {
+  selected?: Port
   close(): Promise<void>
   watchDisconnect(fn: () => void): void
   program(progress: (fraction: number) => void): Promise<{ resetAcknowledged: boolean }>
@@ -136,6 +137,7 @@ export async function connectLoader(build: Build, selected?: Port): Promise<Load
   try {
     const session = await beginSession(build, selected)
     return {
+      selected,
       watchDisconnect: session.watchDisconnect,
       close: () => session.close().finally(release),
       program: (progress) => session.program(progress).finally(release),

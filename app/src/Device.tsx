@@ -1,6 +1,6 @@
 import { DesktopLink, desktopAvailable } from './DesktopLink'
 import { useImperativeHandle, type Ref, useEffect, useRef, useState } from 'react'
-import { capabilities, choosePort } from '../../web/index.js'
+import { capabilities, choosePort, returningPort } from '../../web/index.js'
 import { download } from './workspace'
 import type { Build } from './build'
 import type { Actions, ConsoleIO, MonitorOptions } from './shell'
@@ -52,8 +52,9 @@ export default function Device({
     ? 'You can still edit and build here. To upload, export your project and open it in Chrome or Edge on a computer.'
     : diretta
       ? 'Choose Diretta or Diretta Boot in the picker. Connecting for upload stops the running program. Open serial to listen without resetting.'
-      : 'Select Chiare and start the loader. For manual recovery, choose Use BOOT, then hold BOOT while plugging in.'
+      : 'Connect Chiare and start the loader. For manual recovery, choose Use BOOT, then hold BOOT while plugging in.'
   const [port, setPort] = useState<Port>()
+  const [listenAfterUpload, setListenAfterUpload] = useState(true)
   const [monitor, setMonitor] = useState(false)
   const [loader, setLoader] = useState<Loader>()
   const [message, setMessage] = useState(instructions)
@@ -123,6 +124,7 @@ export default function Device({
     reading.current = undefined
     setMonitor(false)
     await last?.()
+    setMessage('Serial closed. You can reopen it or prepare an upload.')
   }
   function review() {
     show()
@@ -310,20 +312,38 @@ export default function Device({
       return
     session.current = undefined
     setLoader(undefined)
+    let result
     try {
-      const result = await loader.program((n) =>
+      result = await loader.program((n) =>
         setMessage('Programming and verifying · ' + Math.round(n * 100) + '%'),
-      )
-      setMessage(
-        result.resetAcknowledged
-          ? diretta
-            ? 'Verified. Click Open serial and choose Diretta to see its output.'
-            : 'Verified. Reconnect ' + name + ' to open serial.'
-          : 'Verified. Press RESET to start the program.',
       )
     } catch (e) {
       setMessage('Upload outcome uncertain. No automatic retry. ' + String(e))
+      return
     }
+    if (!result.resetAcknowledged) {
+      setMessage('Verified. Press RESET to start the program.')
+      return
+    }
+    if (loader.selected && listenAfterUpload) {
+      setMessage('Verified. Waiting for ' + name + ' to restart…')
+      const link = await returningPort(loader.selected, () => mounted.current)
+      if (link && mounted.current) {
+        try {
+          setPort(link)
+          await open(link)
+          setMessage('Verified. Listening at 115200 baud.')
+          return
+        } catch {
+          // Serial may be busy even though the program verified.
+        }
+      }
+    }
+    setMessage(
+      diretta
+        ? 'Verified. Click Open serial and choose Diretta to see its output.'
+        : 'Verified. Reconnect Chiare to open serial.',
+    )
   }
   return (
     <>
@@ -385,10 +405,10 @@ export default function Device({
           {!loader && !monitor && canSelect && (!diretta || port) && (
             <button disabled={busy} onClick={() => perform(select)}>
               <Usb size={14} />
-              {port ? 'Change port' : 'Select ' + name}
+              {port ? 'Change port' : 'Connect Chiare'}
             </button>
           )}
-          {!loader && (port || (diretta && canSelect)) && (
+          {!loader && canSelect && (
             <button disabled={busy} onClick={() => perform(monitor ? stop : listen)}>
               {monitor ? 'Close serial' : 'Open serial'}
             </button>
@@ -415,6 +435,16 @@ export default function Device({
                     ' bytes · ' +
                     build.fabricHash.slice(0, 12)}
               </code>
+              {loader.selected && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={listenAfterUpload}
+                    onChange={(event) => setListenAfterUpload(event.target.checked)}
+                  />{' '}
+                  Open serial after upload
+                </label>
+              )}
               <button className="danger" onClick={() => perform(flash)}>
                 {build.ram
                   ? 'Run in RAM on Diretta'
