@@ -118,6 +118,27 @@ def pack(host, store, dest):
         dict(host=host, cargo=digest, tools=inventory), indent=2, sort_keys=True) + "\n")
 
 
+def check_diretta_circuit(cli, parent, env):
+    """Synthesize the documented Verilog example, then exercise the offline cache."""
+    guide = (APP.parent / "docs/src/content/docs/hal/verilog.md").read_text(encoding="utf-8")
+    def snippet(language):
+        return guide.split("```" + language + "\n", 1)[1].split("```", 1)[0]
+    with tempfile.TemporaryDirectory(dir=parent, prefix="Verilog ") as work:
+        project = Path(work) / "counter"
+        subprocess.run([cli, "init", "counter", "--board", "diretta", "--runtime", "rust"],
+                       env=env, cwd=work, check=True)
+        (project / "fabric").mkdir(exist_ok=True)
+        (project / "fabric/edges.v").write_text(snippet("verilog"), encoding="utf-8")
+        with (project / "weird.toml").open("a", encoding="utf-8") as manifest:
+            manifest.write("\n" + snippet("toml"))
+        subprocess.run([cli, "sync", "--offline"], cwd=project, env=env, check=True)
+        subprocess.run([cli, "build"], cwd=project, env={**env, "CARGO_NET_OFFLINE": "true"}, check=True)
+        image, = project.glob("target/weirdo/prototype/fabric-*/fabric.bin")
+        if image.stat().st_size != 99944:
+            raise SystemExit("Unexpected size for the custom Diretta circuit")
+        print("Diretta Verilog passed", flush=True)
+
+
 def starters(cli, store, bundle):
     env = {k: v for k, v in os.environ.items() if not k.startswith(
         ("WEIRDO_", "CARGO_", "RUSTFLAGS", "RUSTC", "RUSTDOC"))}
@@ -142,6 +163,8 @@ def starters(cli, store, bundle):
         except subprocess.CalledProcessError:
             failures.append(project)
             print(project, "failed", flush=True)
+    if "diretta-rust" not in failures:
+        check_diretta_circuit(cli, store.parent, env)
     if failures:
         raise SystemExit("Failed starter builds: " + ", ".join(failures))
 

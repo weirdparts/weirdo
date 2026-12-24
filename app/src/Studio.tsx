@@ -1,4 +1,4 @@
-import { DesktopLink, desktopAvailable } from './DesktopLink'
+import { DesktopLink, desktopAvailable, supportedOnWindows } from './DesktopLink'
 import Updates from './desktop/Updates'
 import { desktop, command, menuActions, type BoardInfo } from './desktop/bridge'
 import { desktopProject, refreshDesktop, DiskConflict } from './workspace'
@@ -64,14 +64,7 @@ import {
   type Files as ProjectFiles,
   type Workspace,
 } from './workspace'
-import {
-  starterBoards,
-  starterRuntimes,
-  resolveBoard,
-  runtimes,
-  supportedOnWindows,
-  type Target,
-} from './boards'
+import { starterBoards, available, resolveBoard, runtimes, type Target } from './boards'
 import Pinout from './Pinout'
 import { symbols } from './symbols'
 import Explorer, { FileIcon, dirty, nameOf } from './Explorer'
@@ -590,7 +583,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   function newProject(target: Target = board.id, selection: Starter['runtime'] = 'arduino') {
     setMenu(false)
     const id = starterBoards.find((b) => b.id === target)?.id ?? starterBoards[0].id
-    const choices = starterRuntimes(id)
+    const choices = available(id)
     setStarter({ target: id, runtime: choices.includes(selection) ? selection : choices[0] })
     setSettingUp(true)
     if (innerWidth <= 760) setSide(false)

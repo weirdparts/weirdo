@@ -17,6 +17,8 @@
     addEventListener('error', (e) => send('error ' + e.message))
     addEventListener('unhandledrejection', (e) => send('error ' + e.reason))
     const card = await wait(() => el('[aria-label="Diretta Rust"]'))
+    if (document.querySelectorAll('.starters button').length !== 7)
+      throw Error('Expected all seven Chiare and Diretta starters')
     card.click()
     await wait(() => el('.view-lines') || el('[role=alert]'))
     if (!el('.view-lines')) throw Error(el('[role=alert]').innerText)

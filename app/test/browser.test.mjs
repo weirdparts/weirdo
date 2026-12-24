@@ -1631,7 +1631,10 @@ test('starter choices, keyboard access and recent drafts work at phone width', a
       .locator('.installers a')
       .evaluateAll((items) => items.map((a) => a.href))
     assert.deepEqual(urls.sort(), Object.values(links).sort())
-    assert.match(await panel.textContent(), /Chiare with Rust or Embassy/)
+    assert.match(
+      await panel.textContent(),
+      version === '0.1.1' ? /Chiare with Rust or Embassy/ : /all seven starters/,
+    )
     assert.ok(await p.locator('.welcome').evaluate((el) => el.scrollWidth <= el.clientWidth))
     await desktop.click()
     assert.equal(await panel.count(), 0)
@@ -1662,7 +1665,10 @@ test('desktop transfer keeps the current draft local and includes edited source'
   }
   await details.locator('summary').click()
   assert.match(await details.textContent(), /Import project ZIP/)
-  assert.match(await details.textContent(), /On Windows, keep building this project in the browser/)
+  assert.equal(
+    (await details.textContent()).includes('On Windows, keep building this project in the browser'),
+    JSON.parse(process.env.VITE_DESKTOP_DOWNLOADS).version === '0.1.1',
+  )
   assert.equal(
     await details.locator('a').getAttribute('href'),
     'https://docs.weirdware.net/start/install/#desktop',

@@ -1,7 +1,7 @@
 import { desktop } from './desktop/bridge'
 import { useState } from 'react'
 import { Check, FolderPlus, LoaderCircle } from 'lucide-react'
-import { starterRuntimes, starterBoards, runtimes, type Runtime, type Target } from './boards'
+import { available, starterBoards, runtimes, type Runtime, type Target } from './boards'
 
 export type Starter = { target: Target; runtime: Runtime }
 
@@ -91,7 +91,7 @@ export default function NewProject({
                 aria-label={b.name}
                 onChange={() => {
                   setTarget(b.id)
-                  const choices = starterRuntimes(b.id)
+                  const choices = available(b.id)
                   if (!choices.includes(runtime)) setRuntime(choices[0])
                 }}
               />
@@ -106,7 +106,7 @@ export default function NewProject({
         </fieldset>
         <fieldset className="runtime-options">
           <legend>Runtime</legend>
-          {starterRuntimes(target).map((key) => {
+          {available(target).map((key) => {
             const option = runtimes[key]
             return (
               <label key={key}>

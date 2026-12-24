@@ -77,20 +77,7 @@ export function available(target: Target) {
   )
 }
 
-// Keep every project readable, including browser ZIPs, but only offer new
-// projects that the installed toolchain can build on this host.
-export const windowsDesktop = import.meta.env.MODE === 'desktop' && navigator.platform === 'Win32'
-export const starterBoards = Object.values(boards).filter(
-  (b) => !windowsDesktop || b.id === 'chiare',
-)
-export function supportedOnWindows(target: Target, runtime: Runtime) {
-  return target === 'chiare' && (runtime === 'rust' || runtime === 'embassy')
-}
-export function starterRuntimes(target: Target): Runtime[] {
-  return available(target).filter(
-    (runtime) => !windowsDesktop || supportedOnWindows(target, runtime),
-  )
-}
+export const starterBoards = Object.values(boards)
 
 export function starter(target: Target, runtime: Runtime): Record<string, string> {
   const board = boards[target]

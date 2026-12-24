@@ -111,8 +111,9 @@ impl Tools {
         if host == windows::HOST {
             ensure!(
                 framework == Framework::Rust
-                    || matches!(pin.version.as_str(), "2026.11.02" | "2026.12.10-r2"),
-                "Windows foreign runtimes require a Chiare or Diretta toolchain"
+                    || pin.version == "2026.12.10-r2"
+                    || (pin.version == "2026.11.02" && framework == Framework::Arduino),
+                "Windows supports Arduino on Chiare or Diretta, and MicroPython on Diretta"
             );
             windows::add_host(&mut release)?;
         }

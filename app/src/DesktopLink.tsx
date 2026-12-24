@@ -1,6 +1,7 @@
 import { ArrowUpRight, ChevronDown, Download } from 'lucide-react'
 import { useState } from 'react'
 import { desktop } from './desktop/bridge'
+import type { Runtime, Target } from './boards'
 
 // Both sites use the same complete, published release selected by website.py.
 const release =
@@ -8,6 +9,14 @@ const release =
     ? (JSON.parse(import.meta.env.VITE_DESKTOP_DOWNLOADS) as Record<string, string>)
     : null
 export const desktopAvailable = !!release
+
+// Project transfer describes the published installer, even when main is ahead.
+export function supportedOnWindows(target: Target, runtime: Runtime) {
+  return (
+    release?.version !== '0.1.1' ||
+    (target === 'chiare' && (runtime === 'rust' || runtime === 'embassy'))
+  )
+}
 
 export function DesktopLink({ children = 'Get Weirdo for desktop' }: { children?: string }) {
   return (
@@ -50,7 +59,9 @@ export function DesktopDownloads() {
             <b>Windows</b>
             <a href={release['windows-x86_64']}>Windows x64 installer</a>
             <p>
-              Build Chiare with Rust or Embassy. For Arduino or Diretta, keep using the browser.
+              {release.version === '0.1.1'
+                ? 'Build Chiare with Rust or Embassy. For Arduino or Diretta, keep using the browser.'
+                : 'Build all seven starters and custom Diretta circuits. No WSL required.'}
             </p>
           </div>
           <div>

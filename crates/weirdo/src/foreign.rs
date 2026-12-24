@@ -27,6 +27,11 @@ pub fn validate(project: &Project) -> Result<()> {
         "foreign runtimes require experimental = true"
     );
     let ag32 = weird_board_config::ag32::is_chip(&project.resolved.board.chip);
+    #[cfg(windows)]
+    ensure!(
+        ag32 || weird_board_config::ch32::is_chip(&project.resolved.board.chip),
+        "D121 Arduino and MicroPython builds require macOS or Linux"
+    );
     ensure!(
         ag32 || project.resolved.boot == "d121-rom-sram" || project.resolved.flash.is_some(),
         "foreign persistent boot requires explicit flash application/filesystem partitions"

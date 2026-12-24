@@ -52,6 +52,19 @@ mod tests {
         for data in [LIBRARY_RELEASE, CH32_RELEASE, AG32_RELEASE] {
             let mut release: Release = toml::from_str(data)?;
             add_host(&mut release)?;
+            let packages = &release.hosts[HOST];
+            for name in ["zig", "arduino-cli", "ag32-fabric", "yosys"] {
+                let diretta_only = matches!(name, "ag32-fabric" | "yosys");
+                assert_eq!(
+                    packages.contains_key(name),
+                    !diretta_only || data == AG32_RELEASE
+                );
+                if let Some(artifact) = packages.get(name) {
+                    assert!(artifact.url.starts_with("https://"));
+                    assert_eq!(artifact.sha256.len(), 64);
+                    assert!(artifact.sha256.bytes().all(|b| b.is_ascii_hexdigit()));
+                }
+            }
             for name in [
                 "rust-mingw",
                 "rustc",

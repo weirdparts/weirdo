@@ -8,7 +8,7 @@ No account, developer tools, separate CLI install or shell setup required.
 
 ## Engineering preview
 
-See [local build and test instructions](../../../app/README.md#desktop-preview).
+See [local build and test instructions](../../../app/README.md#desktop-app).
 The [desktop CI matrix](../../../.github/workflows/desktop.yml) runs a disposable
 Chiare Rust project on each runner. A green build alone cannot qualify USB or
 a signed installation.
@@ -178,23 +178,33 @@ installer overhead. Measure download, installed and peak build sizes per host.
 
 ### Windows qualification
 
-The [Windows installer for managed Rust](../../../crates/weirdo/src/toolchain/windows.rs)
-uses the [pinned GNU components](../../../crates/weirdo/src/toolchain/windows/rust-1.95.0.toml).
-The initial offline pack targets Chiare Rust and Embassy. Windows execution
-and the other runtime manifests are still pending.
+The x64 IDE and its CLI run on Windows without WSL. The CLI installs
+[pinned Rust and MinGW components](../../../crates/weirdo/src/toolchain/windows/rust-1.95.0.toml)
+and [native build tools](../../../crates/weirdo/src/toolchain/windows/build.toml)
+into the shared store. Arduino uses the Windows Arduino CLI and its built-in
+helpers. The generated recipes invoke Zig's Clang driver and LLVM programs
+directly. They require no shell wrappers or developer-mode symlinks.
 
-- Prove native host Rust build scripts and procedural macros link on a clean
-  PC using a bundled linker and import libraries. Check both MSVC and GNU
-  desktop hosts with the managed GNU toolchain.
-- Verify portable Rust extraction and native launchers. Package native Make, ctags, Python and any
-  required recipe utilities. Check MicroPython's generator commands. Port
-  [foreign build staging](../../../crates/weirdo/src/foreign.rs) to work without
-  symlink privileges. Test spaces, Unicode, long paths, drive letters, CRLF,
-  executable suffixes, file locks and cross-volume copy fallback.
-- Build and exercise Windows AG32 fabric, Yosys, OpenOCD and WCH executables,
-  including runtime data and DLLs. Verify [WinUSB binding](https://docs.rs/nusb/latest/nusb/)
-  for the WCH ROM separately from CDC serial. Qualify a signed offline driver
-  path if needed. Never replace a working serial driver automatically.
+Diretta uses a Windows build of ag32-fabric with the device database, Yosys
+and ABC. The first build downloads the pinned OSS CAD Suite archive. Only
+the synthesis tools, their data, licenses and DLLs are extracted. The
+[Windows tools packer](../../../scripts/release/windows-tools.py) also
+includes the RISC-V VM archive from the matching compiler pack. Each
+MicroPython project supplies its own frozen source tables. The normal
+Rust runtime links the VM, modules and packed circuit. No browser or hosted
+compiler runs during a Windows build.
+
+| Target and boot | Rust | Embassy | Arduino | MicroPython | Project checks | Recovery |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chiare, flash | Previously tested | Previously tested | Windows CI pending | Unsupported by chip | Clean store, locked sync | USB startup unchanged |
+| Diretta, RAM | Windows CI pending | Not applicable | Not applicable | Not applicable | Default circuit and the Verilog guide | Reset exits RAM |
+| Diretta, flash | Recheck explicit flash | Windows CI pending | Windows CI pending | Windows CI pending | Managed toolchain and image validation | Existing resident loader and USB startup unchanged |
+| Aria | Unsupported | Unsupported | Unsupported | Unsupported | Identification only | Unchanged |
+| D121 | Unchanged | Unchanged | Unsupported on Windows | Unsupported on Windows | Outside these starter checks | Unchanged |
+
+Keep native compilation, installation, and physical USB verification
+separate. Test the WCH ROM and CDC serial independently on Windows. Never
+replace a working serial driver automatically.
 
 ### Hardware, accounts and trust
 
