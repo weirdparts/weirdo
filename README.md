@@ -12,9 +12,9 @@ The app includes the CLI, a terminal and a USB serial monitor. To bring a
 browser project with you, choose **Export ZIP** in the project menu and
 **Import project ZIP** on the desktop welcome screen.
 
-On Windows, the app and CLI build Chiare projects with Rust or Embassy.
-Use the browser for Arduino or Diretta. macOS and Linux support all seven
-starters and custom FPGA circuits.
+Weirdo 0.1.2 builds all seven starters and custom Diretta FPGA circuits
+on macOS, Linux and Windows x64. Windows builds run locally without WSL.
+Stay online for the first build to download the tools for your board.
 
 With Homebrew, run `brew install weirdparts/weirdo/weirdo-desktop` for the
 Mac app or `brew install weirdparts/weirdo/weirdo` for the standalone CLI

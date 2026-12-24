@@ -16,7 +16,7 @@ a signed installation.
 | Check | Evidence and remaining work |
 | --- | --- |
 | macOS arm64 | Unsigned app built Chiare and Diretta Rust projects, opened Monaco and Ghostty, staged and unstaged files and checked local MCP permissions. The shell found the bundled CLI in the new project. Intel and clean-machine installs still need testing. |
-| Windows x64 | Cross-compiled the desktop host, CLI and stdio adapter. Managed Rust uses the GNU host with the official MinGW component. Verify on Windows, including WebView2 and ConPTY. Arduino, MicroPython and the AG32 tool releases still need Windows ports. |
+| Windows x64 | [Windows CI](https://github.com/weirdparts/weirdo/actions/runs/51498649325) passed all seven starters, offline custom Verilog, the WebView2 workbench, terminal, Git and MCP. Check USB and installation on a standard user account. |
 | Linux | Ubuntu ARM64 under Xvfb passed the Chiare Rust workbench test twice, including a repeat with Cargo offline. Checked shell directory and bundled CLI, Git staging, MCP access and five native tests. Check x86-64, installers and USB permissions. |
 | Tool distribution | All seven Apple silicon starters built from an empty store with offline sync, Cargo offline and a final locked sync. The pack includes verified tool archives and a separate Cargo seed. The Diretta Verilog tutorial circuit also built offline. Check first use without developer tools, third-party notices and corresponding source before signing. Git currently comes from the host. |
 | Chiare USB | The macOS desktop app entered WCH ISP at 1200 baud, programmed and verified Rust firmware, reopened the monitor and received an echo. Installed the rebuilt tutorial on the assigned ID. Checked both blink speeds and steady off and on after a USB port power cycle. |
@@ -80,8 +80,8 @@ drafts stay in their original origin until explicitly exported or synced.
 [Weirdo 0.1.1](https://github.com/weirdparts/weirdo/releases/tag/v0.1.1) ships
 notarized ZIPs containing Weirdo.app for Apple silicon and Intel, Debian
 packages for x64 and ARM64, and an unsigned Windows x64 installer. All five
-targets use signed updates. Windows native builds cover Chiare Rust and
-Embassy. The browser covers the other starters on Windows.
+targets use signed updates. Windows x64 builds all seven starters and
+custom Diretta circuits starting with 0.1.2.
 
 ## Packaging and test goals
 
@@ -196,9 +196,9 @@ compiler runs during a Windows build.
 
 | Target and boot | Rust | Embassy | Arduino | MicroPython | Project checks | Recovery |
 | --- | --- | --- | --- | --- | --- | --- |
-| Chiare, flash | Previously tested | Previously tested | Windows CI pending | Unsupported by chip | Clean store, locked sync | USB startup unchanged |
-| Diretta, RAM | Windows CI pending | Not applicable | Not applicable | Not applicable | Default circuit and the Verilog guide | Reset exits RAM |
-| Diretta, flash | Recheck explicit flash | Windows CI pending | Windows CI pending | Windows CI pending | Managed toolchain and image validation | Existing resident loader and USB startup unchanged |
+| Chiare, flash | Built in CI | Built in CI | Built in CI | Unsupported by chip | Clean store, locked sync | USB startup unchanged |
+| Diretta, RAM | Built in CI | Not applicable | Not applicable | Not applicable | Default circuit and the Verilog guide | Reset exits RAM |
+| Diretta, flash | Verilog flash build checked on macOS | Built in CI | Built in CI | Built in CI | Managed toolchain and image validation | Existing resident loader and USB startup unchanged |
 | Aria | Unsupported | Unsupported | Unsupported | Unsupported | Identification only | Unchanged |
 | D121 | Unchanged | Unchanged | Unsupported on Windows | Unsupported on Windows | Outside these starter checks | Unchanged |
 

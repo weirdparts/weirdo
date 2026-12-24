@@ -14,9 +14,9 @@ covers the wider design.
 
 [Download Weirdo](https://docs.weirdware.net/start/install/#desktop) or
 choose **Get Weirdo for desktop** on the [browser welcome screen](https://app.weirdware.net/).
-On macOS and Linux, all seven starters work on desktop. Windows x64 builds
-Chiare Rust and Embassy projects. Use the browser on Windows for Chiare
-Arduino or any Diretta starter. Custom FPGA builds require macOS or Linux.
+Weirdo 0.1.2 builds all seven starters and custom Diretta FPGA circuits on
+macOS, Linux and Windows x64. Windows builds run locally without WSL. Stay
+online for the first build so Weirdo can download the tools for your board.
 
 The [Tauri app](../docs/internal/development/desktop-ide.md) uses the same
 workbench. Choose a parent folder when creating a project or use the default
@@ -87,8 +87,9 @@ also includes a full-size ICNS for older Macs.
 
 The packer builds the supported starter set in a
 dedicated store. The check repeats those builds from an empty store using
-the packaged archives and Cargo in offline mode. On Windows the experimental
-pack covers only Chiare Rust and Embassy. It cannot qualify a release.
+the packaged archives and Cargo in offline mode. Windows CI also builds
+the Verilog guide for both RAM and persistent USB storage. Testing the
+offline pack separately requires a clean store on each host.
 
 For a larger scratch drive, use `python3 desktop.py pack --output /absolute/path`
 and the same option with `check`. Supply that directory as a Tauri resource
