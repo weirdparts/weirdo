@@ -174,6 +174,7 @@ fn main() {
             serial::serial_send,
             tasks::task,
             tasks::cancel,
+            tasks::circuit,
             git::git_action
         ])
         .run(tauri::generate_context!())

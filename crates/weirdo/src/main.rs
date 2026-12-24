@@ -418,6 +418,21 @@ fn run() -> Result<()> {
                 );
             }
         }
+        Command::Circuit { json } => {
+            let tools = toolchain::Tools::ensure(
+                &project.root,
+                &project.config.toolchain,
+                project.config.framework,
+                false,
+            )?;
+            let report =
+                backends::ag32::report(&tools, &project::output(&project), &project.resolved)?;
+            if *json {
+                println!("{}", serde_json::to_string(&report)?);
+            } else {
+                print!("{}", report.text());
+            }
+        }
         Command::Flash {
             image,
             bin,
@@ -969,6 +984,7 @@ fn ag32_command(cli: &Cli, project: &Project) -> Result<bool> {
             command: Some(_), ..
         } => anyhow::bail!("AG32 has no serial flash agent; `info flash` is unavailable"),
         Command::Build { .. }
+        | Command::Circuit { .. }
         | Command::Board { .. }
         | Command::Ports
         | Command::Bootloader { .. }

@@ -30,6 +30,27 @@ function line(args: string[]) {
   return encoder.encode(args.join(' ') + '\n')
 }
 
+const clean = (output: string) => output.replace(/\x1b\[[\d;]*m/g, '').trim()
+
+/** Run Yosys commands. Returns the files they leave. */
+export function runScript(run: RunYosys, script: string, files: Tree): Tree {
+  let output = ''
+  const print = (bytes: Uint8Array | null) => {
+    if (bytes) output += decoder.decode(bytes)
+  }
+  try {
+    return run(['-q', '-p', script], files, {
+      synchronously: true,
+      environment: () => {},
+      stdin: () => null,
+      stdout: print,
+      stderr: print,
+    })
+  } catch (error) {
+    throw Error(clean(output) || String(error))
+  }
+}
+
 /** Run `script` as `yosys -q -c script sources` does. Returns the files it leaves. */
 export function runTcl(
   run: RunYosys,
@@ -80,6 +101,6 @@ export function runTcl(
     })
   } catch (error) {
     if (failure) throw failure
-    throw Error(output.replace(/\x1b\[[\d;]*m/g, '').trim() || String(error))
+    throw Error(clean(output) || String(error))
   }
 }

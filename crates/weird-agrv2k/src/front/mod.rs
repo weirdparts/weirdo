@@ -321,6 +321,11 @@ pub fn run_front(opts: &FrontOptions) -> Result<FrontOutput> {
             ));
             top = Some("top".into());
         }
+        if let Some(port) = checks::clock_on_pin(&doc.value) {
+            bail!(
+                "ERROR: a clock can't drive the pin {port} directly. Drive it from a register that toggles.\nerror: synth failed"
+            );
+        }
         if opts.release_strict
             && let Some(device) = opts.device.as_deref()
             && crate::emit::device::uses_large_package_pads(device)

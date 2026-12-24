@@ -253,6 +253,12 @@ export class BrowserShell {
       case 'sync':
       case 'flash':
         return actions.build(io, reply.action)
+      case 'circuit': {
+        const { inspect } = await import('./circuit/report')
+        const { text, report } = await inspect(actions.workspace, io.print)
+        if (!io.signal.aborted) io.print(reply.json ? JSON.stringify(report) : text.trimEnd())
+        return
+      }
       case 'info':
       case 'erase':
       case 'monitor':

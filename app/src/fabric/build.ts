@@ -1,6 +1,7 @@
 import { devDependencies } from '../../package.json'
 import FabricWorker from './worker?worker'
-import type { Design } from './engine'
+import type { Design, Placed } from './engine'
+import type { Inspection } from './worker'
 
 const images = 'circuits'
 let worker: Worker | undefined
@@ -11,14 +12,17 @@ export function cancelCircuit() {
   stop?.(Error('Build canceled'))
 }
 
-/** Build a circuit's fabric image in this browser, or reuse the one from the same design. */
-export async function buildCircuit(design: Design, log: (line: string) => void) {
+async function manifest(): Promise<Record<string, string>> {
   const response = await fetch('/manifest.json')
   if (!response.ok) throw Error('Missing FPGA tools. Reload the IDE.')
-  const manifest: Record<string, string> = await response.json()
+  return response.json()
+}
+
+/** Where a design's results are kept: its image, build log and synthesized netlist. */
+async function stored(tools: Record<string, string>, design: Design) {
   const inputs = [
-    manifest['fabric-engine.pack'],
-    manifest['fabric-data.pack'],
+    tools['fabric-engine.pack'],
+    tools['fabric-data.pack'],
     devDependencies['@yowasp/yosys'],
     design,
   ]
@@ -29,36 +33,94 @@ export async function buildCircuit(design: Design, log: (line: string) => void) 
   const key =
     '/circuits/' + Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
   const store = await caches.open(images)
-  const saved = await store.match(key)
+  return {
+    async load() {
+      const files = ['', '/log', '/mapped'].map((name) => store.match(key + name))
+      const [image, log, mapped] = await Promise.all(files)
+      if (!image || !log || !mapped) return
+      return {
+        image: new Uint8Array(await image.arrayBuffer()),
+        log: await log.text(),
+        mapped: await mapped.text(),
+      }
+    },
+    async save({ image, log, mapped }: Placed) {
+      await store.put(key + '/log', new Response(log))
+      await store.put(key + '/mapped', new Response(mapped))
+      await store.put(key, new Response(image.slice()))
+      const keys = await store.keys()
+      for (const old of keys.slice(0, -60)) await store.delete(old)
+    },
+  }
+}
+
+let last: Promise<unknown> = Promise.resolve()
+/** Ask the FPGA tools for one thing at a time. */
+function ask<T>(request: object, log: (line: string) => void): Promise<T> {
+  const answer = last.then(async () => {
+    if (!worker) log('Loading the FPGA tools. The first use downloads about 45 MB.')
+    clearTimeout(idle)
+    const running = (worker ??= new FabricWorker())
+    try {
+      return await new Promise<T>((resolve, reject) => {
+        const fail = (error: Error) => {
+          running.terminate()
+          if (worker === running) worker = undefined
+          reject(error)
+        }
+        stop = fail
+        running.onerror = (e) => fail(Error(e.message || 'The FPGA tools stopped.'))
+        running.onmessage = ({ data }) => {
+          if (data.log) log(data.log)
+          else if (data.done) resolve(data.done)
+          else reject(Error(data.error))
+        }
+        running.postMessage(request)
+      })
+    } finally {
+      stop = undefined
+      // The tools keep about 1 GB for the next build. Return it when nobody builds.
+      idle = setTimeout(() => {
+        running.terminate()
+        if (worker === running) worker = undefined
+      }, 300000)
+    }
+  })
+  last = answer.catch(() => {})
+  return answer
+}
+
+/** Build a circuit's fabric image in this browser, or reuse the one from the same design. */
+export async function buildCircuit(design: Design, log: (line: string) => void) {
+  const tools = await manifest()
+  const results = await stored(tools, design)
+  const saved = await results.load()
   if (saved) {
     log('Reused the circuit image. Its Verilog and settings are unchanged.')
-    return new Uint8Array(await saved.arrayBuffer())
+    return saved.image
   }
-  if (!worker) log('Loading the FPGA tools. The first use downloads about 45 MB.')
-  clearTimeout(idle)
-  const running = (worker ??= new FabricWorker())
-  const image = await new Promise<Uint8Array>((resolve, reject) => {
-    const fail = (error: Error) => {
-      running.terminate()
-      if (worker === running) worker = undefined
-      reject(error)
-    }
-    stop = fail
-    running.onerror = (e) => fail(Error(e.message || 'The FPGA tools stopped.'))
-    running.onmessage = ({ data }) => {
-      if (data.log) log(data.log)
-      else if (data.image) resolve(data.image)
-      else reject(Error(data.error))
-    }
-    running.postMessage({ design, manifest })
-  }).finally(() => (stop = undefined))
-  // The tools keep about 1 GB for the next build. Return it when nobody builds.
-  idle = setTimeout(() => {
-    running.terminate()
-    if (worker === running) worker = undefined
-  }, 300000)
-  await store.put(key, new Response(image.slice()))
-  const keys = await store.keys()
-  for (const old of keys.slice(0, -20)) await store.delete(old)
-  return image
+  const placed = await ask<Placed>({ design, manifest: tools }, log)
+  await results.save(placed)
+  return placed.image
+}
+
+/** A design's netlists, and its build log if it is built. */
+export async function inspectCircuit(
+  design: Design,
+  script: string,
+  synthesis: Record<string, string>,
+  log: (line: string) => void,
+) {
+  const tools = await manifest()
+  const saved = await (await stored(tools, design)).load()
+  const inspect: Inspection = {
+    files: design.files,
+    script,
+    synthesis: saved ? undefined : synthesis,
+  }
+  const { netlist, mapped } = await ask<{ netlist: string; mapped?: string }>(
+    { inspect, manifest: tools },
+    log,
+  )
+  return { netlist, mapped: saved?.mapped ?? mapped!, log: saved?.log ?? '' }
 }

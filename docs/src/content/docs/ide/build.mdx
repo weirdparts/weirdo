@@ -52,6 +52,28 @@ value. Weirdo records every signal unless your testbench calls `$dumpvars`.
 A simulation checks your logic, not its speed or its pins. It runs your own
 Verilog. Library circuits from `weird.toml`, such as `pwm`, aren't included.
 
+## See your circuit
+
+Select **Circuit** under **Target board** in a Diretta project. It opens a tab
+that shows what the FPGA tools make of your Verilog.
+
+- **Speed** shows the fastest clock your circuit can take and its slowest path,
+  the longest chain of logic between two registers. Build first to measure it.
+- **Space** shows how many LUTs, registers and memory blocks it uses.
+- **Pins** shows which signal is on each board pin.
+
+Select a pin or a step of the slowest path to go to its line in your Verilog.
+
+The schematic draws one module at a time, as you wrote it. Select a part to see
+its line. Double-click a module to look inside, and use the names at the top to
+go back. Drag to move. Hold <kbd>Ctrl</kbd> or <kbd>⌘</kbd> and scroll to zoom.
+The clock isn't drawn, because nearly every register uses it.
+
+After you edit your Verilog, select **Refresh** to read it again. The numbers
+include library circuits from `weird.toml`. A starter's own circuit comes ready
+to use, so it has no speed until you change it. In the browser, the tab doesn't
+work with MicroPython.
+
 ## Upload
 
 You need a USB-C cable that carries data. Some only charge. In the browser, use

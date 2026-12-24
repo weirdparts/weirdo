@@ -13,6 +13,7 @@ anything to use them in the app's **Terminal**.
 | --- | --- |
 | `weirdo init blink` | Creates a project in a new `blink` folder. Asks for the board and language |
 | `weirdo build` | Builds your code without touching the board |
+| `weirdo circuit` | Shows a Diretta circuit's pins, space and slowest path. Build first to measure its speed |
 | `weirdo flash` | Builds, then replaces the program saved on the board |
 | `weirdo run` | Builds, then runs a regular Rust project on Diretta until the next reset |
 | `weirdo monitor` | Shows what the board prints and sends what you type. **Ctrl+]** closes it |

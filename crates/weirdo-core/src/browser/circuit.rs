@@ -1,7 +1,7 @@
 //! A Diretta project's circuit: what its browser firmware can use, and the
 //! design that the fabric engine builds from it.
 use super::{Request, config};
-use crate::fabric::{explain, request};
+use crate::fabric::{explain, report, request};
 use anyhow::Result;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -98,6 +98,14 @@ pub(super) fn unsupported(
     out
 }
 
+/// What the FPGA tools made of the circuit, for a report about it.
+#[derive(serde::Deserialize)]
+pub(super) struct Results {
+    mapped: String,
+    netlist: String,
+    log: String,
+}
+
 pub(super) fn plan(req: &Request) -> Result<Value> {
     let (resolved, packaged) = config::resolve(req)?;
     let Some(fabric) = &resolved.fabric else {
@@ -107,16 +115,28 @@ pub(super) fn plan(req: &Request) -> Result<Value> {
     if !req.explain.is_empty() {
         return Ok(json!({"text": explain(&design, &req.explain)}));
     }
-    let board = ag32::board_source(&resolved, false)?;
-    if resolved.fabric == packaged.fabric {
-        return Ok(json!({"board": board}));
+    if let Some(results) = &req.report {
+        let mut report = report::report(
+            fabric,
+            &design,
+            &serde_json::from_str(&results.mapped)?,
+            &serde_json::from_str(&results.netlist)?,
+            &results.log,
+        );
+        report.packaged = resolved.fabric == packaged.fabric;
+        return Ok(json!({"text": report.text(), "report": report}));
     }
+    let settings = request(fabric, &design);
     Ok(json!({
-        "board": board,
+        "board": ag32::board_source(&resolved, false)?,
         "circuit": {
+            // The browser firmware comes with this circuit's image.
+            "packaged": resolved.fabric == packaged.fabric,
+            "schematic": report::schematic(&design),
+            "synthesis": report::synthesis(&settings),
             "files": design.files().into_iter().collect::<BTreeMap<_, _>>(),
             "pcf": design.pcf,
-            "request": request(fabric, &design),
+            "request": settings,
             "cores": fabric.cores.len(),
             "jtag": fabric::uses_jtag_pins(fabric)?,
             "addresses": fabric::addresses(fabric)?,

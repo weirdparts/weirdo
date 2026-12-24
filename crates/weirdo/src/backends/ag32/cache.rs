@@ -45,6 +45,37 @@ fn read(path: &Path) -> Result<Vec<u8>> {
     Ok(bytes)
 }
 
+/// The key of a design and the directory for its image.
+pub fn entry(
+    output: &Path,
+    engine: &str,
+    verilog: &[(&str, &str)],
+    pcf: &str,
+    request: &Value,
+) -> Result<(String, PathBuf)> {
+    // Hash the exact settings sent to the compiler (including seed waves and
+    // timeouts), before adding the location. Tuple encoding separates fields.
+    let mut inputs = serde_json::to_vec(&(engine, verilog[0].1, pcf, request))?;
+    for (_, text) in &verilog[1..] {
+        inputs.extend(serde_json::to_vec(text)?);
+    }
+    let key = digest_bytes(&inputs);
+    let dir = output.join(format!("fabric-{}", &key[..16]));
+    Ok((key, dir))
+}
+
+fn record(key: &str, bytes: &[u8]) -> String {
+    format!("{key} {}\n", digest_bytes(bytes))
+}
+
+/// The image in an entry's directory, if its build finished.
+pub fn finished(key: &str, dir: &Path) -> Option<Image> {
+    let path = dir.join("fabric.bin");
+    let saved = fs::read_to_string(dir.join("complete.sha256")).ok()?;
+    let bytes = read(&path).ok()?;
+    (saved == record(key, &bytes)).then_some(Image { path, bytes })
+}
+
 pub fn build(
     output: &Path,
     engine: &str,
@@ -53,14 +84,7 @@ pub fn build(
     mut request: Value,
     run: impl FnOnce(&Path) -> Result<()>,
 ) -> Result<Image> {
-    // Hash the exact settings sent to the compiler (including seed waves and
-    // timeouts), before adding the location. Tuple encoding separates fields.
-    let mut inputs = serde_json::to_vec(&(engine, verilog[0].1, pcf, &request))?;
-    for (_, text) in &verilog[1..] {
-        inputs.extend(serde_json::to_vec(text)?);
-    }
-    let key = digest_bytes(&inputs);
-    let dir = output.join(format!("fabric-{}", &key[..16]));
+    let (key, dir) = entry(output, engine, verilog, pcf, &request)?;
     fs::create_dir_all(&dir)?;
     let lock = fs::File::options()
         .read(true)
@@ -70,15 +94,11 @@ pub fn build(
         .open(dir.join("build.lock"))?;
     lock.lock()?;
 
+    if let Some(image) = finished(&key, &dir) {
+        return Ok(image);
+    }
     let path = dir.join("fabric.bin");
     let stamp = dir.join("complete.sha256");
-    let record = |bytes: &[u8]| format!("{key} {}\n", digest_bytes(bytes));
-    if let Ok(saved) = fs::read_to_string(&stamp)
-        && let Ok(bytes) = read(&path)
-        && saved == record(&bytes)
-    {
-        return Ok(Image { path, bytes });
-    }
 
     // Failed builds and engines that exit successfully without writing an
     // image must never resurrect an earlier result.
@@ -98,7 +118,7 @@ pub fn build(
     fs::write(&input, serde_json::to_vec_pretty(&request)?)?;
     run(&input)?;
     let bytes = read(&path)?;
-    replace(&stamp, record(&bytes).as_bytes())?;
+    replace(&stamp, record(&key, &bytes).as_bytes())?;
     Ok(Image { path, bytes })
 }
 

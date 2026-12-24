@@ -419,7 +419,8 @@ mod tests {
         );
         assert_eq!(plan["circuit"]["jtag"], true);
         assert_eq!(plan["circuit"]["request"]["usb_divider"], 5);
-        assert!(ask("circuit", &rust(), "").get("circuit").is_none());
+        assert_eq!(plan["circuit"]["packaged"], false);
+        assert_eq!(ask("circuit", &rust(), "")["circuit"]["packaged"], true);
     }
 
     #[test]

@@ -438,9 +438,12 @@ arbitrary Cargo projects or program Aria.
 
 **Simulate** runs a `_tb.v` or `_tb.sv` testbench with Icarus Verilog, in the
 browser and the desktop app. The same Icarus checks Verilog files while you
-type. The outline, definitions and suggestions come from a small parser in
+type. **Circuit** shows the result of `weirdo circuit`: pins, space, the slowest
+path and the netlist, which [`src/circuit/`](src/circuit/) draws with elkjs. Its
+Rust side is `crates/weirdo-core/src/fabric/report.rs`. The outline, definitions
+and suggestions come from a small parser in
 [`src/verilog/parse.ts`](src/verilog/parse.ts). [`toolchains/icarus/build.sh`](../toolchains/icarus/build.sh)
-compiles it to `icarus.pack`, which is committed because it needs Zig, Bison,
+compiles Icarus to `icarus.pack`, which is committed because it needs Zig, Bison,
 Flex and gperf. Run the script and commit the result after changing it.
 See the
 [browser CLI validation record](../docs/internal/development/validation/browser-cli.md).

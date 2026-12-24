@@ -132,6 +132,8 @@ fn run(request: &FabricRequest, data: &Path) -> Result<()> {
     std::thread::scope(|scope| -> Result<()> {
         let mut queue = seeds.iter().copied();
         let mut running = 0;
+        // What stops synthesis is the same for every seed.
+        let mut hopeless = false;
         for seed in queue.by_ref().take(width) {
             start_seed(scope, request, data, seed, &cancel, &sender)?;
             running += 1;
@@ -145,15 +147,18 @@ fn run(request: &FabricRequest, data: &Path) -> Result<()> {
                     Some(out.image),
                 ),
                 Err(error) => match error.downcast_ref::<BuildFailure>() {
-                    Some(failure) => (
-                        format!(
-                            "{}{}\nerror: {}",
-                            failure.report.log.join("\n"),
-                            phases(&failure.report),
-                            failure.message
-                        ),
-                        None,
-                    ),
+                    Some(failure) => {
+                        hopeless |= failure.message.ends_with("synth failed");
+                        (
+                            format!(
+                                "{}{}\nerror: {}",
+                                failure.report.log.join("\n"),
+                                phases(&failure.report),
+                                failure.message
+                            ),
+                            None,
+                        )
+                    }
                     None => (format!("error: {error:#}"), None),
                 },
             };
@@ -172,6 +177,7 @@ fn run(request: &FabricRequest, data: &Path) -> Result<()> {
                 }
             }
             if winner.is_none()
+                && !hopeless
                 && let Some(seed) = queue.next()
             {
                 start_seed(scope, request, data, seed, &cancel, &sender)?;

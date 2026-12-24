@@ -21,6 +21,111 @@ pub(super) const DEVICE_ID: u32 = 0x4020_0001;
 /// Configuration status of an accepted fabric image.
 const FABRIC_CONFIGURED: u32 = 0x000f_0002;
 
+/// Windows releases have Yosys in a package of its own.
+#[cfg(windows)]
+fn windows_yosys(tools: &Tools, command: &mut Command) -> Result<()> {
+    let suite = tools.root.join("yosys");
+    let mut path = vec![suite.join("bin"), suite.join("lib")];
+    path.extend(std::env::split_paths(
+        &std::env::var_os("PATH").unwrap_or_default(),
+    ));
+    command
+        .env("PATH", std::env::join_paths(path)?)
+        .env("XDG_CACHE_HOME", tools.root.join("cache"))
+        .env("TCL_LIBRARY", suite.join("lib/tcl8.6"));
+    Ok(())
+}
+
+/// Describe the project's circuit. Its speed is known once it is built.
+pub fn report(tools: &Tools, output: &Path, r: &Resolved) -> Result<shared::report::Report> {
+    let cores = r.fabric.as_ref().context("this project has no circuit")?;
+    let design = fabric::design(cores)?;
+    let engine = tools.ag32_fabric()?;
+    let request = shared::request(cores, &design);
+    let (key, dir) = cache::entry(
+        output,
+        &engine.identity,
+        &design.files(),
+        &design.pcf,
+        &request,
+    )?;
+    let log = match cache::finished(&key, &dir) {
+        Some(_) => fs::read_to_string(dir.join("build.log")).unwrap_or_default(),
+        None => String::new(),
+    };
+    // Yosys names cells after the path of their file. Synthesize the copy that
+    // the build used, so that its log's names can be found.
+    let built = (1..=8)
+        .map(|seed| dir.join(format!("seed-{seed}")))
+        .find(|seed| {
+            !log.is_empty()
+                && fs::read_to_string(seed.join("build.log")).is_ok_and(|own| own == log)
+                && design.files().iter().all(|(name, text)| {
+                    fs::read(seed.join(name)).is_ok_and(|own| own == text.as_bytes())
+                })
+        });
+    fs::create_dir_all(output)?;
+    let work = tempfile::tempdir_in(output)?;
+    let work = work.path();
+    for (name, text) in design.files() {
+        fs::write(work.join(name), text)?;
+    }
+    fs::copy(engine.data.join("synth/prims.v"), work.join("prims.v"))?;
+    let yosys = |args: &[&std::ffi::OsStr]| -> Result<()> {
+        #[cfg(windows)]
+        let mut command = {
+            let mut command = Command::new(tools.root.join("yosys/bin/yosys.exe"));
+            windows_yosys(tools, &mut command)?;
+            command
+        };
+        #[cfg(not(windows))]
+        let mut command = {
+            let exe = engine.yosys.as_ref().unwrap_or(&engine.exe);
+            let mut command = Command::new(exe);
+            command.arg("yosys");
+            if let Some(root) = exe.parent().and_then(Path::parent) {
+                command.env("TCL_LIBRARY", root.join("share/tcl8.6"));
+            }
+            command
+        };
+        let result = command
+            .arg("-q")
+            .args(args)
+            .current_dir(work)
+            .envs(shared::report::synthesis(&request))
+            .env("AGRV2K_YOSYS_JSON", work.join("mapped.json"))
+            .output()
+            .context("starting Yosys")?;
+        if !result.status.success() {
+            let log = String::from_utf8_lossy(&result.stderr);
+            match shared::explain(&design, &log) {
+                Some(error) => eprintln!("{error}"),
+                None => eprint!("{log}"),
+            }
+            bail!("the circuit has a mistake");
+        }
+        Ok(())
+    };
+    let read = |name: &str| -> Result<serde_json::Value> {
+        Ok(serde_json::from_slice(&fs::read(work.join(name))?)?)
+    };
+    yosys(&["-p".as_ref(), shared::report::schematic(&design).as_ref()])?;
+    let script = engine.data.join("synth/synth_pads.tcl");
+    let mut args = vec!["-c".as_ref(), script.as_os_str()];
+    let from = built.as_deref().unwrap_or(work);
+    let files = design.files().into_iter().map(|(name, _)| from.join(name));
+    let files: Vec<_> = files.collect();
+    args.extend(files.iter().map(|file| file.as_os_str()));
+    yosys(&args)?;
+    Ok(shared::report::report(
+        cores,
+        &design,
+        &read("mapped.json")?,
+        &read("schematic.json")?,
+        &log,
+    ))
+}
+
 /// Build the project's fabric image, or reuse the one built from the same
 /// design. Returns `None` for a project with no `[fabric]`.
 ///
@@ -113,15 +218,7 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
                 .arg(&engine.data);
             #[cfg(windows)]
             if engine.exe.starts_with(&tools.root) {
-                let suite = tools.root.join("yosys");
-                let mut path = vec![suite.join("bin"), suite.join("lib")];
-                path.extend(std::env::split_paths(
-                    &std::env::var_os("PATH").unwrap_or_default(),
-                ));
-                command
-                    .env("PATH", std::env::join_paths(path)?)
-                    .env("XDG_CACHE_HOME", tools.root.join("cache"))
-                    .env("TCL_LIBRARY", suite.join("lib/tcl8.6"));
+                windows_yosys(tools, &mut command)?;
             }
             if let Some(yosys) = &engine.yosys {
                 command.env("AG32_FABRIC_YOSYS", yosys);

@@ -181,3 +181,23 @@ pub async fn task(
         Ok(Value::Null)
     }
 }
+
+/// What `weirdo circuit` reports about the project's circuit.
+#[tauri::command]
+pub async fn circuit(
+    app: AppHandle,
+    projects: State<'_, Projects>,
+    id: String,
+) -> Result<Value, Error> {
+    let project = projects.get(&id, true)?;
+    let mut cmd = cli(&app)?;
+    cmd.current_dir(&project.root)
+        .args(["circuit", "--json"])
+        .stdin(Stdio::null());
+    let output = tauri::async_runtime::spawn_blocking(move || cmd.output()).await??;
+    if !output.status.success() {
+        let log = String::from_utf8_lossy(&output.stderr);
+        return Err(anyhow::anyhow!("{}", log.trim()).into());
+    }
+    Ok(serde_json::from_slice(&output.stdout).context("Invalid circuit report")?)
+}

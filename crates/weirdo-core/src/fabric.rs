@@ -2,6 +2,8 @@
 use serde_json::{Value, json};
 use weird_board_config::fabric::{Design, EnableMode, ExternalClock, Fabric};
 
+pub mod report;
+
 /// Placement seeds built four at a time in parallel; the first to finish is
 /// kept. The second wave runs only if the first builds nothing.
 const SEED_WAVES: [[u32; 4]; 2] = [[1, 2, 3, 4], [5, 6, 7, 8]];

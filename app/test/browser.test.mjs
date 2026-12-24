@@ -1627,6 +1627,13 @@ test('a Verilog circuit builds in the browser, online first and then offline', a
 
   await source(
     p,
+    'module blinker (\n  input wire clk,\n  output wire out\n);\n  assign out = clk;\nendmodule\n',
+    { paste: true },
+  )
+  assert.match(await buildCircuit(p), /error: a clock can't drive the pin blinker_out/)
+
+  await source(
+    p,
     'module blinker (\n  input wire clk,\n  output wire out\n);\n  assign out = 1;\nendmodule\n',
     { paste: true },
   )
@@ -1693,6 +1700,94 @@ test('Verilog problems, the outline and definitions follow what is typed', async
   assert.equal(await list.count(), 0)
   await p.context().setOffline(false)
   assert.match(await buildCircuit(p), /✓ Verified /)
+})
+
+test('the circuit tab shows what a design uses and its schematic', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('part.v')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('part.v', { exact: true }).waitFor()
+  await source(
+    p,
+    `module half (input wire clk, input wire [7:0] in, output reg [7:0] out = 0);
+  always @(posedge clk) out <= in * in * in + 5;
+endmodule
+module part (
+  input wire clk,
+  output wire out
+);
+  reg [7:0] count = 0;
+  wire [7:0] slow;
+  always @(posedge clk)
+    if (count == 199) count <= 0;
+    else count <= count + 1;
+  half half (.clk(clk), .in(count), .out(slow));
+  assign out = slow[6] ^ count[0];
+endmodule
+`,
+    { paste: true },
+  )
+  const facts = (name) => p.getByRole('region', { name })
+  const drawn = p.getByLabel(/^Schematic of /)
+  await p.context().setOffline(false)
+  await button(p, 'Circuit').click()
+  await facts('Space').getByText('LUTs').waitFor({ timeout: 120000 })
+  const registers = async () =>
+    +(await facts('Space').innerText()).match(/Registers\s+(\d+) of 2,112/)[1]
+  const before = await registers()
+  assert.match(await facts('Speed').innerText(), /Select Build to measure it/)
+  await p.getByLabel('Schematic of part').getByText('count[0]').first().waitFor()
+  assert.ok(await drawn.getByRole('button', { name: 'Exclusive or' }).isVisible())
+
+  // Into a module, to its line, and back out to the generated top.
+  await drawn.getByRole('button', { name: 'Module half half' }).click()
+  await button(p, 'Open module').click()
+  await p
+    .getByLabel('Schematic of half')
+    .getByRole('button', { name: 'Register, 8 bits out' })
+    .dblclick()
+  await p.locator('footer').getByText('Ln 2, Col 3').waitFor()
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await p.getByLabel('Modules').getByRole('button', { name: 'top' }).click()
+  await p
+    .getByLabel('Schematic of top')
+    .getByRole('button', { name: /^Module part/ })
+    .waitFor()
+  await facts('Pins')
+    .getByRole('button', { name: /part\.out/ })
+    .click()
+  await p
+    .locator('footer')
+    .getByText(/^Ln 6, /)
+    .waitFor()
+
+  assert.match(await buildCircuit(p), /✓ Verified /)
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await facts('Speed')
+    .getByText(/Slowest path/)
+    .waitFor({ timeout: 60000 })
+  assert.match(await facts('Speed').innerText(), /up to [\d.]+ MHz/)
+  await facts('Speed').getByRole('button').first().click()
+  await p
+    .locator('footer')
+    .getByText(/^Ln 8, /)
+    .waitFor()
+
+  await source(
+    p,
+    'module part (\n  input wire clk,\n  output wire out\n);\n  assign out = 1;\nendmodule\n',
+    { paste: true },
+  )
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await p.waitForFunction(() => document.querySelectorAll('.schematic .part').length === 2)
+  assert.match(await drawn.textContent(), /Output out.*Constant 1/)
+  assert.ok((await registers()) < before - 8)
+
+  await terminal(p)
+  await enter(p, 'weirdo circuit')
+  assert.match(await terminalOutput(p, 'Speed'), /IO\d+\s+output\s+part\.out\s+fabric\/part\.v:3/)
 })
 
 test('a testbench runs offline and shows its waves', async (t) => {

@@ -65,3 +65,12 @@ are in toolchains/icarus in the Weirdo repository.
 
 https://codeload.github.com/steveicarus/iverilog/tar.gz/refs/tags/v13_0
 https://github.com/weirdparts/weirdo/tree/main/toolchains/icarus
+
+Schematic layout
+
+The Circuit tab places parts with elkjs, under the Eclipse Public License 2.0.
+It is the Eclipse Layout Kernel compiled to JavaScript.
+
+https://registry.npmjs.org/elkjs/-/elkjs-0.12.2.tgz
+https://github.com/kieler/elkjs/tree/0.12.2
+https://github.com/eclipse-elk/elk

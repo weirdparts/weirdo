@@ -115,7 +115,7 @@ export class Compiler {
     log: (s: string) => void,
   ): Promise<Build> {
     if (build.target !== 'diretta') return build
-    if (!circuit) {
+    if (!circuit || circuit.packaged) {
       if (!build.packed)
         log(
           'Paired FPGA circuit · USB serial' +
@@ -205,7 +205,7 @@ export class Compiler {
             type: 'build',
             files: inputs,
             board: design?.board,
-            jtag: design?.circuit?.jtag,
+            jtag: design?.circuit?.packaged ? undefined : design?.circuit?.jtag,
             elf: imported?.elf,
             ram,
           })

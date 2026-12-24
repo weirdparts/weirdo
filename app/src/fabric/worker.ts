@@ -1,5 +1,5 @@
 import { Directory } from '@bjorn3/browser_wasi_shim'
-import { place, type Design, type Engine } from './engine'
+import { map, place, schematic, type Design, type Engine } from './engine'
 import { unpack } from './wasi'
 import type { RunYosys } from './yosys'
 
@@ -32,6 +32,13 @@ async function load(manifest: Record<string, string>): Promise<Engine> {
   return { code, data, yosys: run, cache: new Directory([]) }
 }
 
+export type Inspection = {
+  files: Design['files']
+  script: string
+  /** Settings for synthesis. Missing when its result is known. */
+  synthesis?: Record<string, string>
+}
+
 const steps: [RegExp, string][] = [
   [/^\[build\] synth:/, 'Synthesizing Verilog with Yosys'],
   [
@@ -45,7 +52,7 @@ const steps: [RegExp, string][] = [
 let engine: Promise<Engine> | undefined
 self.onmessage = async ({
   data,
-}: MessageEvent<{ design: Design; manifest: Record<string, string> }>) => {
+}: MessageEvent<{ design?: Design; inspect?: Inspection; manifest: Record<string, string> }>) => {
   let last = ''
   const log = (line: string) => {
     const step = steps.find(([start]) => start.test(line))?.[1]
@@ -56,8 +63,13 @@ self.onmessage = async ({
       engine = undefined
       throw error
     })
-    const image = place(await engine, data.design, log)
-    self.postMessage({ image }, { transfer: [image.buffer] })
+    const tools = await engine
+    if (data.inspect) {
+      const { files, script, synthesis } = data.inspect
+      const netlist = schematic(tools, files, script)
+      const mapped = synthesis && map(tools, files, synthesis)
+      self.postMessage({ done: { netlist, mapped } })
+    } else self.postMessage({ done: place(tools, data.design!, log) })
   } catch (error) {
     self.postMessage({ error: error instanceof Error ? error.message : String(error) })
   }

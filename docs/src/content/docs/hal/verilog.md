@@ -230,6 +230,38 @@ Desktop Weirdo is required for these:
 - `external_clock`, another PLL input, or a fabric clock other than 20 MHz
 - the `uart`, `spi`, `i2c`, `timers`, `port`, `can`, `mac` and `extint` cores
 
+### Pins, space and speed
+
+`weirdo circuit` prints what your circuit uses and its slowest path, with the
+lines they come from. The [Circuit tab](/ide/build/#see-your-circuit) in the IDE
+shows the same and draws a schematic.
+
+```
+Pins
+  IO1            output   blinker.out              fabric/blinker.sv:3
+  IO26           input    edges.pulse              fabric/edges.v:7
+
+Space
+  LUTs           160 of 2112 (8%)
+  Registers      81 of 2112 (4%)
+  Memory blocks  0 of 4 (0%)
+
+Speed
+  clk            up to 122.7 MHz, runs at 20 MHz
+  processor bus  up to 107.7 MHz, runs at 20 MHz
+
+Slowest path: 8.2 ns (3.4 ns logic, 4.8 ns routing)
+  8.2 ns         5 LUTs   edges.synced             fabric/edges.v:9
+  to register             edges.count[14]          fabric/edges.v:10
+```
+
+If a clock can't go as fast as it runs, shorten the slowest path. Put a register
+in the middle of it, or do less work in one clock. `weirdo circuit --json` also
+prints every part and connection.
+
+A clock can't drive a pin directly. `assign out = clk;` stops the browser's
+build with an error. Toggle a register and put that on the pin.
+
 ## Logic analyzer
 
 Use the [three-core example](/hal/ag32/#fabric-cores) for this section.

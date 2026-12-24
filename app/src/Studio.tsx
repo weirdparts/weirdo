@@ -24,6 +24,7 @@ import {
   CodeXml,
   Columns2,
   Copy,
+  Cpu,
   Download,
   Files,
   FolderOpen,
@@ -65,6 +66,7 @@ import {
   type Workspace,
 } from './workspace'
 import { addCircuit } from './circuits'
+import { loadReport, sameCircuit, type Report } from './circuit/report'
 import { cancelSimulation, runSimulation, type Simulation } from './simulation/run'
 import { benchFor, chooseBench, gather, testbench } from './simulation/testbench'
 import { formatTime } from './simulation/vcd'
@@ -96,6 +98,7 @@ const Git = lazy(() => import('./Git'))
 const Editor = lazy(() => import('./Editor'))
 const Diff = lazy(() => import('./Diff'))
 const Waves = lazy(() => import('./simulation/Waves'))
+const Circuit = lazy(() => import('./circuit/Circuit'))
 const Conflict = lazy(() => import('./desktop/Conflict'))
 const Shell = lazy(() => import('./Terminal'))
 type Panel = 'Output' | 'Problems' | 'Terminal' | 'Serial'
@@ -121,6 +124,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const hasCircuit =
     board.id === 'diretta' &&
     [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})].some(isVerilog)
+  const canInspect = board.id === 'diretta' && (desktop || board.runtime !== 'micropython')
   const [starter, setStarter] = useState<Starter>()
   const [settingUp, setSettingUp] = useState(false)
   const [editing, setEditing] = useState<Editing>()
@@ -131,9 +135,19 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [view, setView] = useState<View>(location.hash === '#github' ? 'git' : 'explorer')
   const [comparison, setComparison] = useState<Comparison>()
   // What covers the editor. Tabs for both can stay open behind it.
-  const [pane, setPane] = useState<'comparison' | 'waves'>()
+  const [pane, setPane] = useState<'comparison' | 'waves' | 'circuit'>()
   const comparing = pane === 'comparison'
   const [simulation, setSimulation] = useState<Recorded>()
+  // The tab for the circuit is open when this is set.
+  const [circuit, setCircuit] = useState<{
+    report?: Report
+    files?: ProjectFiles
+    loading?: boolean
+    error?: string
+    progress?: string
+  }>()
+  const openCircuit = useRef(circuit)
+  openCircuit.current = circuit
   const lastBench = useRef<string | undefined>(undefined)
   const [font, setFont] = usePreference<number>('font', 14)
   const [wrap, setWrap] = usePreference<boolean>('wrap', false)
@@ -392,6 +406,33 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setPane(undefined)
     if (tabs.length) setFocus('editor')
   }
+  function closeCircuit() {
+    setCircuit(undefined)
+    if (pane !== 'circuit') return
+    setPane(undefined)
+    if (tabs.length) setFocus('editor')
+  }
+  function showCircuit() {
+    setSettingUp(false)
+    setExpanded(false)
+    setPane('circuit')
+    if (!circuit?.loading && !(circuit?.files && sameCircuit(circuit.files, ws.files)))
+      void readCircuit()
+  }
+  async function readCircuit() {
+    setCircuit((old) => ({ ...old, loading: true, error: undefined }))
+    // Closing the tab drops the answer.
+    const set = (next: NonNullable<typeof circuit>) =>
+      setCircuit((old) => old && { ...old, ...next })
+    try {
+      if (desktop) await ready()
+      const snapshot = current.current
+      const report = await loadReport(snapshot, (progress) => set({ progress }))
+      set({ report, files: snapshot.files, loading: false })
+    } catch (e) {
+      set({ loading: false, error: (e as Error).message })
+    }
+  }
   function closeSetup() {
     setStarter(undefined)
     setSettingUp(false)
@@ -502,6 +543,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             ? ' · VM SHA-256 ' + artifact.fabricHash.slice(0, 12)
             : ''),
       )
+      if (openCircuit.current) void readCircuit()
       return artifact
     } catch (e) {
       report('Build stopped · ' + (e as Error).message)
@@ -810,6 +852,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   }
   function closeCurrent() {
     if (comparing) closeCompare()
+    else if (pane === 'circuit') closeCircuit()
     else if (pane) closeWaves()
     else if (settingUp) closeSetup()
     else close(path)
@@ -979,6 +1022,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       disabled: !hasCircuit || running || busy || settingUp,
       run: () => void simulate(),
     },
+    { label: 'FPGA: Show Circuit', disabled: !canInspect || settingUp, run: showCircuit },
     {
       label: 'Preferences: Open Settings',
       keys: shortcut('Mod+,'),
@@ -1475,6 +1519,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
             <BookOpen size={15} />
             {boardName} guide
           </a>
+          {canInspect && (
+            <button className="circuit-link" disabled={settingUp} onClick={showCircuit}>
+              <Cpu size={15} />
+              Circuit
+            </button>
+          )}
         </section>
       </aside>
       <section className="code">
@@ -1553,6 +1603,20 @@ export default function Studio({ initial }: { initial: Workspace }) {
               </button>
             </div>
           )}
+          {circuit && (
+            <div
+              ref={pane === 'circuit' ? activeTab : null}
+              className={pane === 'circuit' ? 'active' : ''}
+            >
+              <button title="The circuit's pins, space, speed and schematic" onClick={showCircuit}>
+                <Cpu size={15} />
+                Circuit
+              </button>
+              <button title="Close circuit" onClick={closeCircuit}>
+                <X size={14} />
+              </button>
+            </div>
+          )}
           {simulation && (
             <div
               ref={pane === 'waves' ? activeTab : null}
@@ -1605,6 +1669,20 @@ export default function Studio({ initial }: { initial: Workspace }) {
               </Suspense>
             </div>
           </>
+        )}
+        {circuit && pane === 'circuit' && (
+          <Suspense fallback={<p className="p-6">Opening the circuit…</p>}>
+            <Circuit
+              report={circuit.report}
+              file={path}
+              stale={!!circuit.files && !sameCircuit(circuit.files, ws.files)}
+              loading={!!circuit.loading}
+              error={circuit.error ?? ''}
+              progress={circuit.progress ?? ''}
+              refresh={() => void readCircuit()}
+              go={jumpTo}
+            />
+          </Suspense>
         )}
         {simulation && pane === 'waves' && (
           <Suspense fallback={<p className="p-6">Opening waves…</p>}>

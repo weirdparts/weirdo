@@ -101,6 +101,12 @@ pub enum Command {
         #[arg(long, conflicts_with = "example")]
         list: bool,
     },
+    /// Show the circuit's pins, the space it uses and its slowest path.
+    Circuit {
+        /// Print JSON, which also has the circuit's parts and connections.
+        #[arg(long)]
+        json: bool,
+    },
     /// Query the device loader, or inspect its flash with `info flash`.
     #[command(args_conflicts_with_subcommands = true)]
     Info {

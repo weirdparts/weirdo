@@ -241,6 +241,25 @@ pub fn physical_top_module<'a>(design: &'a Value, label: &str) -> Result<(&'a St
     Ok(largest[0])
 }
 
+/// The output port that a clock drives directly, which no route can do.
+pub fn clock_on_pin(design: &Value) -> Option<String> {
+    let cells = pyjson::sub(&design["modules"]["top"], "cells")?;
+    let clocks: BTreeSet<i64> = cells
+        .values()
+        .filter(|cell| cell["type"] == "DFF")
+        .filter_map(|cell| cell["connections"]["CLK"][0].as_i64())
+        .collect();
+    cells
+        .iter()
+        .filter(|(_, cell)| cell["type"] == "GENERIC_IOB")
+        .find(|(_, cell)| {
+            cell["connections"]["I"][0]
+                .as_i64()
+                .is_some_and(|bit| clocks.contains(&bit))
+        })
+        .map(|(name, _)| name.rsplit('.').next().unwrap_or(name).to_string())
+}
+
 /// `cli._json_cell_placement_bel`: the one normalized `BEL`/`NEXTPNR_BEL`.
 pub fn cell_placement_bel(cell: &Value, name: &str, label: &str) -> Result<Option<String>> {
     let mut placements: Vec<(String, String)> = Vec::new();

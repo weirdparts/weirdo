@@ -26,6 +26,7 @@ struct Request {
     inputs: bool,
     circuit: bool,
     explain: String,
+    report: Option<circuit::Results>,
     erase_response: Option<Vec<u8>>,
     binary: BTreeMap<String, Vec<u8>>,
 }
@@ -177,6 +178,7 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
         && matches!(
             cli.command,
             Command::Build { .. }
+                | Command::Circuit { .. }
                 | Command::Run { .. }
                 | Command::Flash { .. }
                 | Command::Erase { .. }
@@ -455,6 +457,13 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             )
         }
         Command::Build { example: None, .. } => Ok(json!({"action":"build"})),
+        Command::Circuit { json } => {
+            ensure!(
+                target == "diretta" && target == req.target,
+                "Only Diretta has an FPGA. Open a Diretta project to see its circuit."
+            );
+            Ok(json!({"action":"circuit","json":json}))
+        }
         Command::Flash {
             image,
             bin: false,

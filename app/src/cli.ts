@@ -3,6 +3,7 @@ import type { Profile, Pack, Target, Runtime } from './boards'
 import type { Diagnostic } from './build'
 import type { Files } from './workspace'
 import type { Design } from './fabric/engine'
+import type { Report as CircuitReport } from './circuit/report'
 import { isVerilog } from './verilog/files'
 
 type Api = {
@@ -19,6 +20,7 @@ export type Plan =
   | { action: 'read'; file: string; path: string; binary: boolean }
   | { text: string }
   | { action: 'boards' | 'ports' | 'prune' | 'build' | 'flash' | 'run' | 'sync' }
+  | { action: 'circuit'; json: boolean }
   | { action: 'init'; target: Target; name: string; runtime: Runtime }
   | {
       action: 'info'
@@ -115,12 +117,32 @@ export function validateConfig(board: Pack, files: Files): Report {
 export type Circuit = {
   /** The generated `board.rs` of a Rust project. */
   board?: string
-  /** Missing when the project uses the starter's circuit. */
-  circuit?: Design & { jtag: boolean; addresses: [string, number][] }
+  circuit?: Design & {
+    /** The project uses the starter's circuit, which is built already. */
+    packaged: boolean
+    jtag: boolean
+    addresses: [string, number][]
+    /** Yosys commands for the netlist that the schematic shows. */
+    schematic: string
+    synthesis: Record<string, string>
+  }
 }
 export function circuit(board: Pack, files: Files) {
   return invoke<Circuit>({
     circuit: true,
+    base: board.project,
+    target: board.id,
+    files: configurationFiles(files),
+  })
+}
+export function reportCircuit(
+  board: Pack,
+  files: Files,
+  report: { mapped: string; netlist: string; log: string },
+) {
+  return invoke<{ text: string; report: CircuitReport }>({
+    circuit: true,
+    report,
     base: board.project,
     target: board.id,
     files: configurationFiles(files),
