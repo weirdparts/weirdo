@@ -1,6 +1,6 @@
 {
   "productName": "Weirdo",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "identifier": "net.weirdware.app",
   "build": {
     "frontendDist": "../dist-desktop"
