@@ -14,7 +14,7 @@ import Welcome from './Welcome'
 import { available } from './boards'
 import { createStarter, load } from './workspace'
 import Studio from './Studio'
-import { Toasts } from './toasts'
+import { notify, Toasts } from './toasts'
 import './style.css'
 
 function Message({ title, children }: { title: string; children: ReactNode }) {
@@ -88,5 +88,23 @@ createRoot(document.getElementById('root')!).render(
     </ColorModeProvider>
   </QueryClientProvider>,
 )
-if (import.meta.env.MODE !== 'desktop' && import.meta.env.PROD && 'serviceWorker' in navigator)
-  void navigator.serviceWorker.register('/offline.js')
+if (import.meta.env.MODE !== 'desktop' && import.meta.env.PROD && 'serviceWorker' in navigator) {
+  const { serviceWorker } = navigator
+  // The first visit has no version to replace.
+  let running = !!serviceWorker.controller
+  serviceWorker.addEventListener('controllerchange', () => {
+    if (running)
+      notify(
+        'Weirdo was updated. Reload to use the new version.',
+        { label: 'Reload', run: () => location.reload() },
+        true,
+      )
+    running = true
+  })
+  void serviceWorker.register('/offline.js').then((registration) =>
+    // Tabs can stay open for days.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) void registration.update().catch(() => {})
+    }),
+  )
+}

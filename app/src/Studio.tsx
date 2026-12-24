@@ -993,6 +993,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     setEditing(state)
   }
+  const canAddCircuit = board.id === 'diretta' && !custom && board.runtime !== 'micropython'
   const newFile = () => editName({ dir: 'src' })
   const example = (state?: Editing) =>
     state && 'dir' in state && state.dir.startsWith('fabric') ? 'blinker.v' : runtime.example
@@ -1002,9 +1003,21 @@ export default function Studio({ initial }: { initial: Workspace }) {
       moveFile(editing.rename, editing.rename.split('/').slice(0, -1).join('/') + '/' + name)
       return setEditing(undefined)
     }
-    const file = (name.startsWith('libraries/') ? '' : editing.dir + '/') + name
+    // A path from the project's root works in any folder. Verilog belongs in fabric.
+    const rooted = /^(src|fabric|libraries|boards)\//.test(name)
+    const verilog = isVerilog('fabric/' + name) && !editing.dir.startsWith('fabric')
+    const dir = verilog ? 'fabric' : editing.dir
+    const file = rooted ? name : dir + '/' + name
+    if (isVerilog(file) && board.id !== 'diretta')
+      throw Error('Create a Diretta project to edit Verilog.')
     if (taken(file)) throw Error('That filename already exists.')
-    if (!validFile(board.runtime, file)) throw Error('Use a name such as ' + example(editing) + '.')
+    if (!validFile(board.runtime, file))
+      throw Error(
+        'Use a name such as ' +
+          example(editing) +
+          (canAddCircuit && !editing.dir.startsWith('fabric') ? ' or fabric/blinker.v' : '') +
+          '.',
+      )
     if (isVerilog(file) && !isBench(file)) update(addCircuit(ws.files, config.environment, file))
     else edit(file, '')
     setEditing(undefined)
@@ -1262,7 +1275,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     },
     {
       label: 'FPGA: New Verilog Circuit',
-      disabled: board.id !== 'diretta' || !!custom || board.runtime === 'micropython',
+      disabled: !canAddCircuit,
       run: () => editName({ dir: 'fabric' }),
     },
     { label: 'FPGA: New Testbench', disabled: !hasCircuit, run: () => void newBench() },

@@ -22,10 +22,11 @@ export const clearErrors = () => {
 }
 // Actions refer to the open project, so they go when it does.
 export const clearActions = () => set(toasts.filter((t) => !t.action))
-export function notify(text: string, action?: Toast['action']) {
+/** Say something for a few seconds, or until it is closed with `keep`. */
+export function notify(text: string, action?: Toast['action'], keep = false) {
   const id = ++next
   set([...toasts.filter((t) => t.text !== text), { id, text, error: false, action }].slice(-4))
-  setTimeout(() => dismiss(id), action ? 10000 : 5000)
+  if (!keep) setTimeout(() => dismiss(id), action ? 10000 : 5000)
 }
 // Errors stay until someone reads them.
 export function notifyError(error: unknown) {

@@ -7,6 +7,13 @@ const shell = Object.keys(hashes).filter(
 const tools = Object.keys(hashes).filter(
   (p) => !shell.includes(p) && !p.startsWith('/yosys/') && !p.startsWith('/fabric-'),
 )
+async function sha256(bytes) {
+  const hash = await crypto.subtle.digest('SHA-256', bytes)
+  return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+/** The caches of earlier versions, oldest first. */
+const earlier = async () =>
+  (await caches.keys()).filter((name) => name.startsWith('weirdware-') && name !== version)
 async function cached(path) {
   const cache = await caches.open(version)
   const hit = await cache.match(path)
@@ -14,12 +21,11 @@ async function cached(path) {
   const r = await fetch(path === '/index.html' ? '/' : path, { cache: 'reload', redirect: 'error' })
   if (!r.ok) throw Error('Could not download ' + path)
   const bytes = await r.arrayBuffer()
-  const hash = await crypto.subtle.digest('SHA-256', bytes)
-  if (
-    Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('') !==
-    hashes[path]
-  )
-    throw Error('Compiler changed. Close other IDE tabs and reload.')
+  if ((await sha256(bytes)) !== hashes[path]) {
+    // The server has another version already. Get it, and the page says to reload.
+    void self.registration.update()
+    throw Error('Weirdo was updated. Reload to use the new version.')
+  }
   const headers = new Headers(r.headers)
   headers.delete('Content-Encoding')
   headers.set('Content-Length', String(bytes.byteLength))
@@ -31,12 +37,44 @@ async function install(paths) {
   // Bound memory while storing large compiler parts.
   for (let i = 0; i < paths.length; i += 3) await Promise.all(paths.slice(i, i + 3).map(cached))
 }
-self.addEventListener('install', (e) => e.waitUntil(install(shell)))
+/** Take the downloaded tools that did not change from the version before. */
+async function keepTools() {
+  const cache = await caches.open(version)
+  for (const name of await earlier()) {
+    const old = await caches.open(name)
+    for (const request of await old.keys()) {
+      const path = new URL(request.url).pathname
+      if (shell.includes(path) || !Object.hasOwn(hashes, path) || (await cache.match(path)))
+        continue
+      const response = await old.match(request)
+      if ((await sha256(await response.clone().arrayBuffer())) === hashes[path])
+        await cache.put(path, response)
+    }
+  }
+}
+// Start at once. Otherwise the last version stays until every tab closes, even
+// after a reload, while the server no longer has its files.
+self.addEventListener('install', (e) =>
+  e.waitUntil(
+    (async () => {
+      await install(shell)
+      await keepTools()
+      await self.skipWaiting()
+    })(),
+  ),
+)
 self.addEventListener('activate', (e) =>
   e.waitUntil(
     (async () => {
-      for (const name of await caches.keys())
-        if (name.startsWith('weirdware-') && name !== version) await caches.delete(name)
+      // Open tabs still load parts of the version before. Drop the rest.
+      const old = await earlier()
+      const last = old.pop()
+      for (const name of old) await caches.delete(name)
+      if (last) {
+        const cache = await caches.open(last)
+        for (const request of await cache.keys())
+          if (!new URL(request.url).pathname.startsWith('/assets/')) await cache.delete(request)
+      }
       await self.clients.claim()
     })(),
   ),
@@ -85,4 +123,6 @@ self.addEventListener('fetch', (e) => {
       }),
     )
   } else if (Object.hasOwn(hashes, path)) e.respondWith(cached(path))
+  else if (path.startsWith('/assets/'))
+    e.respondWith(caches.match(path).then((hit) => hit ?? fetch(e.request)))
 })

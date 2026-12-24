@@ -8,6 +8,8 @@ import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { createHash } from 'node:crypto'
+import { createServer } from 'node:http'
+import { extname } from 'node:path'
 
 async function start(t) {
   const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
@@ -1456,6 +1458,102 @@ test('Diretta bare Rust can build for flash and switch back to RAM', async (t) =
   assert.match(await build(p), /Verified /)
   assert.ok(await button(p, 'Run…').isEnabled())
   assert.notDeepEqual(await artifact(p, 'Binary'), binary)
+})
+
+test('a Verilog file goes to fabric from any folder', async (t) => {
+  const p = await start(t)
+  await circuit(p, /^Rust/)
+  const name = p.getByLabel('Filename')
+  await p.getByTitle('New source file').click()
+  await name.fill('notes.txt')
+  await name.press('Enter')
+  await p.getByText('Use a name such as helpers.rs or fabric/blinker.v.').waitFor()
+  await name.fill('fabric/edges.v')
+  await name.press('Enter')
+  await p.locator('.tree').getByText('edges.v', { exact: true }).waitFor()
+  await p.getByTitle('New source file').click()
+  await name.fill('lamp.v')
+  await name.press('Enter')
+  await p.locator('.tree').getByText('lamp.v', { exact: true }).waitFor()
+  await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
+  await p.locator('.crumb').getByText('weird.toml').waitFor()
+  await p.locator('.monaco-editor [role=textbox]').first().focus()
+  await p.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End')
+  await p.locator('.view-line', { hasText: 'fabric/lamp.v' }).waitFor()
+  await p.getByTitle('New source file').click()
+  await name.fill('src/helpers.rs')
+  await name.press('Enter')
+  await p.locator('.crumb').getByText('src / helpers.rs').waitFor()
+})
+
+test('an open tab gets the next version without closing it', async (t) => {
+  const latest = await readFile('dist/offline.js', 'utf8')
+  // The version before had another Yosys, another part of the page and the same checker.
+  const before = latest
+    .replace(/weirdware-[0-9a-f]+/, 'weirdware-before')
+    .replace(/("\/yosys\/bundle\.js":")[0-9a-f]+/, '$1' + '0'.repeat(64))
+  const requests = []
+  let worker = before
+  const types = { '.html': 'text/html', '.css': 'text/css', '.svg': 'image/svg+xml' }
+  const server = createServer(async (request, response) => {
+    const path = new URL(request.url, 'http://x').pathname
+    requests.push(path)
+    const file = extname(path) ? path : '/index.html'
+    const body =
+      path === '/offline.js' ? worker : await readFile('dist' + file).catch(() => undefined)
+    response.writeHead(body === undefined ? 404 : 200, {
+      'Content-Type':
+        types[extname(file)] ??
+        (/\.m?js$/.test(file) ? 'text/javascript' : 'application/octet-stream'),
+      'Cache-Control': 'no-cache',
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+    })
+    response.end(body)
+  })
+  await new Promise((done) => server.listen(0, '127.0.0.1', done))
+  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL || 'chrome' })
+  t.after(async () => {
+    await browser.close()
+    server.closeAllConnections()
+    server.close()
+  })
+  const p = await (await browser.newContext()).newPage()
+  p.setDefaultTimeout(15000)
+  await p.goto(`http://127.0.0.1:${server.address().port}/`)
+  await p.waitForFunction(() => navigator.serviceWorker.controller)
+  const versions = () => p.evaluate(async () => (await caches.keys()).sort())
+  assert.deepEqual(await versions(), ['weirdware-before'])
+  // One tool is downloaded, and a part of the page that the next version lacks.
+  await p.evaluate(async () => {
+    await fetch('/check.wasm')
+    const cache = await caches.open('weirdware-before')
+    await cache.put('/assets/before.js', new Response('before'))
+  })
+  assert.equal(await p.locator('.toast').count(), 0)
+
+  // The server moves on. What the old worker cannot check makes it update.
+  worker = latest
+  const yosys = () =>
+    p.evaluate(() =>
+      fetch('/yosys/bundle.js').then(
+        (r) => r.ok,
+        () => false,
+      ),
+    )
+  assert.equal(await yosys(), false)
+  const toast = p.locator('.toast', { hasText: 'Weirdo was updated.' })
+  await toast.waitFor()
+  assert.equal(await yosys(), true)
+  assert.equal(await p.evaluate(async () => (await fetch('/assets/before.js')).text()), 'before')
+  requests.length = 0
+  assert.ok(await p.evaluate(async () => (await fetch('/check.wasm')).ok))
+  assert.deepEqual(requests, [])
+  await toast.getByRole('button', { name: 'Reload' }).click()
+  await p.waitForLoadState()
+  await p.waitForFunction(() => navigator.serviceWorker.controller)
+  assert.equal(await p.locator('.toast').count(), 0)
+  assert.equal((await versions()).length, 2)
 })
 
 test('nested sources, split editor, batch replace and pinout work offline', async (t) => {

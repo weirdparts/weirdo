@@ -19,7 +19,9 @@ async function load(manifest: Record<string, string>): Promise<Engine> {
   }
   async function yosys(): Promise<RunYosys> {
     const url = new URL('/yosys/bundle.js', self.location.origin).href
-    const { runYosys } = await import(/* @vite-ignore */ url)
+    const { runYosys } = await import(/* @vite-ignore */ url).catch(() => {
+      throw Error('Could not download the FPGA tools. Check your connection, then reload Weirdo.')
+    })
     // The first run downloads Yosys. Later ones can then run synchronously.
     await runYosys(['-V'], {}, { stdout: null, stderr: null, fetchProgress: () => {} })
     return runYosys
