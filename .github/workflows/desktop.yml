@@ -17,6 +17,30 @@ permissions:
   contents: read
 
 jobs:
+  windows-starters:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: cargo build --locked -p weirdo
+      - name: Build and sync all seven starters in an empty Windows store
+        shell: python
+        run: |
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import sys
+          sys.path.insert(0, str(Path.cwd()))
+          from app.desktop import starters
+          with TemporaryDirectory(prefix="Weirdo projects ") as temp:
+              starters(Path("target/debug/weirdo.exe").resolve(), Path(temp) / "store", None)
+
   workbench:
     strategy:
       fail-fast: false
@@ -52,9 +76,6 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: pnpm install --frozen-lockfile
       - run: python desktop.py sidecar
-      - name: Build and sync all seven Windows starters from a clean store
-        if: runner.os == 'Windows'
-        run: python desktop.py starters
       - run: node build-cli.mjs
       - run: pnpm exec tsc --noEmit
       - run: pnpm exec vite build --mode desktop --outDir dist-desktop

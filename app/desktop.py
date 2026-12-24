@@ -124,19 +124,26 @@ def starters(cli, store, bundle):
     env["WEIRDO_HOME"] = str(store)
     if bundle:
         env.update(WEIRDO_BUNDLE=str(bundle), CARGO_NET_OFFLINE="true")
+    failures = []
     for project in STARTERS:
         board, runtime = project.split("-")
         folder = store.parent / "projects" / project
         folder.parent.mkdir(parents=True, exist_ok=True)
         def run(*args):
             subprocess.run([cli, *args], cwd=folder, env=env, check=True)
-        if not folder.exists():
-            subprocess.run([cli, "init", project, "--board", board, "--runtime", runtime],
-                           cwd=folder.parent, env=env, check=True)
-        run("sync", *(["--offline"] if bundle else []))
-        run("build")
-        run("sync", "--locked", "--offline")
-        print(project, "passed", flush=True)
+        try:
+            if not folder.exists():
+                subprocess.run([cli, "init", project, "--board", board, "--runtime", runtime],
+                               cwd=folder.parent, env=env, check=True)
+            run("sync", *(["--offline"] if bundle else []))
+            run("build")
+            run("sync", "--locked", "--offline")
+            print(project, "passed", flush=True)
+        except subprocess.CalledProcessError:
+            failures.append(project)
+            print(project, "failed", flush=True)
+    if failures:
+        raise SystemExit("Failed starter builds: " + ", ".join(failures))
 
 
 def sidecars(cli, flags=()):

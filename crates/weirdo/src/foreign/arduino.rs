@@ -69,10 +69,7 @@ pub(super) fn build(b: Build<'_>) -> Result<()> {
         let path = b.tool_alias.join("newlib/newlib/libc").join(source);
         fs::write(
             core.join(format!("newlib_{n}.c")),
-            format!(
-                "#include {}\n",
-                serde_json::to_string(&path.to_string_lossy().replace('\\', "/"))?
-            ),
+            format!("#include {}\n", serde_json::to_string(&recipe_path(&path))?),
         )?;
     }
     fs::copy(
@@ -124,11 +121,27 @@ pub(super) fn build(b: Build<'_>) -> Result<()> {
         .cpu_hz
         .map(|hz| format!("-DF_CPU={hz}UL"))
         .unwrap_or_default();
+    let tools = recipe_path(b.tool_alias);
+    let llvm = recipe_path(&llvm);
+    let suffix = std::env::consts::EXE_SUFFIX;
+    // There is no shell wrapper on Windows. Supply the same Clang defaults
+    // before recipe-specific options such as the Chiare -march override.
+    let (bin, driver, driver_flags) = if cfg!(windows) {
+        (
+            "zig",
+            "zig.exe",
+            format!(
+                r#" clang --target=riscv32-unknown-none-elf -march=rv32imac -resource-dir "{tools}/zig/lib""#
+            ),
+        )
+    } else {
+        ("bin", "target-cc", String::new())
+    };
     let platform = format!(
         r#"name={name}
 version=0.1.0
-compiler.path={tools}/bin/
-compiler.c.cmd=target-cc
+compiler.path={tools}/{bin}/
+compiler.c.cmd={driver}
 compiler.flags={flags} {clock_flags} "-ffile-prefix-map={work}=/weirdo-build" {debug_paths} -DARDUINO=10819 {arch_define} -I "{{runtime.platform.path}}/libraries/Weird/src" -isystem "{tools}/newlib/newlib/libc/include" -include "{{build.core.path}}/weird_board.h"
 compiler.c.flags={{compiler.flags}} -std=c11 -D_GNU_SOURCE=1
 compiler.cpp.flags={{compiler.flags}} -std=c++17 -nostdinc++ -fno-exceptions -fno-rtti -fno-threadsafe-statics -fno-c++-static-destructors -include "{{build.core.path}}/Arduino.h"
@@ -137,48 +150,33 @@ compiler.warning_flags.none=-w
 compiler.warning_flags.default=-Wall
 compiler.warning_flags.more=-Wall -Wextra
 compiler.warning_flags.all=-Wall -Wextra
-recipe.c.o.pattern="{{compiler.path}}{{compiler.c.cmd}}" {{compiler.c.flags}} {{compiler.warning_flags}} {{includes}} -MMD -c "{{source_file}}" -o "{{object_file}}"
-recipe.cpp.o.pattern="{{compiler.path}}{{compiler.c.cmd}}" -x c++ {{compiler.cpp.flags}} {{compiler.warning_flags}} {{includes}} -MMD -c "{{source_file}}" -o "{{object_file}}"
-recipe.S.o.pattern="{{compiler.path}}{{compiler.c.cmd}}" {{compiler.flags}} {{includes}} -MMD -c "{{source_file}}" -o "{{object_file}}"
-recipe.ar.pattern="{llvm}/llvm-ar" rcs "{{archive_file_path}}" "{{object_file}}"
+recipe.c.o.pattern="{{compiler.path}}{{compiler.c.cmd}}"{driver_flags} {{compiler.c.flags}} {{compiler.warning_flags}} {{includes}} -MMD -c "{{source_file}}" -o "{{object_file}}"
+recipe.cpp.o.pattern="{{compiler.path}}{{compiler.c.cmd}}"{driver_flags} -x c++ {{compiler.cpp.flags}} {{compiler.warning_flags}} {{includes}} -MMD -c "{{source_file}}" -o "{{object_file}}"
+recipe.S.o.pattern="{{compiler.path}}{{compiler.c.cmd}}"{driver_flags} {{compiler.flags}} {{includes}} -MMD -c "{{source_file}}" -o "{{object_file}}"
+recipe.ar.pattern="{llvm}/llvm-ar{suffix}" rcs "{{archive_file_path}}" "{{object_file}}"
 recipe.c.combine.pattern={combine}
-recipe.preproc.macros.pattern="{{compiler.path}}{{compiler.c.cmd}}" -x c++ {{compiler.cpp.flags}} {{includes}} -E -CC "{{source_file}}" -o "{{preprocessed_file_path}}"
-recipe.size.pattern="{llvm}/llvm-size" -A "{{build.path}}/{{build.project_name}}.elf"
+recipe.preproc.macros.pattern="{{compiler.path}}{{compiler.c.cmd}}"{driver_flags} -x c++ {{compiler.cpp.flags}} {{includes}} -E -CC "{{source_file}}" -o "{{preprocessed_file_path}}"
+recipe.size.pattern="{llvm}/llvm-size{suffix}" -A "{{build.path}}/{{build.project_name}}.elf"
 recipe.size.regex=^(?:\.text|\.rodata|\.data)\s+(\d+).*
 recipe.size.regex.data=^(?:\.data|\.bss)\s+(\d+).*
 "#,
-        tools = b.tool_alias.display(),
-        work = b.work.display(),
-        llvm = llvm.display(),
+        work = recipe_path(b.work),
         // CH32 collects every object into one archive that the runtime links
         // whole. A relocatable `ld -r` merge would join same-named sections
         // from different files (such as -Oz's OUTLINED_FUNCTION_n), so the
         // final --gc-sections could no longer drop them separately.
         combine = if ch32 || ag32 {
             format!(
-                r#""{llvm}/llvm-ar" qcsL "{{build.path}}/{{build.project_name}}.elf" {{object_files}} "{{archive_file_path}}""#,
-                llvm = llvm.display()
+                r#""{llvm}/llvm-ar{suffix}" qcsL "{{build.path}}/{{build.project_name}}.elf" {{object_files}} "{{archive_file_path}}""#,
             )
         } else {
             format!(
                 r#""{llvm}/rust-lld" -flavor gnu --gc-sections --wrap=d121_trap -T "{linker}" {{object_files}} --whole-archive "{{archive_file_path}}" --no-whole-archive "{archive}" -o "{{build.path}}/{{build.project_name}}.elf""#,
-                llvm = llvm.display(),
                 linker = b.linker.display(),
                 archive = b.archive.display()
             )
         },
     );
-    // Windows has no shell wrappers. Call Zig's Clang driver directly,
-    // before any per-file -x or -march options from the Arduino recipes.
-    #[cfg(windows)]
-    let platform = platform
-        .replace("compiler.path={tools}/bin/", "compiler.path={tools}/zig/")
-        .replace("compiler.c.cmd=target-cc", "compiler.c.cmd=zig.exe")
-        .replace(r#""{compiler.path}{compiler.c.cmd}""#, &format!(
-            r#""{{compiler.path}}{{compiler.c.cmd}}" clang --target=riscv32-unknown-none-elf -march=rv32imac -resource-dir "{}/zig/lib""#, b.tool_alias.display()))
-        .replace(r#"/llvm-ar""#, r#"/llvm-ar.exe""#)
-        .replace(r#"/llvm-size""#, r#"/llvm-size.exe""#)
-        .replace('\\', "/");
     fs::write(hardware.join("platform.txt"), platform)?;
     fs::write(
         hardware.join("boards.txt"),
@@ -215,13 +213,27 @@ recipe.size.regex.data=^(?:\.data|\.bss)\s+(\d+).*
     Ok(())
 }
 
+fn recipe_path(path: &Path) -> String {
+    if cfg!(windows) {
+        path.to_string_lossy()
+            .trim_start_matches(r"\\?\")
+            .replace('\\', "/")
+    } else {
+        path.display().to_string()
+    }
+}
+
 fn debug_path_flags(work: &Path, source: &Path) -> Result<String> {
     ensure!(
         !source.to_string_lossy().contains(['\r', '\n']),
         "Arduino source paths cannot contain newlines"
     );
     let mapping = |from: &Path, to: &Path| {
-        let argument = format!("-fdebug-prefix-map={}={}", from.display(), to.display());
+        let argument = format!(
+            "-fdebug-prefix-map={}={}",
+            recipe_path(from),
+            recipe_path(to)
+        );
         format!(
             "\"{}\"",
             argument.replace('\\', "\\\\").replace('"', "\\\"")
