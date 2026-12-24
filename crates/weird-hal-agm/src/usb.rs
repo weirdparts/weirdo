@@ -155,6 +155,9 @@ pub struct UsbSerial {
     _private: (),
 }
 
+/// Takes a request and writes its answer, whose size it returns.
+type Answer = unsafe fn(&[u8], &mut [u8]) -> usize;
+
 // The handle can move or go out of scope while USB0 still needs to answer
 // the host. Keep the state at a fixed address alongside the DMA buffers.
 struct State {
@@ -171,7 +174,7 @@ struct State {
     receiving: bool,
     transmitting: bool,
     /// Answers the IDE's requests for recorded signals.
-    capture: Option<unsafe fn(&[u8], &mut [u8]) -> usize>,
+    capture: Option<Answer>,
     /// Bytes of a request in the receive buffer that has no answer yet.
     asked: usize,
 }
