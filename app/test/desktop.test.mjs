@@ -1,6 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { reconnect, validUpload } from '../src/desktop/ports.ts'
+import { diagnose } from '../src/desktop/diagnose.ts'
+import { parseStatus } from '../src/desktop/gitStatus.ts'
+import { diagnosticReader } from '../src/diagnostics.ts'
 
 const chiare = ['COM7', 'Chiare', 'uid1', 0x16d0, 0x1600]
 const other = ['COM8', 'Chiare', 'uid2', 0x16d0, 0x1600]
@@ -43,4 +46,44 @@ test('serial follows Diretta Boot to the application, never back to the loader',
     )?.[0],
     'COM5',
   )
+})
+
+test('problems pair Cargo messages with their source and skip notes', () => {
+  const reader = diagnosticReader(diagnose)
+  for (const line of [
+    '   Compiling blink v0.1.0',
+    '\x1b[1m\x1b[33mwarning\x1b[0m: unused variable: `x`',
+    '  --> src/main.rs:4:9',
+    '   |',
+    'error[E0425]: cannot find value `led` in this scope',
+    '  --> src/pins.rs:12:5',
+    'note: a similar name exists',
+    '  --> src/main.rs:2:1',
+    'src/main.cpp:7:3: warning: unused result',
+    'src/main.cpp:8:1: error: expected declaration',
+  ])
+    reader.read(line)
+  assert.deepEqual(
+    reader.found.map((d) => [d.path, d.line, d.column, d.message, d.severity ?? 'error']),
+    [
+      ['src/main.rs', 4, 9, 'unused variable: `x`', 'warning'],
+      ['src/pins.rs', 12, 5, 'cannot find value `led` in this scope', 'error'],
+      ['src/main.cpp', 7, 3, 'unused result', 'warning'],
+      ['src/main.cpp', 8, 1, 'expected declaration', 'error'],
+    ],
+  )
+})
+
+test('source control reads branches, tracking and separate staged and unstaged states', () => {
+  const status = parseStatus(
+    '## main...origin/main [ahead 1]\0MM src/main.rs\0A  src/new file.rs\0?? notes.md\0',
+  )
+  assert.equal(status.branch, 'main')
+  assert.equal(status.tracking, 'ahead 1')
+  assert.deepEqual(status.changes, [
+    { index: 'M', tree: 'M', path: 'src/main.rs' },
+    { index: 'A', tree: ' ', path: 'src/new file.rs' },
+    { index: '?', tree: '?', path: 'notes.md' },
+  ])
+  assert.equal(parseStatus('## No commits yet on main\0').branch, 'main')
 })

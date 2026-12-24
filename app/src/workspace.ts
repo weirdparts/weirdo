@@ -365,6 +365,80 @@ export async function importedProject(name: string, files: Files, git?: Workspac
     throw Error('Check project size and filenames.')
   return create(name, undefined, target, runtime, false, { files, git })
 }
+const zipLimit = 32 * 1024 * 1024
+export async function importZip(file: File) {
+  if (file.size > zipLimit) throw Error('Choose a project ZIP up to 32 MiB.')
+  let size = 0
+  let entries: Record<string, Uint8Array>
+  try {
+    entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+      filter: ({ name, originalSize }) => {
+        if (name.endsWith('/') || /(^|\/)(__MACOSX|\.git|target|\.DS_Store)(\/|$)/.test(name))
+          return false
+        size += originalSize
+        if (size > zipLimit) throw Error('This ZIP expands to more than 32 MiB.')
+        return true
+      },
+    })
+  } catch (e) {
+    if ((e as Error).message.startsWith('This ZIP')) throw e
+    throw Error('Could not read this ZIP. Choose a project exported from Weirdo.')
+  }
+  // GitHub and most archivers wrap a project in one folder.
+  const manifest = Object.keys(entries)
+    .filter((p) => /^(?:[^/]+\/)?weird\.toml$/.test(p))
+    .sort((a, b) => a.length - b.length)[0]
+  if (!manifest) throw Error('This ZIP has no weird.toml at the top of the project.')
+  const root = manifest.slice(0, -'weird.toml'.length)
+  const vendor: Record<string, Uint8Array> = {}
+  const files: Files = {}
+  const skipped: string[] = []
+  for (const [name, bytes] of Object.entries(entries)) {
+    if (!name.startsWith(root)) continue
+    const path = name.slice(root.length)
+    if (path.startsWith('vendor/weird-hal/')) vendor[path] = bytes
+    else if (
+      /^(src|libraries|boards|vendor)\//.test(path) ||
+      ['weird.toml', 'weird.lock', 'Cargo.toml', 'Cargo.lock', 'build.rs'].includes(path) ||
+      path === '.cargo/config.toml'
+    )
+      try {
+        files[path] = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+      } catch {
+        throw Error(path + ' is not a text file. Open this project in desktop Weirdo.')
+      }
+    else skipped.push(path)
+  }
+  if (Object.keys(vendor).length) {
+    const response = await fetch(sdkUrl)
+    if (!response.ok) throw Error('Missing Rust starter SDK. Reload the IDE.')
+    const current = await sdkFiles(await response.blob())
+    if (
+      Object.keys(vendor).length !== Object.keys(current).length ||
+      !Object.entries(current).every(
+        ([path, bytes]) =>
+          vendor[path]?.length === bytes.length && bytes.every((v, i) => vendor[path][i] === v),
+      )
+    )
+      throw Error('This project uses another Rust SDK. Open it in desktop Weirdo.')
+  }
+  const name = file.name.replace(/( \(\d+\))?\.zip$/i, '') || 'imported-project'
+  return { ws: await importedProject(name, files), skipped }
+}
+
+export async function renameProject(id: string, name: string) {
+  const tx = (await db).transaction('projects', 'readwrite')
+  const ws: Workspace | undefined = await tx.store.get(id)
+  if (!ws) throw Error('This project is no longer in the list.')
+  await tx.store.put({ ...ws, name, revision: ws.revision + 1 })
+  await tx.done
+}
+// Forgets the draft and its history. Files in a folder stay in place.
+export async function removeProject(id: string) {
+  await (await db).delete('projects', id)
+  sessionStorage.removeItem('weirdo:tabs:' + id)
+}
+
 // One-click starters skip the project name field. Keep repeat visits distinguishable.
 export async function createStarter(target: Target, runtime: Runtime) {
   const base = target + '-' + (runtime === 'arduino' ? 'blink' : runtime)

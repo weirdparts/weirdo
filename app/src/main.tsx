@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   createRootRoute,
@@ -13,13 +14,29 @@ import Welcome from './Welcome'
 import { available } from './boards'
 import { createStarter, load } from './workspace'
 import Studio from './Studio'
+import { Toasts } from './toasts'
 import './style.css'
 
+function Message({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <main className="message-page">
+      <strong className="brand">Weirdo</strong>
+      <h1>{title}</h1>
+      <p role="alert">{children}</p>
+      <Link to="/" className="tool primary">
+        Open projects
+      </Link>
+    </main>
+  )
+}
 const root = createRootRoute({
   errorComponent: ({ error }) => (
-    <main className="p-8">
-      {String(error)} <Link to="/">Open projects</Link>
-    </main>
+    <Message title="Could not open this project">
+      {error instanceof Error ? error.message : String(error)}
+    </Message>
+  ),
+  notFoundComponent: () => (
+    <Message title="Page not found">Check the address, or open one of your projects.</Message>
   ),
 })
 const index = createRoute({
@@ -50,6 +67,11 @@ const workspace = createRoute({
 const router = createRouter({
   routeTree: root.addChildren([index, example, workspace]),
   defaultGcTime: 0,
+  defaultPendingComponent: () => (
+    <main className="message-page" role="status">
+      Opening project…
+    </main>
+  ),
 })
 declare module '@tanstack/react-router' {
   interface Register {
@@ -62,6 +84,7 @@ createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={query}>
     <ColorModeProvider>
       <RouterProvider router={router} />
+      <Toasts />
     </ColorModeProvider>
   </QueryClientProvider>,
 )

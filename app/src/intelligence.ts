@@ -1,11 +1,16 @@
 import * as m from 'monaco-editor/editor'
-import 'monaco-editor/editor/contrib/parameterHints/browser/parameterHints'
 import type { SymbolInfo } from './symbols'
 import type { Location } from './QuickOpen'
 
 // Local declarations and starter APIs. No remote language server or project upload.
 const sdk: Record<string, string[]> = {
   cpp: [
+    'OUTPUT',
+    'INPUT',
+    'INPUT_PULLUP',
+    'HIGH',
+    'LOW',
+    'LED_BUILTIN',
     'pinMode(pin, mode)',
     'digitalWrite(pin, value)',
     'digitalRead(pin)',
@@ -52,6 +57,7 @@ export function intelligence(
   editor: m.editor.IStandaloneCodeEditor,
   get: () => SymbolInfo[],
   go: (loc: Location) => void,
+  modelFor: (path: string) => m.editor.ITextModel,
 ) {
   const current = (model: m.editor.ITextModel) => model === editor.getModel()
   function available(model: m.editor.ITextModel) {
@@ -64,39 +70,57 @@ export function intelligence(
     ]
   }
   const handles = [
-    editor.addAction({
-      id: 'weirdo.definition',
-      label: 'Go to project definition',
-      keybindings: [m.KeyCode.F12],
-      run() {
-        const model = editor.getModel(),
-          pos = editor.getPosition()
-        if (!model || !pos) return
-        const name = model.getWordAtPosition(pos)?.word
-        const hits = get().filter((s) => s.name === name)
-        const hit = hits.find((s) => model.uri.path.endsWith('/' + s.path)) ?? hits[0]
-        if (hit) go(hit)
+    m.editor.registerEditorOpener({
+      openCodeEditor(source, resource, target) {
+        const hit =
+          source === editor && get().find((s) => modelFor(s.path).uri.path === resource.path)
+        if (!hit) return false
+        const at = !target
+          ? { line: 1, column: 1 }
+          : 'startLineNumber' in target
+            ? { line: target.startLineNumber, column: target.startColumn }
+            : { line: target.lineNumber, column: target.column }
+        go({ path: hit.path, ...at })
+        return true
       },
     }),
   ]
   for (const lang of Object.keys(sdk)) {
     handles.push(
+      m.languages.registerDefinitionProvider(lang, {
+        provideDefinition(model, pos) {
+          if (!current(model)) return
+          const name = model.getWordAtPosition(pos)?.word
+          const hits = get().filter((s) => s.name === name)
+          // Prefer a body over a prototype, then the open file over the others.
+          const bodies = hits.filter((s) => !/\)\s*;$/.test(s.signature))
+          const found = bodies.length ? bodies : hits
+          const local = found.filter((s) => model.uri.path.endsWith('/' + s.path))
+          return (local.length ? local : found).map((s) => ({
+            uri: modelFor(s.path).uri,
+            range: new m.Range(s.line, s.column, s.line, s.column + s.name.length),
+          }))
+        },
+      }),
       m.languages.registerCompletionItemProvider(lang, {
         triggerCharacters: ['.', ':'],
         provideCompletionItems(model, pos) {
           if (!current(model)) return
           const w = model.getWordUntilPosition(pos)
           const range = new m.Range(pos.lineNumber, w.startColumn, pos.lineNumber, pos.column)
+          const seen = new Set<string>()
           return {
-            suggestions: available(model).map(({ name, signature }) => ({
-              label: name,
-              detail: signature,
-              insertText: name,
-              range,
-              kind: signature.includes('(')
-                ? m.languages.CompletionItemKind.Function
-                : m.languages.CompletionItemKind.Variable,
-            })),
+            suggestions: available(model)
+              .filter(({ name }) => !seen.has(name) && seen.add(name))
+              .map(({ name, signature }) => ({
+                label: name,
+                detail: signature,
+                insertText: name,
+                range,
+                kind: signature.includes('(')
+                  ? m.languages.CompletionItemKind.Function
+                  : m.languages.CompletionItemKind.Variable,
+              })),
           }
         },
       }),

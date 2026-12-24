@@ -3,8 +3,9 @@ import { Channel } from '@tauri-apps/api/core'
 import { Ghostty, Terminal, FitAddon } from 'ghostty-web'
 import wasm from 'ghostty-web/ghostty-vt.wasm?url'
 import { command } from './bridge'
-import { Plus, Columns2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, Plus, Columns2, Search as SearchIcon, X } from 'lucide-react'
 import type { Actions } from '../shell'
+import { useTerminalTheme } from '../terminalTheme'
 let engine: Promise<Ghostty> | undefined
 function Pane({
   id,
@@ -17,6 +18,7 @@ function Pane({
   active: boolean
   profile: string
 }) {
+  const { theme, style } = useTerminalTheme()
   const [search, find] = useState<string>()
   const [match, mark] = useState('')
   const position = useRef(-1)
@@ -95,12 +97,7 @@ function Pane({
         scrollback: 10000,
         cursorBlink: true,
         cursorStyle: 'bar',
-        theme: {
-          background: '#13211c',
-          foreground: '#edf5ee',
-          cursor: '#94dfb9',
-          selectionBackground: '#36594d',
-        },
+        theme,
       }))
       const fit = new FitAddon()
       term.loadAddon(fit)
@@ -159,9 +156,9 @@ function Pane({
   }, [focus, active])
   return (
     <div className="flex-1 min-w-0 h-full relative">
-      <div className="h-full" ref={host} />
+      <div className="h-full" style={style} ref={host} />
       {search !== undefined && (
-        <div className="absolute right-3 top-1 p-2 bg-white text-black shadow-md flex items-center gap-2 z-10">
+        <div className="terminal-find">
           <input
             autoFocus
             value={search}
@@ -178,19 +175,17 @@ function Pane({
           />
           <span role="status">{match}</span>
           <button title="Previous match" onClick={() => locate(search, -1)}>
-            ↑
+            <ArrowUp size={14} />
           </button>
           <button title="Next match" onClick={() => locate(search, 1)}>
-            ↓
+            <ArrowDown size={14} />
           </button>
           <button title="Close search" onClick={dismiss}>
-            ×
+            <X size={14} />
           </button>
         </div>
       )}
-      {error && (
-        <span className="absolute inset-x-0 bottom-0 bg-red-950 text-white px-3">{error}</span>
-      )}
+      {error && <span className="terminal-error">{error}</span>}
     </div>
   )
 }
@@ -229,7 +224,7 @@ export default function Shell({
   }
   return (
     <div className="terminal-host h-full flex flex-col" hidden={!visible}>
-      <div className="flex items-center gap-2 px-3">
+      <div className="terminal-tabs">
         {tabs.map((n) => (
           <button key={n} aria-pressed={tab === n} onClick={() => setTab(n)}>
             Shell {n}
@@ -248,11 +243,12 @@ export default function Shell({
             <option key={name}>{name}</option>
           ))}
         </select>
+        <div className="grow" />
         <button
           title="Find in terminal"
           onClick={() => window.dispatchEvent(new Event('terminal-find'))}
         >
-          Find
+          <SearchIcon size={15} />
         </button>
         <button title="New terminal" onClick={add}>
           <Plus size={15} />
@@ -280,7 +276,7 @@ export default function Shell({
           <X size={15} />
         </button>
       </div>
-      <div className="flex flex-1 min-h-0 bg-[#13211c] px-2 py-1 gap-2">
+      <div className="flex flex-1 min-h-0 px-4 py-1 gap-2">
         {tabs.map((n) => (
           <div
             key={n}

@@ -73,6 +73,7 @@ export default function NewProject({
           Project name
           <input
             autoFocus
+            spellCheck={false}
             onFocus={(e) => e.target.select()}
             value={project}
             onChange={(e) => setName(e.target.value)}
@@ -122,13 +123,13 @@ export default function NewProject({
                   <b>{option.label}</b>
                   {option.description}
                 </span>
-                <small>{option.cargo ? 'Browser · experimental' : 'Browser build'}</small>
+                {!desktop && option.cargo && <small>Experimental in the browser</small>}
               </label>
             )
           })}
         </fieldset>
         {bare && (
-          <label>
+          <label className="check">
             <input
               type="checkbox"
               checked={persistent}
@@ -138,9 +139,11 @@ export default function NewProject({
           </label>
         )}
         <p aria-live="polite">
-          {runtimes[runtime].cargo
-            ? 'Build the starter in your browser. Export for additional HAL APIs or crates.'
-            : 'Build and upload from this browser.'}{' '}
+          {desktop
+            ? 'Weirdo creates a folder with the starter source, ready to build.'
+            : runtimes[runtime].cargo
+              ? 'Build the starter in your browser. Export for additional HAL APIs or crates.'
+              : 'Build and upload from this browser.'}{' '}
           Your current project stays in Recent projects.
         </p>
         {error && (
@@ -157,7 +160,7 @@ export default function NewProject({
             )}
             Create
           </button>
-          <button type="button" onClick={cancel}>
+          <button type="button" className="tool" onClick={cancel}>
             Cancel
           </button>
         </div>

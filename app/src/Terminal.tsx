@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Ghostty, Terminal, FitAddon } from 'ghostty-web'
 import wasm from 'ghostty-web/ghostty-vt.wasm?url'
 import { loadCli } from './cli'
+import { useTerminalTheme } from './terminalTheme'
 import { BrowserShell, type Actions, type ConsoleIO } from './shell'
 
 let engine: Promise<Ghostty> | undefined
@@ -373,6 +374,7 @@ export default function Shell({
   visible: boolean
   focus: number
 }) {
+  const { theme, style } = useTerminalTheme()
   const host = useRef<HTMLDivElement>(null)
   const log = useRef<HTMLDivElement>(null)
   const active = useRef(actions)
@@ -394,16 +396,7 @@ export default function Shell({
         cursorStyle: 'bar',
         cursorBlink: true,
         scrollback: 5000,
-        theme: {
-          background: '#ffffff',
-          foreground: '#27332c',
-          cursor: '#12734b',
-          selectionBackground: '#c9e8d7',
-          green: '#12734b',
-          brightGreen: '#12734b',
-          blue: '#356185',
-          red: '#ab321c',
-        },
+        theme,
       })
       const fit = new FitAddon()
       term.loadAddon(fit)
@@ -447,7 +440,7 @@ export default function Shell({
   }, [visible, focus])
   return (
     <div className="terminal-host h-full px-4 py-2" hidden={!visible}>
-      <div className="h-full overflow-hidden" ref={host}>
+      <div className="h-full overflow-hidden" style={style} ref={host}>
         {error}
       </div>
       <div role="log" aria-label="Terminal output" className="sr-only" ref={log} />

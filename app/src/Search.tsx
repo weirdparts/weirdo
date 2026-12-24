@@ -1,38 +1,45 @@
 import { useDeferredValue, useMemo, useState } from 'react'
-import { CaseSensitive, WholeWord, ChevronDown } from 'lucide-react'
+import { CaseSensitive, ChevronDown, Regex, WholeWord } from 'lucide-react'
+import { FileIcon } from './Explorer'
 import { readOnly, type Files } from './workspace'
 import type { Location } from './QuickOpen'
 
-function patternFor(text: string, exact: boolean, word: boolean) {
-  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  return new RegExp(word ? '\\b' + escaped + '\\b' : escaped, exact ? 'g' : 'gi')
+type Options = { exact: boolean; word: boolean; regex: boolean }
+function patternFor(text: string, { exact, word, regex }: Options) {
+  const body = regex ? '(?:' + text + ')' : text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  try {
+    return new RegExp(word ? '\\b' + body + '\\b' : body, exact ? 'g' : 'gi')
+  } catch {
+    // An unfinished expression matches nothing yet.
+  }
 }
-function search(files: Files, text: string, exact: boolean, word: boolean) {
+function search(files: Files, text: string, options: Options) {
   const results = new Map<
     string,
     { location: Location; before: string; match: string; after: string }[]
   >()
   let count = 0
-  if (text) {
-    const pattern = patternFor(text, exact, word)
+  const pattern = text ? patternFor(text, options) : undefined
+  if (pattern) {
     for (const [path, source] of Object.entries(files)) {
       const lines = source.split('\n')
       for (const [i, line] of lines.entries()) {
         for (const found of line.matchAll(pattern)) {
+          if (!found[0]) continue
           const start = found.index
           if (!results.has(path)) results.set(path, [])
           results.get(path)!.push({
-            location: { path, line: i + 1, column: start + 1, length: text.length },
+            location: { path, line: i + 1, column: start + 1, length: found[0].length },
             before: line.slice(Math.max(0, start - 32), start).trimStart(),
             match: found[0],
-            after: line.slice(start + text.length, start + text.length + 80),
+            after: line.slice(start + found[0].length, start + found[0].length + 80),
           })
-          if (++count === 500) return { results, count }
+          if (++count === 500) return { results, count, invalid: false }
         }
       }
     }
   }
-  return { results, count }
+  return { results, count, invalid: !!text && !pattern }
 }
 export default function Search({
   files,
@@ -48,10 +55,12 @@ export default function Search({
   const [input, setInput] = useState('')
   const [exact, setExact] = useState(false)
   const [word, setWord] = useState(false)
+  const [regex, setRegex] = useState(false)
   const text = useDeferredValue(input)
-  const { results, count } = useMemo(
-    () => search(files, text, exact, word),
-    [files, text, exact, word],
+  const options = { exact, word, regex }
+  const { results, count, invalid } = useMemo(
+    () => search(files, text, options),
+    [files, text, exact, word, regex],
   )
   return (
     <section className="search-pane">
@@ -80,6 +89,13 @@ export default function Search({
         <button aria-pressed={word} onClick={() => setWord(!word)} title="Match whole word">
           <WholeWord size={17} />
         </button>
+        <button
+          aria-pressed={regex}
+          onClick={() => setRegex(!regex)}
+          title="Use regular expression"
+        >
+          <Regex size={16} />
+        </button>
       </div>
       {replacing && (
         <div className="search-field">
@@ -93,10 +109,14 @@ export default function Search({
           <button
             disabled={!count || count === 500 || text !== input}
             onClick={() => {
+              const pattern = patternFor(text, options)
+              if (!pattern) return
               const edits: Files = {}
               for (const path of results.keys())
                 if (!readOnly(path)) {
-                  const next = files[path].replace(patternFor(text, exact, word), () => replacement)
+                  const next = regex
+                    ? files[path].replace(pattern, replacement)
+                    : files[path].replace(pattern, () => replacement)
                   if (next !== files[path]) edits[path] = next
                 }
               if (Object.keys(edits).length) replace(edits)
@@ -107,22 +127,25 @@ export default function Search({
         </div>
       )}
       <p role="status">
-        {text
-          ? count === 500
-            ? 'Showing first 500 matches'
-            : count +
-              ' ' +
-              (count === 1 ? 'match' : 'matches') +
-              ' in ' +
-              results.size +
-              ' ' +
-              (results.size === 1 ? 'file' : 'files')
-          : 'Search across project files'}
+        {invalid
+          ? 'Finish the regular expression to search.'
+          : text
+            ? count === 500
+              ? 'Showing first 500 matches'
+              : count +
+                ' ' +
+                (count === 1 ? 'match' : 'matches') +
+                ' in ' +
+                results.size +
+                ' ' +
+                (results.size === 1 ? 'file' : 'files')
+            : 'Search across project files'}
       </p>
       {[...results].map(([path, rows]) => (
         <details open key={path}>
           <summary>
             <ChevronDown size={14} />
+            <FileIcon path={path} />
             <span className="truncate">{path}</span>
             <small>{rows.length}</small>
           </summary>
@@ -136,7 +159,12 @@ export default function Search({
               <span className="truncate">
                 {before}
                 <mark>{match}</mark>
-                {replacing && !readOnly(path) && <ins> → {replacement}</ins>}
+                {replacing && !readOnly(path) && (
+                  <ins>
+                    {' '}
+                    → {regex ? match.replace(patternFor(text, options)!, replacement) : replacement}
+                  </ins>
+                )}
                 {after}
               </span>
             </button>

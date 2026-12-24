@@ -1,22 +1,7 @@
 import type { Workspace } from '../workspace'
 import type { Build } from '../build'
 import { task, command } from './bridge'
-export const diagnose = (line: string) => {
-  const plain = line.replace(/\x1b\[[0-9;]*m/g, '')
-  const match = plain.match(
-    /(?:^|[\\/\s"'])((?:src|boards|libraries|include|examples|fabric)[\\/][^:"'\n]+?|(?:weird|Cargo)\.toml|build\.rs)(?::(\d+)(?::(\d+))?|\((\d+)(?:,(\d+))?\)|", line (\d+))(?::?\s*(.*))?/,
-  )
-  return match
-    ? [
-        {
-          path: match[1].replaceAll('\\', '/'),
-          line: +(match[2] || match[4] || match[6]),
-          column: +(match[3] || match[5] || 1),
-          message: match[7] || plain.trim(),
-        },
-      ]
-    : []
-}
+export { diagnose } from './diagnose'
 async function hash(bytes: Uint8Array) {
   const value = await crypto.subtle.digest('SHA-256', bytes.slice())
   return Array.from(new Uint8Array(value), (v) => v.toString(16).padStart(2, '0')).join('')

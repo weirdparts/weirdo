@@ -1,67 +1,12 @@
 import { useEffect, useRef, useImperativeHandle, type Ref } from 'react'
-import * as monaco from 'monaco-editor/editor'
-import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
-import 'monaco-editor/languages/definitions/cpp/register'
-import 'monaco-editor/languages/definitions/rust/register'
-import 'monaco-editor/languages/definitions/python/register'
-import 'monaco-editor/languages/definitions/ini/register'
-import 'monaco-editor/editor/browser/coreCommands'
-import 'monaco-editor/editor/contrib/find/browser/findController'
-import 'monaco-editor/editor/contrib/folding/browser/folding'
-import 'monaco-editor/editor/contrib/bracketMatching/browser/bracketMatching'
-import 'monaco-editor/editor/contrib/clipboard/browser/clipboard'
-import 'monaco-editor/editor/contrib/suggest/browser/suggestController'
-import 'monaco-editor/editor/contrib/comment/browser/comment'
-import 'monaco-editor/editor/contrib/hover/browser/hoverContribution'
-import 'monaco-editor/editor/contrib/contextmenu/browser/contextmenu'
-import 'monaco-editor/editor/contrib/wordOperations/browser/wordOperations'
-import 'monaco-editor/editor/contrib/linesOperations/browser/linesOperations'
-import 'monaco-editor/editor/contrib/multicursor/browser/multicursor'
-import 'monaco-editor/editor/contrib/wordHighlighter/browser/wordHighlighter'
-import 'monaco-editor/editor/contrib/cursorUndo/browser/cursorUndo'
-import 'monaco-editor/editor/contrib/indentation/browser/indentation'
-import 'monaco-editor/editor/contrib/smartSelect/browser/smartSelect'
+import { font, monaco, themeName } from './monaco'
+import { languageOf } from './language'
 import type { Location } from './QuickOpen'
 import { intelligence } from './intelligence'
 import type { SymbolInfo } from './symbols'
 import { readOnly, type Files } from './workspace'
 import type { Diagnostic } from './build'
 
-monaco.languages.register({ id: 'verilog', extensions: ['.v'] })
-monaco.languages.setMonarchTokensProvider('verilog', {
-  tokenizer: {
-    root: [
-      [/\/\/.*/, 'comment'],
-      [
-        /\b(module|endmodule|wire|reg|input|output|assign|always|begin|end|if|else|posedge|negedge|localparam|parameter)\b/,
-        'keyword',
-      ],
-      [/\b\d+('[bhd][0-9a-fA-F_]+)?\b/, 'number'],
-    ],
-  },
-})
-globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() }
-monaco.editor.defineTheme('paper', {
-  base: 'vs',
-  inherit: true,
-  rules: [
-    { token: 'comment', foreground: '75817C', fontStyle: 'italic' },
-    { token: 'keyword', foreground: '8B4693' },
-    { token: 'number', foreground: 'A85418' },
-    { token: 'string', foreground: '10734F' },
-    { token: 'identifier', foreground: '234A6B' },
-    { token: 'type', foreground: '00787B' },
-  ],
-  colors: {
-    'editor.background': '#FFFFFF',
-    'editor.foreground': '#212922',
-    'editorLineNumber.foreground': '#9CA39E',
-    'editorLineNumber.activeForeground': '#14563D',
-    'editor.lineHighlightBackground': '#F4F8F5',
-    'editor.selectionBackground': '#C9E8D7',
-    'editorIndentGuide.background1': '#EBEFEC',
-  },
-})
 type Props = {
   path: string
   files: Files
@@ -72,6 +17,8 @@ type Props = {
   go: (loc: Location) => void
   pane?: string
   fontSize: number
+  wrap: boolean
+  minimap: boolean
   dark: boolean
   ref?: Ref<{ focus: () => void }>
   onCursor: (pos: string) => void
@@ -82,6 +29,8 @@ export default function Editor({
   go,
   pane = 'left',
   fontSize,
+  wrap,
+  minimap,
   dark,
   path,
   files,
@@ -100,15 +49,32 @@ export default function Editor({
   tools.current = { symbols, go }
   const edit = useRef(onEdit)
   edit.current = onEdit
+  const sources = useRef(files)
+  sources.current = files
+  function modelFor(file: string) {
+    let model = models.current.get(file)
+    if (!model) {
+      model = monaco.editor.createModel(
+        sources.current[file],
+        languageOf(file).id,
+        monaco.Uri.file('/' + pane + '/' + file),
+      )
+      models.current.set(file, model)
+      if (!readOnly(file))
+        model.onDidChangeContent(() => {
+          if (!syncing.current) edit.current(file, model!.getValue())
+        })
+    }
+    return model
+  }
   useEffect(() => {
     const editor = monaco.editor.create(host.current!, {
       model: null,
-      theme: dark ? 'vs-dark' : 'paper',
+      theme: themeName(dark),
       automaticLayout: true,
-      fontFamily: 'Sometype Mono, monospace',
+      fontFamily: font,
       fontSize: 14,
       lineHeight: 23,
-      minimap: { enabled: false },
       padding: { top: 14 },
       lineNumbersMinChars: 3,
       scrollBeyondLastLine: false,
@@ -124,6 +90,7 @@ export default function Editor({
       editor,
       () => tools.current.symbols,
       (loc) => tools.current.go(loc),
+      (path) => modelFor(path),
     )
     const cursor = editor.onDidChangeCursorPosition(({ position: p }) =>
       onCursor('Ln ' + p.lineNumber + ', Col ' + p.column),
@@ -137,38 +104,27 @@ export default function Editor({
       models.current.clear()
     }
   }, [])
-  useEffect(() => view.current?.updateOptions({ fontSize, lineHeight: fontSize + 9 }), [fontSize])
-  useEffect(() => monaco.editor.setTheme(dark ? 'vs-dark' : 'paper'), [dark])
+  useEffect(
+    () =>
+      view.current?.updateOptions({
+        fontSize,
+        lineHeight: fontSize + 9,
+        wordWrap: wrap ? 'on' : 'off',
+        minimap: { enabled: minimap },
+      }),
+    [fontSize, wrap, minimap],
+  )
+  useEffect(() => monaco.editor.setTheme(themeName(dark)), [dark])
   useEffect(() => {
     const editor = view.current!
     const locked = readOnly(path)
-    let model = models.current.get(path)
-    if (!model) {
-      model = monaco.editor.createModel(
-        files[path],
-        path.endsWith('.v')
-          ? 'verilog'
-          : path.endsWith('.py')
-            ? 'python'
-            : path.endsWith('.rs')
-              ? 'rust'
-              : path.endsWith('.toml') || path.endsWith('.lock')
-                ? 'ini'
-                : path.endsWith('.md')
-                  ? 'plaintext'
-                  : 'cpp',
-        monaco.Uri.file('/' + pane + '/' + path),
-      )
-      models.current.set(path, model)
-      if (!locked)
-        model.onDidChangeContent(() => {
-          if (!syncing.current) edit.current(path, model!.getValue())
-        })
-    }
+    const model = modelFor(path)
     editor.setModel(model)
     editor.updateOptions({ readOnly: locked })
     const saved = states.current.get(path)
     if (saved) editor.restoreViewState(saved)
+    const at = editor.getPosition()
+    if (at) onCursor('Ln ' + at.lineNumber + ', Col ' + at.column)
     if (document.activeElement === document.body) editor.focus()
     return () => {
       const s = editor.saveViewState()
@@ -207,14 +163,21 @@ export default function Editor({
         'weirdo',
         problems
           .filter((p) => p.path === file)
-          .map((p) => ({
-            severity: monaco.MarkerSeverity.Error,
-            message: p.message,
-            startLineNumber: p.line,
-            startColumn: p.column,
-            endLineNumber: p.line,
-            endColumn: p.column + 1,
-          })),
+          .map((p) => {
+            const at = model.validatePosition({ lineNumber: p.line, column: p.column })
+            const word = model.getWordAtPosition(at)
+            return {
+              severity:
+                p.severity === 'warning'
+                  ? monaco.MarkerSeverity.Warning
+                  : monaco.MarkerSeverity.Error,
+              message: p.message,
+              startLineNumber: at.lineNumber,
+              startColumn: word?.startColumn ?? at.column,
+              endLineNumber: at.lineNumber,
+              endColumn: word?.endColumn ?? at.column + 1,
+            }
+          }),
       )
   }, [problems, path])
   useEffect(() => {

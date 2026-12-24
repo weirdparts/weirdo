@@ -2,35 +2,34 @@ import { DesktopLink, desktopAvailable, supportedOnWindows } from './DesktopLink
 import Updates from './desktop/Updates'
 import { desktop, command, openDocs, menuActions, type BoardInfo } from './desktop/bridge'
 import { desktopProject, refreshDesktop, DiskConflict } from './workspace'
-import { request } from './api'
-import { ColorModeSelect, modeNames, useColorMode } from './ColorMode'
-import { colorModes, type ColorMode } from '../colorMode'
+import { modeNames, useColorMode } from './ColorMode'
+import { colorModes } from '../colorMode'
 import { useMemo, useEffect, useLayoutEffect, useRef, useState, lazy, Suspense } from 'react'
 import Assistant from './Assistant'
 import { synthesize } from './synthesize'
 import { packs } from './packs'
 import { useNavigate } from '@tanstack/react-router'
-import { useQuery } from '@tanstack/react-query'
 import {
+  ArrowRight,
   BookOpen,
   GitBranch,
+  GitCompareArrows,
   Bot,
-  Settings,
-  Check,
+  Settings as SettingsIcon,
   ChevronDown,
   ChevronRight,
   ChevronUp,
   CircleAlert,
   CircleCheck,
   CodeXml,
+  Columns2,
+  Copy,
   Download,
   Files,
-  Folder,
   FolderOpen,
   HardDrive,
   LoaderCircle,
   LockKeyhole,
-  Monitor,
   PanelLeft,
   PanelBottom,
   Search as SearchIcon,
@@ -38,16 +37,17 @@ import {
   FolderPlus,
   CircleX,
   Play,
-  Plus,
-  Save,
   Square,
   SquareTerminal,
   Trash2,
+  TriangleAlert,
   Usb,
   X,
 } from 'lucide-react'
 import { validateConfig, type ImageRequest } from './cli'
 import { Compiler, diagnose, type Build, type Diagnostic } from './build'
+import { diagnosticReader } from './diagnostics'
+import { pendingChanges } from './changes'
 import {
   changed,
   checkpoints,
@@ -55,7 +55,6 @@ import {
   create,
   download,
   exportZip,
-  recent,
   saveFolder,
   store,
   validFile,
@@ -67,20 +66,33 @@ import {
 import { starterBoards, available, resolveBoard, runtimes, type Target } from './boards'
 import Pinout from './Pinout'
 import { symbols } from './symbols'
-import Explorer, { FileIcon, dirty, nameOf } from './Explorer'
+import type { Comparison } from './Diff'
+import { RenameProject } from './Dialog'
+import Explorer, { FileIcon, dirty, nameOf, type Editing } from './Explorer'
+import History from './History'
 import NewProject, { type Starter } from './NewProject'
-import QuickOpen, { mod, type Command, type Location } from './QuickOpen'
+import Problems from './Problems'
+import ProjectMenu from './ProjectMenu'
+import QuickOpen, { type Command, type Location } from './QuickOpen'
 import Search from './Search'
+import Settings from './Settings'
+import Shortcuts from './Shortcuts'
 import Splitter from './Splitter'
+import { mac, shortcut } from './keys'
+import { languageOf } from './language'
+import { clearActions, clearErrors, notify, notifyError } from './toasts'
 import { useEditors } from './useEditors'
+import { usePreference } from './usePreference'
 import Device, { canProgram, type DeviceHandle } from './Device'
 import type { Actions, ConsoleIO } from './shell'
 const Git = lazy(() => import('./Git'))
 const Editor = lazy(() => import('./Editor'))
+const Diff = lazy(() => import('./Diff'))
 const Conflict = lazy(() => import('./desktop/Conflict'))
 const Shell = lazy(() => import('./Terminal'))
 type Panel = 'Output' | 'Problems' | 'Terminal' | 'Serial'
 const panels: Panel[] = ['Output', 'Problems', 'Terminal', 'Serial']
+type View = 'explorer' | 'search' | 'git' | 'assistant' | 'settings' | 'pins' | 'history'
 function savedStatus(ws: Workspace) {
   if (ws.native) return 'Saved to ' + ws.native.root
   return ws.folder && !changed(ws) ? 'Saved to ' + ws.folder.name : 'Saved in browser'
@@ -123,61 +135,30 @@ export default function Studio({ initial }: { initial: Workspace }) {
   }
   const [starter, setStarter] = useState<Starter>()
   const [settingUp, setSettingUp] = useState(false)
-  const [rename, setRename] = useState<string>()
+  const [editing, setEditing] = useState<Editing>()
+  const [renaming, setRenaming] = useState(false)
+  const [shortcuts, setShortcuts] = useState(false)
   const [split, setSplit] = useState<string>()
   const [paired, setPaired] = useState(false)
-  const [assistant, setAssistant] = useState(false)
-  function assistants() {
-    sidebar(false)
-    setAssistant(true)
-  }
-  const [sourceControl, setSourceControl] = useState(location.hash === '#github')
-  const [settingsMessage, setSettingsMessage] = useState('')
-  const [syncing, setSyncing] = useState(false)
-  async function syncSettings(save: boolean) {
-    setSyncing(true)
-    try {
-      const value = await request<{ colorMode: ColorMode; font: number; binding: string } | null>(
-        '/api/v1/preferences',
-        save ? { colorMode: mode, font, binding } : undefined,
-        save ? 'PUT' : 'GET',
-      )
-      if (!value) return setSettingsMessage('No settings saved to this account yet.')
-      if (!save) {
-        setFont(value.font)
-        setMode(value.colorMode)
-        setBinding(value.binding)
-        localStorage.setItem('weirdo:font', String(value.font))
-        localStorage.setItem('weirdo:build', value.binding)
-      }
-      setSettingsMessage(save ? 'Saved to your account.' : 'Applied account settings.')
-    } catch (e) {
-      setSettingsMessage((e as Error).message)
-    } finally {
-      setSyncing(false)
-    }
-  }
-  const [settings, setSettings] = useState(false)
-  const [font, setFont] = useState(() => Number(localStorage.getItem('weirdo:font')) || 14)
-  const [binding, setBinding] = useState(() => localStorage.getItem('weirdo:build') || 'b')
-  function preferences() {
-    sidebar(false)
-    setSettings(true)
-  }
-  const [showPins, setShowPins] = useState(false)
+  const [view, setView] = useState<View>(location.hash === '#github' ? 'git' : 'explorer')
+  const [comparison, setComparison] = useState<Comparison>()
+  const [comparing, setComparing] = useState(false)
+  const [font, setFont] = usePreference<number>('font', 14)
+  const [wrap, setWrap] = usePreference<boolean>('wrap', false)
+  const [minimap, setMinimap] = usePreference<boolean>('minimap', false)
+  const [binding, setBinding] = usePreference<string>('build', 'b')
   const definitions = useMemo(() => symbols(ws.files), [ws.files])
-  const [historyOpen, setHistoryOpen] = useState(false)
-  const { mode, dark, setMode } = useColorMode()
-  const [adding, setAdding] = useState(false)
+  const { dark, setMode } = useColorMode()
   const dragging = useRef<string | undefined>(undefined)
   const [quick, setQuick] = useState<string>()
-  const [search, setSearch] = useState(false)
   const [normalPanel, setNormalPanel] = useState(true)
   const [setupPanel, setSetupPanel] = useState(false)
   const panelOpen = settingUp ? setupPanel : normalPanel
   const setPanelOpen = settingUp ? setSetupPanel : setNormalPanel
   const editor = useRef<{ focus: () => void }>(null)
-  const [focus, setFocus] = useState<'editor' | 'project' | 'search' | 'explorer' | 'restore'>()
+  const [focus, setFocus] = useState<
+    'editor' | 'project' | 'search' | 'explorer' | 'view' | 'restore'
+  >()
   useLayoutEffect(() => {
     if (!focus) return
     if (focus === 'search') searchPane.current?.querySelector('input')?.select()
@@ -186,7 +167,14 @@ export default function Studio({ initial }: { initial: Workspace }) {
         document.querySelector<HTMLElement>('.tree .chosen') ??
         document.querySelector<HTMLElement>('.tree button')
       )?.focus()
-    else if (focus === 'project')
+    else if (focus === 'view') {
+      if (document.activeElement === document.body)
+        searchPane.current?.parentElement
+          ?.querySelector<HTMLElement>(
+            '.side-view:not([hidden]) :is(input, select, button, summary, a)',
+          )
+          ?.focus()
+    } else if (focus === 'project')
       document.querySelector<HTMLInputElement>('.new-project input')?.select()
     else if (focus === 'restore' && previousFocus.current?.isConnected)
       previousFocus.current.focus()
@@ -199,16 +187,18 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const searchPane = useRef<HTMLDivElement>(null)
   const activeTab = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    document.title = ws.name + ' · ' + boardName + ' · Weirdo'
+    const title = ws.name + ' · ' + boardName + ' · Weirdo'
+    document.title = title
+    if (desktop) void command('window_title', { title })
   }, [ws.name, boardName])
   const current = useRef(initial)
   const editors = useEditors(ws, main)
   const { path, tabs, preview } = editors
-  const activeFile = settingUp || !tabs.length ? undefined : path
+  const activeFile = settingUp || comparing || !tabs.length ? undefined : path
   useEffect(() => {
     activeTab.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [activeFile, settingUp, tabs])
-  const [side, setSide] = useState(innerWidth > 760 || sourceControl)
+  }, [activeFile, settingUp, comparing, tabs])
+  const [side, setSide] = useState(innerWidth > 760 || view === 'git')
   const sideToggle = useRef<HTMLButtonElement>(null)
   const activity = useRef<HTMLElement>(null)
   useLayoutEffect(() => {
@@ -227,7 +217,6 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [terminalFocus, setTerminalFocus] = useState(0)
   const [started, setStarted] = useState(false)
   const [status, setStatus] = useState(() => savedStatus(initial))
-  const [error, setError] = useState('')
   const [cursor, setCursor] = useState('Ln 1, Col 1')
   const [lines, setLines] = useState<string[]>([])
   const [result, setResult] = useState<Build>()
@@ -254,12 +243,9 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const saveError = useRef(false)
   const device = useRef<DeviceHandle>(null)
   const output = useRef<HTMLDivElement>(null)
-  const projects = useQuery({
-    queryKey: ['projects'],
-    queryFn: recent,
-    enabled: menu,
-    retry: false,
-  })
+  const pending = useMemo(() => pendingChanges(ws), [ws.git, ws.files])
+  const errorCount = problems.filter((p) => p.severity !== 'warning').length
+  const warningCount = problems.length - errorCount
   const live = () => compiled.current === current.current.files
   function persist(next: Workspace) {
     const updated = { ...next, saved: Date.now(), revision: current.current.revision + 1 }
@@ -285,7 +271,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           setWs(current.current)
         }
         setStatus('Unsaved')
-        setError(String(e))
+        notifyError(e)
       })
   }
   function edit(file: string, text: string) {
@@ -358,6 +344,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         })
         editors.select(file, asPreview)
         setSettingUp(false)
+        setComparing(false)
         setExpanded(false)
         setFocus('editor')
       })
@@ -365,6 +352,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     if (!Object.hasOwn(current.current.files, file)) return
     setSettingUp(false)
+    setComparing(false)
     setExpanded(false)
     editors.select(file, asPreview)
     if (innerWidth <= 760) setSide(false)
@@ -384,6 +372,19 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const next = tabs[(tabs.indexOf(path) + direction + tabs.length) % tabs.length]
     open(next, true)
   }
+  function compare(value: Comparison) {
+    setComparison(value)
+    setComparing(true)
+    setSettingUp(false)
+    setExpanded(false)
+    if (innerWidth <= 760) setSide(false)
+  }
+  function closeCompare() {
+    setComparison(undefined)
+    if (!comparing) return
+    setComparing(false)
+    if (tabs.length) setFocus('editor')
+  }
   function closeSetup() {
     setStarter(undefined)
     setSettingUp(false)
@@ -402,15 +403,14 @@ export default function Studio({ initial }: { initial: Workspace }) {
     if (panelOpen) setFocus(settingUp ? 'project' : 'editor')
     setPanelOpen(!panelOpen)
   }
-  function sidebar(find: boolean) {
+  function reveal(next: View) {
     setSide(true)
-    setHistoryOpen(false)
-    setShowPins(false)
-    setSettings(false)
-    setAssistant(false)
-    setSourceControl(false)
-    setSearch(find)
-    setFocus(find ? 'search' : 'explorer')
+    setView(next)
+    setFocus(next === 'search' || next === 'explorer' ? next : 'view')
+  }
+  function toggleView(next: View) {
+    if (side && view === next) setSide(false)
+    else reveal(next)
   }
   function log(line: string) {
     setLines((old) => [...old.slice(-499), line])
@@ -436,7 +436,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setRunning(true)
     setLines([])
 
-    const errors: Diagnostic[] = []
+    const reader = diagnosticReader(diagnose)
     try {
       if (desktop) await ready()
       if (prepareOnly) {
@@ -450,7 +450,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       const artifact = await compiler.build(
         snapshot,
         (line) => {
-          errors.push(...diagnose(line))
+          reader.read(line)
           report(line)
         },
         external,
@@ -483,6 +483,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       }
       compiled.current = accepted
       setResult(artifact)
+      setCompilerErrors(reader.found)
       report(
         '✓ Verified ' +
           artifact.image.byteLength.toLocaleString('en-US') +
@@ -497,7 +498,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       return artifact
     } catch (e) {
       report('Build stopped · ' + (e as Error).message)
-      if (!prepareOnly && files === current.current.files) setCompilerErrors(errors)
+      if (!prepareOnly && files === current.current.files) setCompilerErrors(reader.found)
     } finally {
       io?.signal.removeEventListener('abort', cancel)
       setRunning(false)
@@ -505,11 +506,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
   }
   async function attempt(fn: () => Promise<void>) {
     setMenu(false)
-    setError('')
+    clearErrors()
     try {
       await fn()
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setError((e as Error).message)
+      if ((e as Error).name !== 'AbortError') notifyError(e)
     }
   }
   async function go(project: Workspace) {
@@ -547,7 +548,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         setConfig(validateConfig(resolveBoard(next), next.files))
         persist(next)
       } catch (e) {
-        if (!disposed) setError(String(e))
+        if (!disposed) notifyError(e)
       }
     }
     const timer = setInterval(refresh, 1800)
@@ -579,6 +580,18 @@ export default function Studio({ initial }: { initial: Workspace }) {
     await saveFolder(snapshot, dir)
     persist({ ...current.current, folder: dir, baseline: snapshot.files })
     log('Saved to ' + dir.name)
+    notify('Saved to ' + dir.name)
+  }
+  async function saveDraft() {
+    if (desktop || current.current.folder) return save()
+    await last.current
+    if (saveError.current) throw Error('Export the draft before closing this tab.')
+    notify(
+      'Draft saved in this browser.',
+      folderAccess
+        ? { label: 'Save in new folder', run: () => void attempt(save) }
+        : { label: 'Export ZIP', run: () => void attempt(() => exportZip(current.current)) },
+    )
   }
   function newProject(target: Target = board.id, selection: Starter['runtime'] = 'arduino') {
     setMenu(false)
@@ -586,47 +599,80 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const choices = available(id)
     setStarter({ target: id, runtime: choices.includes(selection) ? selection : choices[0] })
     setSettingUp(true)
+    setComparing(false)
     if (innerWidth <= 760) setSide(false)
     setExpanded(false)
     setSetupPanel(false)
     setFocus('project')
   }
-  const canManage = !!activeFile && activeFile.startsWith('src/') && path !== main
+  const editable = (file: string) =>
+    file.startsWith('src/') && file !== main && Object.hasOwn(ws.files, file)
+  const taken = (file: string) =>
+    [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})].some(
+      (k) => k.toLowerCase() === file.toLowerCase(),
+    )
   function moveFile(file: string, to: string) {
     if (file === to) return
     if (file === main) throw Error('Keep the project entry point.')
     if (!Object.hasOwn(ws.files, file) || !validFile(board.runtime, to) || !to.startsWith('src/'))
-      throw Error('Invalid source path.')
-    if (Object.keys(ws.files).some((k) => k.toLowerCase() === to.toLowerCase()))
+      throw Error('Use a name such as ' + runtime.example + '.')
+    if (taken(to) && to.toLowerCase() !== file.toLowerCase())
       throw Error('That filename already exists.')
     update({ [to]: ws.files[file] }, [file])
     open(to)
   }
-  function newFile() {
-    setRename(undefined)
-    setHistoryOpen(false)
-    setShowPins(false)
-    setSettings(false)
-    setAssistant(false)
-    setSourceControl(false)
-    setMenu(false)
-    setSide(true)
-    setSearch(false)
-    setAdding(true)
-  }
-  function createFile(name: string) {
-    const file = (name.startsWith('libraries/') ? '' : 'src/') + name
-    if (rename) {
-      moveFile(rename, file)
-      setAdding(false)
-      setRename(undefined)
-      return
+  function removeFile(file: string) {
+    const text = ws.files[file]
+    try {
+      update({}, [file])
+    } catch (e) {
+      return notifyError(e)
     }
-    if (Object.keys(ws.files).some((p) => p.toLowerCase() === file.toLowerCase()))
-      throw Error('That filename already exists.')
+    notify('Deleted ' + file, {
+      label: 'Undo',
+      run: () => {
+        if (Object.hasOwn(current.current.files, file)) return
+        update({ [file]: text })
+        open(file)
+      },
+    })
+  }
+  function duplicateFile(file: string) {
+    const dot = file.lastIndexOf('.')
+    const copy = (n: number) => file.slice(0, dot) + '_copy' + (n > 1 ? n : '') + file.slice(dot)
+    let n = 1
+    while (taken(copy(n))) n++
+    try {
+      update({ [copy(n)]: ws.files[file] })
+      open(copy(n))
+    } catch (e) {
+      notifyError(e)
+    }
+  }
+  function openSide(file: string) {
+    if (!activeFile || !Object.hasOwn(ws.files, file)) open(file)
+    if (Object.hasOwn(ws.files, file)) setSplit(file)
+  }
+  function editName(state?: Editing) {
+    if (state) {
+      setMenu(false)
+      setSide(true)
+      setView('explorer')
+    }
+    setEditing(state)
+  }
+  const newFile = () => editName({ dir: 'src' })
+  function submitName(name: string) {
+    if (!editing) return
+    if ('rename' in editing) {
+      moveFile(editing.rename, editing.rename.split('/').slice(0, -1).join('/') + '/' + name)
+      return setEditing(undefined)
+    }
+    const file = (name.startsWith('libraries/') ? '' : editing.dir + '/') + name
+    if (taken(file)) throw Error('That filename already exists.')
     if (!validFile(board.runtime, file)) throw Error('Use a name such as ' + runtime.example + '.')
     edit(file, '')
-    setAdding(false)
+    setEditing(undefined)
     open(file)
   }
   const actions: Actions = {
@@ -635,6 +681,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     // A shell command reveals the file without moving the prompt into Monaco.
     open(file) {
       setSettingUp(false)
+      setComparing(false)
       setNormalPanel(true)
       setExpanded(false)
       editors.select(file)
@@ -675,6 +722,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setQuick(undefined)
     if (restore) setFocus('restore')
   }
+  function closeCurrent() {
+    if (comparing) closeCompare()
+    else if (settingUp) closeSetup()
+    else close(path)
+  }
   function nextProblem(direction: number) {
     if (!problems.length) return show('Problems')
     const i = problems.findIndex(
@@ -691,98 +743,66 @@ export default function Studio({ initial }: { initial: Workspace }) {
       ],
     )
   }
+  const revealFolder = () => void attempt(() => command<void>('reveal_project', { id: ws.id }))
   const commands: Command[] = [
+    { label: 'File: Go to File', keys: shortcut('Mod+P'), run: () => picker() },
+    { label: 'File: New Source File', keys: shortcut('Mod+Alt+N'), run: newFile },
     {
-      label: 'FPGA: Synthesize Verilog',
-      disabled: board.id !== 'diretta' || !hasCircuit || running || busy,
-      run: () => void synth(),
+      label: 'File: New Project',
+      keys: desktop ? shortcut('Mod+Shift+N') : undefined,
+      run: () => newProject(),
+      disabled: busy || running,
     },
-    { label: 'Preferences: Open Settings', run: preferences },
-    { label: 'View: Assistant (MCP)', run: assistants },
-    {
-      label: 'View: Source Control',
-      run: () => {
-        sidebar(false)
-        setSourceControl(true)
-      },
-    },
-    {
-      label: 'View: Board Pinout',
-      run: () => {
-        sidebar(false)
-        setShowPins(true)
-      },
-    },
-    { label: 'Go to Symbol', run: () => picker('>Symbol ') },
-    ...definitions.map((def) => ({
-      label: 'Symbol ' + def.name + ' · ' + def.path + ':' + def.line,
-      run: () => jumpTo(def),
-    })),
-    {
-      label: 'File: Rename Source File',
-      disabled: !canManage,
-      run: () => {
-        newFile()
-        setRename(path)
-      },
-    },
-    { label: 'File: Delete Source File', disabled: !canManage, run: () => update({}, [path]) },
-    {
-      label: 'File: Local History',
-      run: () => {
-        sidebar(false)
-        setHistoryOpen(true)
-      },
-    },
-    ...colorModes.map((value) => ({
-      label: 'View: Color Mode — ' + modeNames[value],
-      run: () => setMode(value),
-    })),
-    {
-      label: 'View: Toggle Split Editor',
-      disabled: !activeFile,
-      run: () => setSplit(split ? undefined : path),
-    },
-    { label: 'File: Go to File', keys: mod + 'P', run: () => picker() },
-    { label: 'File: New Source File', keys: mod + 'Alt+N', run: newFile },
-    { label: 'File: New Project', run: () => newProject(), disabled: busy || running },
     {
       label: 'File: Open Folder',
+      keys: desktop ? shortcut('Mod+O') : undefined,
       run: () => void attempt(folder),
       disabled: !folderAccess || busy || running,
     },
     {
-      label: desktop ? 'File: Save' : 'File: Save to Folder',
-      run: () => void attempt(save),
-      disabled: !folderAccess,
+      label: desktop || ws.folder || !folderAccess ? 'File: Save' : 'File: Save in New Folder',
+      keys: desktop || ws.folder || !folderAccess ? shortcut('Mod+S') : undefined,
+      run: () => void attempt(folderAccess ? save : saveDraft),
     },
     { label: 'File: Export ZIP', run: () => void attempt(() => exportZip(ws)) },
     {
+      label: 'File: Rename Source File',
+      disabled: !activeFile || !editable(path),
+      run: () => editName({ rename: path }),
+    },
+    {
+      label: 'File: Duplicate Source File',
+      disabled: !activeFile?.startsWith('src/'),
+      run: () => duplicateFile(path),
+    },
+    {
+      label: 'File: Delete Source File',
+      disabled: !activeFile || !editable(path),
+      run: () => removeFile(path),
+    },
+    { label: 'File: Local History', run: () => reveal('history') },
+    ...(desktop
+      ? [{ label: 'File: Reveal Project Folder', run: revealFolder }]
+      : [{ label: 'File: Rename Project', run: () => setRenaming(true) }]),
+    { label: 'File: Show Welcome', run: welcome, disabled: busy || running },
+    {
       label: 'File: Close Editor',
-      run: () => (settingUp ? closeSetup() : close(path)),
-      disabled: !activeFile && !settingUp,
+      keys: desktop ? shortcut('Mod+W') : undefined,
+      run: closeCurrent,
+      disabled: !activeFile && !settingUp && !comparing,
     },
     {
-      label: 'View: Reopen Closed Editor',
-      run: () => open(editors.lastClosed),
-      disabled: !editors.lastClosed,
+      label: 'Go to Line',
+      keys: shortcut('Ctrl+G'),
+      run: () => picker(':'),
+      disabled: !activeFile,
     },
-    { label: 'View: Next Editor', run: () => neighbor(1), disabled: tabs.length < 2 },
-    { label: 'View: Previous Editor', run: () => neighbor(-1), disabled: tabs.length < 2 },
     {
-      label: 'View: Keep Editor Open',
-      run: () => editors.pin(path),
-      disabled: !activeFile || preview !== path,
+      label: 'Go to Symbol',
+      keys: shortcut('Mod+Shift+O'),
+      run: () => picker('@'),
+      disabled: !definitions.length,
     },
-    { label: 'Go to Line', keys: 'Ctrl+G', run: () => picker(':'), disabled: !activeFile },
-    { label: 'View: Show Explorer', keys: mod + 'Shift+E', run: () => sidebar(false) },
-    { label: 'Search: Find in Files', keys: mod + 'Shift+F', run: () => sidebar(true) },
-    { label: 'View: Toggle Side Bar', keys: mod + 'B', run: () => setSide(!side) },
-    { label: 'View: Toggle Panel', keys: mod + 'J', run: togglePanel },
-    { label: 'View: Show Terminal', keys: 'Ctrl+`', run: () => show('Terminal') },
-    { label: 'View: Show Problems', keys: mod + 'Shift+M', run: () => show('Problems') },
-    { label: 'View: Show Output', run: () => show('Output') },
-    { label: 'View: Show Serial', run: () => show('Serial') },
     {
       label: 'Go to Next Problem',
       keys: 'F8',
@@ -790,13 +810,58 @@ export default function Studio({ initial }: { initial: Workspace }) {
       disabled: !problems.length,
     },
     {
-      label: 'Weirdo: Choose Board and Runtime',
-      run: () => newProject(board.id, board.runtime),
-      disabled: busy || running,
+      label: 'Go to Previous Problem',
+      keys: shortcut('Shift+F8'),
+      run: () => nextProblem(-1),
+      disabled: !problems.length,
+    },
+    { label: 'Search: Find in Files', keys: shortcut('Mod+Shift+F'), run: () => reveal('search') },
+    { label: 'View: Show Explorer', keys: shortcut('Mod+Shift+E'), run: () => reveal('explorer') },
+    { label: 'View: Source Control', keys: shortcut('Ctrl+Shift+G'), run: () => reveal('git') },
+    { label: 'View: Assistant (MCP)', run: () => reveal('assistant') },
+    { label: 'View: Board Pinout', run: () => reveal('pins'), disabled: !!custom },
+    { label: 'View: Toggle Side Bar', keys: shortcut('Mod+B'), run: () => setSide(!side) },
+    { label: 'View: Toggle Panel', keys: shortcut('Mod+J'), run: togglePanel },
+    { label: 'View: Show Terminal', keys: shortcut('Ctrl+`'), run: () => show('Terminal') },
+    { label: 'View: Show Problems', keys: shortcut('Mod+Shift+M'), run: () => show('Problems') },
+    { label: 'View: Show Output', run: () => show('Output') },
+    { label: 'View: Show Serial', run: () => show('Serial') },
+    {
+      label: 'View: Toggle Split Editor',
+      keys: shortcut('Mod+\\'),
+      disabled: !activeFile,
+      run: () => setSplit(split ? undefined : path),
+    },
+    { label: 'View: Toggle Word Wrap', keys: shortcut('Alt+Z'), run: () => setWrap(!wrap) },
+    {
+      label: 'View: Next Editor',
+      keys: shortcut('Mod+Shift+]'),
+      run: () => neighbor(1),
+      disabled: tabs.length < 2,
     },
     {
+      label: 'View: Previous Editor',
+      keys: shortcut('Mod+Shift+['),
+      run: () => neighbor(-1),
+      disabled: tabs.length < 2,
+    },
+    {
+      label: 'View: Reopen Closed Editor',
+      run: () => open(editors.lastClosed),
+      disabled: !editors.lastClosed,
+    },
+    {
+      label: 'View: Keep Editor Open',
+      run: () => editors.pin(path),
+      disabled: !activeFile || preview !== path,
+    },
+    ...colorModes.map((value) => ({
+      label: 'View: Color Mode: ' + modeNames[value],
+      run: () => setMode(value),
+    })),
+    {
       label: 'Weirdo: Build Project',
-      keys: mod + 'Shift+' + binding.toUpperCase(),
+      keys: shortcut('Mod+Shift+' + binding.toUpperCase()),
       run: () => void build(),
       disabled: running || busy || settingUp,
     },
@@ -807,16 +872,33 @@ export default function Studio({ initial }: { initial: Workspace }) {
     },
     {
       label: 'Weirdo: Review Upload',
+      keys: desktop ? shortcut('Mod+Shift+U') : undefined,
       run: () => device.current?.review(),
       disabled: busy || running || settingUp || !result || !live(),
     },
+    {
+      label: 'Weirdo: Choose Board and Runtime',
+      run: () => newProject(board.id, board.runtime),
+      disabled: busy || running,
+    },
+    {
+      label: 'FPGA: Synthesize Verilog',
+      disabled: board.id !== 'diretta' || !hasCircuit || running || busy,
+      run: () => void synth(),
+    },
+    {
+      label: 'Preferences: Open Settings',
+      keys: shortcut('Mod+,'),
+      run: () => reveal('settings'),
+    },
+    { label: 'Help: Keyboard Shortcuts', run: () => setShortcuts(true) },
+    { label: 'Help: Show All Commands', keys: shortcut('Mod+Shift+P'), run: () => picker('>') },
   ]
   useEffect(() => {
     if (!desktop) return
     return menuActions((name) => {
       if (name === 'palette') return picker('>')
-      if (name === 'reveal')
-        return void attempt(() => command<void>('reveal_project', { id: ws.id }))
+      if (name === 'reveal') return revealFolder()
       if (name === 'install')
         return void attempt(async () => {
           show('Output')
@@ -832,6 +914,20 @@ export default function Studio({ initial }: { initial: Workspace }) {
         serial: 'View: Show Serial',
         problems: 'View: Show Problems',
         terminal: 'View: Show Terminal',
+        output: 'View: Show Output',
+        settings: 'Preferences: Open Settings',
+        shortcuts: 'Help: Keyboard Shortcuts',
+        close: 'File: Close Editor',
+        export: 'File: Export ZIP',
+        welcome: 'File: Show Welcome',
+        explorer: 'View: Show Explorer',
+        search: 'Search: Find in Files',
+        source: 'View: Source Control',
+        assistant: 'View: Assistant (MCP)',
+        history: 'File: Local History',
+        pinout: 'View: Board Pinout',
+        sidebar: 'View: Toggle Side Bar',
+        panel: 'View: Toggle Panel',
       }
       const action = commands.find((c) => c.label === labels[name])
       if (action && !action.disabled) action.run()
@@ -846,17 +942,17 @@ export default function Studio({ initial }: { initial: Workspace }) {
   }
   const key = useRef<(e: KeyboardEvent) => void>(() => {})
   key.current = (e) => {
-    if (e.isComposing) return
+    if (e.isComposing || document.querySelector('dialog[open], .context-menu')) return
     const k = e.key.toLowerCase()
     if (k === 'escape' && quick === undefined) {
       setMenu(false)
-      setError('')
-      if (side && innerWidth <= 760 && !menu && !adding && !rename && !e.defaultPrevented) {
+      clearErrors()
+      if (side && innerWidth <= 760 && !menu && !editing && !e.defaultPrevented) {
         closeSidebar()
         return
       }
       if (settingUp && (e.target as HTMLElement)?.closest?.('.new-project')) closeSetup()
-      if (adding) setFocus('editor')
+      if (editing) setFocus('editor')
       return
     }
     const command = e.ctrlKey || e.metaKey
@@ -869,17 +965,19 @@ export default function Studio({ initial }: { initial: Workspace }) {
     else if (e.ctrlKey && e.code === 'Backquote') {
       if (panelOpen && panel === 'Terminal' && inTerminal) togglePanel()
       else show('Terminal')
-    } else if (!command) return
-    else if (k === 's' && !e.altKey) {
-      if (desktop || current.current.folder) void attempt(save)
-    } else if (k === 'n' && e.altKey) newFile()
+    } else if (e.altKey && !command && !shift && e.code === 'KeyZ' && !inTerminal) setWrap(!wrap)
+    else if (!command) return
+    else if (k === 's' && !e.altKey && !shift) void attempt(saveDraft)
+    else if (e.code === 'KeyN' && e.altKey) newFile()
     else if ((k === binding && shift) || (k === 'enter' && !shift && !e.altKey)) void build()
-    else if (k === ',') preferences()
-    else if (k === 'o' && shift) picker('>Symbol ')
+    else if (k === ',') reveal('settings')
+    else if (k === 'o' && shift) picker('@')
     else if (k === 'j' && !shift) togglePanel()
     else if (k === 'b' && !e.altKey && !shift) setSide(!side)
-    else if (k === 'e' && shift) sidebar(false)
-    else if (k === 'f' && shift) sidebar(true)
+    else if (k === 'e' && shift) reveal('explorer')
+    else if (k === 'f' && shift) reveal('search')
+    else if (k === 'g' && shift && e.ctrlKey) reveal('git')
+    else if (k === '\\' && !shift && activeFile) setSplit(split ? undefined : path)
     else if (k === 'm' && shift) show('Problems')
     else if (k === 'g' && e.ctrlKey && activeFile) picker(':')
     else if (shift && (e.code === 'BracketLeft' || e.code === 'BracketRight'))
@@ -911,6 +1009,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       window.removeEventListener('focusin', outside)
       synthesis.current?.abort()
       compiler.cancel()
+      clearActions()
     }
   }, [])
   useEffect(() => {
@@ -946,83 +1045,21 @@ export default function Studio({ initial }: { initial: Workspace }) {
             <ChevronDown size={14} />
           </button>
           {menu && (
-            <>
-              <div className="menu">
-                {starterBoards.map((b) => (
-                  <button key={b.id} onClick={() => newProject(b.id)}>
-                    <Plus /> New {b.name} project
-                  </button>
-                ))}
-                {folderAccess && (
-                  <button onClick={() => attempt(folder)}>
-                    <FolderOpen /> Open folder
-                  </button>
-                )}
-                {folderAccess && (
-                  <button onClick={() => attempt(save)}>
-                    <Save />{' '}
-                    {desktop ? 'Save' : ws.folder ? 'Save to folder' : 'Save in new folder'}
-                  </button>
-                )}
-                {desktop && (
-                  <button
-                    onClick={() => attempt(() => command<void>('reveal_project', { id: ws.id }))}
-                  >
-                    <Folder /> Reveal project folder
-                  </button>
-                )}
-                <button onClick={() => attempt(() => exportZip(ws))}>
-                  <Download /> Export ZIP
-                </button>
-                {desktopAvailable && (
-                  <details className="desktop-transfer">
-                    <summary>
-                      <Monitor size={16} /> Continue on desktop <ChevronDown size={14} />
-                    </summary>
-                    <div>
-                      <DesktopLink />
-                      {!supportedOnWindows(board.id, board.runtime) && (
-                        <p>
-                          On Windows, keep building this project in the browser. The desktop app can
-                          build it on macOS or Linux.
-                        </p>
-                      )}
-                      {ws.folder ? (
-                        <p>
-                          {changed(ws) && (
-                            <>
-                              First select <strong>Save to folder</strong>.{' '}
-                            </>
-                          )}
-                          In the Weirdo desktop app, select <strong>Open folder</strong> and choose{' '}
-                          {ws.folder.name}.
-                        </p>
-                      ) : (
-                        <p>
-                          Select <strong>Export ZIP</strong> above, then{' '}
-                          <strong>Import project ZIP</strong> in the Weirdo desktop app. Your
-                          browser draft stays here.
-                        </p>
-                      )}
-                    </div>
-                  </details>
-                )}
-                <button disabled={busy || running} onClick={welcome}>
-                  Welcome
-                </button>
-                <h3>Recent projects</h3>
-                {projects.data?.map((p) => (
-                  <button key={p.id} onClick={() => attempt(() => go(p))}>
-                    {p.id === ws.id ? <Check /> : <Folder />}
-                    {p.name}
-                    <small>
-                      {resolveBoard(p).name} · {runtimes[resolveBoard(p).runtime].label}{' '}
-                      {p.folder && <HardDrive />}
-                    </small>
-                  </button>
-                ))}
-              </div>
-            </>
+            <ProjectMenu
+              ws={ws}
+              busy={busy || running}
+              create={(target) => newProject(target)}
+              openFolder={folderAccess ? () => void attempt(folder) : undefined}
+              save={folderAccess ? () => void attempt(save) : undefined}
+              rename={() => {
+                setMenu(false)
+                setRenaming(true)
+              }}
+              reveal={revealFolder}
+              exportProject={() => void attempt(() => exportZip(ws))}
+              welcome={welcome}
+              go={(p) => void attempt(() => go(p))}
+            />
           )}
         </div>
         <div className="grow" />
@@ -1035,7 +1072,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         >
           <SearchIcon size={15} />
           <span>Go to file</span>
-          <kbd>{mod}P</kbd>
+          <kbd>{shortcut('Mod+P')}</kbd>
         </button>
         {quick !== undefined && (
           <QuickOpen
@@ -1044,6 +1081,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             files={[...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})]}
             current={activeFile}
             commands={commands}
+            symbols={definitions}
             open={open}
             go={jumpTo}
             close={closePicker}
@@ -1053,7 +1091,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         <button
           className="layout-icon"
           aria-pressed={side}
-          title={'Toggle side bar (' + mod + 'B)'}
+          title={'Toggle side bar (' + shortcut('Mod+B') + ')'}
           onClick={() => setSide(!side)}
         >
           <PanelLeft size={16} />
@@ -1061,7 +1099,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         <button
           className="layout-icon"
           aria-pressed={panelOpen}
-          title={'Toggle panel (' + mod + 'J)'}
+          title={'Toggle panel (' + shortcut('Mod+J') + ')'}
           onClick={togglePanel}
         >
           <PanelBottom size={16} />
@@ -1106,7 +1144,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 ? synth()
                 : build()
           }
-          title={'Build' + ' (' + mod + 'Shift+' + binding.toUpperCase() + ')'}
+          title={'Build (' + shortcut('Mod+Shift+' + binding.toUpperCase()) + ')'}
         >
           {running ? (
             <>
@@ -1122,73 +1160,45 @@ export default function Studio({ initial }: { initial: Workspace }) {
         </button>
       </header>
       <nav ref={activity} className="activity" aria-label="Activity bar">
-        <button
-          title={'Explorer (' + mod + 'Shift+E)'}
-          aria-label="Explorer"
-          aria-pressed={
-            side &&
-            !search &&
-            !settings &&
-            !assistant &&
-            !sourceControl &&
-            !showPins &&
-            !historyOpen
-          }
-          onClick={() =>
-            side &&
-            !search &&
-            !settings &&
-            !assistant &&
-            !sourceControl &&
-            !showPins &&
-            !historyOpen
-              ? setSide(false)
-              : sidebar(false)
-          }
-        >
-          <Files />
-        </button>
-        <button
-          title={'Search (' + mod + 'Shift+F)'}
-          aria-label="Search"
-          aria-pressed={side && search}
-          onClick={() => (side && search ? setSide(false) : sidebar(true))}
-        >
-          <SearchIcon />
-        </button>
-        <button title="Settings" aria-pressed={settings && side} onClick={preferences}>
-          <Settings />
-        </button>
-        <button
-          title="Assistant (MCP)"
-          aria-label="Assistant (MCP)"
-          aria-pressed={assistant && side}
-          onClick={assistants}
-        >
-          <Bot />
-        </button>
-        <button
-          title="Source Control"
-          aria-label="Source Control"
-          aria-pressed={sourceControl && side}
-          onClick={() => {
-            sidebar(false)
-            setSourceControl(true)
-          }}
-        >
-          <GitBranch />
-        </button>
-        <button title="New project" disabled={busy || running} onClick={() => newProject()}>
-          <FolderPlus />
-        </button>
+        {(
+          [
+            ['explorer', 'Explorer', Files, 'Mod+Shift+E'],
+            ['search', 'Search', SearchIcon, 'Mod+Shift+F'],
+            ['git', 'Source Control', GitBranch, 'Ctrl+Shift+G'],
+            ['assistant', 'Assistant (MCP)', Bot, ''],
+          ] as const
+        ).map(([key, label, Icon, keys]) => (
+          <button
+            key={key}
+            title={label + (keys && ' (' + shortcut(keys) + ')')}
+            aria-label={label}
+            aria-pressed={side && view === key}
+            onClick={() => toggleView(key)}
+          >
+            <Icon />
+            {key === 'git' && pending > 0 && (
+              <span className="badge" title={pending + ' changed files'}>
+                {pending > 99 ? '99+' : pending}
+              </span>
+            )}
+            {key === 'assistant' && paired && <span className="badge dot" title="Connected" />}
+          </button>
+        ))}
         <div className="grow" />
         <button
           aria-label="Command Palette"
-          title={'Command Palette (' + mod + 'Shift+P)'}
+          title={'Command Palette (' + shortcut('Mod+Shift+P') + ')'}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => picker('>')}
         >
           <SquareChevronRight />
+        </button>
+        <button
+          title="Settings"
+          aria-pressed={side && view === 'settings'}
+          onClick={() => toggleView('settings')}
+        >
+          <SettingsIcon />
         </button>
       </nav>
       <aside hidden={!side}>
@@ -1199,17 +1209,19 @@ export default function Studio({ initial }: { initial: Workspace }) {
           </button>
         </div>
         <Splitter pane="sidebar" />
-        <div className="side-view" ref={searchPane} hidden={!search}>
+        <div className="side-view" ref={searchPane} hidden={view !== 'search'}>
           <Search files={ws.files} go={jumpTo} replace={(changes) => update(changes, [], true)} />
         </div>
-        <div className="side-view" hidden={search}>
+        <div className="side-view" hidden={view === 'search'}>
           <Assistant
             ws={ws}
             current={() => current.current}
             problems={problems}
-            visible={assistant}
+            visible={view === 'assistant'}
             paired={setPaired}
-            reveal={assistants}
+            compare={compare}
+            closeCompare={closeCompare}
+            reveal={() => reveal('assistant')}
             build={() => build()}
             serial={() => device.current?.serial() ?? ''}
             edit={(path, text) => {
@@ -1222,61 +1234,29 @@ export default function Studio({ initial }: { initial: Workspace }) {
               device.current?.review()
             }}
           />
-          {settings ? (
-            <section className="source-control">
-              <h3>Settings</h3>
-              <label className="block">
-                Color mode
-                <ColorModeSelect />
-              </label>
-              <label className="block mt-4">
-                Editor font size · {font} px
-                <input
-                  type="range"
-                  min="11"
-                  max="24"
-                  value={font}
-                  onChange={(e) => {
-                    setFont(+e.target.value)
-                    localStorage.setItem('weirdo:font', e.target.value)
-                  }}
-                />
-              </label>
-              <label className="block">
-                Build shortcut
-                <select
-                  value={binding}
-                  onChange={(e) => {
-                    setBinding(e.target.value)
-                    localStorage.setItem('weirdo:build', e.target.value)
-                  }}
-                >
-                  {['b', 'k', 'u', 'y'].map((k) => (
-                    <option key={k} value={k}>
-                      {mod}Shift+{k.toUpperCase()}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {!desktop && (
-                <>
-                  <h3>Account settings</h3>
-                  <p>Sign in from Source Control to share these three settings across devices.</p>
-                  <button disabled={syncing} onClick={() => void syncSettings(true)}>
-                    Save to account
-                  </button>
-                  <button disabled={syncing} onClick={() => void syncSettings(false)}>
-                    Load from account
-                  </button>
-                  <p role="status">{settingsMessage}</p>
-                </>
-              )}
-            </section>
-          ) : assistant ? null : sourceControl ? (
-            <Suspense fallback="Opening source control…">
+          {view === 'settings' ? (
+            <>
+              <div className="row">
+                <h3>Settings</h3>
+              </div>
+              <Settings
+                font={font}
+                setFont={setFont}
+                wrap={wrap}
+                setWrap={setWrap}
+                minimap={minimap}
+                setMinimap={setMinimap}
+                binding={binding}
+                setBinding={setBinding}
+                showShortcuts={() => setShortcuts(true)}
+              />
+            </>
+          ) : view === 'git' ? (
+            <Suspense fallback={<p className="p-3">Opening source control…</p>}>
               <Git
                 ws={ws}
                 current={() => current.current}
+                compare={compare}
                 go={go}
                 ready={async () => {
                   await last.current
@@ -1298,86 +1278,69 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 }}
               />
             </Suspense>
-          ) : showPins ? (
-            <Pinout board={board} files={ws.files} go={jumpTo} />
-          ) : historyOpen ? (
-            <div className="p-3 overflow-auto">
-              <div className="flex items-center justify-between">
-                <h3>Local history</h3>
-                <button title="Close history" onClick={() => setHistoryOpen(false)}>
+          ) : view === 'pins' || view === 'history' ? (
+            <>
+              <div className="row">
+                <h3>{view === 'pins' ? 'Pinout' : 'Local history'}</h3>
+                <button title="Back to files" onClick={() => reveal('explorer')}>
                   <X size={16} />
                 </button>
               </div>
-              {!ws.history?.length && <p>No earlier edits for this project.</p>}
-              {ws.history?.map((snapshot) => {
-                const edits = Object.fromEntries(
-                  Object.entries(snapshot.files).filter(([k, v]) => v !== ws.files[k]),
-                )
-                const remove = Object.keys(ws.files).filter((k) => !(k in snapshot.files))
-                const paths = [...Object.keys(edits), ...remove]
-                return (
-                  <details key={snapshot.revision} className="py-2">
-                    <summary>
-                      {new Date(snapshot.saved).toLocaleString()} · #{snapshot.revision}
-                    </summary>
-                    <p className="break-words">{paths.join(', ')}</p>
-                    <button
-                      className="tool"
-                      disabled={
-                        !paths.length ||
-                        remove.some((k) => !k.startsWith('src/') || k === main) ||
-                        Object.keys(edits).some((k) => !validFile(board.runtime, k))
-                      }
-                      onClick={() => {
-                        update(edits, remove, true)
-                        open(main)
-                        setHistoryOpen(false)
-                      }}
-                    >
-                      Restore draft
-                    </button>
-                  </details>
-                )
-              })}
-            </div>
-          ) : (
+              {view === 'pins' ? (
+                <Pinout board={board} files={ws.files} go={jumpTo} />
+              ) : (
+                <History
+                  ws={ws}
+                  main={main}
+                  compare={compare}
+                  restore={(edits, remove) => {
+                    update(edits, remove, true)
+                    open(main)
+                    reveal('explorer')
+                    notify('Restored an earlier version.')
+                  }}
+                />
+              )}
+            </>
+          ) : view === 'explorer' ? (
             <Explorer
-              move={(file, to) => {
-                try {
-                  moveFile(file, to)
-                } catch (e) {
-                  setError(String(e))
-                }
-              }}
               ws={ws}
               path={activeFile}
               problems={problems}
               open={open}
-              adding={adding}
-              add={newFile}
-              cancel={() => setAdding(false)}
-              create={createFile}
-              example={rename?.slice(4) ?? runtime.example}
+              openSide={openSide}
+              editing={editing}
+              edit={editName}
+              submit={submitName}
+              example={runtime.example}
+              editable={editable}
+              move={(file, to) => {
+                try {
+                  moveFile(file, to)
+                } catch (e) {
+                  notifyError(e)
+                }
+              }}
+              remove={removeFile}
+              duplicate={duplicateFile}
+              reveal={desktop ? revealFolder : undefined}
+              copied={(file) => notify('Copied ' + file)}
             />
-          )}
+          ) : null}
         </div>
         <section className="board">
           <div className="flex justify-between">
             <h3>Target board</h3>
-            <button
-              hidden={!!custom}
-              onClick={() => {
-                sidebar(false)
-                setShowPins(!showPins)
-              }}
-            >
-              {showPins ? 'Files' : 'Pinout'}
+            <button hidden={!!custom} onClick={() => reveal(view === 'pins' ? 'explorer' : 'pins')}>
+              {view === 'pins' ? 'Files' : 'Pinout'}
             </button>
           </div>
           <div className="flex gap-4 items-center">
             {!custom && <img src={board.picture} alt={boardName + ' V1'} />}
             <div>
-              <strong>{boardName}</strong>
+              <strong className="truncate block" title={boardName}>
+                {boardName}
+              </strong>
               <p>{native?.chip ?? board.chip}</p>
               <button
                 className="runtime-choice"
@@ -1407,7 +1370,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           <a
             hidden={!!custom}
             href={'https://docs.weirdware.net/boards/' + board.id + '/'}
-            onClick={openDocs(setError)}
+            onClick={openDocs(notifyError)}
             target="_blank"
             rel="noreferrer"
           >
@@ -1475,11 +1438,29 @@ export default function Studio({ initial }: { initial: Workspace }) {
               </button>
             </div>
           ))}
+          {comparison && (
+            <div ref={comparing ? activeTab : null} className={comparing ? 'active' : ''}>
+              <button
+                title={comparison.path}
+                onClick={() => {
+                  setSettingUp(false)
+                  setComparing(true)
+                }}
+              >
+                <GitCompareArrows size={15} />
+                {comparison.title}
+              </button>
+              <button title="Close comparison" onClick={closeCompare}>
+                <X size={14} />
+              </button>
+            </div>
+          )}
           {starter && (
             <div ref={settingUp ? activeTab : null} className={settingUp ? 'active' : ''}>
               <button
                 onClick={() => {
                   setSettingUp(true)
+                  setComparing(false)
                   setFocus('project')
                 }}
               >
@@ -1492,6 +1473,21 @@ export default function Studio({ initial }: { initial: Workspace }) {
             </div>
           )}
         </div>
+        {comparison && comparing && (
+          <>
+            <div className="crumb">
+              <span>{comparison.path}</span>
+              <button className="ml-auto mr-3" onClick={() => open(comparison.path)}>
+                Open file
+              </button>
+            </div>
+            <div className="flex grow min-h-0">
+              <Suspense fallback={<p className="p-6">Opening comparison…</p>}>
+                <Diff {...comparison} fontSize={font} />
+              </Suspense>
+            </div>
+          </>
+        )}
         {starter && (
           <div hidden={!settingUp} className="start-page">
             <NewProject
@@ -1503,13 +1499,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
             />
           </div>
         )}
-        {!settingUp && !tabs.length && (
+        {!settingUp && !comparing && !tabs.length && (
           <div className="empty-editor">
             <button onClick={() => picker()}>
-              Go to file <kbd>{mod}P</kbd>
+              Go to file <kbd>{shortcut('Mod+P')}</kbd>
             </button>
             <button onClick={newFile}>
-              New source file <kbd>{mod}Alt+N</kbd>
+              New source file <kbd>{shortcut('Mod+Alt+N')}</kbd>
             </button>
             <button onClick={() => picker('>')}>
               Show all commands <kbd>F1</kbd>
@@ -1518,24 +1514,25 @@ export default function Studio({ initial }: { initial: Workspace }) {
         )}
         {activeFile && (
           <div className="crumb">
-            <button onClick={() => sidebar(false)}>{ws.name}</button>
+            <button onClick={() => reveal('explorer')}>{ws.name}</button>
             <ChevronRight size={12} />
             <button title="Go to file" onClick={() => picker()}>
-              {path.split('/').join('  /  ')}
-            </button>
-            <button
-              className="ml-auto mr-3"
-              title="Toggle split editor"
-              onClick={() => setSplit(split ? undefined : path)}
-            >
-              {split ? 'Close split' : 'Split'}
+              {path.split('/').join(' / ')}
             </button>
             {readOnly(path) && (
-              <>
+              <span className="locked" title="The browser SDK pins this file">
                 <LockKeyhole size={12} />
                 Read-only
-              </>
+              </span>
             )}
+            <button
+              className="ml-auto mr-2"
+              title="Toggle split editor"
+              aria-pressed={!!split}
+              onClick={() => setSplit(split ? undefined : path)}
+            >
+              <Columns2 size={15} />
+            </button>
           </div>
         )}
         <div className="relative grow min-h-0" style={{ display: activeFile ? 'flex' : 'none' }}>
@@ -1543,6 +1540,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
             <Suspense fallback={<p className="p-6">Opening editor…</p>}>
               <Editor
                 fontSize={font}
+                wrap={wrap}
+                minimap={minimap}
                 dark={dark}
                 symbols={definitions}
                 go={jumpTo}
@@ -1557,21 +1556,32 @@ export default function Studio({ initial }: { initial: Workspace }) {
             </Suspense>
           </div>
           {split && (
-            <div className="relative flex-1 min-w-0 border-l border-[var(--line)]">
-              <Suspense>
-                <Editor
-                  symbols={definitions}
-                  go={jumpTo}
-                  pane="right"
-                  fontSize={font}
-                  dark={dark}
-                  path={split}
-                  files={ws.files}
-                  onEdit={edit}
-                  problems={problems}
-                  onCursor={setCursor}
-                />
-              </Suspense>
+            <div className="split-pane">
+              <div className="split-title">
+                <FileIcon path={split} />
+                <span className="truncate">{split}</span>
+                <button title="Close split" onClick={() => setSplit(undefined)}>
+                  <X size={14} />
+                </button>
+              </div>
+              <div className="relative grow">
+                <Suspense>
+                  <Editor
+                    symbols={definitions}
+                    go={jumpTo}
+                    pane="right"
+                    fontSize={font}
+                    wrap={wrap}
+                    minimap={minimap}
+                    dark={dark}
+                    path={split}
+                    files={ws.files}
+                    onEdit={edit}
+                    problems={problems}
+                    onCursor={setCursor}
+                  />
+                </Suspense>
+              </div>
             </div>
           )}
         </div>
@@ -1592,14 +1602,27 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 <SquareTerminal size={14} />
               ) : null}
               {k}
-              {k === 'Problems' && <small>{problems.length}</small>}
+              {k === 'Problems' && problems.length > 0 && <small>{problems.length}</small>}
             </button>
           ))}
           <div className="grow" />
           {panel === 'Output' && (
-            <button title="Clear output" onClick={() => setLines([])}>
-              <Trash2 size={14} />
-            </button>
+            <>
+              <button
+                title="Copy output"
+                disabled={!lines.length}
+                onClick={() =>
+                  void navigator.clipboard
+                    .writeText(lines.join('\n'))
+                    .then(() => notify('Copied the build output.'), notifyError)
+                }
+              >
+                <Copy size={14} />
+              </button>
+              <button title="Clear output" disabled={!lines.length} onClick={() => setLines([])}>
+                <Trash2 size={14} />
+              </button>
+            </>
           )}
           <button
             title={expanded ? 'Restore panel' : 'Maximize panel'}
@@ -1659,7 +1682,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 </>
               )}
               {lines.map((line, i) => {
-                const point = desktop ? diagnose(line)[0] : undefined
+                const point = diagnose(line)[0]
                 if (
                   point &&
                   (Object.hasOwn(ws.files, point.path) ||
@@ -1668,7 +1691,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   return (
                     <button
                       key={i}
-                      className="failure block text-left underline"
+                      className={
+                        'source-line ' + (point.severity === 'warning' ? 'warning' : 'failure')
+                      }
+                      title="Open this line"
                       onClick={() => jumpTo(point)}
                     >
                       {line}
@@ -1678,7 +1704,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   <div
                     key={i}
                     className={
-                      line.startsWith('✓') ? 'success' : line.includes('error:') ? 'failure' : ''
+                      line.startsWith('✓')
+                        ? 'success'
+                        : /error(\[\w+\])?:|^Build stopped/.test(line)
+                          ? 'failure'
+                          : /warning(\[\w+\])?:/.test(line)
+                            ? 'warning'
+                            : ''
                     }
                   >
                     {line}
@@ -1706,7 +1738,16 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   ))}
               </div>
               {result && (
-                <div className="flex flex-wrap gap-4 mt-2">
+                <div className="artifacts">
+                  {canProgram(board.id) && (
+                    <button
+                      className="tool primary"
+                      disabled={busy || running || !live()}
+                      onClick={() => device.current?.review()}
+                    >
+                      Review upload <ArrowRight size={14} />
+                    </button>
+                  )}
                   {desktopAvailable && !canProgram(board.id) && (
                     <button onClick={() => attempt(() => exportZip(ws))}>
                       <Download size={13} /> Export project ZIP
@@ -1740,21 +1781,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
               )}
             </div>
           )}
-          {panel === 'Problems' && (
+          {panel === 'Problems' && <Problems problems={problems} go={jumpTo} />}
+          {panel === 'Terminal' && ws.native && !ws.native.trusted && (
             <div className="output">
-              {!problems.length
-                ? 'No compiler errors'
-                : problems.map((p, i) => (
-                    <button
-                      key={i}
-                      className="failure"
-                      onClick={() => {
-                        jumpTo(p)
-                      }}
-                    >
-                      {p.path}:{p.line}:{p.column} {p.message}
-                    </button>
-                  ))}
+              <p>
+                <LockKeyhole size={15} /> Trust this project to open a terminal
+              </p>
+              <span>Builds and shells can run code from this folder.</span>
             </div>
           )}
           {started && (!ws.native || ws.native.trusted) && (
@@ -1771,20 +1804,23 @@ export default function Studio({ initial }: { initial: Workspace }) {
       <footer data-revision={ws.revision}>
         <button title="Show problems" aria-label="Show problems" onClick={() => show('Problems')}>
           <CircleX size={13} />
-          {problems.length}
+          {errorCount}
+          {warningCount > 0 && (
+            <>
+              <TriangleAlert size={13} />
+              {warningCount}
+            </>
+          )}
         </button>
         <HardDrive size={13} />
         <div role="status" className="truncate" title={status}>
           {status}
         </div>
-        {paired && <button onClick={assistants}>MCP connected</button>}
+        {paired && <button onClick={() => reveal('assistant')}>MCP connected</button>}
         {changed(ws) && <button onClick={() => attempt(save)}>Save to folder</button>}
         <div className="grow" />
         {desktop ? (
-          <>
-            <Updates disabled={busy || running || settingUp} welcome={welcome} />
-            <span>Native CLI</span>
-          </>
+          <Updates disabled={busy || running || settingUp} welcome={welcome} />
         ) : offline ? (
           <span>Offline ready</span>
         ) : (
@@ -1824,15 +1860,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
               {cursor}
             </button>
             <CodeXml size={14} />
-            {path.endsWith('.rs')
-              ? 'Rust'
-              : path.endsWith('.py')
-                ? 'Python'
-                : path.endsWith('.md')
-                  ? 'Markdown'
-                  : path.endsWith('.toml') || path.endsWith('.lock')
-                    ? 'TOML'
-                    : 'C++'}
+            <span>{languageOf(path).label}</span>
           </>
         )}
       </footer>
@@ -1842,7 +1870,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             ws={ws}
             finish={({ files, deferred }) => {
               saveError.current = false
-              setError('')
+              clearErrors()
               setResult(undefined)
               compiled.current = undefined
               persist({
@@ -1857,12 +1885,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
           />
         </Suspense>
       )}
-      {error && (
-        <button className="notice" onClick={() => setError('')}>
-          <CircleAlert size={16} />
-          <span role="alert">{error}</span>
-          <X size={15} />
-        </button>
+      {shortcuts && <Shortcuts commands={commands} close={() => setShortcuts(false)} />}
+      {renaming && (
+        <RenameProject
+          name={ws.name}
+          save={(name) => persist({ ...current.current, name })}
+          close={() => setRenaming(false)}
+        />
       )}
     </main>
   )

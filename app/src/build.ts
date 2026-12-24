@@ -19,10 +19,26 @@ export type Build = (
   extension?: string
   imported?: string
 }
-export type Diagnostic = { path: string; line: number; column: number; message: string }
+export type Diagnostic = {
+  path: string
+  line: number
+  column: number
+  message: string
+  severity?: 'warning'
+}
 export const diagnose = (line: string): Diagnostic[] => {
-  const m = line.match(/^(src\/[^:]+):(\d+):(\d+): (?:fatal )?error: (.*)$/)
-  return m ? [{ path: m[1], line: +m[2], column: +m[3], message: m[4] }] : []
+  const m = line.match(/^(src\/[^:]+):(\d+):(\d+): (?:fatal )?(error|warning)(?:\[\w+\])?: (.*)$/)
+  return m
+    ? [
+        {
+          path: m[1],
+          line: +m[2],
+          column: +m[3],
+          message: m[5],
+          ...(m[4] === 'warning' && { severity: 'warning' as const }),
+        },
+      ]
+    : []
 }
 
 export class Compiler {

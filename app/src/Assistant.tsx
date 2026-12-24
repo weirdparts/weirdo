@@ -4,8 +4,13 @@ type Connection = WebSocket | LocalAssistant
 import { useEffect, useRef, useState } from 'react'
 import type { Workspace } from './workspace'
 import type { Diagnostic, Build } from './build'
+import type { Comparison } from './Diff'
+import { nameOf } from './Explorer'
+import { Copy } from 'lucide-react'
 
 type Props = {
+  compare: (value: Comparison) => void
+  closeCompare: () => void
   ws: Workspace
   current: () => Workspace
   problems: Diagnostic[]
@@ -103,6 +108,13 @@ export default function Assistant(props: Props) {
       if (['edit', 'serial', 'program'].includes(scope) && approved === undefined) {
         pending.current = call
         setReview(call)
+        if (name === 'replace_file')
+          p.compare({
+            title: nameOf(path) + ' (proposed)',
+            path,
+            before: ws.files[path],
+            after: text,
+          })
         record('Requested · ' + label)
         p.reveal()
         return
@@ -169,6 +181,7 @@ export default function Assistant(props: Props) {
         if (pending.current?.id === msg.cancel) {
           pending.current = undefined
           setReview(undefined)
+          latest.current.closeCompare()
           record('Request expired')
         }
         return
@@ -181,6 +194,7 @@ export default function Assistant(props: Props) {
       call = pending.current
     pending.current = undefined
     setReview(undefined)
+    if (call?.name === 'replace_file') props.closeCompare()
     if (s && call && call === review) void answer(s, call, ok)
   }
   return (
@@ -196,7 +210,7 @@ export default function Assistant(props: Props) {
         {Object.entries(scopes).map(([key, label]) => {
           const scope = key as Scope
           return (
-            <label key={key} className="block">
+            <label key={key} className="check">
               <input
                 type="checkbox"
                 checked={allowed.includes(scope)}
@@ -205,7 +219,7 @@ export default function Assistant(props: Props) {
                     e.target.checked ? [...allowed, scope] : allowed.filter((k) => k !== scope),
                   )
                 }
-              />{' '}
+              />
               {label}
             </label>
           )
@@ -217,7 +231,7 @@ export default function Assistant(props: Props) {
         </button>
       ) : (
         <button
-          className="tool"
+          className="tool primary"
           disabled={!allowed.length || props.ws.native?.trusted === false}
           onClick={connect}
         >
@@ -234,6 +248,7 @@ export default function Assistant(props: Props) {
             <p>Streamable HTTP · {location.origin}/mcp</p>
           )}
           <button
+            className="tool"
             onClick={() =>
               void navigator.clipboard.writeText(token).then(
                 () => record('Copied token'),
@@ -241,31 +256,77 @@ export default function Assistant(props: Props) {
               )
             }
           >
-            {desktop ? 'Copy MCP configuration' : 'Copy bearer token'}
+            <Copy size={14} /> {desktop ? 'Copy MCP configuration' : 'Copy bearer token'}
           </button>
+          {!desktop && (
+            <button
+              className="tool"
+              onClick={() =>
+                void navigator.clipboard
+                  .writeText(
+                    JSON.stringify(
+                      {
+                        mcpServers: {
+                          weirdo: {
+                            type: 'http',
+                            url: location.origin + '/mcp',
+                            headers: { Authorization: 'Bearer ' + token },
+                          },
+                        },
+                      },
+                      null,
+                      2,
+                    ),
+                  )
+                  .then(
+                    () => record('Copied configuration'),
+                    () => record('Clipboard unavailable'),
+                  )
+              }
+            >
+              <Copy size={14} /> Copy MCP configuration
+            </button>
+          )}
         </>
       )}
       {review && (
-        <div>
+        <div className="approval" role="alertdialog" aria-label="Assistant request">
           <h3>Approve once?</h3>
           <p>
-            {review.name} {review.args.path}
+            {scopes[access[review.name]]} {review.args.path && <code>{review.args.path}</code>}
           </p>
           {review.name === 'replace_file' ? (
             <>
-              <pre className="before">{props.ws.files[review.args.path]}</pre>
-              <pre className="after">{review.args.text}</pre>
+              <p>The editor shows the current file next to the proposed one.</p>
+              <button
+                onClick={() =>
+                  props.compare({
+                    title: nameOf(review.args.path) + ' (proposed)',
+                    path: review.args.path,
+                    before: props.ws.files[review.args.path],
+                    after: review.args.text,
+                  })
+                }
+              >
+                Show the proposed edit
+              </button>
             </>
           ) : review.name === 'serial_tail' ? (
             <p>Share up to 4,096 characters from Serial.</p>
           ) : (
             <p>Open Serial to review the upload. You must still confirm on the device panel.</p>
           )}
-          <button onClick={() => decide(false)}>Deny</button>
-          <button onClick={() => decide(true)}>Approve once</button>
+          <div className="flex gap-2">
+            <button className="tool" onClick={() => decide(false)}>
+              Deny
+            </button>
+            <button className="tool primary" onClick={() => decide(true)}>
+              Approve once
+            </button>
+          </div>
         </div>
       )}
-      <h3>Activity</h3>
+      {!!events.length && <h3>Activity</h3>}
       {events.map((line, i) => (
         <p key={i}>{line}</p>
       ))}

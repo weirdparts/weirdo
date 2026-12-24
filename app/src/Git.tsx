@@ -1,7 +1,11 @@
 import { request, SignInRequired } from './api'
 import { useState, useRef, useEffect } from 'react'
 import { type Workspace, type Files, importedProject } from './workspace'
-type Staged = Record<string, string | null>
+import { changes, patch, type Staged } from './changes'
+import { ChangeRow } from './ChangeRow'
+import { nameOf } from './Explorer'
+import type { Comparison } from './Diff'
+import { ArrowDownToLine, GitBranch, Plus } from 'lucide-react'
 type Remote = { login: string; repo: string; branch: string; head: string }
 export type Checkout = Remote & {
   base: Files
@@ -19,30 +23,20 @@ const installUrl = 'https://github.com/apps/weirdware-ide/installations/new'
 type Snapshot = { files: Files; head: string }
 
 const remote = ({ login, repo, branch, head }: Remote) => ({ login, repo, branch, head })
-const patch = (files: Files, delta: Staged) => {
-  const result = { ...files }
-  for (const [k, v] of Object.entries(delta))
-    if (v === null) delete result[k]
-    else result[k] = v
-  return result
-}
-function changes(base: Files, files: Files) {
-  return [...new Set([...Object.keys(base), ...Object.keys(files)])]
-    .filter((path) => base[path] !== files[path])
-    .sort()
-}
 export default function Git({
   ws,
   current,
   save,
   go,
   ready,
+  compare,
 }: {
   ws: Workspace
   current: () => Workspace
   save: (git: Checkout, files?: Files) => void
   go: (ws: Workspace) => Promise<void>
   ready: () => Promise<void>
+  compare: (value: Comparison) => void
 }) {
   const g = ws.git
   const [disconnecting, setDisconnecting] = useState(false)
@@ -65,7 +59,6 @@ export default function Git({
   const [newBranch, setNewBranch] = useState('')
   const [access, setAccess] = useState<CreationAccess>()
   const [created, setCreated] = useState<CreatedRepo>()
-  const [show, setShow] = useState<string>()
   const [privateRepo, setPrivateRepo] = useState('')
   const alive = useRef(true)
   useEffect(() => {
@@ -193,14 +186,16 @@ export default function Git({
   return (
     <section className="source-control">
       <h3>Source control</h3>
-      <a href={installUrl} target="_blank" rel="noreferrer">
-        {user ? 'Manage GitHub access' : 'Install the GitHub App'}
-      </a>
-      {!user && <p>Choose the repositories to share, then sign in here.</p>}
+      {!user && (
+        <p>
+          Save this project to a GitHub repository and open it on another computer. Nothing leaves
+          this browser until you commit.
+        </p>
+      )}
       <fieldset disabled={pending}>
         {!user ? (
           <button
-            className="tool"
+            className="tool primary"
             onClick={() =>
               void run(async () => {
                 await ready()
@@ -217,8 +212,11 @@ export default function Git({
             Sign in to GitHub
           </button>
         ) : (
-          <div>
-            {user}{' '}
+          <details className="account" open={!g}>
+            <summary>@{user}</summary>
+            <a href={installUrl} target="_blank" rel="noreferrer">
+              Manage GitHub access
+            </a>
             <button
               onClick={() =>
                 void run(async () => {
@@ -258,29 +256,45 @@ export default function Git({
                 </button>
               </>
             )}
-          </div>
+          </details>
+        )}
+        {!user && (
+          <p>
+            First time here?{' '}
+            <a href={installUrl} target="_blank" rel="noreferrer">
+              Install the GitHub App
+            </a>{' '}
+            and choose the repositories Weirdo can use.
+          </p>
         )}
         {g && (
           <>
-            <p>
-              {g.repo} · {g.branch} · {g.head.slice(0, 7)}
+            <p className="branch">
+              <GitBranch size={14} />
+              <span>
+                {g.repo} · {g.branch} · {g.head.slice(0, 7)}
+              </span>
             </p>
             {!online && <p>Connect as {g.login} to publish. Staging stays local.</p>}
-            <button disabled={!online} onClick={() => void run(pull)}>
-              Pull changes
+            <button className="tool" disabled={!online} onClick={() => void run(pull)}>
+              <ArrowDownToLine size={14} /> Pull changes
             </button>
             {g.uncertain && <p>Pull to verify the branch before committing again.</p>}
             {g.conflicts.map((path) => (
               <details key={path} open>
                 <summary>Resolve {path}</summary>
-                <pre>
-                  GitHub{'\n'}
-                  {g.base[path] ?? '(deleted)'}
-                </pre>
-                <pre>
-                  Draft{'\n'}
-                  {ws.files[path] ?? '(deleted)'}
-                </pre>
+                <button
+                  onClick={() =>
+                    compare({
+                      title: nameOf(path) + ' (GitHub and draft)',
+                      path,
+                      before: g.base[path] ?? '',
+                      after: ws.files[path] ?? '',
+                    })
+                  }
+                >
+                  Compare GitHub with your draft
+                </button>
                 {['Keep draft', 'Use GitHub'].map((label, i) => (
                   <button
                     key={label}
@@ -300,55 +314,6 @@ export default function Git({
                 ))}
               </details>
             ))}
-            {(
-              [
-                ['Staged', staged],
-                ['Changes', dirty],
-              ] as const
-            ).map(([label, paths]) => (
-              <div key={label}>
-                <h3>
-                  {label} ({paths.length})
-                </h3>
-                {paths.map((path) => {
-                  const id = label + path,
-                    staged = label === 'Staged',
-                    before = (staged ? g.base : index)[path],
-                    after = (staged ? index : ws.files)[path]
-                  return (
-                    <div key={id}>
-                      <div className="flex">
-                        <button
-                          className="truncate"
-                          onClick={() => setShow(show === id ? undefined : id)}
-                        >
-                          {before === undefined ? 'A' : after === undefined ? 'D' : 'M'} {path}
-                        </button>
-                        <button
-                          className="ml-auto"
-                          aria-label={(staged ? 'Unstage ' : 'Stage ') + path}
-                          disabled={g.uncertain || g.conflicts.includes(path)}
-                          onClick={() => {
-                            const next = { ...g.staged }
-                            if (staged || after === g.base[path]) delete next[path]
-                            else next[path] = after ?? null
-                            save({ ...g, staged: next })
-                          }}
-                        >
-                          {staged ? '−' : '+'}
-                        </button>
-                      </div>
-                      {show === id && (
-                        <>
-                          <pre className="before">{before ?? '(new file)'}</pre>
-                          <pre className="after">{after ?? '(removed)'}</pre>
-                        </>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            ))}
             <input
               value={message}
               maxLength={200}
@@ -364,6 +329,66 @@ export default function Git({
             >
               Commit &amp; push staged
             </button>
+            {(
+              [
+                ['Staged', staged],
+                ['Changes', dirty],
+              ] as const
+            ).map(([label, paths]) => (
+              <div key={label}>
+                <div className="group">
+                  <h3>
+                    {label} ({paths.length})
+                  </h3>
+                  {label === 'Changes' && paths.length > 1 && (
+                    <button
+                      title="Stage all changes"
+                      disabled={g.uncertain || paths.some((path) => g.conflicts.includes(path))}
+                      onClick={() => {
+                        const next = { ...g.staged }
+                        for (const path of paths)
+                          if (ws.files[path] === g.base[path]) delete next[path]
+                          else next[path] = ws.files[path] ?? null
+                        save({ ...g, staged: next })
+                      }}
+                    >
+                      <Plus size={15} />
+                    </button>
+                  )}
+                </div>
+                {!paths.length && (
+                  <p>{label === 'Staged' ? 'Stage a file to include it.' : 'No changes.'}</p>
+                )}
+                {paths.map((path) => {
+                  const staged = label === 'Staged',
+                    before = (staged ? g.base : index)[path],
+                    after = (staged ? index : ws.files)[path]
+                  return (
+                    <ChangeRow
+                      key={path}
+                      path={path}
+                      status={before === undefined ? 'A' : after === undefined ? 'D' : 'M'}
+                      staged={staged}
+                      disabled={g.uncertain || g.conflicts.includes(path)}
+                      open={() =>
+                        compare({
+                          title: nameOf(path) + (staged ? ' (staged)' : ' (changes)'),
+                          path,
+                          before: before ?? '',
+                          after: after ?? '',
+                        })
+                      }
+                      toggle={() => {
+                        const next = { ...g.staged }
+                        if (staged || after === g.base[path]) delete next[path]
+                        else next[path] = after ?? null
+                        save({ ...g, staged: next })
+                      }}
+                    />
+                  )
+                })}
+              </div>
+            ))}
             <details>
               <summary>New branch from {g.head.slice(0, 7)}</summary>
               <input
@@ -372,6 +397,7 @@ export default function Git({
                 onChange={(e) => setNewBranch(e.target.value)}
               />
               <button
+                className="tool"
                 disabled={!online || !newBranch || g.uncertain}
                 onClick={() =>
                   void run(async () => {
@@ -394,6 +420,7 @@ export default function Git({
           <details open={!g}>
             <summary>Open from GitHub</summary>
             <button
+              className="tool"
               onClick={() =>
                 void run(async () => {
                   setRepos((await request<{ repos: typeof repos }>('/api/v1/github/repos')).repos)
@@ -419,6 +446,7 @@ export default function Git({
               ))}
             </datalist>
             <button
+              className="tool"
               onClick={() =>
                 void run(async () => {
                   const { branches } = await request<{ branches: string[] }>(
@@ -442,7 +470,11 @@ export default function Git({
                 <option key={b}>{b}</option>
               ))}
             </datalist>
-            <button disabled={!repo || !branch} onClick={() => void run(open)}>
+            <button
+              className="tool primary"
+              disabled={!repo || !branch}
+              onClick={() => void run(open)}
+            >
               Open working copy
             </button>
           </details>
@@ -459,7 +491,9 @@ export default function Git({
                 <p role="status">
                   GitHub created {created.repo}. Connect it to this draft to stage files.
                 </p>
-                <button onClick={() => void run(publish)}>Retry connection</button>
+                <button className="tool" onClick={() => void run(publish)}>
+                  Retry connection
+                </button>
               </>
             ) : (
               <>
@@ -474,7 +508,11 @@ export default function Git({
                 {access?.status === 'ready' || access?.status === 'unknown' ? (
                   <>
                     <p>Starts with a README. Review and stage files before publishing.</p>
-                    <button disabled={!privateRepo.trim()} onClick={() => void run(publish)}>
+                    <button
+                      className="tool primary"
+                      disabled={!privateRepo.trim()}
+                      onClick={() => void run(publish)}
+                    >
                       Create private repository
                     </button>
                   </>
@@ -512,7 +550,9 @@ export default function Git({
                   )
                 )}
                 {!pending && access?.status !== 'ready' && (
-                  <button onClick={() => void run(checkAccess)}>Check access again</button>
+                  <button className="tool" onClick={() => void run(checkAccess)}>
+                    Check access again
+                  </button>
                 )}
               </>
             )}

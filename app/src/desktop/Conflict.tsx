@@ -1,28 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
-import * as monaco from 'monaco-editor/editor'
+import { useEffect, useState } from 'react'
+import Diff from '../Diff'
 import { command, type Scan } from './bridge'
 import type { Workspace, Files } from '../workspace'
 
-function Compare({ original, modified }: { original: string; modified: string }) {
-  const node = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const disk = monaco.editor.createModel(original)
-    const draft = monaco.editor.createModel(modified)
-    const viewer = monaco.editor.createDiffEditor(node.current!, {
-      automaticLayout: true,
-      readOnly: true,
-      renderSideBySide: true,
-      minimap: { enabled: false },
-    })
-    viewer.setModel({ original: disk, modified: draft })
-    return () => {
-      viewer.dispose()
-      disk.dispose()
-      draft.dispose()
-    }
-  }, [original, modified])
-  return <div ref={node} className="min-h-0 flex-1" />
-}
 export default function Conflict({
   ws,
   finish,
@@ -80,7 +60,7 @@ export default function Conflict({
   return (
     <div className="disk-review" aria-label="Review file conflicts">
       <div className="flex gap-3 items-center flex-wrap p-2">
-        <strong>Review disk changes</strong>
+        <strong>These files changed on disk and in the editor</strong>
         {path && (
           <>
             <select
@@ -94,19 +74,27 @@ export default function Conflict({
                 </option>
               ))}
             </select>
-            <button aria-pressed={!keep(path)} onClick={() => pick({ ...choices, [path]: false })}>
+            <button
+              className="tool"
+              aria-pressed={!keep(path)}
+              onClick={() => pick({ ...choices, [path]: false })}
+            >
               Use disk
             </button>
-            <button aria-pressed={keep(path)} onClick={() => pick({ ...choices, [path]: true })}>
+            <button
+              className="tool"
+              aria-pressed={keep(path)}
+              onClick={() => pick({ ...choices, [path]: true })}
+            >
               Keep editor
             </button>
           </>
         )}
-        <button disabled={busy} onClick={() => void load()}>
+        <button className="tool" disabled={busy} onClick={() => void load()}>
           Reload changes
         </button>
         <button
-          className="primary"
+          className="tool primary"
           disabled={busy || !scan || !!error}
           onClick={() => void apply()}
         >
@@ -120,10 +108,10 @@ export default function Conflict({
             <span>Disk {disk[path] === undefined ? '(deleted)' : ''}</span>
             <span>Editor {ws.files[path] === undefined ? '(deleted)' : ''}</span>
           </div>
-          <Compare original={disk[path] ?? ''} modified={ws.files[path] ?? ''} />
+          <Diff path={path} before={disk[path] ?? ''} after={ws.files[path] ?? ''} />
         </>
       )}
-      <p className="px-3">
+      <p className="note">
         When both copies changed, the disk copy is selected by default. Your draft stays in Local
         History.
       </p>
