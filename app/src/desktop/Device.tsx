@@ -27,6 +27,7 @@ export default function Device({
     select(p?.[0] ?? '')
   }
   const generation = useRef(0)
+  const [listenAfterUpload, setListenAfterUpload] = useState(true)
   const [paused, pause] = useState(false)
   const [frozen, freeze] = useState('')
   const [port, select] = useState(''),
@@ -140,21 +141,34 @@ export default function Device({
     const family = nativeBoard?.target ?? target
     if (previous && !validUpload(previous, family, nativeBoard?.usb))
       throw Error('That port belongs to another board. Select the project board.')
-    if (!previous && rows.filter((row) => validUpload(row, family, nativeBoard?.usb)).length > 1)
+    const matches = rows.filter((row) => validUpload(row, family, nativeBoard?.usb))
+    if (!previous && matches.length > 1)
       throw Error('Multiple matching devices. Choose a port first.')
     const resume = open
+    const source = previous ?? matches[0]
+    let transferred = false
     confirm(false)
     await close()
+    let owner = generation.current
     try {
       await task(id!, ram ? 'run' : 'flash', report, port)
+      transferred = true
       report('Transfer completed.')
     } finally {
-      if (resume && previous) {
+      const listen =
+        transferred &&
+        listenAfterUpload &&
+        family !== 'd121' &&
+        source &&
+        ['Chiare', 'Diretta', 'Diretta Boot'].includes(source[1])
+      if (source && (resume || listen)) {
         let found = false,
           lastError = ''
         for (let n = 0; n < 20; n++) {
           await new Promise((r) => setTimeout(r, 400))
-          const match = reconnect(previous, await refresh())
+          if (generation.current !== owner) break
+          const match = reconnect(source, await refresh())
+          if (generation.current !== owner) break
           if (!match) continue
           try {
             pick(match)
@@ -163,6 +177,7 @@ export default function Device({
             report('Serial reconnected.')
             break
           } catch (e) {
+            owner = generation.current
             lastError = String(e)
           }
         }
@@ -260,7 +275,7 @@ export default function Device({
           </button>
         </div>
         {review && build && (
-          <div className="flex gap-2 items-center">
+          <div className="flex flex-wrap gap-2 items-center">
             <span>
               {nativeBoard?.board ?? target} ·{' '}
               {ram
@@ -271,6 +286,17 @@ export default function Device({
                     ? 'Replace program and circuit in flash'
                     : 'Replace program in flash'}
             </span>
+            {!open && nativeBoard?.target !== 'd121' && (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={listenAfterUpload}
+                  disabled={busy}
+                  onChange={(event) => setListenAfterUpload(event.target.checked)}
+                />{' '}
+                Open serial after upload
+              </label>
+            )}
             <button className="primary" disabled={busy || !live()} onClick={() => perform(upload)}>
               {ram ? 'Run in RAM' : 'Write flash'}
             </button>

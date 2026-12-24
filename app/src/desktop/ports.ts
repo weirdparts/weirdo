@@ -24,7 +24,7 @@ export function reconnect(before: Port, ports: Port[]) {
   const [path, product, serial, vid, pid] = before
   const matches = ports.filter(
     (p) =>
-      p[1] === product &&
+      p[1] === (product === 'Diretta Boot' ? 'Diretta' : product) &&
       ((p[3] === vid && p[4] === pid) ||
         (vid === 0x1209 &&
           pid === 1 &&

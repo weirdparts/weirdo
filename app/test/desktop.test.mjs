@@ -30,3 +30,17 @@ test('serial follows one matching UID through renumbering and ID migration', () 
   assert.equal(reconnect(diretta, [['COM2', ...diretta.slice(1)]]), undefined)
   assert.equal(reconnect(diretta, [diretta]), diretta)
 })
+
+test('serial follows Diretta Boot to the application, never back to the loader', () => {
+  const boot = ['COM9', 'Diretta Boot', '', 0x16d0, 0x1601]
+  assert.equal(reconnect(boot, [boot]), undefined)
+  assert.equal(reconnect(boot, [diretta]), diretta)
+  assert.equal(reconnect(boot, [['COM4', ...diretta.slice(1)]]), undefined)
+  assert.equal(
+    reconnect(
+      ['COM1', 'Diretta Boot', 'unit', 0x16d0, 0x1601],
+      [['COM5', 'Diretta', 'unit', 0x16d0, 0x1601]],
+    )?.[0],
+    'COM5',
+  )
+})
