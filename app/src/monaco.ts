@@ -3,6 +3,7 @@ import EditorWorker from 'monaco-editor/editor/editor.worker?worker'
 import 'monaco-editor/languages/definitions/cpp/register'
 import 'monaco-editor/languages/definitions/rust/register'
 import 'monaco-editor/languages/definitions/python/register'
+import 'monaco-editor/languages/definitions/systemverilog/register'
 import 'monaco-editor/languages/definitions/ini/register'
 import 'monaco-editor/languages/definitions/markdown/register'
 import 'monaco-editor/editor/browser/coreCommands'
@@ -25,20 +26,6 @@ import 'monaco-editor/editor/contrib/parameterHints/browser/parameterHints'
 import 'monaco-editor/editor/contrib/gotoSymbol/browser/goToCommands'
 import 'monaco-editor/editor/contrib/gotoSymbol/browser/link/goToDefinitionAtPosition'
 
-monaco.languages.register({ id: 'verilog', extensions: ['.v'] })
-monaco.languages.setMonarchTokensProvider('verilog', {
-  tokenizer: {
-    root: [
-      [/\/\/.*/, 'comment'],
-      [
-        /\b(module|endmodule|wire|reg|input|output|assign|always|begin|end|if|else|posedge|negedge|localparam|parameter)\b/,
-        'keyword',
-      ],
-      [/\b\d+('[bhd][0-9a-fA-F_]+)?\b/, 'number'],
-    ],
-  },
-})
-monaco.languages.setLanguageConfiguration('verilog', { comments: { lineComment: '//' } })
 globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() }
 
 monaco.editor.defineTheme('weirdo-light', {

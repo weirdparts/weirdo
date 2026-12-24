@@ -253,6 +253,32 @@ aside {
   background: var(--selection);
   color: var(--ink);
 }
+.code-outline {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  max-height: 50%;
+  min-height: 0;
+  border-top: 1px solid var(--line);
+}
+.outline-title {
+  justify-content: start;
+  flex: none;
+  gap: 6px;
+  padding: 6px 10px;
+}
+.outline-module {
+  display: flex;
+}
+.outline-module > :first-child {
+  width: auto;
+  flex: none;
+  padding-right: 0;
+}
+.code-outline p {
+  color: var(--muted);
+  padding: 0 14px;
+}
 .board {
   border-top: 1px solid var(--line);
   padding: 14px 16px;
@@ -735,6 +761,7 @@ footer .status-board {
 }
 .tree small {
   margin-left: auto;
+  max-width: 50%;
 }
 .tree svg,
 .menu svg,

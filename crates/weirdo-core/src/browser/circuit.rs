@@ -4,6 +4,7 @@ use super::{Request, config};
 use crate::fabric::{explain, request};
 use anyhow::Result;
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use weird_board_config::{
     Framework, ag32,
     fabric::{self, Fabric},
@@ -113,7 +114,7 @@ pub(super) fn plan(req: &Request) -> Result<Value> {
     Ok(json!({
         "board": board,
         "circuit": {
-            "verilog": design.verilog,
+            "files": design.files().into_iter().collect::<BTreeMap<_, _>>(),
             "pcf": design.pcf,
             "request": request(fabric, &design),
             "cores": fabric.cores.len(),

@@ -100,7 +100,7 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
     cache::build(
         output,
         &engine.identity,
-        &design.verilog,
+        &design.files(),
         &design.pcf,
         shared::request(cores, &design),
         |request_path| {

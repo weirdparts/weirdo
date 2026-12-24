@@ -47,6 +47,9 @@ to step through them. Compiler messages in **Output** are links too.
 Start with the first error. One missing semicolon can cause several of the
 messages after it.
 
+Verilog files don't need a build. Weirdo checks them as you type and shows
+what it finds in **Problems**.
+
 ## Move around your code
 
 Press <kbd>Ctrl+P</kbd> or <kbd>⌘P</kbd> and type part of a
@@ -58,6 +61,13 @@ filename. The same box does more if you start with a symbol.
 | `main.cpp:12` | Line 12 of a file |
 | `@setup` | A function in the open file |
 | `>` | Any command in Weirdo, with its shortcut |
+
+With a Verilog file open, **Outline** lists its modules with their ports,
+signals and the modules they use. Select one to jump to its line.
+
+Press <kbd>F12</kbd> on a name in Verilog to go to where it's declared, in
+this file or another. Point at the name to see its type. Weirdo suggests
+names as you type, and ports after a `.` in a list of connections.
 
 Hold <kbd>Ctrl</kbd> or <kbd>⌘</kbd> and click a name to see where it's
 defined. To look at two files at once, right-click one in **Explorer** and

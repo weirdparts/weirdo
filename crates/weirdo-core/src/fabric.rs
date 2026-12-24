@@ -41,7 +41,7 @@ pub fn request(fabric: &Fabric, design: &Design) -> Value {
         .collect();
     let mut request = json!({
         "format": 1,
-        "sources": ["top.v"],
+        "sources": design.files().iter().map(|(name, _)| name).collect::<Vec<_>>(),
         "top": "top",
         "constraints": "board.pcf",
         "device": "AGRV2KQ32",
@@ -109,11 +109,14 @@ pub fn request(fabric: &Fabric, design: &Design) -> Value {
 pub fn explain(design: &Design, log: &str) -> Option<String> {
     let line = log.lines().rev().find(|line| line.contains("ERROR: "))?;
     let (_, message) = line.split_once("ERROR: ")?;
-    let at = line
-        .split_once("top.v:")
-        .and_then(|(_, rest)| rest.split(|c: char| !c.is_ascii_digit()).next())
-        .and_then(|digits| digits.parse().ok())
-        .and_then(|line| design.locate(line))
+    let at = design
+        .files()
+        .iter()
+        .find_map(|(file, _)| {
+            let (_, rest) = line.split_once(&format!("{file}:"))?;
+            let digits = rest.split(|c: char| !c.is_ascii_digit()).next()?;
+            design.locate(file, digits.parse().ok()?)
+        })
         .or_else(|| {
             // Later checks only name things, such as "module `\\a' in cell `\\b'".
             // The last name is the innermost one.
@@ -124,12 +127,13 @@ pub fn explain(design: &Design, log: &str) -> Option<String> {
                 .collect();
             names.iter().rev().find_map(|name| {
                 let word = |c: char| !(c.is_ascii_alphanumeric() || c == '_');
-                design
-                    .verilog
-                    .lines()
-                    .enumerate()
-                    .filter(|(_, text)| text.split(word).any(|part| part == *name))
-                    .find_map(|(index, _)| design.locate(index + 1))
+                design.files().iter().find_map(|(file, verilog)| {
+                    verilog
+                        .lines()
+                        .enumerate()
+                        .filter(|(_, text)| text.split(word).any(|part| part == *name))
+                        .find_map(|(index, _)| design.locate(file, index + 1))
+                })
             })
         });
     Some(match at {
@@ -158,6 +162,7 @@ mod tests {
             })
             .unwrap();
         let design = design(&fabric).unwrap();
+        assert_eq!(request(&fabric, &design)["sources"], json!(["top.v"]));
         let line = 1 + design
             .verilog
             .lines()
@@ -176,6 +181,44 @@ mod tests {
         assert_eq!(
             explain(&design, "ERROR: Module `\\x' is not used in module `\\b'.").unwrap(),
             "fabric/b.v:2: error: Module `\\x' is not used in module `\\b'."
+        );
+    }
+
+    #[test]
+    fn system_verilog_goes_in_a_file_of_its_own() {
+        let mut fabric: Fabric = toml::from_str(
+            "[cores.a]\nsource='fabric/a.sv'\nmodule='a'\n[cores.b]\nsource='fabric/b.v'\nmodule='b'\n[cores.c]\nsource='fabric/c.sv'\nmodule='c'\n",
+        )
+        .unwrap();
+        fabric
+            .read_sources(&|path| {
+                Ok(format!(
+                    "module {}(input clk);\nendmodule\n",
+                    path.file_stem().unwrap().display()
+                ))
+            })
+            .unwrap();
+        let design = design(&fabric).unwrap();
+        assert_eq!(
+            request(&fabric, &design)["sources"],
+            json!(["top.v", "top.sv"])
+        );
+        assert_eq!(
+            design.system_verilog,
+            "module a(input clk);\nendmodule\nmodule c(input clk);\nendmodule\n"
+        );
+        assert!(!design.verilog.contains("module a"));
+        assert_eq!(
+            explain(&design, "/w/top.sv:3: ERROR: syntax error").unwrap(),
+            "fabric/c.sv:1: error: syntax error"
+        );
+        assert_eq!(
+            explain(&design, "/w/top.v:1: ERROR: syntax error").unwrap(),
+            "fabric/b.v:1: error: syntax error"
+        );
+        assert_eq!(
+            explain(&design, "ERROR: no module `\\c'").unwrap(),
+            "fabric/c.sv:1: error: no module `\\c'"
         );
     }
 }

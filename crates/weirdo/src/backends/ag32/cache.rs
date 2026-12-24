@@ -48,14 +48,17 @@ fn read(path: &Path) -> Result<Vec<u8>> {
 pub fn build(
     output: &Path,
     engine: &str,
-    verilog: &str,
+    verilog: &[(&str, &str)],
     pcf: &str,
     mut request: Value,
     run: impl FnOnce(&Path) -> Result<()>,
 ) -> Result<Image> {
     // Hash the exact settings sent to the compiler (including seed waves and
     // timeouts), before adding the location. Tuple encoding separates fields.
-    let inputs = serde_json::to_vec(&(engine, verilog, pcf, &request))?;
+    let mut inputs = serde_json::to_vec(&(engine, verilog[0].1, pcf, &request))?;
+    for (_, text) in &verilog[1..] {
+        inputs.extend(serde_json::to_vec(text)?);
+    }
     let key = digest_bytes(&inputs);
     let dir = output.join(format!("fabric-{}", &key[..16]));
     fs::create_dir_all(&dir)?;
@@ -86,7 +89,9 @@ pub fn build(
             return Err(error.into());
         }
     }
-    fs::write(dir.join("top.v"), verilog)?;
+    for (name, text) in verilog {
+        fs::write(dir.join(name), text)?;
+    }
     fs::write(dir.join("board.pcf"), pcf)?;
     request["directory"] = serde_json::json!(dir);
     let input = dir.join("request.json");
@@ -118,7 +123,7 @@ mod tests {
             build(
                 tmp.path(),
                 "test",
-                "rtl",
+                &[("top.v", "rtl")],
                 "pins",
                 json!({"pin_clock_hz": hz}),
                 run,
@@ -170,11 +175,18 @@ mod tests {
         std::thread::scope(|scope| {
             for _ in 0..4 {
                 scope.spawn(|| {
-                    build(tmp.path(), "test", "rtl", "pins", json!({}), |request| {
-                        calls.fetch_add(1, Ordering::SeqCst);
-                        fs::write(request.with_file_name("fabric.bin"), example(0))?;
-                        Ok(())
-                    })
+                    build(
+                        tmp.path(),
+                        "test",
+                        &[("top.v", "rtl")],
+                        "pins",
+                        json!({}),
+                        |request| {
+                            calls.fetch_add(1, Ordering::SeqCst);
+                            fs::write(request.with_file_name("fabric.bin"), example(0))?;
+                            Ok(())
+                        },
+                    )
                     .unwrap();
                 });
             }

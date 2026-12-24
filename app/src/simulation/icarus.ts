@@ -1,5 +1,7 @@
 import { File, OpenFile, WASI, type Fd, type Inode } from '@bjorn3/browser_wasi_shim'
 import { encoder, decoder, Folder, folder, mount } from '../fabric/wasi.ts'
+import { isBench } from '../verilog/files.ts'
+import { parseFile } from '../verilog/parse.ts'
 
 export type Tools = Record<'ivlpp' | 'ivl' | 'vvp', WebAssembly.Module>
 export type Bench = {
@@ -23,15 +25,24 @@ const own = 'weirdo_waves'
 
 class Full extends Error {}
 
+/** The build reads these as Verilog-2005, where words such as "bit" are free to use. */
+const plain = (path: string) => path.endsWith('.v') && !isBench(path)
+const systemWords =
+  /\b(logic|bit|byte|int|always_(ff|comb|latch)|typedef|enum|struct|package|import|interface|unique|priority)\b/
+
 /** Icarus puts "syntax error" alone after the line. Give every message a severity. */
-const message = (line: string) =>
+const message = (line: string, files: Bench['files']) =>
   line
-    .replace(/^([^:\s]+:\d+): (syntax error)/, '$1: error: $2')
+    .replace(/^([^:\s]+):(\d+): (syntax error)/, (_, path, number, text) => {
+      const code = files[path]?.split('\n')[number - 1] ?? ''
+      const hint = plain(path) && systemWords.test(code) ? '. SystemVerilog needs a .sv file' : ''
+      return `${path}:${number}: error: ${text}${hint}`
+    })
     .replace(
       /^(FATAL|ERROR|WARNING): ([^:\s]+:\d+): /,
       (_, level, place) => `${place}: ${level === 'WARNING' ? 'warning' : 'error'}: `,
     )
-const hidden = /^(VCD info: |\.icarus\/|VCD warning: \.icarus)/
+const hidden = /^($|VCD info: |\.icarus\/|VCD warning: \.icarus)/
 
 function lines(print: (line: string) => void) {
   const file = new OpenFile(new File([]))
@@ -52,12 +63,33 @@ function lines(print: (line: string) => void) {
   }
 }
 
-/** Compile a testbench with Icarus Verilog and run it. */
-export function simulate(
-  tools: Tools,
-  { files, sources, top }: Bench,
-  print: (line: string) => void,
-): Run {
+type Job = Omit<Bench, 'top'> & { tops: string[]; record?: boolean }
+
+/** The modules of `library` that `code` uses, such as the chip's LUT. */
+function pick(library: string, code: string) {
+  const names = (text: string) => text.match(/\b[A-Z]\w*/g) ?? []
+  const wanted = new Set(names(code))
+  if (!wanted.size) return ''
+  const modules = new Map(
+    parseFile('.icarus/library.v', library).modules.map((m) => [
+      m.name,
+      library.slice(m.from, m.to),
+    ]),
+  )
+  let out = ''
+  for (const name of wanted) {
+    const text = modules.get(name)
+    if (!text) continue
+    out += text + '\n'
+    for (const inner of names(text)) wanted.add(inner)
+  }
+  return out
+}
+
+/** Compile with Icarus Verilog. Returns how to run the result, unless it has errors. */
+function compile(tools: Tools, job: Job, library: string, print: (line: string) => void) {
+  const { files, tops, record } = job
+  let { sources } = job
   const root = new Folder([])
   const put = (path: string, text: string) => {
     const parts = path.split('/')
@@ -69,18 +101,24 @@ export function simulate(
     }
     at.contents.set(name, new File(encoder.encode(text)))
   }
-  for (const [path, text] of Object.entries(files)) put(path, text)
+  for (const [path, text] of Object.entries(files))
+    put(
+      path,
+      sources.includes(path) && plain(path)
+        ? '`begin_keywords "1364-2005" ' + text + '\n`end_keywords\n'
+        : text,
+    )
+  const primitives = pick(library, sources.map((path) => files[path]).join('\n'))
+  if (primitives) sources = [...sources, '.icarus/library.v']
 
-  // Record every signal, unless the project says what to record.
-  const code = sources.map((path) => files[path].replace(/\/\*[^]*?\*\/|\/\/.*/g, '')).join('\n')
-  const record = !/\$dumpvars\b/.test(code)
   root.contents.set(
     '.icarus',
     folder({
       ...Object.fromEntries(libraries.map((name) => [name + '.vpi', ''])),
+      'library.v': primitives,
       'waves.v': `\`begin_keywords "1364-2005"
 module ${own};
-  initial begin $dumpfile("waves.vcd"); $dumpvars(0, ${top}); end
+  initial begin $dumpfile("waves.vcd"); $dumpvars(0, ${tops[0]}); end
 endmodule
 \`end_keywords
 `,
@@ -94,7 +132,7 @@ endmodule
         ),
         'timescale:1ns/1ns',
         'warnings:dfilps',
-        'root:' + top,
+        ...tops.map((top) => 'root:' + top),
         ...(record ? ['root:' + own] : []),
         'functor:cprop',
         'functor:nodangle',
@@ -108,9 +146,9 @@ endmodule
     }),
   )
 
-  let written = 0
   const run = (tool: keyof Tools, args: string[]) => {
-    const output = lines((line) => hidden.test(line) || print(message(line)))
+    let written = 0
+    const output = lines((line) => hidden.test(line) || print(message(line, files)))
     const wasi = new WASI(
       [tool, ...args],
       [],
@@ -141,17 +179,38 @@ endmodule
     run('ivlpp', ['-L', '-F/.icarus/defines', '-f/.icarus/sources', '-o/.icarus/design.i']) ||
     run('ivl', ['-C/.icarus/config', '--', '/.icarus/design.i'])
   )
-    return { stopped: 'compile' }
-  written = 0
+    return
+  return { root, vvp: () => run('vvp', ['-n', '/.icarus/design.vvp']) }
+}
+
+/** What the compiler says about a file's modules, with the project files they use. */
+export function check(tools: Tools, job: Job, library = '') {
+  const output: string[] = []
+  compile(tools, job, library, (line) => output.push(line))
+  return output
+}
+
+/** Compile a testbench with Icarus Verilog and run it. */
+export function simulate(
+  tools: Tools,
+  { files, sources, top }: Bench,
+  print: (line: string) => void,
+  library = '',
+): Run {
+  // Record every signal, unless the project says what to record.
+  const code = sources.map((path) => files[path].replace(/\/\*[^]*?\*\/|\/\/.*/g, '')).join('\n')
+  const record = !/\$dumpvars\b/.test(code)
+  const compiled = compile(tools, { files, sources, tops: [top], record }, library, print)
+  if (!compiled) return { stopped: 'compile' }
   const before = new Set(Object.keys(files))
   let stopped: Run['stopped']
   try {
-    if (run('vvp', ['-n', '/.icarus/design.vvp'])) stopped = 'failed'
+    if (compiled.vvp()) stopped = 'failed'
   } catch (error) {
     if (!(error instanceof Full)) throw error
     stopped = 'full'
   }
-  return { stopped, waves: dump(root, '', before) }
+  return { stopped, waves: dump(compiled.root, '', before) }
 }
 
 function dump(at: Folder, prefix: string, skip: Set<string>): Uint8Array | undefined {

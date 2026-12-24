@@ -144,6 +144,16 @@ each address.
 Give registers and outputs a reset value in an `initial` block or declaration; the
 image loads with them. Do not rely on a reset input.
 
+### SystemVerilog
+
+Give a file the `.sv` ending to use SystemVerilog, such as `logic`,
+`always_ff`, `always_comb`, `enum` and `struct`. A `.v` file is plain Verilog.
+One project can have both, and a module in one kind of file can use a module
+in the other.
+
+Each core builds from its one `source` file and the files of the other cores.
+Put a helper module in the same file as the module that uses it.
+
 ### Mastering the processor's bus
 
 `master = true` gives one core an AHB-lite master port into the processor's
@@ -167,7 +177,8 @@ Addresses are the processor's: SRAM from `0x20000000`, peripherals from `0x40000
 
 Both `weirdo build` and the [browser IDE](https://app.weirdware.net/) build your
 circuit from the same files. A Verilog mistake shows the file and line, such as
-`fabric/edges.v:12: error: syntax error`.
+`fabric/edges.v:12: error: syntax error`. The IDE also shows mistakes
+[as you type](/ide/#fix-a-mistake).
 
 ### On your computer
 

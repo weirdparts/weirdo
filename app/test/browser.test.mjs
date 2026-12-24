@@ -1616,6 +1616,7 @@ test('a Verilog circuit builds in the browser, online first and then offline', a
   await source(
     p,
     'module blinker (\n  input wire clk,\n  output wire out\n);\n  assign out = ;\nendmodule\n',
+    { paste: true },
   )
   assert.match(await buildCircuit(p), /fabric\/blinker\.v:5: error: syntax error/)
   await p.getByRole('button', { name: /^Problems/ }).click()
@@ -1627,6 +1628,7 @@ test('a Verilog circuit builds in the browser, online first and then offline', a
   await source(
     p,
     'module blinker (\n  input wire clk,\n  output wire out\n);\n  assign out = 1;\nendmodule\n',
+    { paste: true },
   )
   const next = await buildCircuit(p)
   assert.match(next, /✓ Verified /)
@@ -1634,6 +1636,63 @@ test('a Verilog circuit builds in the browser, online first and then offline', a
     next.match(/circuit · SHA-256 (\w+)/)[1],
     first.match(/circuit · SHA-256 (\w+)/)[1],
   )
+})
+
+test('Verilog problems, the outline and definitions follow what is typed', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('part.v')
+  await p.getByLabel('Filename').press('Enter')
+  const problems = p.getByRole('button', { name: /^Problems/ })
+  await p.locator('.tree').getByText('part.v', { exact: true }).waitFor()
+  await source(
+    p,
+    'module part (\n  input wire clk,\n  output wire out\n);\n  assign out = clk\nendmodule\n',
+    { paste: true },
+  )
+  await problems.click()
+  const list = p.locator('.problems')
+  await list.getByText(/syntax error/).waitFor()
+  await p.keyboard.press('ControlOrMeta+Home')
+  await source(
+    p,
+    'module part (\n  input wire clk,\n  output logic out\n);\n  always_ff @(posedge clk) out <= !out;\nendmodule\n',
+    { paste: true },
+  )
+  await list
+    .getByText(/SystemVerilog needs a \.sv file/)
+    .first()
+    .waitFor()
+  await source(
+    p,
+    'module part (\n  input wire clk,\n  output wire out\n);\n  assign out = 1;\nendmodule\n',
+    { paste: true },
+  )
+  await list.waitFor({ state: 'detached' })
+
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('blinker.sv')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('blinker.sv', { exact: true }).waitFor()
+  await source(
+    p,
+    'module blinker (\n  input logic clk,\n  output logic out\n);\n  logic [23:0] count = 0;\n  always_ff @(posedge clk) count <= count + 1;\n  assign out = count[23];\nendmodule\n',
+    { paste: true },
+  )
+  const outline = p.getByRole('region', { name: 'Outline' })
+  await outline.getByTitle('logic [23:0] count = 0').click()
+  await p.locator('footer').getByText('Ln 5, Col 21').waitFor()
+  // From a use of the name to its declaration.
+  await p.keyboard.press('ArrowDown')
+  await p.keyboard.press('End')
+  for (let i = 0; i < 6; i++) await p.keyboard.press('ArrowLeft')
+  assert.match(await p.locator('footer').innerText(), /Ln 6, Col 41/)
+  await p.keyboard.press('F12')
+  await p.locator('footer').getByText('Ln 5, Col 16').waitFor()
+  assert.equal(await list.count(), 0)
+  await p.context().setOffline(false)
+  assert.match(await buildCircuit(p), /✓ Verified /)
 })
 
 test('a testbench runs offline and shows its waves', async (t) => {
@@ -1654,7 +1713,7 @@ test('a testbench runs offline and shows its waves', async (t) => {
   await p.locator('.tree').getByText('edges_tb.v', { exact: true }).waitFor()
   assert.match(await output.innerText(), /Done\n/)
   await p.getByLabel('Waves', { exact: true }).waitFor()
-  assert.ok((await p.getByRole('listbox').getByRole('option').count()) >= 8)
+  await p.getByRole('listbox').getByRole('option').nth(7).waitFor()
 
   // The guide replaces the block that drives the inputs.
   const benchmark = testbench('fabric/edges.v', verilog).replace(

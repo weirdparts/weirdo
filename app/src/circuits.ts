@@ -1,3 +1,4 @@
+import { stem } from './verilog/files'
 import type { Files } from './workspace'
 
 const template = (module: string) => `module ${module} (
@@ -16,7 +17,7 @@ endmodule
 
 /** A new Verilog file, and the core in weird.toml that puts its module in the circuit. */
 export function addCircuit(files: Files, environment: string | undefined, path: string): Files {
-  const module = path.split('/').at(-1)!.slice(0, -2)
+  const module = stem(path)
   const manifest = files['weird.toml']
   const added = { [path]: template(module) }
   if (!environment || manifest.includes('"' + path + '"')) return added

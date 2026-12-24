@@ -15,10 +15,13 @@ import { isSource, type Workspace } from './workspace'
 import type { Diagnostic } from './build'
 import ContextMenu, { type MenuAt } from './ContextMenu'
 import { mac, shortcut } from './keys'
+import type { Location } from './QuickOpen'
+import { isVerilog } from './verilog/files'
+import Outline from './verilog/Outline'
 
 export function FileIcon({ path }: { path: string }) {
   if (/\.(toml|lock|properties)$/.test(path)) return <Settings2 size={15} className="icon-config" />
-  if (path.endsWith('.v')) return <CircuitBoard size={15} className="icon-circuit" />
+  if (/\.s?v$/.test(path)) return <CircuitBoard size={15} className="icon-circuit" />
   if (path.endsWith('.md')) return <BookText size={15} className="icon-config" />
   return (
     <FileCode2
@@ -51,6 +54,7 @@ export default function Explorer({
   duplicate,
   reveal,
   copied,
+  go,
 }: {
   ws: Workspace
   path?: string
@@ -67,6 +71,7 @@ export default function Explorer({
   duplicate: (path: string) => void
   reveal?: () => void
   copied: (path: string) => void
+  go: (location: Location) => void
 }) {
   const [closed, setClosed] = useState(['boards', '.cargo', 'libraries'])
   const [error, setError] = useState('')
@@ -345,6 +350,9 @@ export default function Explorer({
       <div className="tree" ref={tree} onKeyDown={keys} onContextMenu={(e) => showMenu(e)}>
         {entries('')}
       </div>
+      {path && isVerilog(path) && Object.hasOwn(ws.files, path) && (
+        <Outline path={path} text={ws.files[path]} go={go} />
+      )}
       {menu && <ContextMenu {...menu} close={() => setMenu(undefined)} />}
     </>
   )

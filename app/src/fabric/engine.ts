@@ -2,7 +2,7 @@ import { ConsoleStdout, Directory, File, OpenFile, WASI } from '@bjorn3/browser_
 import { decoder, encoder, folder, Folder, mount, read } from './wasi.ts'
 import { runTcl, type RunYosys, type Tree } from './yosys.ts'
 
-export type Design = { verilog: string; pcf: string; request: object }
+export type Design = { files: Record<string, string>; pcf: string; request: object }
 export type Engine = {
   code: WebAssembly.Module
   yosys: RunYosys
@@ -18,7 +18,7 @@ export function place(
   log: (line: string) => void,
 ): Uint8Array {
   const work = folder({
-    'top.v': design.verilog,
+    ...design.files,
     'board.pcf': design.pcf,
     'request.json': JSON.stringify({ ...design.request, directory: '/work' }),
   })

@@ -66,15 +66,10 @@ import {
 } from './workspace'
 import { addCircuit } from './circuits'
 import { cancelSimulation, runSimulation, type Simulation } from './simulation/run'
-import {
-  benchFor,
-  chooseBench,
-  gather,
-  isBench,
-  isVerilog,
-  testbench,
-} from './simulation/testbench'
+import { benchFor, chooseBench, gather, testbench } from './simulation/testbench'
 import { formatTime } from './simulation/vcd'
+import { isBench, isVerilog, stem } from './verilog/files'
+import { useProblems as useVerilogProblems } from './verilog/useProblems'
 import { starterBoards, available, resolveBoard, runtimes, type Target } from './boards'
 import Pinout from './Pinout'
 import { symbols } from './symbols'
@@ -228,9 +223,16 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [busy, setBusy] = useState(false)
   const [jump, setJump] = useState<Location>()
   const [compilerErrors, setCompilerErrors] = useState<Diagnostic[]>([])
+  const verilogErrors = useVerilogProblems(ws.files, hasCircuit, verilogSources)
   const problems = useMemo(
-    () => (desktop ? compilerErrors : [...config.diagnostics, ...compilerErrors]),
-    [config, compilerErrors],
+    () => [
+      ...(desktop ? [] : config.diagnostics),
+      ...compilerErrors,
+      ...verilogErrors.filter(
+        (v) => !compilerErrors.some((c) => c.path === v.path && c.line === v.line),
+      ),
+    ],
+    [config, compilerErrors, verilogErrors],
   )
   const [menu, setMenu] = useState(false)
   const [compiler] = useState(() => new Compiler())
@@ -282,7 +284,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     if (preview && Object.hasOwn(changes, preview)) editors.pin(preview)
     for (const path of Object.keys(changes)) {
-      if (path.endsWith('.v') && board.id !== 'diretta')
+      if (isVerilog(path) && board.id !== 'diretta')
         throw Error('Create a Diretta project to edit Verilog.')
       if (!desktop && !validFile(board.runtime, path))
         throw Error('Unsupported project path: ' + path)
@@ -303,7 +305,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       setConfig(validateConfig(board, files))
       setLines([])
     } else if (
-      paths.some((p) => p.endsWith('.v') && Object.hasOwn(files, p) !== Object.hasOwn(ws.files, p))
+      paths.some((p) => isVerilog(p) && Object.hasOwn(files, p) !== Object.hasOwn(ws.files, p))
     )
       setConfig(validateConfig(board, files))
     if (compiled.current) log('Source changed. Rebuild to program this version.')
@@ -509,6 +511,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
       setRunning(false)
     }
   }
+  /** The project's files, with the Verilog that the desktop app has not opened. */
+  async function verilogSources() {
+    const files = { ...current.current.files }
+    for (const name of Object.keys(current.current.native?.deferred ?? {}))
+      if (isVerilog(name)) files[name] = await command<string>('source_file', { id: ws.id, name })
+    return files
+  }
   function newBench(from = activeFile) {
     const circuits = Object.keys(current.current.files).filter((k) => isVerilog(k) && !isBench(k))
     const file = from && circuits.includes(from) ? from : circuits.length === 1 ? circuits[0] : ''
@@ -544,10 +553,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const reader = diagnosticReader(diagnose)
     const start = performance.now()
     try {
-      const sources = { ...current.current.files }
-      for (const name of Object.keys(current.current.native?.deferred ?? {}))
-        if (isVerilog(name))
-          sources[name] = await command<string>('source_file', { id: ws.id, name })
+      const sources = await verilogSources()
       const { files } = current.current
       print(['Simulating ' + bench])
       const { stopped, waves } = await runSimulation(gather(sources, bench), (lines) => {
@@ -750,8 +756,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const file = (name.startsWith('libraries/') ? '' : editing.dir + '/') + name
     if (taken(file)) throw Error('That filename already exists.')
     if (!validFile(board.runtime, file)) throw Error('Use a name such as ' + example(editing) + '.')
-    if (file.endsWith('.v') && !isBench(file))
-      update(addCircuit(ws.files, config.environment, file))
+    if (isVerilog(file) && !isBench(file)) update(addCircuit(ws.files, config.environment, file))
     else edit(file, '')
     setEditing(undefined)
     open(file)
@@ -1417,6 +1422,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
               duplicate={duplicateFile}
               reveal={desktop ? revealFolder : undefined}
               copied={(file) => notify('Copied ' + file)}
+              go={jumpTo}
             />
           ) : null}
         </div>
@@ -1560,7 +1566,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 }}
               >
                 <AudioWaveform size={15} />
-                {nameOf(simulation.bench).replace('.v', '')} waves
+                {stem(simulation.bench)} waves
               </button>
               <button title="Close waves" onClick={closeWaves}>
                 <X size={14} />
@@ -1607,9 +1613,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
               waves={simulation.waves}
               bench={simulation.bench}
               stale={simulation.files !== ws.files}
-              save={() =>
-                download(nameOf(simulation.bench).replace('.v', '.vcd'), simulation.waves.bytes)
-              }
+              save={() => download(stem(simulation.bench) + '.vcd', simulation.waves.bytes)}
             />
           </Suspense>
         )}

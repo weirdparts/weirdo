@@ -13,16 +13,21 @@ const BUS_CDC: &str = include_str!("../../fabric/bus_cdc.v");
 #[derive(Debug, PartialEq)]
 pub struct Part {
     pub path: PathBuf,
+    /// Whether it went in `system_verilog` instead.
+    pub system: bool,
     /// Its first line, counted from 1.
     pub line: usize,
     pub lines: usize,
 }
 
-/// What the open toolchain builds: one Verilog file and its pin constraints.
+/// What the open toolchain builds: the Verilog and its pin constraints.
 #[derive(Debug, PartialEq)]
 pub struct Design {
     pub verilog: String,
-    /// Where each project file went in `verilog`.
+    /// The project's `.sv` files, which Yosys reads as SystemVerilog. Empty
+    /// when it has none.
+    pub system_verilog: String,
+    /// Where each project file went.
     pub parts: Vec<Part>,
     pub pcf: String,
     /// Package pins with the weak pull-up on, as the toolchain takes them.
@@ -73,12 +78,21 @@ pub struct Design {
 }
 
 impl Design {
-    /// The project file and line that `line` of `verilog` came from.
-    pub fn locate(&self, line: usize) -> Option<(&Path, usize)> {
-        let part = self
-            .parts
-            .iter()
-            .find(|part| (part.line..part.line + part.lines).contains(&line))?;
+    /// The Verilog under the names the build request gives it.
+    pub fn files(&self) -> Vec<(&'static str, &str)> {
+        let mut files = vec![("top.v", self.verilog.as_str())];
+        if !self.system_verilog.is_empty() {
+            files.push(("top.sv", &self.system_verilog));
+        }
+        files
+    }
+
+    /// The project file and line that `line` of one of the [`files`](Self::files) came from.
+    pub fn locate(&self, file: &str, line: usize) -> Option<(&Path, usize)> {
+        let part = self.parts.iter().find(|part| {
+            part.system == file.ends_with(".sv")
+                && (part.line..part.line + part.lines).contains(&line)
+        })?;
         Some((&part.path, line - part.line + 1))
     }
 }
@@ -96,22 +110,28 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
     );
     let split = fabric.external_clock.is_none() && core_hz(fabric) != clock_hz(fabric);
     let mut verilog = String::new();
+    let mut system_verilog = String::new();
     let mut parts: Vec<Part> = Vec::new();
     let mut seen = BTreeSet::new();
-    let mut line = 1;
     for instance in &instances {
         if seen.insert(instance.module) {
+            let path = fabric.cores[instance.name].source.as_ref();
+            let system = path.is_some_and(|path| path.extension().is_some_and(|e| e == "sv"));
+            let into = if system {
+                &mut system_verilog
+            } else {
+                &mut verilog
+            };
             let source = instance.verilog.trim_end();
-            let lines = source.lines().count().max(1);
-            if let Some(path) = &fabric.cores[instance.name].source {
+            if let Some(path) = path {
                 parts.push(Part {
                     path: path.clone(),
-                    line,
-                    lines,
+                    system,
+                    line: into.lines().count() + 1,
+                    lines: source.lines().count().max(1),
                 });
             }
-            line += lines;
-            writeln!(verilog, "{source}")?;
+            writeln!(into, "{source}")?;
         }
     }
     // With core_mhz unlike the system clock the cores run on PLL output 3, a
@@ -416,6 +436,7 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
         input_delay_ns: exceptions.input_delay_ns,
         output_delay_ns: exceptions.output_delay_ns,
         verilog,
+        system_verilog,
         parts,
         pcf,
         pull_ups: package(&fabric.pull_ups)?.join(","),

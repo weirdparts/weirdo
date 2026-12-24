@@ -3,6 +3,7 @@ import type { Profile, Pack, Target, Runtime } from './boards'
 import type { Diagnostic } from './build'
 import type { Files } from './workspace'
 import type { Design } from './fabric/engine'
+import { isVerilog } from './verilog/files'
 
 type Api = {
   memory: WebAssembly.Memory
@@ -85,7 +86,7 @@ function configurationFiles(files: Files) {
         path === 'weird.toml' ||
         path.startsWith('boards/') ||
         path === 'weird.lock' ||
-        path.endsWith('.v') ||
+        isVerilog(path) ||
         path.endsWith('/library.properties'),
     ),
   )
@@ -149,7 +150,7 @@ export function plan(
     Object.entries(files).filter(
       ([path]) =>
         path.endsWith('.toml') ||
-        path.endsWith('.v') ||
+        isVerilog(path) ||
         path === 'weird.lock' ||
         path.endsWith('/library.properties') ||
         args.includes('pioc'),

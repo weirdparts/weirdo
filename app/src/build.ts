@@ -129,8 +129,8 @@ export class Compiler {
       log('Circuit ' + name + ' · registers at 0x' + address.toString(16))
     let fabric: Uint8Array
     try {
-      const { verilog, pcf, request } = circuit
-      fabric = await buildCircuit({ verilog, pcf, request }, log)
+      const { files, pcf, request } = circuit
+      fabric = await buildCircuit({ files, pcf, request }, log)
     } catch (error) {
       if (generation !== this.generation) throw error
       const report = (error as Error).message

@@ -12,6 +12,7 @@ import {
   type Target,
   type Runtime,
 } from './boards'
+import { isVerilog } from './verilog/files'
 import { loadCli, inspectProject, validateConfig } from './cli'
 export type Files = Record<string, string>
 export type Snapshot = { saved: number; files: Files; revision: number }
@@ -36,7 +37,7 @@ export const validLibrary =
   /^libraries\/[a-zA-Z0-9_-]+\/(?:(?:LICENSE|COPYING|NOTICE|License|license)(?:\.(?:txt|md|TXT|MD))?|library\.properties|src\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(?:cpp|h|hpp))$/
 export const validPython = /^src\/[a-zA-Z_][a-zA-Z0-9_]*\.py$/
 export const validVerilog =
-  /^(?:src|fabric)\/(?:[a-zA-Z_][a-zA-Z_0-9]*\/){0,8}[a-zA-Z_][a-zA-Z_0-9]*\.v$/
+  /^(?:src|fabric)\/(?:[a-zA-Z_][a-zA-Z_0-9]*\/){0,8}[a-zA-Z_][a-zA-Z_0-9]*\.s?v$/
 /** The project's own sources, which it can add, rename and delete. */
 export const isSource = (path: string) => /^(src|fabric)\//.test(path)
 export const validProjectFile = (k: string) =>
@@ -303,7 +304,7 @@ async function readFolder(folder: FileSystemDirectoryHandle) {
   if (validateConfig(board, files).wrongBoard)
     throw Error('The board configuration must match the ' + board.name + ' starter chip and ID.')
   for await (const [key, handle] of projectSources(folder)) {
-    if ((key.endsWith('.v') && board.id !== 'diretta') || !validFile(board.runtime, key))
+    if ((isVerilog(key) && board.id !== 'diretta') || !validFile(board.runtime, key))
       throw Error('Unsupported source file: ' + key)
     const file = await handle.getFile()
     if (file.size > 1024 * 1024 || Object.keys(files).length >= 66)
@@ -364,7 +365,7 @@ export async function importedProject(name: string, files: Files, git?: Workspac
   if (
     Object.keys(files).some(
       (k) =>
-        (k.endsWith('.v') && target !== 'diretta') ||
+        (isVerilog(k) && target !== 'diretta') ||
         (!validFile(runtime, k) && !Object.hasOwn(template, k)),
     )
   )

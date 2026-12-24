@@ -436,8 +436,10 @@ UART, SPI, I2C, timer, port, CAN, MAC and external interrupt cores. Arduino
 projects must keep the `usb` and `lights` cores. The browser can't build
 arbitrary Cargo projects or program Aria.
 
-**Simulate** runs a `_tb.v` testbench with Icarus Verilog, in the browser and
-the desktop app. [`toolchains/icarus/build.sh`](../toolchains/icarus/build.sh)
+**Simulate** runs a `_tb.v` or `_tb.sv` testbench with Icarus Verilog, in the
+browser and the desktop app. The same Icarus checks Verilog files while you
+type. The outline, definitions and suggestions come from a small parser in
+[`src/verilog/parse.ts`](src/verilog/parse.ts). [`toolchains/icarus/build.sh`](../toolchains/icarus/build.sh)
 compiles it to `icarus.pack`, which is committed because it needs Zig, Bison,
 Flex and gperf. Run the script and commit the result after changing it.
 See the

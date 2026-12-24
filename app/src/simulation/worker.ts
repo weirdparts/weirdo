@@ -1,5 +1,7 @@
 import { gunzipSync } from 'fflate'
 import { read, unpack } from '../fabric/wasi'
+import { checkFiles } from '../verilog/check'
+import library from '../../../crates/weird-agrv2k/data/synth/prims.v?raw'
 import { simulate, type Bench, type Tools } from './icarus'
 import { parse } from './vcd'
 
@@ -13,9 +15,13 @@ async function load(pack: ArrayBuffer): Promise<Tools> {
 
 const limit = 5000
 let tools: Promise<Tools> | undefined
-self.onmessage = async ({ data }: MessageEvent<{ pack?: ArrayBuffer; bench: Bench }>) => {
+const checked = new Map()
+type Request = { pack?: ArrayBuffer } & ({ bench: Bench } | { check: Bench['files'] })
+self.onmessage = async ({ data }: MessageEvent<Request>) => {
   try {
     if (data.pack) tools = load(data.pack)
+    if ('check' in data)
+      return self.postMessage({ done: checkFiles(await tools!, data.check, checked, library) })
     let lines: string[] = []
     let count = 0
     let sent = performance.now()
@@ -24,12 +30,13 @@ self.onmessage = async ({ data }: MessageEvent<{ pack?: ArrayBuffer; bench: Benc
       lines = []
       sent = performance.now()
     }
-    const run = simulate(await tools!, data.bench, (line) => {
+    const print = (line: string) => {
       if (++count === limit) line = `Hid the output after ${limit} lines.`
       if (count > limit) return
       lines.push(line)
       if (performance.now() - sent > 100) send()
-    })
+    }
+    const run = simulate(await tools!, data.bench, print, library)
     send()
     const waves = run.waves && parse(run.waves)
     self.postMessage({ done: { stopped: run.stopped, waves } })

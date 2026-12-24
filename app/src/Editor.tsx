@@ -89,6 +89,7 @@ export default function Editor({
     const stop = intelligence(
       editor,
       () => tools.current.symbols,
+      () => sources.current,
       (loc) => tools.current.go(loc),
       (path) => modelFor(path),
     )

@@ -1,6 +1,8 @@
 import * as m from 'monaco-editor/editor'
 import type { SymbolInfo } from './symbols'
 import type { Location } from './QuickOpen'
+import { verilogTools } from './verilog/editor'
+import type { Files } from './workspace'
 
 // Local declarations and starter APIs. No remote language server or project upload.
 const sdk: Record<string, string[]> = {
@@ -40,22 +42,11 @@ const sdk: Record<string, string[]> = {
     'Pin(id, mode)',
     'value(level)',
   ],
-  verilog: [
-    'always',
-    'assign',
-    'begin',
-    'end',
-    'endmodule',
-    'input',
-    'output',
-    'reg',
-    'wire',
-    'localparam',
-  ],
 }
 export function intelligence(
   editor: m.editor.IStandaloneCodeEditor,
   get: () => SymbolInfo[],
+  files: () => Files,
   go: (loc: Location) => void,
   modelFor: (path: string) => m.editor.ITextModel,
 ) {
@@ -72,18 +63,18 @@ export function intelligence(
   const handles = [
     m.editor.registerEditorOpener({
       openCodeEditor(source, resource, target) {
-        const hit =
-          source === editor && get().find((s) => modelFor(s.path).uri.path === resource.path)
-        if (!hit) return false
+        const path = resource.path.split('/').slice(2).join('/')
+        if (source !== editor || !Object.hasOwn(files(), path)) return false
         const at = !target
           ? { line: 1, column: 1 }
           : 'startLineNumber' in target
             ? { line: target.startLineNumber, column: target.startColumn }
             : { line: target.lineNumber, column: target.column }
-        go({ path: hit.path, ...at })
+        go({ path, ...at })
         return true
       },
     }),
+    ...verilogTools(editor, files, modelFor),
   ]
   for (const lang of Object.keys(sdk)) {
     handles.push(
