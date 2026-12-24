@@ -10,6 +10,8 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import { useColorMode } from '../ColorMode'
+import { useMoment, type Moment } from '../moment/store'
+import { colors, drawSignal, prepare } from './draw'
 import {
   bits,
   changeAt,
@@ -34,34 +36,40 @@ function tick(min: number) {
 }
 
 export default function WaveView({
+  moment,
   waves,
   bench,
   trigger,
   stale,
   save,
 }: {
+  /** Holds the cursor and the selected signal, which the code and schematic share. */
+  moment: Moment
   waves: Waves
   bench: string
-  /** The time to start at, with a marker. */
+  /** The time to put a marker at. */
   trigger?: number
   /** Why the waves are out of date. */
   stale?: string
   save: () => void
 }) {
   const key = 'weirdo:waves:' + bench
-  const [{ radix, closed }, setSaved] = useState<Saved>(() => {
+  const [saved] = useState<Saved>(() => {
     try {
       return { radix: {}, closed: [], ...JSON.parse(localStorage.getItem(key) ?? '{}') }
     } catch {
       return { radix: {}, closed: [] }
     }
   })
+  const [closed, setClosed] = useState(saved.closed)
+  const { time: cursor, signal: selected, radix } = useMoment(moment)
+  const setCursor = (time: number) => moment.set({ time, playing: false })
+  const setSelected = (signal: string) => moment.set({ signal })
+  useEffect(() => moment.set({ radix: saved.radix }), [])
   useEffect(() => {
     localStorage.setItem(key, JSON.stringify({ radix, closed }))
   }, [key, radix, closed])
   const [filter, setFilter] = useState('')
-  const [selected, setSelected] = useState(waves.scopes[0]?.signals[0]?.path)
-  const [cursor, setCursor] = useState(trigger ?? 0)
   const [marker, setMarker] = useState(trigger)
   // The visible time range, or everything when it is not set.
   const [range, setRange] = useState<[number, number]>()
@@ -113,10 +121,14 @@ export default function WaveView({
   }, [])
   // A new run keeps the view when it still fits.
   useEffect(() => {
-    setCursor((time) => trigger ?? Math.min(time, end))
     setMarker((time) => trigger ?? (time !== undefined && time > end ? undefined : time))
     setRange((old) => (old && old[1] <= end ? old : undefined))
   }, [waves])
+
+  // Turn the page when the cursor plays or steps out of view.
+  useEffect(() => {
+    if (cursor < from || cursor > to) look(cursor - (to - from) / 10, to - from)
+  }, [cursor])
 
   function look(start: number, span: number) {
     span = Math.max(10, span)
@@ -133,8 +145,6 @@ export default function WaveView({
   }
   function moveTo(time: number) {
     setCursor(time)
-    const span = to - from
-    if (time < from || time > to) look(time - span / 2, span)
   }
   function edge(direction: 1 | -1) {
     if (!current) return
@@ -184,26 +194,10 @@ export default function WaveView({
   }, [])
 
   useEffect(() => {
-    const node = canvas.current!
-    const ratio = devicePixelRatio
-    node.width = size.width * ratio
-    node.height = size.height * ratio
-    const draw = node.getContext('2d')
-    if (!draw || !size.width) return
-    draw.scale(ratio, ratio)
-    const style = getComputedStyle(document.body)
-    const color = (name: string) => style.getPropertyValue('--' + name).trim()
-    const [ink, line, muted, green, danger, warn, selection] = [
-      'ink',
-      'line',
-      'muted',
-      'green',
-      'danger',
-      'warn',
-      'selection',
-    ].map(color)
-    draw.font = '11px "Sometype Mono", monospace'
-    draw.textBaseline = 'middle'
+    const draw = prepare(canvas.current!, size.width, size.height)
+    if (!draw) return
+    const color = colors()
+    const { line, muted, warn, danger, selection } = color
     const x = (time: number) => (time - from) * scale
 
     const step = tick(90 / scale)
@@ -225,84 +219,21 @@ export default function WaveView({
       if (!signal) return
       const top = ruler + (first + i) * height - scroll + 5
       const bottom = top + height - 10
-      const middle = (top + bottom) / 2
       if (signal.path === selected) {
         draw.fillStyle = selection
         draw.globalAlpha = 0.45
         draw.fillRect(0, top - 5, size.width, height)
         draw.globalAlpha = 1
       }
-      const wide = signal.width > 1 || signal.kind === 'real'
-      let change = changeAt(signal, from)
-      let level: number | undefined
-      let left = 0
-      while (left < size.width) {
-        const next = signal.times[change + 1]
-        const right = next === undefined ? x(end) : x(next)
-        if (right - left < 2 && next !== undefined) {
-          // Too many changes to tell apart. Skip to the first one after this pixel.
-          const after = changeAt(signal, from + (left + 2) / scale)
-          draw.fillStyle = green
-          draw.globalAlpha = 0.55
-          draw.fillRect(left, top, 2, bottom - top)
-          draw.globalAlpha = 1
-          change = Math.max(after, change + 1)
-          left += 2
-          level = undefined
-          continue
-        }
-        const value = bits(waves, signal, change)
-        const unknown = signal.kind !== 'real' && value.includes('x')
-        const open = !unknown && signal.kind !== 'real' && value.includes('z')
-        draw.strokeStyle = draw.fillStyle = unknown ? danger : open ? warn : green
-        draw.lineWidth = 1.25
-        draw.beginPath()
-        if (!wide) {
-          const y = unknown || open ? middle : value === '1' ? top : bottom
-          if (level !== undefined && level !== y) {
-            draw.moveTo(left, level)
-            draw.lineTo(left, y)
-          } else draw.moveTo(left, y)
-          draw.lineTo(right, y)
-          draw.stroke()
-          if (unknown || value === '1') {
-            draw.globalAlpha = 0.13
-            draw.fillRect(left, top, right - left, bottom - top)
-            draw.globalAlpha = 1
-          }
-          level = y
-        } else {
-          const slope = Math.min(3, (right - left) / 2)
-          draw.moveTo(left, middle)
-          draw.lineTo(left + slope, top)
-          draw.lineTo(right - slope, top)
-          draw.lineTo(right, middle)
-          draw.lineTo(right - slope, bottom)
-          draw.lineTo(left + slope, bottom)
-          draw.closePath()
-          draw.stroke()
-          if (unknown) {
-            draw.globalAlpha = 0.13
-            draw.fill()
-            draw.globalAlpha = 1
-          }
-          const room = Math.min(right, size.width) - left - 10
-          if (room > 7) {
-            const label = format(value, signal.kind, radixOf(signal))
-            const fits = Math.floor(room / 6.7)
-            draw.fillStyle = unknown ? danger : ink
-            if (fits > 0)
-              draw.fillText(
-                label.length > fits ? label.slice(0, fits - 1) + '…' : label,
-                left + 6,
-                middle + 0.5,
-              )
-          }
-        }
-        if (next === undefined) break
-        left = right
-        change++
-      }
+      drawSignal(draw, waves, signal, {
+        from,
+        scale,
+        width: size.width,
+        top,
+        bottom,
+        radix: radixOf(signal),
+        color,
+      })
     })
     draw.restore()
 
@@ -318,7 +249,7 @@ export default function WaveView({
       const width = draw.measureText(label).width + 8
       const left = Math.min(at, size.width - width)
       draw.fillRect(left, 3, width, ruler - 7)
-      draw.fillStyle = color('surface')
+      draw.fillStyle = color.surface
       draw.fillText(label, left + 4, ruler / 2)
     }
   })
@@ -369,7 +300,7 @@ export default function WaveView({
           disabled={!current || current.width < 2 || current.kind === 'real'}
           value={current ? radixOf(current) : 'Hex'}
           onChange={(e) =>
-            setSaved({ closed, radix: { ...radix, [current!.path]: e.target.value as Radix } })
+            moment.set({ radix: { ...radix, [current!.path]: e.target.value as Radix } })
           }
         >
           {radixes.map((name) => (
@@ -404,12 +335,11 @@ export default function WaveView({
                   aria-expanded={!!filter || !closed.includes(scope.path)}
                   style={{ paddingLeft: 6 + depth * 12 }}
                   onClick={() =>
-                    setSaved({
-                      radix,
-                      closed: closed.includes(scope.path)
+                    setClosed(
+                      closed.includes(scope.path)
                         ? closed.filter((path) => path !== scope.path)
                         : [...closed, scope.path],
-                    })
+                    )
                   }
                 >
                   {!filter && closed.includes(scope.path) ? (

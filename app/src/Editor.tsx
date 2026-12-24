@@ -6,6 +6,8 @@ import { intelligence } from './intelligence'
 import type { SymbolInfo } from './symbols'
 import { readOnly, type Files } from './workspace'
 import type { Diagnostic } from './build'
+import { decorate } from './moment/decorate'
+import type { Moment } from './moment/store'
 
 type Props = {
   path: string
@@ -13,6 +15,7 @@ type Props = {
   onEdit: (path: string, text: string) => void
   problems: Diagnostic[]
   jump?: Location
+  moment: Moment
   symbols: SymbolInfo[]
   go: (loc: Location) => void
   pane?: string
@@ -37,6 +40,7 @@ export default function Editor({
   onEdit,
   problems,
   jump,
+  moment,
   onCursor,
 }: Props) {
   const host = useRef<HTMLDivElement>(null)
@@ -96,9 +100,11 @@ export default function Editor({
     const cursor = editor.onDidChangeCursorPosition(({ position: p }) =>
       onCursor('Ln ' + p.lineNumber + ', Col ' + p.column),
     )
+    const undecorate = decorate(editor, moment)
     document.fonts.ready.then(() => monaco.editor.remeasureFonts())
     return () => {
       stop()
+      undecorate()
       cursor.dispose()
       editor.dispose()
       models.current.forEach((m) => m.dispose())

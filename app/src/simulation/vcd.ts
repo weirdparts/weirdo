@@ -162,6 +162,7 @@ export function bits({ bytes }: Waves, { kind, width, values }: Signal, change: 
 export const radixes = ['Hex', 'Unsigned', 'Signed', 'Binary', 'ASCII'] as const
 export type Radix = (typeof radixes)[number]
 
+/** A value to read, without the zeros in front unless it is binary. */
 export function format(value: string, kind: string, radix: Radix) {
   if (kind === 'real' || value.length < 2) return value
   if (radix === 'Binary') return value
@@ -181,7 +182,7 @@ export function format(value: string, kind: string, radix: Radix) {
       out += c > 31 && c < 127 ? String.fromCharCode(c) : c ? '·' : ''
     } else out += /^z+$/.test(part) ? 'z' : /[xz]/.test(part) ? 'x' : parseInt(part, 2).toString(16)
   }
-  return out
+  return radix === 'Hex' ? out.replace(/^(0+|x+(?=x)|z+(?=z))(?=.)/, '') : out
 }
 
 const names = ['fs', 'ps', 'ns', 'µs', 'ms', 's']

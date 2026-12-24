@@ -74,8 +74,12 @@ import {
   type Phase,
   type CaptureSettings,
 } from './capture/record'
-import { loadReport, sameCircuit, type Report } from './circuit/report'
-import { cancelSimulation, runSimulation, type Simulation } from './simulation/run'
+import { draw, loadReport, sameCircuit, type Report } from './circuit/report'
+import MomentBar, { type Live } from './moment/MomentBar'
+import { instances, ticks } from './moment/scopes'
+import { firstSignal, Moment, signalAt } from './moment/store'
+import { useFollow } from './moment/useFollow'
+import { runSimulation, type Simulation } from './simulation/run'
 import { benchFor, chooseBench, gather, testbench } from './simulation/testbench'
 import { formatTime } from './simulation/vcd'
 import { isBench, isVerilog, stem } from './verilog/files'
@@ -117,12 +121,20 @@ function savedStatus(ws: Workspace) {
   return ws.folder && !changed(ws) ? 'Saved to ' + ws.folder.name : 'Saved in browser'
 }
 
+/** Stop a simulation that runs while typing after so many milliseconds. */
+const longest = 3000
+const canceled = () => Error('Simulation canceled')
+
 type Recorded = {
   /** The testbench, or none for signals captured on the board. */
   bench?: string
   waves: NonNullable<Simulation['waves']>
   files: ProjectFiles
   trigger?: number
+  /** The time between two samples of a capture. */
+  step?: number
+  /** Whether a capture has every clock. */
+  exact: boolean
 }
 
 export default function Studio({ initial }: { initial: Workspace }) {
@@ -152,10 +164,15 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [pane, setPane] = useState<'comparison' | 'waves' | 'circuit'>()
   const comparing = pane === 'comparison'
   const [simulation, setSimulation] = useState<Recorded>()
+  const [moment] = useState(() => new Moment())
+  const [follow, setFollow] = usePreference<boolean>('live', true)
+  const [rerun, setRerun] = useState<{ status: Live['status']; ms?: number; output: string[] }>()
   // The tab for the circuit is open when this is set.
   const [circuit, setCircuit] = useState<{
     report?: Report
+    /** What the report describes, and what its schematic shows. */
     files?: ProjectFiles
+    drawn?: ProjectFiles
     loading?: boolean
     error?: string
     progress?: string
@@ -419,8 +436,21 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setPane(undefined)
     if (tabs.length) setFocus('editor')
   }
+  /** Show a run in the waves, the code and the schematic. */
+  function present(next: Recorded, sources = next.files) {
+    const { waves, trigger, step } = next
+    const all = instances(waves, sources)
+    const run = { waves, instances: all, ticks: ticks(waves, step) }
+    const { state } = moment
+    const time = simulation?.bench === next.bench ? Math.min(state.time, waves.end) : 0
+    const signal = signalAt(run, state.signal) ? state.signal : firstSignal(run)
+    moment.set({ run, signal, time: trigger ?? time, playing: false })
+    setSimulation(next)
+  }
   function closeWaves() {
     setSimulation(undefined)
+    setRerun(undefined)
+    moment.set({ run: undefined, playing: false })
     if (pane !== 'waves') return
     setPane(undefined)
     if (tabs.length) setFocus('editor')
@@ -446,8 +476,17 @@ export default function Studio({ initial }: { initial: Workspace }) {
     try {
       if (desktop) await ready()
       const snapshot = current.current
-      const report = await loadReport(snapshot, (progress) => set({ progress }))
-      set({ report, files: snapshot.files, loading: false })
+      const { files } = snapshot
+      const report = await loadReport(
+        snapshot,
+        (progress) => set({ progress }),
+        ({ pins, modules, ...rest }) =>
+          setCircuit(
+            (old) =>
+              old && { ...old, report: { ...(old.report ?? rest), pins, modules }, drawn: files },
+          ),
+      )
+      set({ report, files, drawn: files, loading: false })
     } catch (e) {
       set({ loading: false, error: (e as Error).message })
     }
@@ -463,10 +502,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
       const { samples, trigger } = await device.current.talk((ask) =>
         record(ask, recorder, settings, stop.signal, progress),
       )
-      setSimulation({
+      present({
         waves: captureWaves(recorder, samples, settings.every),
         files,
         trigger: trigger === undefined ? trigger : time(recorder.hz, settings.every, trigger),
+        step: 1e12 / (recorder.hz / settings.every),
+        exact: settings.every === 1,
       })
       setPane('waves')
       setSettingUp(false)
@@ -616,7 +657,76 @@ export default function Studio({ initial }: { initial: Workspace }) {
     open(bench)
     return bench
   }
-  async function simulate(create = true): Promise<string[] | undefined> {
+  // The run that was asked for, and the one that follows edits.
+  const simulating = useRef<AbortController>(undefined)
+  const following = useRef<AbortController>(undefined)
+  /** Compile and run a testbench. */
+  async function runBench(bench: string, print: (lines: string[]) => void, signal: AbortSignal) {
+    const reader = diagnosticReader(diagnose)
+    const start = performance.now()
+    const sources = await verilogSources()
+    const { files } = current.current
+    const { stopped, waves } = await runSimulation(
+      gather(sources, bench),
+      (lines) => {
+        lines.forEach(reader.read)
+        print(lines)
+      },
+      signal,
+    )
+    const ms = Math.round(performance.now() - start)
+    const failed = stopped === 'failed' || reader.found.some((d) => d.severity !== 'warning')
+    if (stopped === 'compile') print(['Simulation stopped · Check the Verilog.'])
+    else {
+      const took = (waves ? formatTime(waves.end, waves.unit) + ' · ' : '') + ms + ' ms'
+      if (stopped === 'full')
+        print([`Simulation stopped at 64 MB of waves · ${took}. Call $finish to end it.`])
+      else print([(failed ? 'Simulation failed · ' : '✓ Simulated ') + took])
+    }
+    if (files === current.current.files) setCompilerErrors(reader.found)
+    if (waves?.scopes.length) present({ bench, waves, files, exact: true }, sources)
+    const status = stopped === 'compile' ? 'broken' : failed ? 'failed' : 'passed'
+    return { status, ms, shown: !!waves?.scopes.length } as const
+  }
+  useFollow(
+    ws.files,
+    follow && simulation?.bench && !running && !busy ? simulation.files : undefined,
+    async () => {
+      const bench = simulation!.bench!
+      if (!taken(bench) || simulating.current) return
+      const output = ['Simulating ' + bench]
+      setRerun((old) => ({ output, ms: old?.ms, status: 'running' }))
+      const stop = (following.current = new AbortController())
+      const slow = setTimeout(() => stop.abort(canceled()), longest)
+      try {
+        const { status, ms } = await runBench(bench, (lines) => output.push(...lines), stop.signal)
+        setRerun({ status, ms, output })
+      } catch (e) {
+        output.push('Simulation stopped · ' + (e as Error).message)
+        setRerun({ status: 'slow', output })
+      } finally {
+        clearTimeout(slow)
+      }
+    },
+    { benches: true },
+  )
+  useFollow(ws.files, desktop || circuit?.loading ? undefined : circuit?.drawn, async () => {
+    const snapshot = current.current
+    try {
+      const drawing = await draw(snapshot)
+      setCircuit(
+        (old) =>
+          old?.report && {
+            ...old,
+            report: { ...old.report, ...drawing },
+            drawn: snapshot.files,
+          },
+      )
+    } catch {
+      // Problems lists what is wrong with the code.
+    }
+  })
+  async function simulate(create = true, stay = false): Promise<string[] | undefined> {
     if (running || busy || settingUp) return
     const names = [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})]
     const bench =
@@ -630,47 +740,33 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setRunning(true)
     setLines([])
     setCompilerErrors([])
+    following.current?.abort(canceled())
+    const stop = (simulating.current = new AbortController())
     const output: string[] = []
     const print = (lines: string[]) => {
       output.push(...lines)
       setLines((old) => [...old, ...lines].slice(-500))
     }
-    const reader = diagnosticReader(diagnose)
-    const start = performance.now()
     try {
-      const sources = await verilogSources()
-      const { files } = current.current
       print(['Simulating ' + bench])
-      const { stopped, waves } = await runSimulation(gather(sources, bench), (lines) => {
-        lines.forEach(reader.read)
-        print(lines)
-      })
-      const failed = stopped === 'failed' || reader.found.some((d) => d.severity !== 'warning')
-      if (stopped === 'compile') print(['Simulation stopped · Check the Verilog.'])
-      else {
-        const time = waves ? formatTime(waves.end, waves.unit) + ' · ' : ''
-        const took = Math.round(performance.now() - start) + ' ms'
-        if (stopped === 'full')
-          print([`Simulation stopped at 64 MB of waves · ${time}${took}. Call $finish to end it.`])
-        else print([(failed ? 'Simulation failed · ' : '✓ Simulated ') + time + took])
-      }
-      if (files === current.current.files) setCompilerErrors(reader.found)
-      if (waves?.scopes.length) {
-        setSimulation({ bench, waves, files })
-        setPane('waves')
+      const { status, ms, shown } = await runBench(bench, print, stop.signal)
+      setRerun({ status, ms, output })
+      if (shown) {
+        if (!stay) setPane('waves')
         setSettingUp(false)
         setExpanded(false)
       }
     } catch (e) {
       print(['Simulation stopped · ' + (e as Error).message])
     } finally {
+      simulating.current = undefined
       setRunning(false)
     }
     return output
   }
   function cancel() {
     compiler.cancel()
-    cancelSimulation()
+    simulating.current?.abort(canceled())
   }
   async function attempt(fn: () => Promise<void>) {
     setMenu(false)
@@ -1065,6 +1161,18 @@ export default function Studio({ initial }: { initial: Workspace }) {
       disabled: !hasCircuit || running || busy || settingUp,
       run: () => void simulate(),
     },
+    {
+      label: 'FPGA: Play or Pause Waves',
+      disabled: !simulation,
+      run: () => moment.set({ playing: !moment.state.playing }),
+    },
+    { label: 'FPGA: Next Clock', keys: 'F10', disabled: !simulation, run: () => moment.step(1) },
+    {
+      label: 'FPGA: Previous Clock',
+      keys: 'F9',
+      disabled: !simulation,
+      run: () => moment.step(-1),
+    },
     { label: 'FPGA: Show Circuit', disabled: !canInspect || settingUp, run: showCircuit },
     {
       label: 'Preferences: Open Settings',
@@ -1143,6 +1251,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     if (k === 'f1' || (command && k === 'p' && !e.altKey)) picker(k === 'f1' || shift ? '>' : '')
     else if (quick !== undefined) return
     else if (k === 'f8') nextProblem(shift ? -1 : 1)
+    else if ((k === 'f9' || k === 'f10') && simulation && !shift) moment.step(k === 'f9' ? -1 : 1)
     else if (e.ctrlKey && e.code === 'Backquote') {
       if (panelOpen && panel === 'Terminal' && inTerminal) togglePanel()
       else show('Terminal')
@@ -1718,10 +1827,23 @@ export default function Studio({ initial }: { initial: Workspace }) {
             <Circuit
               report={circuit.report}
               file={path}
-              stale={!!circuit.files && !sameCircuit(circuit.files, ws.files)}
+              stale={
+                !circuit.files || sameCircuit(circuit.files, ws.files)
+                  ? ''
+                  : desktop
+                    ? 'The circuit changed.'
+                    : 'Speed and space are from before your edit.'
+              }
               loading={!!circuit.loading}
+              measuring={!!circuit.loading && !circuit.files}
               error={circuit.error ?? ''}
               progress={circuit.progress ?? ''}
+              moment={moment}
+              simulate={() => void simulate(true, true)}
+              matches={
+                (follow && !desktop) ||
+                (!!simulation && !!circuit.drawn && sameCircuit(circuit.drawn, simulation.files))
+              }
               capture={{
                 project: ws.id,
                 signals: capturedSignals(ws.files, config.environment),
@@ -1745,14 +1867,19 @@ export default function Studio({ initial }: { initial: Workspace }) {
           <Suspense fallback={<p className="p-6">Opening waves…</p>}>
             <Waves
               key={simulation.bench}
+              moment={moment}
               waves={simulation.waves}
               bench={simulation.bench ?? ''}
               trigger={simulation.trigger}
               stale={
                 simulation.bench
-                  ? simulation.files !== ws.files
-                    ? 'Source changed. Simulate again.'
-                    : ''
+                  ? sameCircuit(simulation.files, ws.files, true)
+                    ? ''
+                    : follow
+                      ? rerun?.status === 'broken'
+                        ? 'From before the last edit.'
+                        : ''
+                      : 'Source changed. Simulate again.'
                   : sameCircuit(simulation.files, ws.files)
                     ? ''
                     : 'The circuit changed since.'
@@ -1826,6 +1953,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 onEdit={edit}
                 problems={problems}
                 jump={jump}
+                moment={moment}
                 onCursor={setCursor}
               />
             </Suspense>
@@ -1853,6 +1981,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     files={ws.files}
                     onEdit={edit}
                     problems={problems}
+                    moment={moment}
                     onCursor={setCursor}
                   />
                 </Suspense>
@@ -1860,6 +1989,37 @@ export default function Studio({ initial }: { initial: Workspace }) {
             </div>
           )}
         </div>
+        {simulation && (pane ? pane !== 'comparison' : activeFile && isVerilog(activeFile)) && (
+          <MomentBar
+            moment={moment}
+            report={
+              circuit?.drawn && sameCircuit(circuit.drawn, simulation.files)
+                ? circuit.report
+                : undefined
+            }
+            reading={circuit?.loading ? circuit.progress || 'Reading the circuit…' : undefined}
+            exact={simulation.exact}
+            trigger={simulation.trigger}
+            live={
+              simulation.bench
+                ? {
+                    on: follow,
+                    toggle: () => setFollow(!follow),
+                    status: rerun?.status ?? 'passed',
+                    ms: rerun?.ms,
+                    open: () => {
+                      if (rerun) setLines(rerun.output)
+                      show('Output')
+                    },
+                  }
+                : undefined
+            }
+            problem={circuit?.error}
+            read={() => (circuit?.error ? showCircuit() : void readCircuit())}
+            waves={pane === 'waves' ? undefined : () => setPane('waves')}
+            go={jumpTo}
+          />
+        )}
       </section>
       <section className="console" hidden={!panelOpen}>
         {!expanded && <Splitter pane="panel" />}

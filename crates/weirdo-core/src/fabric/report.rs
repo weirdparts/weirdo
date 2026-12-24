@@ -135,6 +135,8 @@ pub struct Cell {
     pub kind: String,
     pub at: Option<Location>,
     pub ports: Vec<Port>,
+    /// How it reads its inputs, such as whether `A_SIGNED`.
+    pub parameters: BTreeMap<String, bool>,
 }
 
 /// A signal with a name in the Verilog.
@@ -225,6 +227,15 @@ fn modules(design: &Design, netlist: &Value) -> Vec<Module> {
                             name: name.clone(),
                             direction: cell["port_directions"][name].clone(),
                             bits: bits.clone(),
+                        })
+                        .collect(),
+                    parameters: entries(&cell["parameters"])
+                        .filter(|(name, _)| {
+                            name.ends_with("_SIGNED") || name.ends_with("_POLARITY")
+                        })
+                        .map(|(name, value)| {
+                            let on = value.as_str().is_some_and(|bits| bits.ends_with('1'));
+                            (name.clone(), on)
                         })
                         .collect(),
                 })

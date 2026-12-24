@@ -1,3 +1,4 @@
+import { builtin } from './evaluate.ts'
 import type { Bit, Cell, Module, Place, Port } from './report'
 
 export type Shape =
@@ -32,9 +33,21 @@ export type Part = {
   at: Place | null
   /** The module inside. */
   opens?: string
+  /** The gate, register or instance that it draws. */
+  cell?: Cell
+  /** The bits of the signal that it is. */
+  holds?: Bit[]
   pins: Pin[]
 }
-export type Wire = { id: string; from: string; to: string; bits: number; label: string }
+export type Wire = {
+  id: string
+  from: string
+  to: string
+  /** The bits it carries, lowest first. */
+  carries: Bit[]
+  bits: number
+  label: string
+}
 export type Graph = { parts: Part[]; wires: Wire[] }
 
 const gates: Record<string, [Shape, string, boolean?]> = {
@@ -124,7 +137,7 @@ export function graph(module: Module, modules: Module[]): Graph {
   // Every register has the clock. Drawing its wires would hide the others.
   const clocks = new Set<Bit>(module.nets.find((net) => net.name === 'clk')?.bits)
   for (const cell of module.cells)
-    if (cell.type.startsWith('$'))
+    if (builtin(cell.type))
       for (const port of cell.ports)
         if (/CLK$/.test(port.name))
           for (const bit of port.bits) if (typeof bit === 'number') clocks.add(bit)
@@ -149,7 +162,8 @@ export function graph(module: Module, modules: Module[]): Graph {
     const label = port.name + (port.bits.length > 1 ? range(0, port.bits.length) : '')
     const width = text(label) + 22
     const at = module.nets.find((net) => net.name === port.name)?.at ?? null
-    const part = { shape: 'port' as const, label, width, height: 22, at }
+    const holds = port.bits
+    const part = { shape: 'port' as const, label, width, height: 22, at, holds }
     if (port.direction !== 'output')
       add({ ...part, id: 'in ' + port.name, title: 'Input ' + port.name }, [
         { side: 'right', x: width, y: 11, bits: port.bits, named: true },
@@ -180,6 +194,7 @@ export function graph(module: Module, modules: Module[]): Graph {
           width,
           height,
           at,
+          cell,
         },
         [
           ...inputs.map((b, i) => ({
@@ -198,7 +213,8 @@ export function graph(module: Module, modules: Module[]): Graph {
       const choices = [bits('A')]
       for (let i = 0; i < bits('B').length; i += size) choices.push(bits('B').slice(i, i + size))
       const height = choices.length * 20 + 12
-      add({ id, shape: 'mux', label: '', title: 'Choose an input', width: 28, height, at }, [
+      const title = 'Choose an input'
+      add({ id, shape: 'mux', label: '', title, width: 28, height, at, cell }, [
         ...choices.map((b, i) => ({
           side: 'left' as const,
           x: 0,
@@ -226,7 +242,8 @@ export function graph(module: Module, modules: Module[]): Graph {
         (type.startsWith('$dlatch') ? 'Latch' : 'Register') +
         (size > 1 ? `, ${size} bits` : '') +
         (by && by !== 'clk' ? ', clocked by ' + by : '')
-      add({ id, shape: 'register', label, title, width, height, at }, [
+      const holds = bits('Q')
+      add({ id, shape: 'register', label, title, width, height, at, cell, holds }, [
         ...inputs.map((port, i) => ({
           side: 'left' as const,
           x: 0,
@@ -281,8 +298,8 @@ export function graph(module: Module, modules: Module[]): Graph {
   }
 
   const joins = new Map<string, string>()
-  function wire(to: string, from: string, bits: number, label = '') {
-    wires.push({ id: 'wire ' + wires.length, from, to, bits, label })
+  function wire(to: string, from: string, carries: Bit[], label = '', bits = carries.length) {
+    wires.push({ id: 'wire ' + wires.length, from, to, carries, bits, label })
   }
   /** Connect one run of bits that come from the same place. */
   function connect(to: string, bits: Bit[]) {
@@ -301,14 +318,14 @@ export function graph(module: Module, modules: Module[]): Graph {
         at: null,
         pins: [pin],
       })
-      return wire(to, pin.id, bits.length)
+      return wire(to, pin.id, bits)
     }
     const source = sources.get(bits[0])
     if (!source) return
     const whole = bits.length === source.bits.length
     const size = new Set(bits).size
     const label = whole && source.named ? '' : (name(size === 1 ? [bits[0]] : bits) ?? '')
-    wire(to, source.pin, size, label || (whole ? '' : range(source.index, size)))
+    wire(to, source.pin, bits, label || (whole ? '' : range(source.index, size)), size)
   }
   function runs(bits: Bit[]) {
     const out: Bit[][] = []
@@ -365,7 +382,7 @@ export function graph(module: Module, modules: Module[]): Graph {
       })
       segments.forEach((segment, i) => connect(inputs[i].id, segment))
     }
-    wire(pin, from, bits.length)
+    wire(pin, from, bits)
   }
   // A signal that nothing uses says nothing about the others.
   const used = new Set(wires.flatMap((w) => [w.from, w.to]))

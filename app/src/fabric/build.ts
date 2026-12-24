@@ -110,17 +110,21 @@ export async function inspectCircuit(
   script: string,
   synthesis: Record<string, string>,
   log: (line: string) => void,
+  drawn?: (netlist: string) => void,
 ) {
   const tools = await manifest()
   const saved = await (await stored(tools, design)).load()
-  const inspect: Inspection = {
-    files: design.files,
-    script,
-    synthesis: saved ? undefined : synthesis,
-  }
-  const { netlist, mapped } = await ask<{ netlist: string; mapped?: string }>(
-    { inspect, manifest: tools },
-    log,
-  )
-  return { netlist, mapped: saved?.mapped ?? mapped!, log: saved?.log ?? '' }
+  const { files } = design
+  const inspect = async (inspect: Inspection) =>
+    (await ask<{ result: string }>({ inspect, manifest: tools }, log)).result
+  const netlist = await inspect({ files, script })
+  drawn?.(netlist)
+  const mapped = saved?.mapped ?? (await inspect({ files, synthesis }))
+  return { netlist, mapped, log: saved?.log ?? '' }
+}
+
+/** A design's circuit as written, which takes much less time than to synthesize it. */
+export async function drawDesign({ files }: Design, script: string, log: (line: string) => void) {
+  const inspect: Inspection = { files, script }
+  return (await ask<{ result: string }>({ inspect, manifest: await manifest() }, log)).result
 }

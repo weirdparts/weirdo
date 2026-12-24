@@ -444,7 +444,11 @@ Rust side is `crates/weirdo-core/src/fabric/report.rs`. **Capture** in the same
 tab records the signals in `[fabric.capture]` on Diretta. The recorder is
 `crates/weird-board-config/fabric/capture.v`. The firmware's USB driver answers
 [`src/capture/`](src/capture/) between the program's own output, see
-`crates/weird-hal-agm/src/capture.rs`. The outline, definitions
+`crates/weird-hal-agm/src/capture.rs`. [`src/moment/`](src/moment/) holds the time
+and signal that the waves, the code and the schematic share.
+`src/circuit/evaluate.ts` computes every wire of the netlist from the recorded signals, and
+`src/circuit/why.ts` follows a value back to its causes. `test/moment.test.mjs`
+checks both against Icarus. The outline, definitions
 and suggestions come from a small parser in
 [`src/verilog/parse.ts`](src/verilog/parse.ts). [`toolchains/icarus/build.sh`](../toolchains/icarus/build.sh)
 compiles Icarus to `icarus.pack`, which is committed because it needs Zig, Bison,

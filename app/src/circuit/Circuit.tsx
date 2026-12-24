@@ -2,23 +2,26 @@ import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { Location } from '../QuickOpen'
 import Capture, { type CaptureProps } from '../capture/Capture'
+import type { Moment } from '../moment/store'
 import type { Module, Place, Report } from './report'
+import type { Way } from './Schematic'
 
 const Schematic = lazy(() => import('./Schematic'))
 
 const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 1 })
 
 /** The way to the module to show first: one of the open file, else one of the project's own. */
-function first(modules: Module[], file?: string) {
-  const ways = modules.filter((m) => m.id === 'top').map((m) => [m])
+function first(modules: Module[], file?: string): Way {
+  const ways = modules.filter((m) => m.id === 'top').map((module) => [{ module, instance: 'top' }])
   for (const way of ways)
-    for (const cell of way.at(-1)!.cells) {
+    for (const cell of way.at(-1)!.module.cells) {
       const inside = modules.find((m) => m.id === cell.type)
-      if (inside && !ways.some((other) => other.at(-1) === inside)) ways.push([...way, inside])
+      if (inside && !ways.some((other) => other.at(-1)!.module === inside))
+        ways.push([...way, { module: inside, instance: cell.name }])
     }
-  const own = ways.filter((way) => way.at(-1)!.at)
-  const way = own.find((w) => w.at(-1)!.at!.path === file) ?? own[0] ?? ways[0] ?? []
-  return way.map((m) => m.id)
+  const own = ways.filter((way) => way.at(-1)!.module.at)
+  const way = own.find((w) => w.at(-1)!.module.at!.path === file) ?? own[0] ?? ways[0] ?? []
+  return way.map(({ module, instance }) => ({ id: module.id, instance }))
 }
 
 /** What the circuit uses, how fast it is, and how its parts connect. */
@@ -27,24 +30,36 @@ export default function Circuit({
   file,
   stale,
   loading,
+  measuring,
   error,
   progress,
   capture,
+  moment,
+  simulate,
+  matches,
   refresh,
   go,
 }: {
   report?: Report
   file?: string
-  stale: boolean
+  /** What is out of date. */
+  stale: string
   loading: boolean
+  /** Its speed and space are not known yet. */
+  measuring: boolean
   error: string
   /** What is happening while there is nothing to show. */
   progress: string
   capture: CaptureProps
+  moment: Moment
+  /** Run the project's testbench. */
+  simulate: () => void
+  /** The waves are from the circuit in the report. */
+  matches: boolean
   refresh: () => void
   go: (location: Location) => void
 }) {
-  const [shown, setShown] = useState<string[]>()
+  const [shown, setShown] = useState<Way>()
   const jump = (at: Place) => go({ ...at, length: 0 })
   const link = (at: Place | null, content: ReactNode) =>
     at ? (
@@ -67,13 +82,15 @@ export default function Circuit({
     )
   const { pins, space, clocks, path, modules, packaged } = report
   // Edits can take away the module in view.
-  const view = shown?.every((id) => modules.some((m) => m.id === id)) ? shown : first(modules, file)
+  const view = shown?.every(({ id }) => modules.some((m) => m.id === id))
+    ? shown
+    : first(modules, file)
   return (
     <div className="circuit">
       <div className="circuit-facts">
         {(stale || error) && (
           <div className="circuit-stale" role="status">
-            <span>{error || 'The circuit changed.'}</span>
+            <span>{error || stale}</span>
             <button disabled={loading} onClick={refresh}>
               <RefreshCw size={13} />
               {loading ? 'Reading…' : 'Refresh'}
@@ -98,9 +115,11 @@ export default function Circuit({
           )}
           {!clocks.length && (
             <p>
-              {packaged
-                ? 'This is the starter’s circuit, which comes ready to use. Change it to measure its speed.'
-                : 'Select Build to measure it.'}
+              {measuring
+                ? 'Measuring…'
+                : packaged
+                  ? 'This is the starter’s circuit, which comes ready to use. Change it to measure its speed.'
+                  : 'Select Build to measure it.'}
             </p>
           )}
           {path && (
@@ -136,7 +155,8 @@ export default function Circuit({
         </section>
         <section aria-label="Space">
           <h3>Space</h3>
-          {space.map(({ name, used, total }) => (
+          {measuring && <p>{progress || 'Measuring…'}</p>}
+          {(measuring ? [] : space).map(({ name, used, total }) => (
             <div key={name}>
               <div className="circuit-row">
                 <span>{name}</span>
@@ -169,7 +189,15 @@ export default function Circuit({
       </div>
       {view.length > 0 && (
         <Suspense fallback={<p className="schematic-wait">Drawing…</p>}>
-          <Schematic modules={modules} path={view} open={setShown} go={go} />
+          <Schematic
+            report={report}
+            path={view}
+            open={setShown}
+            go={go}
+            moment={moment}
+            simulate={simulate}
+            matches={matches}
+          />
         </Suspense>
       )}
     </div>

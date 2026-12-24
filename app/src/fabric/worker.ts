@@ -32,12 +32,10 @@ async function load(manifest: Record<string, string>): Promise<Engine> {
   return { code, data, yosys: run, cache: new Directory([]) }
 }
 
-export type Inspection = {
-  files: Design['files']
-  script: string
-  /** Settings for synthesis. Missing when its result is known. */
-  synthesis?: Record<string, string>
-}
+/** Read the circuit as written with a script, or synthesize it with these settings. */
+export type Inspection = { files: Design['files'] } & (
+  { script: string } | { synthesis: Record<string, string> }
+)
 
 const steps: [RegExp, string][] = [
   [/^\[build\] synth:/, 'Synthesizing Verilog with Yosys'],
@@ -65,10 +63,12 @@ self.onmessage = async ({
     })
     const tools = await engine
     if (data.inspect) {
-      const { files, script, synthesis } = data.inspect
-      const netlist = schematic(tools, files, script)
-      const mapped = synthesis && map(tools, files, synthesis)
-      self.postMessage({ done: { netlist, mapped } })
+      const { files } = data.inspect
+      const result =
+        'script' in data.inspect
+          ? schematic(tools, files, data.inspect.script)
+          : map(tools, files, data.inspect.synthesis)
+      self.postMessage({ done: { result } })
     } else self.postMessage({ done: place(tools, data.design!, log) })
   } catch (error) {
     self.postMessage({ error: error instanceof Error ? error.message : String(error) })

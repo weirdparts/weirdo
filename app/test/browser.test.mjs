@@ -1784,11 +1784,101 @@ endmodule
   await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
   await p.waitForFunction(() => document.querySelectorAll('.schematic .part').length === 2)
   assert.match(await drawn.textContent(), /Output out.*Constant 1/)
-  assert.ok((await registers()) < before - 8)
+  // The drawing comes first, the measured space after it.
+  while ((await registers()) >= before - 8) await p.waitForTimeout(200)
 
   await terminal(p)
   await enter(p, 'weirdo circuit')
   assert.match(await terminalOutput(p, 'Speed'), /IO\d+\s+output\s+part\.out\s+fabric\/part\.v:3/)
+})
+
+test('the code, the waves and the schematic show the same moment, live', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('chaser.v')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('chaser.v', { exact: true }).waitFor()
+  const design = (
+    limit,
+  ) => `module timer (input wire clk, output reg [3:0] count = 0, output wire done);
+  assign done = count == ${limit};
+  always @(posedge clk)
+    if (done) count <= 0;
+    else count <= count + 1;
+endmodule
+module chaser (input wire clk, output wire out);
+  reg [3:0] leds = 1;
+  wire tick;
+  timer timer (.clk(clk), .count(), .done(tick));
+  always @(posedge clk)
+    if (tick) leds <= {leds[2:0], leds[3]};
+  assign out = leds[3];
+endmodule
+`
+  await source(p, design(4), { paste: true })
+  await p.context().setOffline(false)
+  await button(p, 'Simulate').click()
+  const bar = p.getByRole('group', { name: 'Moment' })
+  await bar.getByText(/^Passed in \d+ ms$/).waitFor()
+  await p.getByRole('option').filter({ hasText: 'leds' }).click()
+  const next = bar.getByTitle('One clock forward (F10)')
+  const time = () => bar.locator('.moment-time').innerText()
+  const start_ = await time()
+  for (let i = 0; i < 5; i++) await next.click()
+  assert.notEqual(await time(), start_)
+
+  // The same moment in the code, where a click selects a signal.
+  await p.locator('.tree').getByText('chaser.v', { exact: true }).click()
+  const line = (text) => p.locator('.view-line').filter({ hasText: text })
+  const values = async (text) =>
+    (await line(text).locator('.line-value').allInnerTexts()).map((v) => v.trim())
+  await p.waitForFunction(() => document.querySelectorAll('.line-value').length > 5)
+  assert.deepEqual(await values('if (tick) leds'), ['0', '2'])
+  assert.equal(await line('if (tick) leds').locator('.line-value.changed').count(), 2)
+
+  // Why, and what caused that.
+  await bar.getByRole('button', { name: 'Why?' }).click()
+  await bar.getByRole('button', { name: /^tick\s*1/ }).waitFor({ timeout: 120000 })
+  assert.match(
+    await bar.innerText(),
+    /leds\s+2\s+since 225 ns\s+because\s+tick\s+1\s+leds\s+1\s+chaser\.v:12/,
+  )
+  await bar.getByRole('button', { name: /^tick\s*1/ }).click()
+  await bar.getByRole('button', { name: /^timer\.done\s*1/ }).click()
+  await bar.getByRole('button', { name: /^count\s*4/ }).waitFor()
+  for (let i = 0; i < 2; i++) await bar.getByTitle('Back to the signal before').click()
+  await bar.getByRole('button', { name: /^leds\s*1/ }).waitFor()
+
+  // The schematic runs too.
+  await p.locator('.circuit-link').click()
+  const drawing = p.getByLabel('Schematic of chaser')
+  await drawing.locator('.register .value').getByText('2', { exact: true }).waitFor()
+  assert.ok((await drawing.locator('.wire.why').count()) > 0)
+  await p.keyboard.press('F9')
+  await drawing.locator('.register .value').getByText('1', { exact: true }).waitFor()
+  assert.equal(await drawing.locator('.wire.high.unknown').count(), 0)
+  assert.ok((await drawing.locator('.pulse').count()) > 0)
+
+  // An edit runs the testbench and draws the circuit again.
+  await p.locator('.tree').getByText('chaser.v', { exact: true }).click()
+  await source(p, design(4).replace('leds[3];', 'leds[3'), { paste: true })
+  await bar.getByText('Check the code').waitFor()
+  assert.ok((await p.locator('.line-value').count()) > 5)
+  await source(p, design(1).replace('assign out = leds[3]', 'assign out = leds[3] ^ tick'), {
+    paste: true,
+  })
+  await bar.getByText(/^Passed in \d+ ms$/).waitFor()
+  await p.locator('.circuit-link').click()
+  await drawing.getByRole('button', { name: 'Exclusive or' }).waitFor()
+
+  await bar.getByLabel('Speed').selectOption('1000')
+  await bar.getByLabel('Time', { exact: true }).press('Home')
+  await bar.getByTitle('Play the circuit').click()
+  await bar.getByTitle('Pause').waitFor({ state: 'detached' })
+  assert.ok(await next.isDisabled())
+  await bar.getByRole('button', { name: 'Live' }).click()
+  assert.equal(await bar.locator('.moment-result').count(), 0)
 })
 
 /** A port whose board runs the project's circuit and prints a line with each answer. */
@@ -1883,7 +1973,7 @@ test('signals captured on the board open as waves', async (t) => {
   await capture.getByText('Waiting for the trigger').waitFor()
   await capture.getByRole('button', { name: 'Stop' }).click()
   await p.locator('.waves').waitFor()
-  assert.equal(await value('part.count'), '00')
+  assert.equal(await value('part.count'), '0')
 
   // The circuit can be built with the recorder in it.
   assert.match(await buildCircuit(p), /✓ Verified /)
@@ -1924,10 +2014,11 @@ test('a testbench runs offline and shows its waves', async (t) => {
   await button(p, 'Simulate').click()
   await output.getByText('Counted three pulses').waitFor()
   const value = (path) => p.getByTitle(path, { exact: true }).locator('code').innerText()
+  await p.getByLabel('Filter signals').fill('count')
   await p.getByTitle('edges_tb.dut.count', { exact: true }).click()
-  assert.equal(await value('edges_tb.dut.count'), '0000')
+  assert.equal(await value('edges_tb.dut.count'), '0')
   for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight')
-  assert.equal(await value('edges_tb.dut.count'), '0003')
+  assert.equal(await value('edges_tb.dut.count'), '3')
   await p.getByLabel('Number format').selectOption('Unsigned')
   assert.equal(await value('edges_tb.dut.count'), '3')
   const canvas = p.getByLabel('Waves', { exact: true })
@@ -1965,6 +2056,13 @@ test('a testbench runs offline and shows its waves', async (t) => {
   // A clock that never ends can be stopped.
   await p.locator('.tree').getByText('edges_tb.v', { exact: true }).click()
   await source(p, 'module edges_tb;\n  initial while (1) ;\nendmodule\n', { paste: true })
+  await button(p, 'Simulate').click()
+  await button(p, 'Cancel').click()
+  await output.getByText(/Simulation canceled/).waitFor()
+  // Also while the same testbench already runs because of the edit.
+  await p.locator('.tree').getByText('edges_tb.v', { exact: true }).click()
+  await source(p, 'module edges_tb;\n  initial while (2) ;\nendmodule\n', { paste: true })
+  await p.locator('.moment-live.running').waitFor()
   await button(p, 'Simulate').click()
   await button(p, 'Cancel').click()
   await output.getByText(/Simulation canceled/).waitFor()

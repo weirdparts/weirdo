@@ -37,7 +37,8 @@ Without it, the simulation stops at 64 MB of recorded signals. Select
 
 The waves tab shows how each signal changed.
 
-- Click to move the cursor. The list shows each signal's value at that time.
+- Click to move the cursor. The list shows each signal's value at that time,
+  without the zeros in front.
 - Shift-click to place a marker and measure from it to the cursor.
 - Press <kbd>←</kbd> or <kbd>→</kbd> to go to the selected signal's previous or next change.
 - Press <kbd>+</kbd>, <kbd>-</kbd> or <kbd>0</kbd> to zoom in, zoom out or
@@ -52,6 +53,36 @@ value. Weirdo records every signal unless your testbench calls `$dumpvars`.
 A simulation checks your logic, not its speed or its pins. It runs your own
 Verilog. Library circuits from `weird.toml`, such as `pwm`, aren't included.
 
+## Step through a circuit
+
+After a simulation, a bar under the waves holds one moment of the run. Your
+Verilog and the schematic show the same moment.
+
+- Select play to run the circuit in slow motion, from 2 to 1,000 clocks a second.
+- Press <kbd>F10</kbd> for the next clock and <kbd>F9</kbd> for the previous one. You
+  can also drag along the small wave.
+- Open your Verilog to see each signal's value at the end of its line. A yellow
+  value changed in the last clock. Click a signal's name to select it.
+- Open **Circuit** to see the values on the wires. Green wires are high and gray
+  ones are low.
+
+### Ask why a signal changed
+
+Select a signal, then **Why?**. Weirdo follows the circuit back from the signal and
+names only what decided its value, such as `tick 1` and `leds 2`, with the line of
+Verilog that did it. Select one of the causes to go to the moment when it
+changed, and ask again from there. The schematic marks the way in amber.
+
+In a capture from the board, this needs every clock, so leave **Clocks per
+sample** at 1.
+
+### Simulate as you type
+
+While **Live** is on, Weirdo runs the testbench again after each edit. The values, the
+waves and the result update in place. If your edit has an error, the last good
+run stays. A run that takes over 3 seconds stops, so shorten a long testbench or
+select **Live** to turn it off.
+
 ## See your circuit
 
 Select **Circuit** under **Target board** in a Diretta project. It opens a tab
@@ -64,12 +95,14 @@ that shows what the FPGA tools make of your Verilog.
 
 Select a pin or a step of the slowest path to go to its line in your Verilog.
 
-The schematic draws one module at a time, as you wrote it. Select a part to see
+The schematic draws one module at a time, as you wrote it. After a simulation it
+also shows [the value on each wire](#step-through-a-circuit). Select a part to see
 its line. Double-click a module to look inside, and use the names at the top to
 go back. Drag to move. Hold <kbd>Ctrl</kbd> or <kbd>⌘</kbd> and scroll to zoom.
 The clock isn't drawn, because nearly every register uses it.
 
-After you edit your Verilog, select **Refresh** to read it again. The numbers
+In the browser, the schematic follows your edits. Select **Refresh** to update
+speed and space, and the schematic in the desktop app. The numbers
 include library circuits from `weird.toml`. A starter's own circuit comes ready
 to use, so it has no speed until you change it. In the browser, the tab doesn't
 work with MicroPython.

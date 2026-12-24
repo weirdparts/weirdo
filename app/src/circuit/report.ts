@@ -2,8 +2,8 @@ import type { Files, Workspace } from '../workspace'
 import { resolveBoard } from '../boards'
 import { circuit, explainCircuit, loadCli, reportCircuit } from '../cli'
 import { command, desktop } from '../desktop/bridge'
-import { inspectCircuit } from '../fabric/build'
-import { isVerilog } from '../verilog/files'
+import { drawDesign, inspectCircuit } from '../fabric/build'
+import { isBench, isVerilog } from '../verilog/files'
 
 export type Place = { path: string; line: number; column: number }
 /** A wire's number, or a constant 0, 1, x or z. */
@@ -14,8 +14,8 @@ export type Cell = {
   type: string
   at: Place | null
   ports: Port[]
-  /** How a gate or register reads its inputs, such as `A_SIGNED`. */
-  parameters?: Record<string, string>
+  /** How a gate or register reads its inputs, such as whether `A_SIGNED`. */
+  parameters?: Record<string, boolean>
 }
 /** `range` is empty for one bit, else such as `[7:0]`. */
 export type Net = { name: string; bits: Bit[]; range: string; at: Place | null }
@@ -45,31 +45,68 @@ export type Report = {
   packaged: boolean
 }
 
-/** Whether both have the same circuit. */
-export function sameCircuit(a: Files, b: Files) {
-  const part = (path: string) =>
-    isVerilog(path) || path === 'weird.toml' || path.startsWith('boards/')
+const inCircuit = (path: string) =>
+  ((/^fabric\//.test(path) || isVerilog(path)) && !isBench(path)) ||
+  path === 'weird.toml' ||
+  path.startsWith('boards/')
+/** Whether both have the same circuit. Pass `benches` to compare the testbenches too. */
+export function sameCircuit(a: Files, b: Files, benches = false) {
+  const part = (path: string) => inCircuit(path) || (benches && isBench(path))
   return [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .filter(part)
     .every((path) => a[path] === b[path])
 }
 
-/** Describe the project's circuit with the FPGA tools of the browser or the desktop CLI. */
-export async function loadReport(ws: Workspace, log: (line: string) => void): Promise<Report> {
+/**
+ * Describe the project's circuit with the FPGA tools of the browser or the desktop CLI.
+ * The browser has the schematic before the rest, and passes it to `drawn`.
+ */
+export async function loadReport(
+  ws: Workspace,
+  log: (line: string) => void,
+  drawn: (report: Report) => void,
+): Promise<Report> {
   if (desktop) return command<Report>('circuit', { id: ws.id })
-  return (await inspect(ws, log)).report
+  return (await inspect(ws, log, drawn)).report
 }
 
 /** The browser's `weirdo circuit`. */
-export async function inspect(ws: Workspace, log: (line: string) => void) {
+export async function inspect(
+  ws: Workspace,
+  log: (line: string) => void,
+  drawn?: (report: Report) => void,
+) {
+  return withDesign(ws, async ({ files, pcf, request, schematic, synthesis }, report) => {
+    const partial = (netlist: string) => drawn?.(report(drawing(netlist)).report)
+    return report(await inspectCircuit({ files, pcf, request }, schematic, synthesis, log, partial))
+  })
+}
+
+/** Only the pins and modules of the project's circuit, which the browser reads in a moment. */
+export async function draw(ws: Workspace) {
+  return withDesign(ws, async (design, report) => {
+    const { pins, modules } = report(
+      drawing(await drawDesign(design, design.schematic, () => {})),
+    ).report
+    return { pins, modules }
+  })
+}
+const drawing = (netlist: string) => ({ netlist, mapped: 'null', log: '' })
+
+type Read = (results: { netlist: string; mapped: string; log: string }) => {
+  text: string
+  report: Report
+}
+async function withDesign<T>(
+  ws: Workspace,
+  work: (design: NonNullable<ReturnType<typeof circuit>['circuit']>, read: Read) => Promise<T>,
+) {
   await loadCli()
   const board = resolveBoard(ws)
   const design = circuit(board, ws.files).circuit
   if (!design) throw Error('This project has no circuit.')
-  const { files, pcf, request, schematic, synthesis } = design
   try {
-    const results = await inspectCircuit({ files, pcf, request }, schematic, synthesis, log)
-    return reportCircuit(board, ws.files, results)
+    return await work(design, (results) => reportCircuit(board, ws.files, results))
   } catch (error) {
     const { message } = error as Error
     throw Error(explainCircuit(board, ws.files, message) ?? message)
