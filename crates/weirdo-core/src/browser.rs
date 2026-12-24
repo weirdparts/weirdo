@@ -456,6 +456,9 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
                 "Use desktop Weirdo to change Cargo dependencies. The browser uses the starter SDK."
             )
         }
+        Command::Build { debug: true, .. } | Command::Flash { debug: true, .. } => {
+            bail!("Select Debug in the toolbar to build and upload with the debugger.")
+        }
         Command::Build { example: None, .. } => Ok(json!({"action":"build"})),
         Command::Circuit { json } => {
             ensure!(
@@ -468,6 +471,7 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             image,
             bin: false,
             replace_bootloader: false,
+            debug: false,
             connection,
         } => {
             ensure!(

@@ -307,6 +307,9 @@ fn run() -> Result<()> {
             project.resolved.validate()?;
         }
     }
+    if let Command::Build { debug: true, .. } | Command::Flash { debug: true, .. } = cli.command {
+        project.debug()?;
+    }
     let board = &project.resolved.board;
     let family = if weird_board_config::ch32::is_chip(&board.chip) {
         "chiare"
@@ -856,6 +859,7 @@ fn ag32_command(cli: &Cli, project: &Project) -> Result<bool> {
             bin,
             connection,
             replace_bootloader,
+            debug: _,
         } => {
             use weird_board_config::ag32::{FABRIC_FLASH, FLASH_START};
             ensure!(
@@ -1291,7 +1295,8 @@ mod tests {
                 .command,
             Command::Build {
                 list: true,
-                example: None
+                example: None,
+                debug: false,
             }
         ));
         assert!(Cli::try_parse_from(["weirdo", "build", "interactive", "--list"]).is_err());
@@ -1320,6 +1325,8 @@ mod tests {
             }
         ));
         assert!(Cli::try_parse_from(["weirdo", "flash", "--bin"]).is_err());
+        assert!(Cli::try_parse_from(["weirdo", "flash", "--debug"]).is_ok());
+        assert!(Cli::try_parse_from(["weirdo", "flash", "image.aic", "--debug"]).is_err());
         assert!(matches!(
             Cli::try_parse_from(["weirdo", "flash", "image.aic"])
                 .unwrap()

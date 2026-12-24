@@ -98,6 +98,8 @@ pub(super) fn build(b: Build<'_>) -> Result<()> {
         format!(
             "{base_flags} -march=rv32imc -Oz \"-DLFS2_ASSERT(test)=((test)?(void)0:__builtin_trap())\""
         )
+    } else if b.project.config.debug {
+        format!("{base_flags} -Og -g -fstandalone-debug")
     } else {
         base_flags.to_owned()
     };
@@ -185,6 +187,20 @@ recipe.size.regex.data=^(?:\.data|\.bss)\s+(\d+).*
     let sketch = b.work.join("sketch");
     let mut files = vec![];
     copy_sources(b.staged, &sketch, &mut files)?;
+    if b.project.config.debug {
+        // Every variable stays in memory and every line runs in order. The
+        // core and libraries stay small.
+        for file in &files {
+            if matches!(
+                file.extension().and_then(|s| s.to_str()),
+                Some("c" | "cc" | "cpp" | "cxx" | "ino")
+            ) {
+                let source = fs::read(file)?;
+                let start = b"#pragma clang optimize off\n#line 1\n";
+                fs::write(file, [start, source.as_slice()].concat())?;
+            }
+        }
+    }
     if !sketch.join("sketch.ino").exists() {
         if sketch.join("main.ino").exists() {
             fs::rename(sketch.join("main.ino"), sketch.join("sketch.ino"))?;

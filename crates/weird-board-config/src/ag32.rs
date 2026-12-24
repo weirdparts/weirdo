@@ -276,7 +276,8 @@ pub fn validate_resolved(r: &Resolved) -> Result<()> {
 }
 
 /// Program in main flash, data and BSS in SRAM above the diagnostic mailbox,
-/// stack at the top of SRAM.
+/// stack at the top of SRAM. `.eh_frame` only stays in the file, where a
+/// debugger finds the callers of a function with it.
 fn flash_linker(r: &Resolved) -> Result<String> {
     let top = stack_top(&r.boot);
     let start = application_start(r);
@@ -295,12 +296,23 @@ fn flash_linker(r: &Resolved) -> Result<String> {
         ("", "".into(), "*(.text*) *(.usb_service)", "")
     };
     Ok(format!(
-        "ENTRY(_start)\nPHDRS {{ text PT_LOAD; data PT_LOAD; bss PT_LOAD;{segment} }}\nMEMORY {{\n{region}  FLASH (rx) : ORIGIN = {start:#x}, LENGTH = {:#x}\n  SRAM (rwx) : ORIGIN = {ram:#x}, LENGTH = {:#x}\n}}\nSECTIONS {{\n  .text : {{ KEEP(*(.text.start)) KEEP(*(.weirdo.board)) {code} *(.rodata*) *(.srodata*) . = ALIGN(4); PROVIDE_HIDDEN(__preinit_array_start = .); KEEP(*(.preinit_array)) PROVIDE_HIDDEN(__preinit_array_end = .); PROVIDE_HIDDEN(__init_array_start = .); KEEP(*(SORT(.init_array.*))) KEEP(*(.init_array)) PROVIDE_HIDDEN(__init_array_end = .); }} > FLASH :text\n{extra}  .data : {{ __data_start = .; *(.data*) *(.sdata*) . = ALIGN(4); __data_end = .; }} > SRAM AT > FLASH :data\n  __data_load_start = LOADADDR(.data);\n  .bss (NOLOAD) : {{ __bss_start = .; *(.bss*) *(.sbss*) *(COMMON) . = ALIGN(4); __bss_end = .; }} > SRAM :bss\n  /DISCARD/ : {{ *(.eh_frame*) }}\n  __global_pointer$ = MIN(__data_start + 0x800, MAX(__data_start + 0x800, __bss_end - 0x800));\n  __stack_top = {top:#x};\n  __stack_bottom = __stack_top - {};\n}}\nASSERT(_start == {start:#x}, \"AG32 entry must be the flash base\")\nASSERT(__bss_end <= __stack_bottom, \"AG32 BSS overlaps the stack\")\n",
+        "ENTRY(_start)\nPHDRS {{ text PT_LOAD; data PT_LOAD; bss PT_LOAD;{segment} }}\nMEMORY {{\n{region}  FLASH (rx) : ORIGIN = {start:#x}, LENGTH = {:#x}\n  SRAM (rwx) : ORIGIN = {ram:#x}, LENGTH = {:#x}\n}}\nSECTIONS {{\n  .text : {{ KEEP(*(.text.start)) KEEP(*(.weirdo.board)) {code} *(.rodata*) *(.srodata*) . = ALIGN(4); PROVIDE_HIDDEN(__preinit_array_start = .); KEEP(*(.preinit_array)) PROVIDE_HIDDEN(__preinit_array_end = .); PROVIDE_HIDDEN(__init_array_start = .); KEEP(*(SORT(.init_array.*))) KEEP(*(.init_array)) PROVIDE_HIDDEN(__init_array_end = .); }} > FLASH :text\n{extra}  .data : {{ __data_start = .; *(.data*) *(.sdata*) . = ALIGN(4); __data_end = .; }} > SRAM AT > FLASH :data\n  __data_load_start = LOADADDR(.data);\n  .bss (NOLOAD) : {{ __bss_start = .; *(.bss*) *(.sbss*) *(COMMON) . = ALIGN(4); __bss_end = .; }} > SRAM :bss\n  .eh_frame 0 (INFO) : {{ KEEP(*(.eh_frame .eh_frame.*)) }}\n  /DISCARD/ : {{ *(.eh_frame_hdr) }}\n  __global_pointer$ = MIN(__data_start + 0x800, MAX(__data_start + 0x800, __bss_end - 0x800));\n  __stack_top = {top:#x};\n  __stack_bottom = __stack_top - {};\n}}\n{HOOKS}ASSERT(_start == {start:#x}, \"AG32 entry must be the flash base\")\nASSERT(__bss_end <= __stack_bottom, \"AG32 BSS overlaps the stack\")\n",
         application_size(r),
         top - ram,
         r.memory.stack_size
     ))
 }
+
+/// What the runtime calls on a trap and when USB is up. The debugger in
+/// `weird-hal-agm` takes their place with [`DEBUG_SYMBOLS`].
+const HOOKS: &str =
+    "PROVIDE(__trap_entry = ag32_trap_entry);\nPROVIDE(__debug_ready = ag32_return);\n";
+
+/// Linker arguments that put the debugger in a program.
+pub const DEBUG_SYMBOLS: [&str; 2] = [
+    "--defsym=__trap_entry=weird_debug_entry",
+    "--defsym=__debug_ready=weird_debug_ready",
+];
 
 /// The memory layout of the selected boot method.
 pub fn linker(r: &Resolved) -> Result<String> {
@@ -325,7 +337,7 @@ fn sram_linker(memory: &Memory, top: u32) -> Result<String> {
     );
     let high = (FABRIC_STAGE + crate::fabric::IMAGE_BYTES).next_multiple_of(16);
     Ok(format!(
-        "ENTRY(_start)\nMEMORY {{\n  CODE (rx) : ORIGIN = {SRAM_START:#x}, LENGTH = {:#x}\n  DATA (rwx) : ORIGIN = {MAILBOX_END:#x}, LENGTH = {:#x}\n  HIGH (rw) : ORIGIN = {high:#x}, LENGTH = {:#x}\n}}\nSECTIONS {{\n  .text : {{ KEEP(*(.text.start)) KEEP(*(.weirdo.board)) *(.text*) . = ALIGN(4); }} > CODE\n  .usb_service : {{ *(.usb_service) . = ALIGN(4); }} > DATA\n  .rodata : {{ *(.rodata*) *(.srodata*) . = ALIGN(4); }} > DATA\n  .data : {{ __data_start = .; *(.data*) *(.sdata*) . = ALIGN(4); __data_end = .; }} > DATA\n  __data_load_start = LOADADDR(.data);\n  .bss (NOLOAD) : {{ __bss_start = .; *(.bss*) *(.sbss*) *(COMMON) . = ALIGN(4); __bss_end = .; }} > HIGH\n  __global_pointer$ = __data_start + 0x800;\n  __stack_top = {top:#x};\n  __stack_bottom = __stack_top - {};\n}}\nASSERT(_start == {SRAM_START:#x}, \"AG32 entry must be the SRAM base\")\nASSERT(__bss_end <= __stack_bottom, \"AG32 BSS overlaps the stack\")\n",
+        "ENTRY(_start)\nMEMORY {{\n  CODE (rx) : ORIGIN = {SRAM_START:#x}, LENGTH = {:#x}\n  DATA (rwx) : ORIGIN = {MAILBOX_END:#x}, LENGTH = {:#x}\n  HIGH (rw) : ORIGIN = {high:#x}, LENGTH = {:#x}\n}}\nSECTIONS {{\n  .text : {{ KEEP(*(.text.start)) KEEP(*(.weirdo.board)) *(.text*) . = ALIGN(4); }} > CODE\n  .usb_service : {{ *(.usb_service) . = ALIGN(4); }} > DATA\n  .rodata : {{ *(.rodata*) *(.srodata*) . = ALIGN(4); }} > DATA\n  .data : {{ __data_start = .; *(.data*) *(.sdata*) . = ALIGN(4); __data_end = .; }} > DATA\n  __data_load_start = LOADADDR(.data);\n  .bss (NOLOAD) : {{ __bss_start = .; *(.bss*) *(.sbss*) *(COMMON) . = ALIGN(4); __bss_end = .; }} > HIGH\n  .eh_frame 0 (INFO) : {{ KEEP(*(.eh_frame .eh_frame.*)) }}\n  /DISCARD/ : {{ *(.eh_frame_hdr) }}\n  __global_pointer$ = __data_start + 0x800;\n  __stack_top = {top:#x};\n  __stack_bottom = __stack_top - {};\n}}\n{HOOKS}ASSERT(_start == {SRAM_START:#x}, \"AG32 entry must be the SRAM base\")\nASSERT(__bss_end <= __stack_bottom, \"AG32 BSS overlaps the stack\")\n",
         DIAGNOSTIC_ADDRESS - SRAM_START,
         FABRIC_STAGE - MAILBOX_END,
         top - high,

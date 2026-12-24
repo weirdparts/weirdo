@@ -100,6 +100,9 @@ pub enum Command {
         /// List bundled examples without building or connecting to hardware.
         #[arg(long, conflicts_with = "example")]
         list: bool,
+        /// Add the debugger, for stepping through the program in Weirdo IDE. Diretta only.
+        #[arg(long, conflicts_with_all = ["example", "list"])]
+        debug: bool,
     },
     /// Show the circuit's pins, the space it uses and its slowest path.
     Circuit {
@@ -151,6 +154,9 @@ pub enum Command {
         /// Diretta only. Allow a direct SWD image to overwrite the USB loader.
         #[arg(long)]
         replace_bootloader: bool,
+        /// Add the debugger, for stepping through the program in Weirdo IDE. Diretta only.
+        #[arg(long, conflicts_with_all = ["image", "bin"])]
+        debug: bool,
         #[command(flatten)]
         connection: FlashConnection,
     },

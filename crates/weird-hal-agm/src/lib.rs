@@ -21,6 +21,7 @@ pub mod can;
 mod capture;
 pub mod countdown;
 pub mod crc;
+mod debug;
 pub mod dma;
 pub mod fabric;
 pub mod fcb;

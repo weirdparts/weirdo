@@ -107,6 +107,11 @@ pub(super) fn build(b: Build<'_>) -> Result<PathBuf> {
     flags.push("-Clink-arg=--whole-archive".to_owned());
     flags.push(format!("-Clink-arg={}", sketch.display()));
     flags.push("-Clink-arg=--no-whole-archive".to_owned());
+    if p.config.debug {
+        for symbol in weird_board_config::ag32::DEBUG_SYMBOLS {
+            flags.push(format!("-Clink-arg={symbol}"));
+        }
+    }
     let chip = p.resolved.board.chip.as_str();
     let llvm = b
         .tool_alias
@@ -176,12 +181,7 @@ pub(super) fn build(b: Build<'_>) -> Result<PathBuf> {
         );
     }
     let image = project::prepare(p, &project::read_image(&built)?)?;
-    let output = p
-        .root
-        .join("target/weirdo")
-        .join(&p.name)
-        .join(target)
-        .join("release");
+    let output = project::objects(p).join(target).join("release");
     fs::create_dir_all(&output)?;
     let name = if python { "micropython" } else { "arduino" };
     let elf = output.join(name);

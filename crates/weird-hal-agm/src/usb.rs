@@ -175,6 +175,8 @@ struct State {
     transmitting: bool,
     /// Answers the IDE's requests for recorded signals.
     capture: Option<Answer>,
+    /// Answers the IDE's debugger, in a debug build.
+    debugger: Option<Answer>,
     /// Bytes of a request in the receive buffer that has no answer yet.
     asked: usize,
 }
@@ -193,6 +195,7 @@ impl State {
             receiving: false,
             transmitting: false,
             capture: None,
+            debugger: None,
             asked: 0,
         }
     }
@@ -201,9 +204,28 @@ impl State {
 static mut STATE: State = State::new();
 
 fn with_state<T>(f: impl FnOnce(&mut State) -> T) -> T {
-    // SAFETY: single hart. Only the unique handle and the USB0 handler
-    // access STATE, with interrupts masked. No callback re-enters here.
+    // SAFETY: single hart. Only the unique handle, the USB0 handler and the
+    // debugger access STATE, with interrupts masked. No callback re-enters here.
     irq::critical(|| unsafe { f(&mut *addr_of_mut!(STATE)) })
+}
+
+#[cfg(target_arch = "riscv32")]
+pub(crate) fn set_debugger(answer: Answer) {
+    with_state(|state| state.debugger = Some(answer));
+}
+
+#[cfg(target_arch = "riscv32")]
+pub(crate) fn is_configured() -> bool {
+    with_state(|state| state.configured)
+}
+
+/// Serve the bus for a stopped program. Returns whether the port is open.
+#[cfg(target_arch = "riscv32")]
+pub(crate) fn service() -> bool {
+    with_state(|state| {
+        state.poll();
+        state.configured && state.opened
+    })
 }
 
 fn usb_interrupt() {
@@ -296,6 +318,15 @@ impl UsbSerial {
         unsafe {
             irq::Interrupt::new(irq::USB0).enable(usb_interrupt);
             write_volatile(USBINTR, STS_RESET | STS_USB);
+        }
+        #[cfg(target_arch = "riscv32")]
+        {
+            unsafe extern "C" {
+                /// `ag32_return`, or the debugger's in a debug build.
+                fn __debug_ready();
+            }
+            // SAFETY: either function only waits.
+            unsafe { __debug_ready() };
         }
         self
     }
@@ -417,7 +448,7 @@ impl State {
                 self.taken = 0;
                 self.receiving = false;
                 let packet = &(&(*addr_of_mut!(RECEIVE.0)))[..self.received];
-                if self.capture.is_some() && capture::is_request(packet) {
+                if self.answers(packet).is_some() {
                     self.asked = self.received;
                     self.received = 0;
                 }
@@ -426,11 +457,10 @@ impl State {
                 self.transmitting = false;
             }
             // The answer waits for the program's own packet to go out.
-            if let Some(answer) = self.capture
-                && self.asked != 0
-                && !self.transmitting
+            let request = &(&(*addr_of_mut!(RECEIVE.0)))[..self.asked];
+            if !self.transmitting
+                && let Some(answer) = self.answers(request)
             {
-                let request = &(&(*addr_of_mut!(RECEIVE.0)))[..self.asked];
                 let reply = &mut (&mut (*addr_of_mut!(TRANSMIT.0)))[..PACKET - 1];
                 let length = answer(request, reply);
                 self.asked = 0;
@@ -447,7 +477,19 @@ impl State {
         }
     }
 
+    /// Who answers a packet instead of the program.
+    #[inline(always)] // Part of `poll`, outside of the small code region.
+    fn answers(&self, packet: &[u8]) -> Option<Answer> {
+        match capture::request(packet)? {
+            b'W' => self.capture,
+            b'D' => self.debugger,
+            _ => None,
+        }
+    }
+
     /// Answer a control request with `data`, or with nothing.
+    #[cfg_attr(target_arch = "riscv32", unsafe(link_section = ".usb_service"))]
+    #[inline(never)]
     unsafe fn reply(&mut self, data: &[u8], asked: usize) {
         let length = data.len().min(asked).min(CONTROL_BYTES);
         // SAFETY: endpoint 0 was flushed before the request was handled, so

@@ -801,6 +801,9 @@ pub struct Environment {
     /// Project-wide toolchain selection, copied by ProjectFile::select.
     #[serde(skip)]
     pub toolchain: Toolchain,
+    /// Put the debugger in the program, for the IDE to stop and step it.
+    #[serde(skip)]
+    pub debug: bool,
     #[serde(default)]
     pub framework: Framework,
     #[serde(default)]
@@ -923,6 +926,7 @@ impl ProjectFile {
                 "default".into(),
                 Environment {
                     toolchain: self.toolchain.clone(),
+                    debug: false,
                     framework: Framework::Rust,
                     experimental: false,
                     source_dir: None,

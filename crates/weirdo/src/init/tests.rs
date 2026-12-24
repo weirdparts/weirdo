@@ -707,6 +707,19 @@ fn diretta_runtimes_preserve_boot_and_usb() {
             })
             .unwrap();
         }
+        // The debugger needs a program in flash and the USB circuit.
+        let mut debugged = crate::project::Project {
+            root: root.into(),
+            name: "prototype".into(),
+            resolved: weird_board_config::resolve(root, &config).unwrap(),
+            config: config.clone(),
+        };
+        let python = config.framework == weird_board_config::Framework::Micropython;
+        assert_eq!(debugged.debug().is_err(), python);
+        assert_eq!(debugged.config.debug, !python);
+        assert!(crate::project::objects(&debugged).ends_with("debug") || python);
+        debugged.resolved.fabric.as_mut().unwrap().cores.clear();
+        assert!(debugged.debug().is_err());
         config.boot = ag32::BOOT_USB_SRAM.into();
         assert!(weird_board_config::resolve(root, &config).is_err());
         config.boot = ag32::BOOT_USB.into();

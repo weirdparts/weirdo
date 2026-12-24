@@ -3,7 +3,8 @@
 //! which this driver answers before the program sees them. They only reach the
 //! registers of the `weird_capture` core.
 
-const OPEN: &[u8] = b"\x1b_W";
+/// A string for the recorder starts with `W`, one for [`crate::debug`] with `D`.
+const OPEN: &[u8] = b"\x1b_";
 const CLOSE: &[u8] = b"\x1b\\";
 const BUS: usize = 0x6000_0000;
 const SPAN: usize = 0x100;
@@ -14,15 +15,17 @@ const ADDRESS: usize = 4;
 /// Samples in one answer, eight digits each.
 const MOST: u32 = 6;
 
-/// Whether a packet from the host is a request.
-pub(crate) fn is_request(packet: &[u8]) -> bool {
-    packet.starts_with(OPEN) && packet.ends_with(CLOSE)
+/// Whom a packet from the host is for, if it is a request.
+#[inline(always)]
+pub(crate) fn request(packet: &[u8]) -> Option<u8> {
+    let body = packet.strip_prefix(OPEN)?.strip_suffix(CLOSE)?;
+    body.first().copied()
 }
 
-struct Reader<'a>(&'a [u8]);
+pub(crate) struct Reader<'a>(pub(crate) &'a [u8]);
 
 impl Reader<'_> {
-    fn number(&mut self, digits: usize) -> Option<u32> {
+    pub(crate) fn number(&mut self, digits: usize) -> Option<u32> {
         let (text, rest) = self.0.split_at_checked(digits)?;
         self.0 = rest;
         text.iter().try_fold(0, |value, digit| {
@@ -31,13 +34,13 @@ impl Reader<'_> {
     }
 }
 
-struct Writer<'a> {
+pub(crate) struct Writer<'a> {
     to: &'a mut [u8],
     at: usize,
 }
 
 impl Writer<'_> {
-    fn bytes(&mut self, bytes: &[u8]) {
+    pub(crate) fn bytes(&mut self, bytes: &[u8]) {
         for byte in bytes {
             if let Some(to) = self.to.get_mut(self.at) {
                 *to = *byte;
@@ -45,8 +48,11 @@ impl Writer<'_> {
             }
         }
     }
-    fn number(&mut self, value: u32) {
-        for shift in (0..32).step_by(4).rev() {
+    pub(crate) fn number(&mut self, value: u32) {
+        self.digits(value, 8);
+    }
+    pub(crate) fn digits(&mut self, value: u32, count: usize) {
+        for shift in (0..4 * count).step_by(4).rev() {
             self.bytes(&[b"0123456789abcdef"[(value >> shift & 15) as usize]]);
         }
     }
@@ -72,17 +78,28 @@ pub(crate) fn answer(
     registers: Option<&mut dyn Registers>,
     reply: &mut [u8],
 ) -> usize {
-    let body = &request[OPEN.len()..request.len() - CLOSE.len()];
-    let mut out = Writer { to: reply, at: 0 };
-    out.bytes(OPEN);
-    let start = out.at;
-    if let Some(registers) = registers {
-        if respond(body, registers, &mut out).is_none() {
-            out.at = start;
-            out.bytes(b"?");
+    self::reply(request, reply, |body, out| match registers {
+        Some(registers) => respond(body, registers, out),
+        None => {
+            out.bytes(b"n");
+            Some(())
         }
-    } else {
-        out.bytes(b"n");
+    })
+}
+
+/// Write what `respond` answers to the body of `request`, or `?`.
+pub(crate) fn reply(
+    request: &[u8],
+    reply: &mut [u8],
+    respond: impl FnOnce(&[u8], &mut Writer) -> Option<()>,
+) -> usize {
+    let (open, body) = request[..request.len() - CLOSE.len()].split_at(OPEN.len() + 1);
+    let mut out = Writer { to: reply, at: 0 };
+    out.bytes(open);
+    let start = out.at;
+    if respond(body, &mut out).is_none() {
+        out.at = start;
+        out.bytes(b"?");
     }
     out.bytes(CLOSE);
     out.at
@@ -177,11 +194,11 @@ mod tests {
         let mut core = Fake::default();
         let mut ask = |body: &str| {
             let request = format!("\x1b_W{body}\x1b\\");
-            assert!(is_request(request.as_bytes()));
+            assert_eq!(super::request(request.as_bytes()), Some(b'W'));
             let mut reply = [0; 63];
             let length = answer(request.as_bytes(), Some(&mut core), &mut reply);
             let reply = core::str::from_utf8(&reply[..length]).unwrap();
-            assert!(is_request(reply.as_bytes()));
+            assert_eq!(super::request(reply.as_bytes()), Some(b'W'));
             reply[3..length - 2].to_owned()
         };
         assert_eq!(ask("w10000beef"), "w1");
@@ -195,8 +212,15 @@ mod tests {
         let mut reply = [0; 63];
         let length = answer(b"\x1b_Wr0\x1b\\", None, &mut reply);
         assert_eq!(&reply[..length], b"\x1b_Wn\x1b\\");
-        for text in ["", "\x1b_W", "\x1b[A", "hello\x1b\\", "\x1b_Wr0"] {
-            assert!(!is_request(text.as_bytes()));
+        for text in [
+            "",
+            "\x1b_W",
+            "\x1b[A",
+            "hello\x1b\\",
+            "\x1b_Wr0",
+            "\x1b_\x1b\\",
+        ] {
+            assert_eq!(super::request(text.as_bytes()), None);
         }
     }
 }

@@ -7,7 +7,7 @@ _start:
     la gp, __global_pointer$
     .option pop
     la sp, __stack_top
-    la t0, ag32_trap_entry
+    la t0, __trap_entry
     csrw mtvec, t0
     la t0, __data_load_start
     la t1, __data_start
@@ -28,7 +28,15 @@ _start:
 5:  ebreak
     j 5b
 
+# The linker script sets __trap_entry and __debug_ready to these two. A debug
+# build sets them to the debugger's.
+.globl ag32_return
+.type ag32_return, @function
+ag32_return:
+    ret
+
 .align 2
+.globl ag32_trap_entry
 .type ag32_trap_entry, @function
 ag32_trap_entry:
     addi sp, sp, -64

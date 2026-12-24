@@ -9,7 +9,7 @@ Keep these responsibilities separate as the supported hardware grows:
 | Connection | Serial today; USB and debug probes when required |
 | Loader backend | ROM handshake, memory/flash layout, image format, verification, execution |
 | Monitor | Serial input/output, raw log capture, ELF source decoding and clean terminal exit |
-| Debugger backend | Probe connection, halt, breakpoints, memory/register access, GDB or DAP integration |
+| Debugger backend | Probe connection, halt, breakpoints, memory/register access, GDB or DAP integration. Diretta debugs over its own USB port instead, see [the checks](validation/diretta-debugger-2026-12-24.md) |
 
 The current `Loader` interface exposes connection, information, and SRAM run.
 The D121 NOR flash agent has a separate protocol implementation. Add other flash

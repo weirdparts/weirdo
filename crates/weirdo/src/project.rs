@@ -1,7 +1,9 @@
 use anyhow::{Context, Result, ensure};
 use std::{
     env, fs,
+    io::{BufRead, BufReader},
     path::{Path, PathBuf},
+    process::{Command, Stdio},
 };
 pub use weird_board_config::{Board, Environment, Resolved};
 
@@ -25,6 +27,38 @@ impl Project {
             config,
             resolved,
         })
+    }
+
+    /// Build with the debugger in the program. It answers the IDE over the USB
+    /// port that uploads use, and needs the room of the saved program.
+    pub fn debug(&mut self) -> Result<()> {
+        use weird_board_config::{Framework, ag32};
+        ensure!(
+            ag32::is_chip(&self.resolved.board.chip),
+            "only Diretta supports --debug"
+        );
+        ensure!(
+            self.config.framework != Framework::Micropython,
+            "MicroPython does not support --debug yet"
+        );
+        ensure!(
+            matches!(
+                self.resolved.boot.as_str(),
+                ag32::BOOT_USB | ag32::BOOT_USB_SRAM
+            ),
+            "--debug works over the USB loader; set boot = \"{}\"",
+            ag32::BOOT_USB
+        );
+        ensure!(
+            self.resolved.fabric.as_ref().is_some_and(|fabric| fabric
+                .cores
+                .values()
+                .any(|core| core.core.as_deref() == Some("usb0"))),
+            "--debug needs the usb0 core in weird.toml, which connects the board to the IDE"
+        );
+        self.config.debug = true;
+        self.resolved.boot = ag32::BOOT_USB.into();
+        self.resolved.validate()
     }
 }
 pub struct Example {
@@ -122,6 +156,64 @@ pub fn output(project: &Project) -> PathBuf {
     project.root.join("target/weirdo").join(&project.name)
 }
 
+/// Where compiled files go. A debug build keeps its own, to not compile
+/// everything again after each switch.
+pub fn objects(project: &Project) -> PathBuf {
+    let output = output(project);
+    if project.config.debug {
+        output.join("debug")
+    } else {
+        output
+    }
+}
+
+/// Run a debug build at the first of these levels at which it fits. Variables
+/// keep their values and lines their order without optimization.
+fn cargo_debug(cmd: &Command, levels: &[&str]) -> Result<()> {
+    for (index, level) in levels.iter().enumerate() {
+        let mut attempt = Command::new(cmd.get_program());
+        attempt.args(cmd.get_args()).stderr(Stdio::piped());
+        for (key, value) in cmd.get_envs() {
+            match value {
+                Some(value) => attempt.env(key, value),
+                None => attempt.env_remove(key),
+            };
+        }
+        if let Some(directory) = cmd.get_current_dir() {
+            attempt.current_dir(directory);
+        }
+        attempt
+            .env("CARGO_PROFILE_RELEASE_OPT_LEVEL", level)
+            .env("CARGO_PROFILE_RELEASE_LTO", "false")
+            .env("CARGO_PROFILE_RELEASE_DEBUG", "2")
+            .env("CARGO_PROFILE_RELEASE_STRIP", "none");
+        let mut child = attempt.spawn().context("starting cargo")?;
+        let mut full = false;
+        // Compiler errors go through at once. A program that does not fit is
+        // built again, so its linker error stays out of the way.
+        for line in BufReader::new(child.stderr.take().context("missing cargo output")?).lines() {
+            let line = line?;
+            full |= line.contains("will not fit in region");
+            if !line.contains("rust-lld") && !line.starts_with("error: linking") {
+                eprintln!("{line}");
+            }
+        }
+        if child.wait()?.success() {
+            return Ok(());
+        }
+        ensure!(
+            full && index + 1 < levels.len(),
+            if full {
+                "the program with the debugger does not fit in flash"
+            } else {
+                "firmware build failed"
+            }
+        );
+        eprintln!("The program does not fit with the debugger. Building it smaller.");
+    }
+    Ok(())
+}
+
 pub fn build(project: &Project, example: Option<&str>) -> Result<PathBuf> {
     if project.config.framework != weird_board_config::Framework::Rust {
         ensure!(example.is_none(), "--example is only for Rust presets");
@@ -174,6 +266,10 @@ pub fn build(project: &Project, example: Option<&str>) -> Result<PathBuf> {
             || !sdk.is_dir()
             || sdk.join("capture.rs").is_file(),
         "the SDK in vendor/weird-hal is too old for [fabric.capture]. Create a new project and copy its vendor/weird-hal over this one"
+    );
+    ensure!(
+        !project.config.debug || !sdk.is_dir() || sdk.join("debug.rs").is_file(),
+        "the SDK in vendor/weird-hal is too old for debugging. Create a new project and copy its vendor/weird-hal over this one"
     );
     let binary = if let Some(p) = preset {
         p.binary
@@ -250,23 +346,35 @@ pub fn build(project: &Project, example: Option<&str>) -> Result<PathBuf> {
         "--bin",
         binary,
     ]);
+    let objects = objects(project);
     cmd.env("WEIRDO_CONFIG", &config_path)
-        .env("CARGO_TARGET_DIR", &output);
+        .env("CARGO_TARGET_DIR", &objects);
     let sdk = match preset {
         Some(_) => Some(crate::sdk::root()?),
         None => None,
     };
     let mut roots: Vec<&Path> = sdk.iter().map(PathBuf::as_path).collect();
     roots.push(&project.root);
-    cmd.env("CARGO_ENCODED_RUSTFLAGS", rust_flags(&roots, &tools)?);
+    let mut flags = rust_flags(&roots, &tools)?;
+    if project.config.debug {
+        for symbol in weird_board_config::ag32::DEBUG_SYMBOLS {
+            flags += &format!("\x1f-Clink-arg={symbol}");
+        }
+        cmd.args(["--config", "profile.release.package.'*'.opt-level='s'"]);
+    }
+    cmd.env("CARGO_ENCODED_RUSTFLAGS", flags);
     if let Some(preset) = preset {
         cmd.env("CARGO_PROFILE_RELEASE_OPT_LEVEL", preset.optimize);
     }
-    ensure!(
-        cmd.status().context("starting cargo")?.success(),
-        "firmware build failed"
-    );
-    let directory = output.join(r.target()).join("release");
+    if project.config.debug {
+        cargo_debug(&cmd, &["0", "1", "s"])?;
+    } else {
+        ensure!(
+            cmd.status().context("starting cargo")?.success(),
+            "firmware build failed"
+        );
+    }
+    let directory = objects.join(r.target()).join("release");
     let image = prepare(project, &read_image(&directory.join(binary))?)?;
     if weird_board_config::ag32::is_chip(&r.board.chip) {
         let elf = directory.join(binary);
