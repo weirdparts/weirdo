@@ -44,7 +44,7 @@ test('MCP respects scope, review, revision and revocation on a real browser sock
   assert.equal((await post('/mcp', {})).status, 401)
   assert.equal((await post('/mcp', {}, { ...headers, Origin: 'https://example.org' })).status, 403)
   assert.equal((await rpc('initialize')).status, 200)
-  assert.equal((await (await rpc('tools/list')).json()).result.tools.length, 7)
+  assert.equal((await (await rpc('tools/list')).json()).result.tools.length, 8)
   assert.ok((await call('serial_tail')).isError)
   assert.ok((await call('read_file', { path: '../secret' })).isError)
   const path = 'src/main.cpp'

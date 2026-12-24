@@ -56,6 +56,42 @@ Register 0 holds the 16-bit count. It wraps to zero after 65,535.
 Writing any value clears it. Register 1 stores whatever you write,
 so you can check the connection even without an input signal.
 
+### Try it in a simulation
+
+A **testbench** is a second Verilog file that pretends to be the outside
+world. It drives your module's inputs and checks its outputs, with no board.
+
+Open `fabric/edges.v` in the [browser IDE](https://app.weirdware.net/) or the
+desktop app and select **Simulate**. The first time, Weirdo writes
+`fabric/edges_tb.v` for you, with a 20 MHz clock and tasks that write and
+check registers. Replace its `initial` block with this one.
+
+```verilog
+  initial begin
+    #2;
+    repeat (3) begin
+      #200 pulse = 1;
+      #200 pulse = 0;
+    end
+    #200;
+    check(0, 3);
+    write(1, 42);
+    check(1, 42);
+    write(0, 0);
+    check(0, 0);
+    $display("Counted three pulses");
+    $finish;
+  end
+```
+
+Select **Simulate** again. **Output** shows `Counted three pulses`, and a new
+tab shows every signal over time. `meta`, `synced` and `previous` each follow
+`pulse` one clock later. `count` goes up when `synced` is high and `previous`
+isn't yet. Change `3` to `4` and simulate again to see a check fail at its
+line.
+
+[More about simulation](/ide/build/#simulate-a-circuit).
+
 ### Read the count in Rust
 
 In `src/main.rs` remove the countdown import and replace everything

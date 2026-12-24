@@ -1,5 +1,6 @@
 import { Directory } from '@bjorn3/browser_wasi_shim'
-import { place, unpack, type Design, type Engine } from './engine'
+import { place, type Design, type Engine } from './engine'
+import { unpack } from './wasi'
 import type { RunYosys } from './yosys'
 
 async function sha256(bytes: BufferSource) {

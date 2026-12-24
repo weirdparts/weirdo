@@ -15,6 +15,7 @@ type Props = {
   current: () => Workspace
   problems: Diagnostic[]
   build: () => Promise<Build | undefined>
+  simulate: () => Promise<string[] | undefined>
   serial: () => string
   program: () => void
   edit: (path: string, text: string) => void
@@ -25,7 +26,7 @@ type Props = {
 type Call = { id: string; name: string; args: { path: string; text: string; revision: number } }
 const scopes = {
   read: 'List and read source files',
-  build: 'Build locally and read diagnostics',
+  build: 'Build or simulate locally and read diagnostics',
   edit: 'Request source edits',
   serial: 'Request recent serial output',
   program: 'Request upload review',
@@ -35,6 +36,7 @@ const access: Record<string, Scope> = {
   list_files: 'read',
   read_file: 'read',
   build: 'build',
+  simulate: 'build',
   diagnostics: 'build',
   replace_file: 'edit',
   serial_tail: 'serial',
@@ -134,6 +136,13 @@ export default function Assistant(props: Props) {
               ? { sha256: built.sha256, bytes: built.image.length }
               : 'Build unavailable or failed. Check diagnostics.',
             !built,
+          )
+        }
+        case 'simulate': {
+          const output = await p.simulate()
+          return reply(
+            output?.join('\n').slice(-60000) ?? 'Open a Verilog testbench in a Diretta project.',
+            !output,
           )
         }
         case 'diagnostics':

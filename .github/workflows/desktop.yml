@@ -11,6 +11,7 @@ on:
     paths:
       - 'app/**'
       - 'crates/weirdo/**'
+      - 'toolchains/icarus/**'
       - '.github/workflows/desktop.yml'
 
 permissions:

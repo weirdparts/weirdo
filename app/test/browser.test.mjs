@@ -1,3 +1,4 @@
+import { testbench } from '../src/simulation/testbench.ts'
 import { crc32 } from 'node:zlib'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -1633,6 +1634,82 @@ test('a Verilog circuit builds in the browser, online first and then offline', a
     next.match(/circuit · SHA-256 (\w+)/)[1],
     first.match(/circuit · SHA-256 (\w+)/)[1],
   )
+})
+
+test('a testbench runs offline and shows its waves', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('edges.v')
+  await p.getByLabel('Filename').press('Enter')
+  const guide = await readFile('../docs/src/content/docs/hal/verilog.md', 'utf8')
+  const [verilog, initial] = guide
+    .split('```verilog\n')
+    .slice(1)
+    .map((block) => block.split('```')[0])
+  await source(p, verilog, { paste: true })
+  const output = p.locator('.output')
+  await button(p, 'Simulate').click()
+  await output.getByText(/✓ Simulated /).waitFor()
+  await p.locator('.tree').getByText('edges_tb.v', { exact: true }).waitFor()
+  assert.match(await output.innerText(), /Done\n/)
+  await p.getByLabel('Waves', { exact: true }).waitFor()
+  assert.ok((await p.getByRole('listbox').getByRole('option').count()) >= 8)
+
+  // The guide replaces the block that drives the inputs.
+  const benchmark = testbench('fabric/edges.v', verilog).replace(
+    /  initial begin[^]*?\n  end\n/,
+    () => initial,
+  )
+  await p.locator('.tree').getByText('edges_tb.v', { exact: true }).click()
+  await source(p, benchmark, { paste: true })
+  await button(p, 'Simulate').click()
+  await output.getByText('Counted three pulses').waitFor()
+  const value = (path) => p.getByTitle(path, { exact: true }).locator('code').innerText()
+  await p.getByTitle('edges_tb.dut.count', { exact: true }).click()
+  assert.equal(await value('edges_tb.dut.count'), '0000')
+  for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight')
+  assert.equal(await value('edges_tb.dut.count'), '0003')
+  await p.getByLabel('Number format').selectOption('Unsigned')
+  assert.equal(await value('edges_tb.dut.count'), '3')
+  const canvas = p.getByLabel('Waves', { exact: true })
+  const inked = () =>
+    canvas.evaluate((c) => {
+      const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height)
+      return data.filter((v, i) => i % 4 === 3 && v).length
+    })
+  assert.ok((await inked()) > 2000)
+  await p.getByTitle('Zoom in (+)').click()
+  assert.ok(await p.getByTitle('Show everything (0)').isEnabled())
+  await p.getByLabel('Filter signals').fill('meta')
+  await p.getByTitle('edges_tb.dut.meta', { exact: true }).waitFor()
+  assert.equal(await p.getByRole('listbox').getByRole('option').count(), 1)
+  const [saved] = await Promise.all([
+    p.waitForEvent('download'),
+    p.getByTitle('Download the waves as VCD').click(),
+  ])
+  assert.equal(saved.suggestedFilename(), 'edges_tb.vcd')
+
+  await p.locator('.tree').getByText('edges_tb.v', { exact: true }).click()
+  await source(p, benchmark.replace('check(0, 3)', 'check(0, 4)'), { paste: true })
+  await button(p, 'Simulate').click()
+  await output.getByText(/^Simulation failed/).waitFor()
+  await output.getByText(/fabric\/edges_tb\.v:\d+: error: register 0 is 3, expected 4/).waitFor()
+  await p.locator('.tree').getByText('edges_tb.v', { exact: true }).click()
+  await source(p, benchmark.replace('reg pulse = 0;', 'reg pulse = ;'), { paste: true })
+  await button(p, 'Simulate').click()
+  await output.getByText(/^Simulation stopped/).waitFor()
+  await p.getByRole('button', { name: /^Problems/ }).click()
+  await p
+    .locator('.problems')
+    .getByText(/syntax error/)
+    .waitFor()
+  // A clock that never ends can be stopped.
+  await p.locator('.tree').getByText('edges_tb.v', { exact: true }).click()
+  await source(p, 'module edges_tb;\n  initial while (1) ;\nendmodule\n', { paste: true })
+  await button(p, 'Simulate').click()
+  await button(p, 'Cancel').click()
+  await output.getByText(/Simulation canceled/).waitFor()
 })
 
 test('Rust and Arduino read the registers of a Verilog circuit from the guide', async (t) => {

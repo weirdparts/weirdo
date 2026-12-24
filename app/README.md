@@ -435,6 +435,11 @@ custom circuits with MicroPython, an external clock, another PLL input or the
 UART, SPI, I2C, timer, port, CAN, MAC and external interrupt cores. Arduino
 projects must keep the `usb` and `lights` cores. The browser can't build
 arbitrary Cargo projects or program Aria.
+
+**Simulate** runs a `_tb.v` testbench with Icarus Verilog, in the browser and
+the desktop app. [`toolchains/icarus/build.sh`](../toolchains/icarus/build.sh)
+compiles it to `icarus.pack`, which is committed because it needs Zig, Bison,
+Flex and gperf. Run the script and commit the result after changing it.
 See the
 [browser CLI validation record](../docs/internal/development/validation/browser-cli.md).
 

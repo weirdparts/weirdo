@@ -10,6 +10,7 @@ import { packs } from './packs'
 import { useNavigate } from '@tanstack/react-router'
 import {
   ArrowRight,
+  AudioWaveform,
   BookOpen,
   GitBranch,
   GitCompareArrows,
@@ -64,6 +65,16 @@ import {
   type Workspace,
 } from './workspace'
 import { addCircuit } from './circuits'
+import { cancelSimulation, runSimulation, type Simulation } from './simulation/run'
+import {
+  benchFor,
+  chooseBench,
+  gather,
+  isBench,
+  isVerilog,
+  testbench,
+} from './simulation/testbench'
+import { formatTime } from './simulation/vcd'
 import { starterBoards, available, resolveBoard, runtimes, type Target } from './boards'
 import Pinout from './Pinout'
 import { symbols } from './symbols'
@@ -89,6 +100,7 @@ import type { Actions, ConsoleIO } from './shell'
 const Git = lazy(() => import('./Git'))
 const Editor = lazy(() => import('./Editor'))
 const Diff = lazy(() => import('./Diff'))
+const Waves = lazy(() => import('./simulation/Waves'))
 const Conflict = lazy(() => import('./desktop/Conflict'))
 const Shell = lazy(() => import('./Terminal'))
 type Panel = 'Output' | 'Problems' | 'Terminal' | 'Serial'
@@ -98,6 +110,8 @@ function savedStatus(ws: Workspace) {
   if (ws.native) return 'Saved to ' + ws.native.root
   return ws.folder && !changed(ws) ? 'Saved to ' + ws.folder.name : 'Saved in browser'
 }
+
+type Recorded = { bench: string; waves: NonNullable<Simulation['waves']>; files: ProjectFiles }
 
 export default function Studio({ initial }: { initial: Workspace }) {
   const navigate = useNavigate()
@@ -109,6 +123,9 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [config, setConfig] = useState(() => validateConfig(board, initial.files))
   const runtime = runtimes[board.runtime]
   const main = entry(board.runtime, ws.files)
+  const hasCircuit =
+    board.id === 'diretta' &&
+    [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})].some(isVerilog)
   const [starter, setStarter] = useState<Starter>()
   const [settingUp, setSettingUp] = useState(false)
   const [editing, setEditing] = useState<Editing>()
@@ -118,7 +135,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [paired, setPaired] = useState(false)
   const [view, setView] = useState<View>(location.hash === '#github' ? 'git' : 'explorer')
   const [comparison, setComparison] = useState<Comparison>()
-  const [comparing, setComparing] = useState(false)
+  // What covers the editor. Tabs for both can stay open behind it.
+  const [pane, setPane] = useState<'comparison' | 'waves'>()
+  const comparing = pane === 'comparison'
+  const [simulation, setSimulation] = useState<Recorded>()
+  const lastBench = useRef<string | undefined>(undefined)
   const [font, setFont] = usePreference<number>('font', 14)
   const [wrap, setWrap] = usePreference<boolean>('wrap', false)
   const [minimap, setMinimap] = usePreference<boolean>('minimap', false)
@@ -170,10 +191,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const current = useRef(initial)
   const editors = useEditors(ws, main)
   const { path, tabs, preview } = editors
-  const activeFile = settingUp || comparing || !tabs.length ? undefined : path
+  const activeFile = settingUp || pane || !tabs.length ? undefined : path
   useEffect(() => {
     activeTab.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [activeFile, settingUp, comparing, tabs])
+  }, [activeFile, settingUp, pane, tabs])
   const [side, setSide] = useState(innerWidth > 760 || view === 'git')
   const sideToggle = useRef<HTMLButtonElement>(null)
   const activity = useRef<HTMLElement>(null)
@@ -322,7 +343,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         })
         editors.select(file, asPreview)
         setSettingUp(false)
-        setComparing(false)
+        setPane(undefined)
         setExpanded(false)
         setFocus('editor')
       })
@@ -330,7 +351,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     if (!Object.hasOwn(current.current.files, file)) return
     setSettingUp(false)
-    setComparing(false)
+    setPane(undefined)
     setExpanded(false)
     editors.select(file, asPreview)
     if (innerWidth <= 760) setSide(false)
@@ -352,7 +373,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   }
   function compare(value: Comparison) {
     setComparison(value)
-    setComparing(true)
+    setPane('comparison')
     setSettingUp(false)
     setExpanded(false)
     if (innerWidth <= 760) setSide(false)
@@ -360,7 +381,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
   function closeCompare() {
     setComparison(undefined)
     if (!comparing) return
-    setComparing(false)
+    setPane(undefined)
+    if (tabs.length) setFocus('editor')
+  }
+  function closeWaves() {
+    setSimulation(undefined)
+    if (pane !== 'waves') return
+    setPane(undefined)
     if (tabs.length) setFocus('editor')
   }
   function closeSetup() {
@@ -482,6 +509,78 @@ export default function Studio({ initial }: { initial: Workspace }) {
       setRunning(false)
     }
   }
+  function newBench(from = activeFile) {
+    const circuits = Object.keys(current.current.files).filter((k) => isVerilog(k) && !isBench(k))
+    const file = from && circuits.includes(from) ? from : circuits.length === 1 ? circuits[0] : ''
+    if (!file) return void notifyError(Error('Open the Verilog file to test.'))
+    const bench = benchFor(file)
+    try {
+      if (!taken(bench)) update({ [bench]: testbench(file, current.current.files[file]) })
+    } catch (e) {
+      return void notifyError(e)
+    }
+    open(bench)
+    return bench
+  }
+  async function simulate(create = true): Promise<string[] | undefined> {
+    if (running || busy || settingUp) return
+    const names = [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})]
+    const bench =
+      chooseBench(names, activeFile, lastBench.current) ??
+      (names.some(isBench) && !(activeFile && isVerilog(activeFile))
+        ? void notifyError(Error('Open the testbench to run.'))
+        : create && newBench())
+    if (!bench) return
+    lastBench.current = bench
+    show('Output')
+    setRunning(true)
+    setLines([])
+    setCompilerErrors([])
+    const output: string[] = []
+    const print = (lines: string[]) => {
+      output.push(...lines)
+      setLines((old) => [...old, ...lines].slice(-500))
+    }
+    const reader = diagnosticReader(diagnose)
+    const start = performance.now()
+    try {
+      const sources = { ...current.current.files }
+      for (const name of Object.keys(current.current.native?.deferred ?? {}))
+        if (isVerilog(name))
+          sources[name] = await command<string>('source_file', { id: ws.id, name })
+      const { files } = current.current
+      print(['Simulating ' + bench])
+      const { stopped, waves } = await runSimulation(gather(sources, bench), (lines) => {
+        lines.forEach(reader.read)
+        print(lines)
+      })
+      const failed = stopped === 'failed' || reader.found.some((d) => d.severity !== 'warning')
+      if (stopped === 'compile') print(['Simulation stopped · Check the Verilog.'])
+      else {
+        const time = waves ? formatTime(waves.end, waves.unit) + ' · ' : ''
+        const took = Math.round(performance.now() - start) + ' ms'
+        if (stopped === 'full')
+          print([`Simulation stopped at 64 MB of waves · ${time}${took}. Call $finish to end it.`])
+        else print([(failed ? 'Simulation failed · ' : '✓ Simulated ') + time + took])
+      }
+      if (files === current.current.files) setCompilerErrors(reader.found)
+      if (waves?.scopes.length) {
+        setSimulation({ bench, waves, files })
+        setPane('waves')
+        setSettingUp(false)
+        setExpanded(false)
+      }
+    } catch (e) {
+      print(['Simulation stopped · ' + (e as Error).message])
+    } finally {
+      setRunning(false)
+    }
+    return output
+  }
+  function cancel() {
+    compiler.cancel()
+    cancelSimulation()
+  }
   async function attempt(fn: () => Promise<void>) {
     setMenu(false)
     clearErrors()
@@ -577,7 +676,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const choices = available(id)
     setStarter({ target: id, runtime: choices.includes(selection) ? selection : choices[0] })
     setSettingUp(true)
-    setComparing(false)
+    setPane(undefined)
     if (innerWidth <= 760) setSide(false)
     setExpanded(false)
     setSetupPanel(false)
@@ -651,7 +750,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const file = (name.startsWith('libraries/') ? '' : editing.dir + '/') + name
     if (taken(file)) throw Error('That filename already exists.')
     if (!validFile(board.runtime, file)) throw Error('Use a name such as ' + example(editing) + '.')
-    if (file.endsWith('.v')) update(addCircuit(ws.files, config.environment, file))
+    if (file.endsWith('.v') && !isBench(file))
+      update(addCircuit(ws.files, config.environment, file))
     else edit(file, '')
     setEditing(undefined)
     open(file)
@@ -662,7 +762,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     // A shell command reveals the file without moving the prompt into Monaco.
     open(file) {
       setSettingUp(false)
-      setComparing(false)
+      setPane(undefined)
       setNormalPanel(true)
       setExpanded(false)
       editors.select(file)
@@ -705,6 +805,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   }
   function closeCurrent() {
     if (comparing) closeCompare()
+    else if (pane) closeWaves()
     else if (settingUp) closeSetup()
     else close(path)
   }
@@ -770,7 +871,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       label: 'File: Close Editor',
       keys: desktop ? shortcut('Mod+W') : undefined,
       run: closeCurrent,
-      disabled: !activeFile && !settingUp && !comparing,
+      disabled: !activeFile && !settingUp && !pane,
     },
     {
       label: 'Go to Line',
@@ -848,7 +949,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     },
     {
       label: 'Weirdo: Cancel Build',
-      run: () => compiler.cancel(),
+      run: cancel,
       disabled: !running,
     },
     {
@@ -866,6 +967,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
       label: 'FPGA: New Verilog Circuit',
       disabled: board.id !== 'diretta' || !!custom || board.runtime === 'micropython',
       run: () => editName({ dir: 'fabric' }),
+    },
+    { label: 'FPGA: New Testbench', disabled: !hasCircuit, run: () => void newBench() },
+    {
+      label: 'FPGA: Simulate',
+      disabled: !hasCircuit || running || busy || settingUp,
+      run: () => void simulate(),
     },
     {
       label: 'Preferences: Open Settings',
@@ -890,6 +997,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         open: 'File: Open Folder',
         save: 'File: Save',
         build: 'Weirdo: Build Project',
+        simulate: 'FPGA: Simulate',
         cancel: 'Weirdo: Cancel Build',
         upload: 'Weirdo: Review Upload',
         serial: 'View: Show Serial',
@@ -988,7 +1096,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       window.removeEventListener('keydown', onKey, true)
       window.removeEventListener('pointerdown', outside)
       window.removeEventListener('focusin', outside)
-      compiler.cancel()
+      cancel()
       clearActions()
     }
   }, [])
@@ -1112,10 +1220,21 @@ export default function Studio({ initial }: { initial: Workspace }) {
           onBusy={setBusy}
           show={() => show('Serial')}
         />
+        {hasCircuit && (
+          <button
+            className="tool"
+            disabled={running || busy || settingUp}
+            onClick={() => void simulate()}
+            title="Run the open testbench and show its waves"
+          >
+            <AudioWaveform size={15} />
+            Simulate
+          </button>
+        )}
         <button
           className="primary tool"
           disabled={busy || settingUp}
-          onClick={() => (running ? compiler.cancel() : void build())}
+          onClick={() => (running ? cancel() : void build())}
           title={'Build (' + shortcut('Mod+Shift+' + binding.toUpperCase()) + ')'}
         >
           {running ? (
@@ -1195,6 +1314,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             closeCompare={closeCompare}
             reveal={() => reveal('assistant')}
             build={() => build()}
+            simulate={async () => (hasCircuit ? simulate(false) : undefined)}
             serial={() => device.current?.serial() ?? ''}
             edit={(path, text) => {
               update({ [path]: text }, [], true)
@@ -1416,7 +1536,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 title={comparison.path}
                 onClick={() => {
                   setSettingUp(false)
-                  setComparing(true)
+                  setPane('comparison')
                 }}
               >
                 <GitCompareArrows size={15} />
@@ -1427,12 +1547,32 @@ export default function Studio({ initial }: { initial: Workspace }) {
               </button>
             </div>
           )}
+          {simulation && (
+            <div
+              ref={pane === 'waves' ? activeTab : null}
+              className={pane === 'waves' ? 'active' : ''}
+            >
+              <button
+                title={'Waves from ' + simulation.bench}
+                onClick={() => {
+                  setSettingUp(false)
+                  setPane('waves')
+                }}
+              >
+                <AudioWaveform size={15} />
+                {nameOf(simulation.bench).replace('.v', '')} waves
+              </button>
+              <button title="Close waves" onClick={closeWaves}>
+                <X size={14} />
+              </button>
+            </div>
+          )}
           {starter && (
             <div ref={settingUp ? activeTab : null} className={settingUp ? 'active' : ''}>
               <button
                 onClick={() => {
                   setSettingUp(true)
-                  setComparing(false)
+                  setPane(undefined)
                   setFocus('project')
                 }}
               >
@@ -1460,6 +1600,19 @@ export default function Studio({ initial }: { initial: Workspace }) {
             </div>
           </>
         )}
+        {simulation && pane === 'waves' && (
+          <Suspense fallback={<p className="p-6">Opening waves…</p>}>
+            <Waves
+              key={simulation.bench}
+              waves={simulation.waves}
+              bench={simulation.bench}
+              stale={simulation.files !== ws.files}
+              save={() =>
+                download(nameOf(simulation.bench).replace('.v', '.vcd'), simulation.waves.bytes)
+              }
+            />
+          </Suspense>
+        )}
         {starter && (
           <div hidden={!settingUp} className="start-page">
             <NewProject
@@ -1471,7 +1624,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             />
           </div>
         )}
-        {!settingUp && !comparing && !tabs.length && (
+        {!settingUp && !pane && !tabs.length && (
           <div className="empty-editor">
             <button onClick={() => picker()}>
               Go to file <kbd>{shortcut('Mod+P')}</kbd>
@@ -1678,7 +1831,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     className={
                       line.startsWith('✓')
                         ? 'success'
-                        : /error(\[\w+\])?:|^Build stopped/.test(line)
+                        : /error(\[\w+\])?:|^(Build|Simulation) (stopped|failed)/.test(line)
                           ? 'failure'
                           : /warning(\[\w+\])?:/.test(line)
                             ? 'warning'

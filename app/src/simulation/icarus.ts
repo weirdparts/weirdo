@@ -1,0 +1,169 @@
+import { File, OpenFile, WASI, type Fd, type Inode } from '@bjorn3/browser_wasi_shim'
+import { encoder, decoder, Folder, folder, mount } from '../fabric/wasi.ts'
+
+export type Tools = Record<'ivlpp' | 'ivl' | 'vvp', WebAssembly.Module>
+export type Bench = {
+  /** Verilog and data files, by project path. */
+  files: Record<string, string>
+  /** The files to compile, in order. */
+  sources: string[]
+  /** The testbench module. */
+  top: string
+}
+export type Run = {
+  /** The value change dump, if the simulation got to write one. */
+  waves?: Uint8Array
+  /** Why it did not run to its own end. */
+  stopped?: 'compile' | 'failed' | 'full'
+}
+
+const limit = 64 * 1024 * 1024
+const libraries = ['system', 'v2005_math', 'va_math', 'v2009']
+const own = 'weirdo_waves'
+
+class Full extends Error {}
+
+/** Icarus puts "syntax error" alone after the line. Give every message a severity. */
+const message = (line: string) =>
+  line
+    .replace(/^([^:\s]+:\d+): (syntax error)/, '$1: error: $2')
+    .replace(
+      /^(FATAL|ERROR|WARNING): ([^:\s]+:\d+): /,
+      (_, level, place) => `${place}: ${level === 'WARNING' ? 'warning' : 'error'}: `,
+    )
+const hidden = /^(VCD info: |\.icarus\/|VCD warning: \.icarus)/
+
+function lines(print: (line: string) => void) {
+  const file = new OpenFile(new File([]))
+  let rest = ''
+  const text = new TextDecoder()
+  file.fd_write = (data: Uint8Array) => {
+    const parts = (rest + text.decode(data, { stream: true })).split('\n')
+    rest = parts.pop()!
+    for (const line of parts) print(line)
+    return { ret: 0, nwritten: data.length }
+  }
+  return {
+    file: file as Fd,
+    end() {
+      if (rest) print(rest)
+      rest = ''
+    },
+  }
+}
+
+/** Compile a testbench with Icarus Verilog and run it. */
+export function simulate(
+  tools: Tools,
+  { files, sources, top }: Bench,
+  print: (line: string) => void,
+): Run {
+  const root = new Folder([])
+  const put = (path: string, text: string) => {
+    const parts = path.split('/')
+    const name = parts.pop()!
+    let at = root as Folder
+    for (const part of parts) {
+      if (!at.contents.has(part)) at.contents.set(part, new Folder([]))
+      at = at.contents.get(part) as Folder
+    }
+    at.contents.set(name, new File(encoder.encode(text)))
+  }
+  for (const [path, text] of Object.entries(files)) put(path, text)
+
+  // Record every signal, unless the project says what to record.
+  const code = sources.map((path) => files[path].replace(/\/\*[^]*?\*\/|\/\/.*/g, '')).join('\n')
+  const record = !/\$dumpvars\b/.test(code)
+  root.contents.set(
+    '.icarus',
+    folder({
+      ...Object.fromEntries(libraries.map((name) => [name + '.vpi', ''])),
+      'waves.v': `\`begin_keywords "1364-2005"
+module ${own};
+  initial begin $dumpfile("waves.vcd"); $dumpvars(0, ${top}); end
+endmodule
+\`end_keywords
+`,
+      sources: [...sources, ...(record ? ['.icarus/waves.v'] : [])].join('\n') + '\n',
+      defines: 'D:__ICARUS__=1\nI:fabric\nrelative include:true\n',
+      config: [
+        'basedir:/.icarus',
+        ...libraries.map((name) => `module:/.icarus/${name}.vpi`),
+        ...['2012', 'no-specify', 'no-interconnect', 'assertions', 'xtypes', 'icarus-misc'].map(
+          (flag) => 'generation:' + flag,
+        ),
+        'timescale:1ns/1ns',
+        'warnings:dfilps',
+        'root:' + top,
+        ...(record ? ['root:' + own] : []),
+        'functor:cprop',
+        'functor:nodangle',
+        'flag:DLL=vvp.tgt',
+        'flag:VVP_EXECUTABLE=vvp',
+        'iwidth:32',
+        'widthcap:65536',
+        'out:/.icarus/design.vvp',
+        '',
+      ].join('\n'),
+    }),
+  )
+
+  let written = 0
+  const run = (tool: keyof Tools, args: string[]) => {
+    const output = lines((line) => hidden.test(line) || print(message(line)))
+    const wasi = new WASI(
+      [tool, ...args],
+      [],
+      [new OpenFile(new File([])), output.file, output.file, mount(root)],
+      { debug: false },
+    )
+    const imports = wasi.wasiImport as Record<string, (...args: number[]) => number>
+    const instance = new WebAssembly.Instance(tools[tool], {
+      wasi_snapshot_preview1: {
+        ...imports,
+        fd_write(fd: number, vectors: number, count: number, size: number) {
+          const result = imports.fd_write(fd, vectors, count, size)
+          const { buffer } = instance.exports.memory as WebAssembly.Memory
+          written += new DataView(buffer).getUint32(size, true)
+          if (tool === 'vvp' && written > limit) throw new Full()
+          return result
+        },
+      },
+    })
+    try {
+      return wasi.start(instance as never)
+    } finally {
+      output.end()
+    }
+  }
+
+  if (
+    run('ivlpp', ['-L', '-F/.icarus/defines', '-f/.icarus/sources', '-o/.icarus/design.i']) ||
+    run('ivl', ['-C/.icarus/config', '--', '/.icarus/design.i'])
+  )
+    return { stopped: 'compile' }
+  written = 0
+  const before = new Set(Object.keys(files))
+  let stopped: Run['stopped']
+  try {
+    if (run('vvp', ['-n', '/.icarus/design.vvp'])) stopped = 'failed'
+  } catch (error) {
+    if (!(error instanceof Full)) throw error
+    stopped = 'full'
+  }
+  return { stopped, waves: dump(root, '', before) }
+}
+
+function dump(at: Folder, prefix: string, skip: Set<string>): Uint8Array | undefined {
+  for (const [name, entry] of at.contents as Map<string, Inode>) {
+    if (entry instanceof Folder) {
+      const found = dump(entry, prefix + name + '/', skip)
+      if (found) return found
+    } else if (
+      entry instanceof File &&
+      !skip.has(prefix + name) &&
+      decoder.decode(entry.data.subarray(0, 5)) === '$date'
+    )
+      return entry.data
+  }
+}

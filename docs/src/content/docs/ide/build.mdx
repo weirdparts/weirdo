@@ -19,6 +19,39 @@ download the finished files next to **Review upload**.
 
 If the build stops, look in [**Problems**](/ide/#fix-a-mistake).
 
+## Simulate a circuit
+
+A Diretta project with Verilog files has a **Simulate** button. It runs your
+circuit on your computer, so you can check it before you build. It works
+offline and doesn't need a board.
+
+Weirdo runs a testbench, a Verilog file whose name ends in `_tb.v`. Open the
+testbench or the circuit it belongs to, then select **Simulate**. If the
+circuit has no testbench, Weirdo writes one to start from. The
+[Verilog guide](/hal/verilog/#try-it-in-a-simulation) has an example.
+
+Messages from `$display` appear in **Output**. `$error` and `$fatal` make the
+simulation fail and show up in **Problems**. End the testbench with `$finish`.
+Without it, the simulation stops at 64 MB of recorded signals. Select
+**Cancel** to stop it sooner.
+
+The waves tab shows how each signal changed.
+
+- Click to move the cursor. The list shows each signal's value at that time.
+- Shift-click to place a marker and measure from it to the cursor.
+- Press <kbd>←</kbd> or <kbd>→</kbd> to go to the selected signal's previous or next change.
+- Press <kbd>+</kbd>, <kbd>-</kbd> or <kbd>0</kbd> to zoom in, zoom out or
+  show everything. You can also hold <kbd>Ctrl</kbd> or <kbd>⌘</kbd> and scroll.
+- Pick **Hex**, **Unsigned**, **Signed**, **Binary** or **ASCII** for the
+  selected signal.
+- Download the waves as a VCD file to open them in GTKWave or Surfer.
+
+Red means a signal has no known value yet, often because it has no starting
+value. Weirdo records every signal unless your testbench calls `$dumpvars`.
+
+A simulation checks your logic, not its speed or its pins. It runs your own
+Verilog. Library circuits from `weird.toml`, such as `pwm`, aren't included.
+
 ## Upload
 
 You need a USB-C cable that carries data. Some only charge. In the browser, use

@@ -9,6 +9,10 @@ const methods = [
     'text',
   ],
   ['build', 'Build in the open project.'],
+  [
+    'simulate',
+    'Run the open Verilog testbench, or the only one in a Diretta project. Returns its output.',
+  ],
   ['diagnostics', 'Read current IDE diagnostics.'],
   ['serial_tail', 'Request recent serial output. Requires local approval.'],
   [

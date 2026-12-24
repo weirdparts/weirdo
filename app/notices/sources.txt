@@ -56,3 +56,12 @@ https://github.com/YoWASP/yosys
 https://registry.npmjs.org/@yowasp/yosys/-/yosys-0.71.1284.tgz
 https://github.com/YosysHQ/yosys/archive/refs/tags/v0.71.tar.gz
 https://github.com/YosysHQ/abc
+
+Verilog simulation
+
+Icarus Verilog runs as separate WebAssembly programs, under the GNU General
+Public License, version 2 or later. The build script and the few files it adds
+are in toolchains/icarus in the Weirdo repository.
+
+https://codeload.github.com/steveicarus/iverilog/tar.gz/refs/tags/v13_0
+https://github.com/weirdparts/weirdo/tree/main/toolchains/icarus

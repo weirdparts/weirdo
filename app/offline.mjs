@@ -2,25 +2,6 @@ import { cpSync, unlinkSync, readdirSync, readFileSync, writeFileSync } from 'no
 import { createHash } from 'node:crypto'
 import { gzipSync } from 'node:zlib'
 cpSync('node_modules/@yowasp/yosys/gen', 'dist/yosys', { recursive: true })
-// Library notices for the separately packaged tools, fonts and API reference.
-const notices = [
-  'notices/sources.txt',
-  '../LICENSE-MIT',
-  '../LICENSE-APACHE',
-  'notices/gnu.txt',
-  'notices/wasm.txt',
-  'notices/runtimes.txt',
-  '../runtimes/libc/COPYING.NEWLIB',
-  'notices/synthesis.txt',
-  '../crates/weird-agrv2k/data/NOTICE',
-  'node_modules/@bjorn3/browser_wasi_shim/LICENSE-MIT',
-  'node_modules/@fontsource-variable/rubik/LICENSE',
-  'node_modules/@fontsource/sometype-mono/LICENSE',
-  'node_modules/monaco-editor/ThirdPartyNotices.txt',
-  'node_modules/@scalar/api-reference/LICENSE',
-  'node_modules/@scalar/api-reference/THIRD_PARTY_NOTICES',
-]
-writeFileSync('dist/licenses.txt', notices.map((path) => readFileSync(path, 'utf8')).join('\n\n'))
 
 const files = readdirSync('dist', { recursive: true, withFileTypes: true })
   .filter((f) => f.isFile() && f.name !== 'offline.js')

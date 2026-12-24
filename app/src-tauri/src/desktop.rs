@@ -131,6 +131,7 @@ pub fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         true,
         &[
             &item("build", "Build", Some("CmdOrCtrl+Shift+B"))?,
+            &item("simulate", "Simulate Circuit", None)?,
             &item("cancel", "Cancel Build", None)?,
             &line()?,
             &item("upload", "Review Upload…", Some("CmdOrCtrl+Shift+U"))?,
