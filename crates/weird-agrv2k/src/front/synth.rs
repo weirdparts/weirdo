@@ -47,8 +47,9 @@ pub fn use_yosys(program: PathBuf, args: &[&str], env: &[(&str, PathBuf)]) {
 /// Find an executable on `PATH`.
 pub fn which(name: &str) -> Option<PathBuf> {
     let path = std::env::var_os("PATH")?;
+    let name = format!("{name}{}", std::env::consts::EXE_SUFFIX);
     std::env::split_paths(&path)
-        .map(|d| d.join(name))
+        .map(|d| d.join(name.as_str()))
         .find(|p| p.is_file())
 }
 
