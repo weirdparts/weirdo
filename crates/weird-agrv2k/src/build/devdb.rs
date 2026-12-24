@@ -87,6 +87,14 @@ fn acquire(
     emit: impl FnOnce(&Path) -> Result<()>,
 ) -> Result<std::fs::File> {
     let publisher = lock_file(&path.with_extension("publish-lock"))?;
+    // A browser build is alone with its files, which have no locks.
+    if cfg!(target_family = "wasm") {
+        if !valid(path, fingerprint) {
+            emit(path)?;
+            anyhow::ensure!(valid(path, fingerprint), "incomplete device database");
+        }
+        return Ok(publisher);
+    }
     publisher.lock()?;
     let lease = devdb_lock(path)?;
     lease.lock_shared()?;

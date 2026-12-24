@@ -56,6 +56,7 @@ pub mod logic;
 pub mod lzw;
 pub mod options;
 pub mod ownership;
+pub mod parallel;
 pub mod pll;
 pub mod py;
 pub mod q32;

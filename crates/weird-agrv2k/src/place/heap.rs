@@ -747,7 +747,7 @@ impl<A: PlaceArch + ?Sized, T: PlaceTiming + ?Sized> Heap<'_, A, T> {
         };
         let ((xp, xr), (yp, yr)) = if threaded {
             std::thread::scope(|s| {
-                let xh = s.spawn(|| xin.solve(false, iter));
+                let xh = crate::parallel::spawn(s, || xin.solve(false, iter));
                 let y = yin.solve(true, iter);
                 (xh.join().unwrap(), y)
             })

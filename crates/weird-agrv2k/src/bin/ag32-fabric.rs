@@ -67,8 +67,10 @@ fn start_seed<'s>(
         build_request.cap = 0;
     }
     build_request.cancel = Some(cancel.clone());
+    // One seed runs at a time, so a browser can show its steps.
+    build_request.echo = cfg!(target_family = "wasm");
     let sender = sender.clone();
-    scope.spawn(move || {
+    weird_agrv2k::parallel::spawn(scope, move || {
         fs::create_dir_all(&build_request.work_dir).ok();
         let result = build(&build_request);
         let _ = sender.send((seed, work, result));
@@ -109,7 +111,12 @@ fn run(request: &FabricRequest, data: &Path) -> Result<()> {
     let directory = &request.directory;
     let image = directory.join("fabric.bin");
     let seeds: Vec<u32> = request.seed_waves.iter().flatten().copied().collect();
-    let width = request.seed_waves.iter().map(Vec::len).max().unwrap_or(1);
+    // Without threads a seed runs to its end before the next starts.
+    let width = if cfg!(target_family = "wasm") {
+        1
+    } else {
+        request.seed_waves.iter().map(Vec::len).max().unwrap_or(1)
+    };
     eprintln!(
         "Building fabric (placement seeds {}, {width} at a time)",
         seeds

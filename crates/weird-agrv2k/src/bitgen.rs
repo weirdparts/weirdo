@@ -15,7 +15,7 @@ use crate::routing::{
 use crate::validate::{
     claims, clock_validate, retained, selector_injectivity, silicon_negatives, special_routes,
 };
-use crate::{lzw, pll, q32};
+use crate::{lzw, parallel, pll, q32};
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
@@ -46,14 +46,16 @@ pub fn generate(routed: &Path, data_root: &Path, options: &Options) -> Result<Ou
     std::thread::scope(|scope| {
         let chipdb_override = options.env("AGRV2K_DATA");
         let fresh = move || Data::new(data_root, chipdb_override);
-        let audit = scope.spawn(move || selector_injectivity::audit(&fresh().chipdb));
-        let tables = scope.spawn(move || RoutingSelectorTables::load(&fresh(), options));
-        let base = scope.spawn(move || {
+        let audit = parallel::spawn(scope, move || selector_injectivity::audit(&fresh().chipdb));
+        let tables = parallel::spawn(scope, move || {
+            RoutingSelectorTables::load(&fresh(), options)
+        });
+        let base = parallel::spawn(scope, move || {
             let mut feature_map = None;
             let base = base_image(&fresh(), options, &mut feature_map);
             (base, feature_map)
         });
-        let hops = scope.spawn(move || q32::vendor_hops(&fresh()));
+        let hops = parallel::spawn(scope, move || q32::vendor_hops(&fresh()));
         generate_with(
             routed,
             fresh(),
@@ -68,7 +70,7 @@ pub fn generate(routed: &Path, data_root: &Path, options: &Options) -> Result<Ou
     })
 }
 
-type Worker<'scope, T> = std::thread::ScopedJoinHandle<'scope, T>;
+type Worker<'scope, T> = parallel::Job<'scope, T>;
 
 struct Workers<'scope> {
     audit: Worker<'scope, Result<Vec<selector_injectivity::Violation>>>,

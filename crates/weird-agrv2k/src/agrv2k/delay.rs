@@ -65,7 +65,7 @@ impl Arch {
         let mut parts: Vec<Vec<(usize, Vec<Delay>)>> = std::thread::scope(|s| {
             let handles: Vec<_> = (0..workers)
                 .map(|_| {
-                    s.spawn(|| {
+                    crate::parallel::spawn(s, || {
                         let mut out = Vec::new();
                         loop {
                             let d = next.fetch_add(1, AtomicOrdering::Relaxed);

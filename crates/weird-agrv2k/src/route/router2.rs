@@ -1436,7 +1436,7 @@ impl<'r, A: RouteArch + ?Sized> Router2<'r, A> {
                 if threads {
                     std::thread::scope(|s| {
                         for t in &mut tcs[range] {
-                            s.spawn(move || run(t));
+                            crate::parallel::spawn(s, move || run(t));
                         }
                     });
                 } else {
