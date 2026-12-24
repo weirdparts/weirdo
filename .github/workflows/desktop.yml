@@ -2,6 +2,11 @@ name: Desktop checks
 
 on:
   workflow_dispatch:
+    inputs:
+      windows_only:
+        description: Run only the Windows desktop and starter checks
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'app/**'
@@ -16,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm, windows-2025]
+        os: ${{ fromJSON(inputs.windows_only && '["windows-2025"]' || '["macos-26","macos-15-intel","ubuntu-24.04","ubuntu-24.04-arm","windows-2025"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     defaults:
@@ -47,7 +52,7 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: pnpm install --frozen-lockfile
       - run: python desktop.py sidecar
-      - name: Build and sync both Windows starters from a clean store
+      - name: Build and sync all seven Windows starters from a clean store
         if: runner.os == 'Windows'
         run: python desktop.py starters
       - run: node build-cli.mjs

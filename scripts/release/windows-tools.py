@@ -39,7 +39,7 @@ def package(engine, vm, output):
             entry.mode = 0o755 if name.endswith(".exe") else 0o644
             archive.addfile(entry, io.BytesIO(payload))
     with output.open("rb") as f:
-        print(hashlib.file_digest(f, "sha256").hexdigest(), output.name)
+        print(hashlib.file_digest(f, "sha256").hexdigest(), output.name, sep="  ")
 
 
 if __name__ == "__main__":

@@ -71,7 +71,7 @@ pub(super) fn build(b: Build<'_>) -> Result<()> {
             core.join(format!("newlib_{n}.c")),
             format!(
                 "#include {}\n",
-                serde_json::to_string(&path.to_string_lossy())?
+                serde_json::to_string(&path.to_string_lossy().replace('\\', "/"))?
             ),
         )?;
     }
@@ -168,6 +168,17 @@ recipe.size.regex.data=^(?:\.data|\.bss)\s+(\d+).*
             )
         },
     );
+    // Windows has no shell wrappers. Call Zig's Clang driver directly,
+    // before any per-file -x or -march options from the Arduino recipes.
+    #[cfg(windows)]
+    let platform = platform
+        .replace("compiler.path={tools}/bin/", "compiler.path={tools}/zig/")
+        .replace("compiler.c.cmd=target-cc", "compiler.c.cmd=zig.exe")
+        .replace(r#""{compiler.path}{compiler.c.cmd}""#, &format!(
+            r#""{{compiler.path}}{{compiler.c.cmd}}" clang --target=riscv32-unknown-none-elf -march=rv32imac -resource-dir "{}/zig/lib""#, b.tool_alias.display()))
+        .replace(r#"/llvm-ar""#, r#"/llvm-ar.exe""#)
+        .replace(r#"/llvm-size""#, r#"/llvm-size.exe""#)
+        .replace('\\', "/");
     fs::write(hardware.join("platform.txt"), platform)?;
     fs::write(
         hardware.join("boards.txt"),

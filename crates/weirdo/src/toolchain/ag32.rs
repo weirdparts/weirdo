@@ -101,11 +101,17 @@ impl Tools {
         let (_store, _lock) = super::installation_lock(&self.home, &self.root)?;
         let root = self.root.join("ag32-fabric");
         artifact.install(self, &root)?;
+        let mut identity = artifact.sha256.clone();
+        if self.host == super::windows::HOST {
+            let yosys = &self.packages["yosys"];
+            yosys.install(self, &self.root.join("yosys"))?;
+            identity.push_str(&yosys.sha256);
+        }
         Ok(Some(Fabric {
-            exe: root.join("bin/ag32-fabric"),
+            exe: root.join(format!("bin/ag32-fabric{}", env::consts::EXE_SUFFIX)),
             data: root.join("data"),
             yosys: None,
-            identity: artifact.sha256.clone(),
+            identity,
         }))
     }
 

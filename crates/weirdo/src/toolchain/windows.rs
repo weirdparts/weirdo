@@ -10,7 +10,15 @@ pub(super) fn add_host(release: &mut Release) -> Result<()> {
         "Missing Windows Rust host for {}",
         release.rust
     );
-    release.hosts.insert(HOST.into(), toml::from_str(RUST)?);
+    let mut tools: BTreeMap<String, Artifact> = toml::from_str(RUST)?;
+    let mut native: BTreeMap<String, Artifact> =
+        toml::from_str(include_str!("windows/build.toml"))?;
+    if release.version != "2026.12.10-r2" {
+        native.remove("yosys");
+        native.remove("ag32-fabric");
+    }
+    tools.extend(native);
+    release.hosts.insert(HOST.into(), tools);
     Ok(())
 }
 

@@ -28,7 +28,7 @@ impl Tools {
             let version = tool["version"].as_str().context("tool version")?;
             let destination = data.join("packages/builtin/tools").join(name).join(version);
             fs::create_dir_all(destination.parent().unwrap())?;
-            if name == "ctags" {
+            if name == "ctags" && self.host != windows::HOST {
                 release.sources["ctags"].install(self, &self.root.join("ctags-source"))?;
                 self.install_ctags(&destination)?;
                 continue;
@@ -38,6 +38,8 @@ impl Tools {
                 "x86_64-apple-darwin" => "x86_64-apple-darwin",
                 "aarch64-unknown-linux-gnu" => "arm64-linux-gnueabihf",
                 "x86_64-unknown-linux-gnu" => "x86_64-pc-linux-gnu",
+                windows::HOST if name == "ctags" => "i686-mingw32",
+                windows::HOST => "x86_64-mingw32",
                 _ => anyhow::bail!("unsupported Arduino host"),
             };
             let system = tool["systems"]
@@ -119,7 +121,10 @@ impl Tools {
     }
 
     pub fn arduino(&self, workspace: &Path) -> Result<Command> {
-        let cli = self.root.join("arduino-cli/arduino-cli");
+        let cli = self.root.join(format!(
+            "arduino-cli/arduino-cli{}",
+            env::consts::EXE_SUFFIX
+        ));
         ensure!(
             cli.is_file(),
             "Arduino CLI is missing from the managed toolchain. Run weirdo sync."
@@ -136,6 +141,11 @@ impl Tools {
             std::os::unix::fs::symlink(
                 self.root.join("arduino-data/packages"),
                 data.join("packages"),
+            )?;
+            #[cfg(windows)]
+            copy_tree(
+                &self.root.join("arduino-data/packages"),
+                &data.join("packages"),
             )?;
             fs::write(data.join("package_index.json"), INDEX)?;
             fs::write(data.join("library_index.json"), "{\"libraries\":[]}")?;

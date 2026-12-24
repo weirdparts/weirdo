@@ -195,6 +195,17 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
                 .arg(request_path)
                 .arg("--data")
                 .arg(&engine.data);
+            #[cfg(windows)]
+            if engine.exe.starts_with(&tools.root) {
+                let suite = tools.root.join("yosys");
+                let mut path = vec![suite.join("bin"), suite.join("lib")];
+                path.extend(std::env::split_paths(
+                    &std::env::var_os("PATH").unwrap_or_default(),
+                ));
+                command
+                    .env("PATH", std::env::join_paths(path)?)
+                    .env("TCL_LIBRARY", suite.join("lib/tcl8.6"));
+            }
             if let Some(yosys) = &engine.yosys {
                 command.env("AG32_FABRIC_YOSYS", yosys);
             }

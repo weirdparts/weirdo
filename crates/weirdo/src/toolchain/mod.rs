@@ -110,8 +110,9 @@ impl Tools {
         let host = host()?;
         if host == windows::HOST {
             ensure!(
-                framework == Framework::Rust,
-                "Windows currently supports managed Rust and Embassy projects only"
+                framework == Framework::Rust
+                    || matches!(pin.version.as_str(), "2026.11.02" | "2026.12.10-r2"),
+                "Windows foreign runtimes require a Chiare or Diretta toolchain"
             );
             windows::add_host(&mut release)?;
         }
@@ -136,10 +137,14 @@ impl Tools {
         if host != windows::HOST {
             packages["zig"].install(&tools, &tools.root.join("zig"))?;
             tools.wrappers()?;
+        } else if framework != Framework::Rust {
+            packages["zig"].install(&tools, &tools.root.join("zig"))?;
         }
         tools.certificates()?;
         tools.install_rust(&release, release_text)?;
-        if framework != Framework::Rust {
+        if framework != Framework::Rust
+            && !(host == windows::HOST && framework == Framework::Micropython)
+        {
             release.sources["newlib"].install(&tools, &tools.root.join("newlib"))?;
             let headers = tools.newlib();
             // Preserve upstream headers and notices; only the two configure outputs
@@ -167,11 +172,15 @@ impl Tools {
         }
         if framework == Framework::Arduino {
             release.sources["arduino-api"].install(&tools, &tools.root.join("arduino-api"))?;
-            release.sources["make"].install(&tools, &tools.root.join("make-source"))?;
-            tools.install_make()?;
+            if host != windows::HOST {
+                release.sources["make"].install(&tools, &tools.root.join("make-source"))?;
+                tools.install_make()?;
+            }
             tools.install_arduino(&release)?;
         }
-        if framework == Framework::Micropython {
+        if framework == Framework::Micropython && host == windows::HOST {
+            packages["ag32-fabric"].install(&tools, &tools.root.join("ag32-fabric"))?;
+        } else if framework == Framework::Micropython {
             packages["python"].install(&tools, &tools.root.join("python"))?;
             let lib = tools.root.join("micropython/lib/micropython-lib");
             // Upstream's source archive has an empty submodule directory.

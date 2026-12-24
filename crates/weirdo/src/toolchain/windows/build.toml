@@ -1,0 +1,17 @@
+# Native x64 compilers. Upstream archives are fetched directly and hash-checked.
+[zig]
+url = "https://ziglang.org/download/0.16.0/zig-x86_64-windows-0.16.0.zip"
+sha256 = "68659eb5f1e4eb1437a722f1dd889c5a322c9954607f5edcf337bc3684a75a7e"
+
+[arduino-cli]
+url = "https://github.com/arduino/arduino-cli/releases/download/v1.5.1/arduino-cli_1.5.1_Windows_64bit.zip"
+sha256 = "fabe42e0eb04d00e776a66178299ff95a46c623dbc260f997e58fd514853dd40"
+flat = true
+
+[yosys]
+url = "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-12-23/oss-cad-suite-windows-x64-20261223.tgz"
+sha256 = "e9d9c744ffb9948672d383481159f2b16558187f4d0931f2f66c969244b4f6fe"
+
+[ag32-fabric]
+url = "https://github.com/weirdparts/weirdo/releases/download/windows-tools-2026.12.23/weirdo-windows-2026.12.23-x86_64.tar.xz"
+sha256 = "344b2c4e9ff3c48ed20bc8544213492f063435e3cf9b6a2374a419aed70beac8"

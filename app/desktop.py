@@ -34,19 +34,27 @@ def sha(path):
 def packages(host):
     if "windows" in host:
         data = tomllib.loads((TOOLS / "windows/rust-1.95.0.toml").read_text())
-        release = tomllib.loads((TOOLS / "2026.11.02.toml").read_text())
-        for item in [*data.values(), release["sources"]["target"], release["sources"]["ch32-target"]]:
+        data.update(tomllib.loads((TOOLS / "windows/build.toml").read_text()))
+        sources = tomllib.loads((TOOLS / "2026.12.10-r2.toml").read_text())["sources"]
+        for name in ("target", "ch32-target", "newlib", "micropython", "arduino-api"):
+            data[name] = sources[name]
+        for item in data.values():
             yield item["sha256"], item["url"]
-        return
-    for manifest in sorted(TOOLS.glob("*.toml")):
-        data = tomllib.loads(manifest.read_text())
-        for item in [*data["sources"].values(), *data["hosts"][host].values()]:
-            yield item["sha256"], item["url"]
+    else:
+        for manifest in sorted(TOOLS.glob("*.toml")):
+            data = tomllib.loads(manifest.read_text())
+            for item in [*data["sources"].values(), *data["hosts"][host].values()]:
+                yield item["sha256"], item["url"]
     index = json.loads((TOOLS / "arduino-index.json").read_text())
     for tool in index["packages"][0]["tools"]:
-        if tool["name"] != "ctags":
-            item = next(s for s in tool["systems"] if s["host"] == ARDUINO[host])
-            yield item["checksum"].removeprefix("SHA-256:"), item["url"]
+        if "windows" in host:
+            platform = "i686-mingw32" if tool["name"] == "ctags" else "x86_64-mingw32"
+        elif tool["name"] != "ctags":
+            platform = ARDUINO[host]
+        else:
+            continue
+        item = next(s for s in tool["systems"] if s["host"] == platform)
+        yield item["checksum"].removeprefix("SHA-256:"), item["url"]
 
 
 def pack(host, store, dest):
@@ -116,7 +124,7 @@ def starters(cli, store, bundle):
     env["WEIRDO_HOME"] = str(store)
     if bundle:
         env.update(WEIRDO_BUNDLE=str(bundle), CARGO_NET_OFFLINE="true")
-    for project in (("chiare-rust", "chiare-embassy") if os.name == "nt" else STARTERS):
+    for project in STARTERS:
         board, runtime = project.split("-")
         folder = store.parent / "projects" / project
         folder.parent.mkdir(parents=True, exist_ok=True)

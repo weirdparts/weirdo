@@ -16,6 +16,8 @@ use weird_board_config::{Framework, Resolved};
 use weirdo::psram::{pack, upload};
 mod arduino;
 mod ch32;
+#[cfg(any(windows, test))]
+mod frozen;
 mod sketch;
 
 pub fn validate(project: &Project) -> Result<()> {
@@ -193,13 +195,16 @@ pub fn build(project: &Project) -> Result<PathBuf> {
     }
     // Make interprets spaces in dependency names. Symlinks under a temporary
     // directory keep shared tools usable even in paths containing spaces.
-    let tool_alias = work.join("tools");
-    let sdk_alias = work.join("sdk");
+    #[cfg(windows)]
+    let (tool_alias, sdk_alias) = (tools.root.clone(), dunce::canonicalize(&sdk)?);
     #[cfg(unix)]
-    {
+    let (tool_alias, sdk_alias) = {
+        let tool_alias = work.join("tools");
+        let sdk_alias = work.join("sdk");
         std::os::unix::fs::symlink(&tools.root, &tool_alias)?;
         std::os::unix::fs::symlink(&sdk, &sdk_alias)?;
-    }
+        (tool_alias, sdk_alias)
+    };
     let sdk = sdk_alias;
     let llvm = tool_alias
         .join("rust/lib/rustlib")
@@ -362,6 +367,10 @@ fn micropython(
     elf: &Path,
     psram: Option<(&Path, &Path)>,
 ) -> Result<()> {
+    #[cfg(windows)]
+    if psram.is_none() {
+        return frozen::build(tools, work, staged, elf);
+    }
     let mp = tool_alias.join("micropython");
     let llvm = tool_alias
         .join("rust/lib/rustlib")

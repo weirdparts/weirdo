@@ -122,11 +122,29 @@ impl Artifact {
 
     pub fn unpack(&self, archive: &Path, destination: &Path) -> Result<()> {
         let file = fs::File::open(archive)?;
+        #[cfg(windows)]
+        if self.url.ends_with(".zip") {
+            // Only SHA-256 pinned upstream ZIPs reach this point. Use the
+            // system bsdtar by absolute path, never a project-provided tar.
+            let tar = PathBuf::from(std::env::var_os("SystemRoot").context("missing SystemRoot")?)
+                .join("System32/tar.exe");
+            fs::create_dir_all(destination)?;
+            return super::run(
+                std::process::Command::new(tar)
+                    .arg("-xf")
+                    .arg(archive)
+                    .arg("-C")
+                    .arg(destination),
+            );
+        }
         let reader: Box<dyn Read> = if self.url.ends_with(".tar.xz") {
             Box::new(lzma_rust2::XzReader::new(file, false))
         } else {
             Box::new(flate2::read::GzDecoder::new(file))
         };
+        if self.url.contains("/oss-cad-suite-build/") {
+            return unpack_filtered(reader, destination, true);
+        }
         unpack(reader, destination)
     }
 
@@ -247,6 +265,10 @@ fn relative(path: &Path) -> bool {
         .all(|c| matches!(c, Component::Normal(_) | Component::CurDir))
 }
 fn unpack(reader: impl Read, destination: &Path) -> Result<()> {
+    unpack_filtered(reader, destination, false)
+}
+
+fn unpack_filtered(reader: impl Read, destination: &Path, yosys_only: bool) -> Result<()> {
     fs::create_dir_all(destination)?;
     let mut archive = tar::Archive::new(reader);
     let mut total = 0u64;
@@ -254,6 +276,22 @@ fn unpack(reader: impl Read, destination: &Path) -> Result<()> {
         let mut entry = entry?;
         let path = entry.path()?.into_owned();
         ensure!(relative(&path), "unsafe archive path: {}", path.display());
+        if yosys_only {
+            // Omit unrelated FPGA tools and the bundled Python distribution.
+            let Some(path) = path.strip_prefix("oss-cad-suite").ok() else {
+                continue;
+            };
+            if !(path.starts_with("share/yosys")
+                || path.starts_with("lib/tcl8.6")
+                || path.starts_with("license")
+                || path == Path::new("bin/yosys.exe")
+                || path == Path::new("bin/yosys-abc.exe")
+                || (matches!(path.parent(), Some(p) if p == Path::new("lib") || p == Path::new("bin"))
+                    && path.extension().is_some_and(|e| e == "dll")))
+            {
+                continue;
+            }
+        }
         let kind = entry.header().entry_type();
         if kind.is_pax_global_extensions() {
             continue;
