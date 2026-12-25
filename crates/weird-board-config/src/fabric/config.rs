@@ -5,6 +5,10 @@ use super::*;
 pub struct Fabric {
     #[serde(default)]
     pub cores: BTreeMap<String, Core>,
+    /// Contents of the other files that the cores' sources use, by path, read
+    /// when the project is resolved.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub files: BTreeMap<String, String>,
     /// Pins with the pad's weak pull-up on.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub pull_ups: Vec<String>,
@@ -234,20 +238,6 @@ fn is_zero(value: &u32) -> bool {
 impl Fabric {
     pub fn validate(&self) -> Result<()> {
         instances(self).map(drop)
-    }
-
-    /// Read every project source so the configuration stands alone.
-    pub fn read_sources(&mut self, read: &dyn Fn(&Path) -> Result<String>) -> Result<()> {
-        for (name, core) in &mut self.cores {
-            ensure!(
-                core.verilog.is_none(),
-                "fabric core {name}: `verilog` is filled in from `source`"
-            );
-            if let Some(source) = &core.source {
-                core.verilog = Some(read(source).with_context(|| format!("fabric core {name}"))?);
-            }
-        }
-        Ok(())
     }
 
     /// Whether a `uart0` core routes the processor's UART0 to pins.

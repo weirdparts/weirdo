@@ -39,10 +39,12 @@ const message = (line: string, files: Bench['files']) =>
       return `${path}:${number}: error: ${text}${hint}`
     })
     .replace(
-      /^(FATAL|ERROR|WARNING): ([^:\s]+:\d+): /,
-      (_, level, place) => `${place}: ${level === 'WARNING' ? 'warning' : 'error'}: `,
+      /^(FATAL|ERROR|WARNING): ([^:\s]+:\d+): *(.*)/,
+      (_, level, place, text) =>
+        `${place}: ${level === 'WARNING' ? 'warning' : 'error'}: ${text || 'this assertion failed'}`,
     )
-const hidden = /^($|VCD info: |\.icarus\/|VCD warning: \.icarus)/
+const hidden =
+  /^($|VCD info: |\.icarus\/|VCD warning: \.icarus)|System task \(\$error\) cannot be synthesized|constant selects in always_/
 
 function lines(print: (line: string) => void) {
   const file = new OpenFile(new File([]))
@@ -101,14 +103,12 @@ function compile(tools: Tools, job: Job, library: string, print: (line: string) 
     }
     at.contents.set(name, new File(encoder.encode(text)))
   }
-  for (const [path, text] of Object.entries(files))
-    put(
-      path,
-      sources.includes(path) && plain(path)
-        ? '`begin_keywords "1364-2005" ' + text + '\n`end_keywords\n'
-        : text,
-    )
+  for (const [path, text] of Object.entries(files)) put(path, text)
   const primitives = pick(library, sources.map((path) => files[path]).join('\n'))
+  // One file's settings must not reach the next.
+  sources = sources.flatMap((path) =>
+    plain(path) ? ['.icarus/plain.v', path, '.icarus/end.v'] : [path, '.icarus/next.v'],
+  )
   if (primitives) sources = [...sources, '.icarus/library.v']
 
   root.contents.set(
@@ -116,6 +116,9 @@ function compile(tools: Tools, job: Job, library: string, print: (line: string) 
     folder({
       ...Object.fromEntries(libraries.map((name) => [name + '.vpi', ''])),
       'library.v': primitives,
+      'plain.v': '`begin_keywords "1364-2005"\n',
+      'end.v': '`end_keywords\n`default_nettype wire\n',
+      'next.v': '`default_nettype wire\n',
       'waves.v': `\`begin_keywords "1364-2005"
 module ${own};
   initial begin $dumpfile("waves.vcd"); $dumpvars(0, ${tops[0]}); end
@@ -127,9 +130,14 @@ endmodule
       config: [
         'basedir:/.icarus',
         ...libraries.map((name) => `module:/.icarus/${name}.vpi`),
-        ...['2012', 'no-specify', 'no-interconnect', 'assertions', 'xtypes', 'icarus-misc'].map(
-          (flag) => 'generation:' + flag,
-        ),
+        ...[
+          '2012',
+          'no-specify',
+          'no-interconnect',
+          'supported-assertions',
+          'xtypes',
+          'icarus-misc',
+        ].map((flag) => 'generation:' + flag),
         'timescale:1ns/1ns',
         'warnings:dfilps',
         ...tops.map((top) => 'root:' + top),

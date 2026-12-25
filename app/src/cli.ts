@@ -5,7 +5,7 @@ import type { Files } from './workspace'
 import type { Design } from './fabric/engine'
 import type { Report as CircuitReport } from './circuit/report'
 import type { Recorder } from './capture/record'
-import { isVerilog } from './verilog/files'
+import { isCircuit } from './verilog/files'
 
 type Api = {
   memory: WebAssembly.Memory
@@ -22,6 +22,7 @@ export type Plan =
   | { text: string }
   | { action: 'boards' | 'ports' | 'prune' | 'build' | 'flash' | 'run' | 'sync' }
   | { action: 'circuit'; json: boolean }
+  | { action: 'sim'; testbench?: string; waves: boolean }
   | { action: 'init'; target: Target; name: string; runtime: Runtime }
   | {
       action: 'info'
@@ -89,7 +90,7 @@ function configurationFiles(files: Files) {
         path === 'weird.toml' ||
         path.startsWith('boards/') ||
         path === 'weird.lock' ||
-        isVerilog(path) ||
+        isCircuit(path) ||
         path.endsWith('/library.properties'),
     ),
   )
@@ -114,6 +115,22 @@ export function validateConfig(board: Pack, files: Files): Report {
       diagnostics: [{ path: 'weird.toml', line: 1, column: 1, message: (error as Error).message }],
     }
   }
+}
+
+/** Rewrite the assertions that Icarus Verilog does not know, line for line. */
+export async function plainAssertions(files: Files): Promise<{
+  files: Files
+  problems: Diagnostic[]
+}> {
+  const found = Object.entries(files).filter(
+    ([path, text]) => path.endsWith('.sv') && /\b(property|clocking)\b/.test(text),
+  )
+  if (!found.length) return { files, problems: [] }
+  await loadCli()
+  const plain = invoke<{ files: Files; problems: Diagnostic[] }>({
+    assertions: Object.fromEntries(found),
+  })
+  return { files: { ...files, ...plain.files }, problems: plain.problems }
 }
 
 export type Circuit = {
@@ -182,7 +199,7 @@ export function plan(
     Object.entries(files).filter(
       ([path]) =>
         path.endsWith('.toml') ||
-        isVerilog(path) ||
+        isCircuit(path) ||
         path === 'weird.lock' ||
         path.endsWith('/library.properties') ||
         args.includes('pioc'),

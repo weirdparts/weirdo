@@ -110,6 +110,17 @@ pub enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Run the project's Verilog testbenches. No board is needed.
+    ///
+    /// Runs Icarus Verilog 13, which has the GNU General Public License. Its source
+    /// is at https://github.com/weirdparts/weirdo/tree/main/toolchains/icarus
+    Sim {
+        /// A testbench such as fabric/edges_tb.v, or the file it tests. Omit to run all.
+        testbench: Option<String>,
+        /// Record every signal in target/weirdo/sim, as a VCD file.
+        #[arg(long)]
+        waves: bool,
+    },
     /// Query the device loader, or inspect its flash with `info flash`.
     #[command(args_conflicts_with_subcommands = true)]
     Info {

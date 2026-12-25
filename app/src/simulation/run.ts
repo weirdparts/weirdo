@@ -1,6 +1,7 @@
 import pack from '../../../toolchains/icarus/icarus.pack?url'
 import SimulationWorker from './worker?worker'
 import type { Diagnostic } from '../build'
+import { plainAssertions } from '../cli'
 import type { Bench, Run } from './icarus'
 import type { Waves } from './vcd'
 
@@ -49,10 +50,21 @@ class Icarus {
 
 const simulator = new Icarus()
 /** Compile and run a testbench. */
-export const runSimulation = (bench: Bench, log: (lines: string[]) => void, signal: AbortSignal) =>
-  simulator.run<Simulation>({ bench }, log, signal)
+export async function runSimulation(
+  bench: Bench,
+  log: (lines: string[]) => void,
+  signal: AbortSignal,
+) {
+  const { files, problems } = await plainAssertions(bench.files)
+  const used = problems.filter((p) => bench.sources.includes(p.path))
+  if (used.length) log(used.map((p) => `${p.path}:${p.line}: warning: ${p.message}`))
+  return simulator.run<Simulation>({ bench: { ...bench, files } }, log, signal)
+}
 
 // A long simulation must not hold up the errors for what is typed meanwhile.
 const checker = new Icarus()
 /** Problems in the project's Verilog. */
-export const checkVerilog = (files: Bench['files']) => checker.run<Diagnostic[]>({ check: files })
+export async function checkVerilog(files: Bench['files']) {
+  const plain = await plainAssertions(files)
+  return [...plain.problems, ...(await checker.run<Diagnostic[]>({ check: plain.files }))]
+}

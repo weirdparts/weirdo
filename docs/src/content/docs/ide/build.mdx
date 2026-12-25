@@ -33,7 +33,10 @@ circuit has no testbench, Weirdo writes one to start from. The
 Messages from `$display` appear in **Output**. `$error` and `$fatal` make the
 simulation fail and show up in **Problems**. End the testbench with `$finish`.
 Without it, the simulation stops at 64 MB of recorded signals. Select
-**Cancel** to stop it sooner.
+**Cancel** to stop it sooner. The simulator also checks the
+[assertions](/hal/verilog/#check-your-work-with-assertions) in your circuit.
+
+In the terminal, `weirdo sim` runs every testbench.
 
 The waves tab shows how each signal changed.
 

@@ -10,6 +10,7 @@ mod project;
 mod provision;
 mod sdk;
 mod serial;
+mod sim;
 mod symbols;
 mod terminal;
 mod toolchain;
@@ -202,6 +203,13 @@ fn run() -> Result<()> {
                 .status()
                 .context("chipdb needs Python 3.11 or newer with sqlite3")?;
             std::process::exit(status.code().unwrap_or(1));
+        }
+        Command::Sim { testbench, waves } => {
+            ensure!(
+                cli.environment.is_none() && cli.board.is_none() && cli.port.is_none(),
+                "sim needs no board; it does not use --env, --board or --port"
+            );
+            return sim::run(testbench.as_deref(), *waves);
         }
         Command::Pioc { command } => {
             ensure!(
@@ -625,6 +633,7 @@ fn run() -> Result<()> {
         | Command::Provision(_)
         | Command::Chipdb { .. }
         | Command::Pioc { .. }
+        | Command::Sim { .. }
         | Command::Cache { .. }
         | Command::Libraries(_)
         | Command::Init(_)
@@ -995,6 +1004,7 @@ fn ag32_command(cli: &Cli, project: &Project) -> Result<bool> {
         | Command::Provision(_)
         | Command::Chipdb { .. }
         | Command::Pioc { .. }
+        | Command::Sim { .. }
         | Command::Cache { .. }
         | Command::Libraries(_)
         | Command::Init(_) => return Ok(false),

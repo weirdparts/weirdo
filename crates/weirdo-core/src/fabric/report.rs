@@ -159,7 +159,7 @@ fn locate(design: &Design, source: &str) -> Option<Location> {
     }
     let (path, line) = design.locate(file, line.parse().ok()?)?;
     Some(Location {
-        path: path.to_string_lossy().replace('\\', "/"),
+        path: path.to_owned(),
         line,
         column: column.parse().ok()?,
     })
@@ -600,7 +600,9 @@ endmodule
             "[cores.part]\nsource='fabric/part.v'\nmodule='part'\noutputs={out='IO7'}\n",
         )
         .unwrap();
-        fabric.read_sources(&|_| Ok(PART.into())).unwrap();
+        fabric
+            .read_sources(&|_| Ok(PART.into()), &BTreeMap::new())
+            .unwrap();
         let design = design(&fabric).unwrap();
         let start = design
             .verilog
@@ -694,7 +696,9 @@ Slowest path: 1.6 ns (1.3 ns logic, 0.3 ns routing)
     fn system_verilog_is_read_as_such_for_the_schematic() {
         let mut fabric: Fabric =
             toml::from_str("[cores.part]\nsource='fabric/part.sv'\nmodule='part'\n").unwrap();
-        fabric.read_sources(&|_| Ok(PART.into())).unwrap();
+        fabric
+            .read_sources(&|_| Ok(PART.into()), &BTreeMap::new())
+            .unwrap();
         let script = schematic(&design(&fabric).unwrap());
         assert!(script.contains("read_verilog top.v; read_verilog -sv top.sv; "));
     }

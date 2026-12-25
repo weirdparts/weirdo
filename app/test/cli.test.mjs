@@ -5,6 +5,10 @@ import { spawnSync } from 'node:child_process'
 import { resolve, join } from 'node:path'
 import { mkdtempSync, readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
+import { gunzipSync } from 'node:zlib'
+import { read, unpack } from '../src/fabric/wasi.ts'
+import { simulate } from '../src/simulation/icarus.ts'
+import { gather, matchBenches } from '../src/simulation/testbench.ts'
 
 const executable = resolve(
   process.env.WEIRDO ??
@@ -347,4 +351,88 @@ test('an edited flash layout, USB identity or circuit cannot use a stale browser
       assert.deepEqual(browser([], { validate: true }).diagnostics, [])
     }
   }
+})
+
+test('weirdo sim runs the same files as the browser, with the same output', (t) => {
+  const { cwd, files, write } = fixture(t, 'diretta')
+  write({
+    'fabric/box.sv': `\`include "sizes.svh"
+module box import box_pkg::*; (input logic clk, output word_t out);
+  word_t rom [0:\`DEPTH-1];
+  initial $readmemh("fabric/rom.hex", rom);
+  part #(.N(2)) inner (.clk, .at(out[1:0]));
+  assign out = rom[inner.count];
+  one: assert property (@(posedge clk) out == 8'h0a |=> out == 8'h1b) else $error("lost");
+  assert property (@(posedge clk) out[*2] |=> out);
+  always_comb assert (out < 8'h3e);
+endmodule
+`,
+    'fabric/sizes.svh': '`ifndef SIZES\n`define SIZES\n`define DEPTH 4\n`endif\n',
+    'fabric/rom.hex': '0a 1b 2c 3d\n',
+    // The first package needs the second.
+    'fabric/lib/a_pkg.sv': 'package box_pkg;\n  typedef base_pkg::word_t word_t;\nendpackage\n',
+    'fabric/lib/z_pkg.sv':
+      'package base_pkg;\n  typedef logic [7:0] word_t;\n  localparam box = 1;\nendpackage\n',
+    'fabric/lib/part.v': `module part #(parameter N = 1) (input clk, input [N-1:0] at);
+  reg [N-1:0] count = 0;
+  wire bit = at[0];
+  always @(posedge clk) count <= count + 1'b1;
+endmodule
+`,
+    'fabric/other.v': 'module other; mistake',
+    'fabric/box_tb.sv': `module box_tb;
+  logic clk = 0;
+  logic [7:0] out;
+  box dut (.*);
+  always #5 clk = !clk;
+  initial begin
+    repeat (2) @(negedge clk);
+    if (out !== 8'h2c) $error("out is %h", out);
+    $display("out %h", out);
+    $finish;
+  end
+endmodule
+`,
+  })
+  const pack = unpack(gunzipSync(readFileSync('../toolchains/icarus/icarus.pack')))
+  const tools = Object.fromEntries(
+    ['ivlpp', 'ivl', 'vvp'].map((name) => [
+      name,
+      new WebAssembly.Module(read(pack, name + '.wasm')),
+    ]),
+  )
+  const browser = (bench) => {
+    const lines = []
+    const plain = call({ assertions: files })
+    for (const { path, line, message } of plain.problems)
+      lines.push(`${path}:${line}: warning: ${message}`)
+    const { stopped } = simulate(tools, gather(plain.files, bench), (line) => lines.push(line))
+    return { stopped, text: lines.join('\n') }
+  }
+  for (const name of [[], ['box'], ['fabric/box.sv'], ['fabric/box_tb.sv']]) {
+    const run = desktop(['sim', ...name], cwd)
+    assert.equal(run.status, 0, run.text + run.error)
+    assert.match(run.text, /^out 2c$/m)
+    const [bench] = matchBenches(Object.keys(files), name[0])
+    assert.deepEqual(browser(bench), { stopped: undefined, text: run.text })
+  }
+  const waves = desktop(['sim', 'box', '--waves'], cwd)
+  assert.match(waves.error, /Wrote target\/weirdo\/sim\/box_tb\.vcd/)
+  assert.match(readFileSync(join(cwd, 'target/weirdo/sim/box_tb.vcd'), 'utf8'), /\$var .* count /)
+
+  write({
+    'fabric/rom.hex': '1 2 3 4\n',
+    'fabric/bad_tb.v': 'module bad_tb;\n  logic x;\nendmodule',
+  })
+  const run = desktop(['sim'], cwd)
+  assert.equal(run.status, 1)
+  assert.match(run.text, /^fabric\/box_tb\.sv:8: error: out is 03$/m)
+  write({ 'fabric/rom.hex': '0a 77 2c 3d\n' })
+  const wrong = desktop(['sim', 'box'], cwd)
+  assert.match(wrong.text, /^fabric\/box\.sv:7: error: lost$/m)
+  assert.match(wrong.text, /^fabric\/box\.sv:9: error: this assertion failed$/m)
+  assert.deepEqual(browser(matchBenches(Object.keys(files), 'box')[0]).text, wrong.text)
+  assert.match(run.error, /1 of 2 testbenches failed: fabric\/box_tb\.sv$/m)
+  assert.match(desktop(['sim', 'other'], cwd).error, /no testbench other/)
+  assert.throws(() => matchBenches(Object.keys(files), 'other'), /No testbench other/)
 })

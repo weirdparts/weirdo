@@ -21,7 +21,7 @@ import Outline from './verilog/Outline'
 
 export function FileIcon({ path }: { path: string }) {
   if (/\.(toml|lock|properties)$/.test(path)) return <Settings2 size={15} className="icon-config" />
-  if (/\.s?v$/.test(path)) return <CircuitBoard size={15} className="icon-circuit" />
+  if (/\.(s?vh?|hex|mem)$/.test(path)) return <CircuitBoard size={15} className="icon-circuit" />
   if (path.endsWith('.md')) return <BookText size={15} className="icon-config" />
   return (
     <FileCode2

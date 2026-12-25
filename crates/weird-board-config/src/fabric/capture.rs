@@ -1,7 +1,10 @@
 //! `[fabric.capture]`: signals of the cores that the IDE records on the board.
 //! Each one gets an output port on its module, `weird_tap_<n>`, that leads to
 //! the `weird_capture` core.
-use super::*;
+use super::{
+    sources::{Token, closing, tokens},
+    *,
+};
 use sha2::{Digest, Sha256};
 
 /// Bits of the signals together: the width of one memory block. The toolchain
@@ -218,73 +221,6 @@ pub(super) fn wires(
     (text, connections)
 }
 
-/// A name or a punctuation character of Verilog text, and where it starts.
-type Token<'a> = (usize, &'a str);
-
-/// The text's tokens without comments and strings.
-fn tokens(text: &str) -> Vec<Token<'_>> {
-    let bytes = text.as_bytes();
-    let mut out = Vec::new();
-    let mut at = 0;
-    while at < bytes.len() {
-        let start = at;
-        let word = |c: u8| c.is_ascii_alphanumeric() || c == b'_' || c == b'$';
-        match bytes[at] {
-            b'/' if bytes.get(at + 1) == Some(&b'/') => {
-                at = text[at..].find('\n').map_or(bytes.len(), |n| at + n);
-            }
-            b'/' if bytes.get(at + 1) == Some(&b'*') => {
-                at = text[at + 2..]
-                    .find("*/")
-                    .map_or(bytes.len(), |n| at + n + 4);
-            }
-            b'"' => {
-                at += 1;
-                while at < bytes.len() && bytes[at] != b'"' {
-                    at += if bytes[at] == b'\\' { 2 } else { 1 };
-                }
-                at += 1;
-            }
-            b'\\' => {
-                while at < bytes.len() && !bytes[at].is_ascii_whitespace() {
-                    at += 1;
-                }
-                out.push((start, &text[start..at]));
-            }
-            c if word(c) || c == b'`' => {
-                at += 1;
-                while at < bytes.len() && word(bytes[at]) {
-                    at += 1;
-                }
-                out.push((start, &text[start..at]));
-            }
-            c => {
-                at += 1;
-                if c.is_ascii_punctuation() {
-                    out.push((start, &text[start..at]));
-                }
-            }
-        }
-    }
-    out
-}
-
-/// The index of the bracket that closes the one at `open`.
-fn closing(tokens: &[Token], open: usize) -> Option<usize> {
-    let mut depth = 0usize;
-    for (i, (_, token)) in tokens.iter().enumerate().skip(open) {
-        match *token {
-            "(" | "[" | "{" => depth += 1,
-            ")" | "]" | "}" => depth = depth.checked_sub(1)?,
-            _ => (),
-        }
-        if depth == 0 {
-            return Some(i);
-        }
-    }
-    None
-}
-
 /// Skip `#(...)` at `at`.
 fn after_parameters(tokens: &[Token], at: usize) -> Option<usize> {
     if tokens.get(at)?.1 != "#" {
@@ -331,29 +267,40 @@ fn module(tokens: &[Token], name: &str) -> Option<Module> {
     None
 }
 
-/// Add the ports for the signals of cores that use `top` to their Verilog. The
-/// text keeps its lines, so that messages still name the right one.
+/// Add the ports for the signals to the modules of `files`. `signals` has each
+/// one's number and the module of its core. The text keeps its lines, so that
+/// messages still name the right one.
 pub(super) fn tap(
-    source: &str,
-    top: &str,
-    signals: &[(usize, &Signal)],
+    files: &mut [&mut String],
+    signals: &[(usize, &str, &Signal)],
     text: &dyn Fn(usize) -> String,
-) -> Result<String> {
-    let tokens = tokens(source);
-    let mut edits: Vec<(usize, String)> = Vec::new();
-    for (n, signal) in signals {
+) -> Result<()> {
+    if signals.is_empty() {
+        return Ok(());
+    }
+    let sources: Vec<String> = files.iter().map(|file| file.to_string()).collect();
+    let tokens: Vec<_> = sources.iter().map(|source| tokens(source)).collect();
+    // The file, the place in it and the text to add.
+    let mut edits: Vec<(usize, usize, String)> = Vec::new();
+    for (n, top, signal) in signals {
         let shown = text(*n);
-        let mut name = top;
+        let mut name = *top;
         for part in signal.path.iter().map(Some).chain([None]) {
-            let found = module(&tokens, name).with_context(|| {
-                format!("[fabric.capture] {shown}: can't add a port to module {name}. Give it a port list in parentheses.")
-            })?;
+            let (file, found) = tokens
+                .iter()
+                .enumerate()
+                .find_map(|(file, tokens)| Some((file, module(tokens, name)?)))
+                .with_context(|| {
+                    format!("[fabric.capture] {shown}: can't add a port to module {name}. Give it a port list in parentheses.")
+                })?;
+            let tokens = &tokens[file];
             let (open, close) = found.ports;
             let list = &tokens[open + 1..close];
             let port = format!("{TAP}{n}");
             let size = format!("[{}:0]", signal.width - 1);
-            let alone =
-                |edits: &[(usize, String)], at| !edits.iter().any(|(other, _)| *other == at);
+            let alone = |edits: &[(usize, usize, String)], at| {
+                !edits.iter().any(|(f, other, _)| (*f, *other) == (file, at))
+            };
             let comma = if list.is_empty() && alone(&edits, tokens[close].0) {
                 ""
             } else {
@@ -364,10 +311,12 @@ pub(super) fn tap(
                     .iter()
                     .any(|t| matches!(t.1, "input" | "output" | "inout"))
             {
-                edits.push((tokens[close].0, format!("{comma}output wire {size} {port}")));
+                let text = format!("{comma}output wire {size} {port}");
+                edits.push((file, tokens[close].0, text));
             } else {
-                edits.push((tokens[close].0, format!("{comma}{port}")));
+                edits.push((file, tokens[close].0, format!("{comma}{port}")));
                 edits.push((
+                    file,
                     tokens[found.body.0].0 + 1,
                     format!(" output wire {size} {port};"),
                 ));
@@ -380,6 +329,7 @@ pub(super) fn tap(
                     signal.name
                 );
                 edits.push((
+                    file,
                     tokens[found.body.1].0,
                     format!("assign {port} = {}{}; ", signal.name, signal.range),
                 ));
@@ -402,23 +352,27 @@ pub(super) fn tap(
             );
             let at = body[open].0 + 1;
             let text = format!(".{port}({port})");
-            edits.push(match first {
-                Some(")") if alone(&edits, at) => (at, text),
-                Some(")") => (at, format!(", {text}")),
-                _ => (at, format!("{text}, ")),
-            });
+            let text = match first {
+                Some(")") if alone(&edits, at) => text,
+                Some(")") => format!(", {text}"),
+                _ => format!("{text}, "),
+            };
+            edits.push((file, at, text));
             name = kind;
         }
     }
     // Text for one place goes in the order of the signals.
-    edits.sort_by_key(|(at, _)| *at);
-    let mut out = String::with_capacity(source.len());
-    let mut last = 0;
-    for (at, text) in edits {
-        out.push_str(&source[last..at]);
-        out.push_str(&text);
-        last = at;
+    edits.sort_by_key(|(file, at, _)| (*file, *at));
+    for (n, file) in files.iter_mut().enumerate() {
+        let source = &sources[n];
+        let mut last = 0;
+        file.clear();
+        for (_, at, text) in edits.iter().filter(|(file, ..)| *file == n) {
+            file.push_str(&source[last..*at]);
+            file.push_str(text);
+            last = *at;
+        }
+        file.push_str(&source[last..]);
     }
-    out.push_str(&source[last..]);
-    Ok(out)
+    Ok(())
 }

@@ -3,7 +3,7 @@ import { resolveBoard } from '../boards'
 import { circuit, explainCircuit, loadCli, reportCircuit } from '../cli'
 import { command, desktop } from '../desktop/bridge'
 import { drawDesign, inspectCircuit } from '../fabric/build'
-import { isBench, isVerilog } from '../verilog/files'
+import { isBench, isCircuit } from '../verilog/files'
 
 export type Place = { path: string; line: number; column: number }
 /** A wire's number, or a constant 0, 1, x or z. */
@@ -46,7 +46,7 @@ export type Report = {
 }
 
 const inCircuit = (path: string) =>
-  ((/^fabric\//.test(path) || isVerilog(path)) && !isBench(path)) ||
+  ((/^fabric\//.test(path) || isCircuit(path)) && !isBench(path)) ||
   path === 'weird.toml' ||
   path.startsWith('boards/')
 /** Whether both have the same circuit. Pass `benches` to compare the testbenches too. */

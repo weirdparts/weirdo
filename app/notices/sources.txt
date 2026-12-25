@@ -61,7 +61,8 @@ Verilog simulation
 
 Icarus Verilog runs as separate WebAssembly programs, under the GNU General
 Public License, version 2 or later. The build script and the few files it adds
-are in toolchains/icarus in the Weirdo repository.
+are in toolchains/icarus in the Weirdo repository. The weirdo command line tool
+contains the same programs for weirdo sim.
 
 https://codeload.github.com/steveicarus/iverilog/tar.gz/refs/tags/v13_0
 https://github.com/weirdparts/weirdo/tree/main/toolchains/icarus

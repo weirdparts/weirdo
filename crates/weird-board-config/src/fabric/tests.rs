@@ -253,7 +253,7 @@ fn a_master_core_on_the_core_clock_goes_through_a_handshake() {
         "clock_mhz = 168\ncore_mhz = 84\n[cores.copier]\nsource = \"copier.v\"\nmodule = \"copier\"\nmaster = true\n",
     );
     fabric.cores.get_mut("copier").unwrap().verilog = Some("module copier(); endmodule".into());
-    let verilog = design(&fabric).unwrap().verilog;
+    let verilog = design(&fabric).unwrap().code.verilog;
     assert!(verilog.contains(".m_haddr(mc_haddr)"));
     assert!(verilog.contains("assign m_haddr = mbr_haddr;"));
     assert!(verilog.contains("module weird_master_cdc"));
@@ -266,11 +266,12 @@ fn design_of(text: &str) -> Design {
 #[test]
 fn fast_clocks_add_a_bus_wait_state() {
     let cores = "[cores.pwm]\ncore = \"pwm\"\npins = { out = \"IO18\" }\n";
-    let slow = design(&parse(cores)).unwrap().verilog;
+    let slow = design(&parse(cores)).unwrap().code.verilog;
     assert!(slow.contains("assign hrdata = bus_core"));
     assert!(!slow.contains("bus_wait"));
     let fast = design(&parse(&format!("clock_mhz = 100\n{cores}")))
         .unwrap()
+        .code
         .verilog;
     assert!(fast.contains("assign hrdata = bus_rdata;"));
     assert!(fast.contains("assign bus_mux = bus_core"));
@@ -770,7 +771,7 @@ fn capturing(signals: &str) -> Result<Fabric> {
     let mut fabric: Fabric = toml::from_str(&format!(
         "[capture]\nsignals = {signals}\n[cores.edges]\nsource = \"fabric/edges.v\"\nmodule = \"edges\"\noutputs = {{ out = \"IO7\" }}\n[cores.lights]\ncore = \"gpio\"\npins = {{ p0 = \"IO18\" }}\n[cores.usb]\ncore = \"usb0\"\n"
     ))?;
-    fabric.read_sources(&|_| Ok(COUNTERS.into()))?;
+    fabric.read_sources(&|_| Ok(COUNTERS.into()), &BTreeMap::new())?;
     Ok(fabric)
 }
 
@@ -869,4 +870,236 @@ fn arduino_and_python_get_a_list_of_what_the_circuit_connects() {
     );
     assert!(design(&fabric).unwrap().verilog.contains(".miso(1'b0)"));
     assert_eq!(usb_core(&fabric), None);
+}
+
+fn project(cores: &str, files: &[(&str, &str)]) -> Result<Fabric> {
+    let files: BTreeMap<String, String> = files
+        .iter()
+        .map(|(path, text)| (path.to_string(), text.to_string()))
+        .collect();
+    let mut fabric: Fabric = toml::from_str(cores)?;
+    let read = |path: &Path| {
+        files
+            .get(path.to_str().unwrap())
+            .cloned()
+            .context("missing")
+    };
+    let verilog = files
+        .iter()
+        .filter(|(path, _)| is_verilog(path))
+        .map(|(path, text)| (path.clone(), text.clone()))
+        .collect();
+    fabric.read_sources(&read, &verilog)?;
+    Ok(fabric)
+}
+
+const TWO: &str = "[cores.a]\nsource = \"fabric/a.v\"\nmodule = \"a\"\n[cores.b]\nsource = \"fabric/b.sv\"\nmodule = \"b\"\noutputs = { out = \"IO7\" }\n";
+
+#[test]
+fn a_circuit_takes_the_files_that_its_cores_use() {
+    let fabric = project(
+        TWO,
+        &[
+            ("fabric/a.v", "`default_nettype none\n`include \"sizes.vh\" // sizes\nmodule a(input wire clk);\n  fifo #(.N(`N)) store (.clk(clk), .other(1'b0));\nendmodule\n"),
+            ("fabric/sizes.vh", "`ifndef SIZES\n`define SIZES\n`include \"sizes.vh\"\n`define N 4\n`endif\n"),
+            ("fabric/lib/fifo.v", "module fifo #(parameter N = 1) (input wire clk, input wire other);\nendmodule\n"),
+            ("fabric/other.v", "module other; syntax error"),
+            ("fabric/fifo_tb.v", "module fifo; endmodule"),
+            ("fabric/b.sv", "module b import top_types::*; (input clk, output logic out);\n  word_t w;\nendmodule\n"),
+            // The first needs the second.
+            ("fabric/a_types.sv", "package top_types;\n  typedef base::word_t word_t;\nendpackage\n"),
+            ("fabric/z_base.sv", "package base;\n  typedef logic [7:0] word_t;\nendpackage\n"),
+        ],
+    )
+    .unwrap();
+    assert_eq!(
+        fabric.files.keys().collect::<Vec<_>>(),
+        [
+            "fabric/a_types.sv",
+            "fabric/lib/fifo.v",
+            "fabric/sizes.vh",
+            "fabric/z_base.sv"
+        ]
+    );
+    // The configuration stands alone.
+    let copy: Fabric = toml::from_str(&toml::to_string(&fabric).unwrap()).unwrap();
+    let design = design(&copy).unwrap();
+    assert!(design.verilog.contains(
+        "`default_nettype none\n`ifndef SIZES\n`define SIZES\n`define N 4\n`endif\n // sizes\nmodule a("
+    ));
+    assert!(
+        design
+            .verilog
+            .contains("endmodule\n`default_nettype wire\nmodule fifo")
+    );
+    assert!(!design.verilog.contains("syntax error"));
+    let at = |text: &str| design.system_verilog.find(text).unwrap();
+    assert!(at("package base;") < at("package top_types;"));
+    assert!(at("package top_types;") < at("module b"));
+    for (file, text, path, line) in [
+        ("top.v", "`default_nettype none", "fabric/a.v", 1),
+        ("top.v", "`define N 4", "fabric/sizes.vh", 4),
+        ("top.v", "module a(", "fabric/a.v", 3),
+        ("top.v", "module fifo", "fabric/lib/fifo.v", 1),
+        ("top.sv", "  top_types::word_t w;", "fabric/b.sv", 2),
+    ] {
+        let verilog = design
+            .files()
+            .iter()
+            .find(|f| f.0 == file)
+            .unwrap()
+            .1
+            .to_owned();
+        let found = verilog.lines().position(|l| l.starts_with(text)).unwrap();
+        assert_eq!(design.locate(file, found + 1), Some((path, line)), "{text}");
+    }
+}
+
+#[test]
+fn memory_files_become_verilog_on_the_same_line() {
+    let fabric = project(
+        "[cores.a]\nsource = \"fabric/a.v\"\nmodule = \"a\"\n",
+        &[
+            ("fabric/a.v", "module a(input clk);\n  reg [7:0] rom [0:7], more [0:7];\n  initial $readmemh(\"fabric/rom.hex\", rom);\n  initial begin $readmemb(\"fabric/bits.mem\", more, 2, 3); end\n  initial $readmemh(\"none.hex\", rom);\nendmodule\n"),
+            ("fabric/rom.hex", "0a F_F // two\n@6 /* skip */ xx\n"),
+            ("fabric/bits.mem", "01\n10\n"),
+        ],
+    )
+    .unwrap();
+    let design = design(&fabric).unwrap();
+    for line in [
+        "  initial begin rom[0] = 8'h0a; rom[1] = 8'hFF; rom[6] = 8'hxx; end",
+        "  initial begin begin more[(2)+0] = 2'b01; more[(2)+1] = 2'b10; end end",
+        "  initial $readmemh(\"none.hex\", rom);",
+    ] {
+        assert!(design.verilog.contains(line), "{line}\n{}", design.verilog);
+    }
+}
+
+#[test]
+fn captured_signals_can_be_in_another_file() {
+    let fabric = project(
+        "[capture]\nsignals = [\"a.part.state[1:0]\"]\n[cores.a]\nsource = \"fabric/a.v\"\nmodule = \"a\"\n[cores.usb]\ncore = \"usb0\"\n",
+        &[
+            ("fabric/a.v", "module a(input clk);\n  part part (.clk(clk));\nendmodule\n"),
+            ("fabric/part.v", "module part(input clk);\n  reg [1:0] state;\nendmodule\n"),
+        ],
+    )
+    .unwrap();
+    let verilog = design(&fabric).unwrap().code.verilog;
+    assert!(
+        verilog.contains("part part (.weird_tap_0(weird_tap_0), .clk(clk));"),
+        "{verilog}"
+    );
+    assert!(verilog.contains("assign weird_tap_0 = state[1:0]; endmodule"));
+}
+
+#[test]
+fn imports_become_full_names() {
+    let fabric = project(
+        "[cores.b]\nsource = \"fabric/b.sv\"\nmodule = \"b\"\n",
+        &[
+            ("fabric/base.sv", "package base;\n  parameter W = 4, X = W * 2;\n  typedef enum logic [1:0] {IDLE, RUN = 2'd2} state_t;\n  function automatic logic [X-1:0] next(input logic [X-1:0] v);\n    return v + 1;\n  endfunction : next\n  typedef struct packed { logic a; logic [W-1:0] b; } pair_t;\nendpackage\n"),
+            ("fabric/more.sv", "package more;\n  import base::*;\n  typedef logic [X-1:0] word_t;\nendpackage\n"),
+            ("fabric/b.sv", "module b import base::*, more::word_t; #(parameter W = 3) (input logic clk, input pair_t in, output word_t out);\n  state_t state = IDLE;\n  part #(.X(X)) p (.RUN(state == RUN));\n  always_ff @(posedge clk) out <= next(out) + W;\nendmodule\nmodule part #(parameter X = 1) (input RUN);\nendmodule\n"),
+        ],
+    )
+    .unwrap();
+    let text = design(&fabric).unwrap().code.system_verilog;
+    for line in [
+        "    next = v + 1;",
+        "  \n  typedef logic [((4) * 2)-1:0] word_t;",
+        "module b  #(parameter W = 3) (input logic clk, input base::pair_t in, output more::word_t out);",
+        "  base::state_t state = base::IDLE;",
+        "  part #(.X(base::X)) p (.RUN(state == base::RUN));",
+        "out <= base::next(out) + W;",
+        "module part #(parameter X = 1) (input RUN);",
+    ] {
+        assert!(text.contains(line), "{line}\n{text}");
+    }
+}
+
+#[test]
+fn assertions_are_proven_but_not_built() {
+    let source = "module a(input logic clk, rst, input logic [1:0] x, output logic out);
+  default clocking @(posedge clk); endclocking
+  default disable iff (rst);
+  always_comb begin
+    case (x)
+      0: assert (out) else $error(\"no\");
+      default: check: assert (!out);
+    endcase
+  end
+  property p;
+    x == 1 ##2 x == 2 |=> out;
+  endproperty : p
+  one: assert property (p);
+  assume property (@(negedge clk) disable iff (1'b0)
+    x != 3);
+  cover property ((x == 0 ##1 x[0]));
+  logic last;
+endmodule
+";
+    let files = [("fabric/a.sv", source)];
+    let cores = "[cores.a]\nsource = \"fabric/a.sv\"\nmodule = \"a\"\n";
+    let built = design(&project(cores, &files).unwrap()).unwrap();
+    let system = &built.system_verilog;
+    assert!(
+        system.contains("      0: ;\n      default: ;\n"),
+        "{system}"
+    );
+    assert!(!system.contains("property") && !system.contains("assume"));
+    assert!(!system.contains("clocking") && !system.contains("disable"));
+
+    let none = |_: &str| None;
+    let mut sources = Sources::new(
+        project(cores, &files).unwrap().cores["a"]
+            .verilog
+            .iter()
+            .map(|text| ("fabric/a.sv".to_owned(), text.clone()))
+            .collect(),
+        &none,
+    );
+    let code = formal(&mut sources, "fabric/a.sv").unwrap();
+    for line in [
+        "      0: assert (out);",
+        "      default: assert (!out);",
+        "reg weird_seq_1_0 = 0, weird_seq_1_1 = 0, weird_seq_1_2 = 0; always @(posedge clk) if (rst) begin weird_seq_1_0 <= 0; weird_seq_1_1 <= 0; weird_seq_1_2 <= 0; end else begin weird_seq_1_0 <= (x == 1); weird_seq_1_1 <= weird_seq_1_0; weird_seq_1_2 <= weird_seq_1_1 && (x == 2); if (weird_seq_1_2) assert (out); end",
+        "always @(negedge clk) if (1'b0) begin end else begin assume (x != 3); end",
+        "weird_seq_3_0 <= (x == 0); if (weird_seq_3_0) cover (x[0]); end",
+    ] {
+        assert!(
+            code.system_verilog.contains(line),
+            "{line}\n{}",
+            code.system_verilog
+        );
+    }
+    let mut plain = "module b(input clk, input [3:0] n);
+  assert property (@(posedge clk) $rose(n[0]) |-> !$stable(n));
+  assert property (@(posedge clk) n |=> $past(n));
+endmodule
+"
+    .to_owned();
+    assert_eq!(provable(&plain), ["b"]);
+    let problems = assertions("b.sv", &mut plain, Assertions::Simulate);
+    assert_eq!(problems.len(), 1);
+    assert_eq!(problems[0].0, 2);
+    assert!(plain.contains("  reg weird_last_1_0; reg [1023:0] weird_last_1_1; reg weird_seq_1_0 = 0; always @(posedge clk) begin weird_last_1_0 <= ((n[0]) & 1'b1); weird_last_1_1 <= {n}; begin weird_seq_1_0 <= 1'b1; if (weird_seq_1_0 && ((!weird_last_1_0 && ((n[0]) & 1'b1)))) assert (! (weird_last_1_1 == {n})); end end\n"), "{plain}");
+
+    // Lines stay where they were.
+    for text in [&built.system_verilog, &code.system_verilog] {
+        let line = text.lines().position(|line| line == "  logic last;");
+        assert_eq!(
+            line,
+            source.lines().position(|line| line == "  logic last;")
+        );
+    }
+
+    let bad = source.replace("x == 2 |=> out", "x[*2] |=> out");
+    let mut sources = Sources::new([("fabric/a.sv".to_owned(), bad)].into(), &none);
+    let error = format!("{:#}", formal(&mut sources, "fabric/a.sv").unwrap_err());
+    assert_eq!(
+        error,
+        "fabric/a.sv:13: error: weirdo can't check [* in a property yet. Use |->, |=> and delays such as ##2"
+    );
 }

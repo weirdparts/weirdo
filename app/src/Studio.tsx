@@ -87,9 +87,9 @@ import { instances, ticks } from './moment/scopes'
 import { firstSignal, Moment, signalAt } from './moment/store'
 import { useFollow } from './moment/useFollow'
 import { runSimulation, type Simulation } from './simulation/run'
-import { benchFor, chooseBench, gather, testbench } from './simulation/testbench'
+import { benchFor, chooseBench, gather, matchBenches, testbench } from './simulation/testbench'
 import { formatTime } from './simulation/vcd'
-import { isBench, isVerilog, stem } from './verilog/files'
+import { isBench, isCircuit, isUnit, isVerilog, stem } from './verilog/files'
 import { useProblems as useVerilogProblems } from './verilog/useProblems'
 import { starterBoards, available, resolveBoard, runtimes, type Target } from './boards'
 import Pinout from './Pinout'
@@ -156,7 +156,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const main = entry(board.runtime, ws.files)
   const hasCircuit =
     board.id === 'diretta' &&
-    [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})].some(isVerilog)
+    [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})].some(isUnit)
   const canInspect = board.id === 'diretta'
   const [starter, setStarter] = useState<Starter>()
   const [settingUp, setSettingUp] = useState(false)
@@ -348,7 +348,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     if (preview && Object.hasOwn(changes, preview)) editors.pin(preview)
     for (const path of Object.keys(changes)) {
-      if (isVerilog(path) && board.id !== 'diretta')
+      if (isCircuit(path) && board.id !== 'diretta')
         throw Error('Create a Diretta project to edit Verilog.')
       if (!desktop && !validFile(board.runtime, path))
         throw Error('Unsupported project path: ' + path)
@@ -369,7 +369,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       setConfig(validateConfig(board, files))
       setLines([])
     } else if (
-      paths.some((p) => isVerilog(p) && Object.hasOwn(files, p) !== Object.hasOwn(ws.files, p))
+      paths.some((p) => isCircuit(p) && Object.hasOwn(files, p) !== Object.hasOwn(ws.files, p))
     )
       setConfig(validateConfig(board, files))
     if (compiled.current) log('Source changed. Rebuild to program this version.')
@@ -709,11 +709,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
   async function verilogSources() {
     const files = { ...current.current.files }
     for (const name of Object.keys(current.current.native?.deferred ?? {}))
-      if (isVerilog(name)) files[name] = await command<string>('source_file', { id: ws.id, name })
+      if (isCircuit(name)) files[name] = await command<string>('source_file', { id: ws.id, name })
     return files
   }
   function newBench(from = activeFile) {
-    const circuits = Object.keys(current.current.files).filter((k) => isVerilog(k) && !isBench(k))
+    const circuits = Object.keys(current.current.files).filter((k) => isUnit(k) && !isBench(k))
     const file = from && circuits.includes(from) ? from : circuits.length === 1 ? circuits[0] : ''
     if (!file) return void notifyError(Error('Open the Verilog file to test.'))
     const bench = benchFor(file)
@@ -729,7 +729,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const simulating = useRef<AbortController>(undefined)
   const following = useRef<AbortController>(undefined)
   /** Compile and run a testbench. */
-  async function runBench(bench: string, print: (lines: string[]) => void, signal: AbortSignal) {
+  async function runBench(
+    bench: string,
+    print: (lines: string[]) => void,
+    signal: AbortSignal,
+    keep = true,
+  ) {
     const reader = diagnosticReader(diagnose)
     const start = performance.now()
     const sources = await verilogSources()
@@ -752,7 +757,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       else print([(failed ? 'Simulation failed · ' : '✓ Simulated ') + took])
     }
     if (files === current.current.files) setCompilerErrors(reader.found)
-    if (waves?.scopes.length) present({ bench, waves, files, exact: true }, sources)
+    if (keep && waves?.scopes.length) present({ bench, waves, files, exact: true }, sources)
     const status = stopped === 'compile' ? 'broken' : failed ? 'failed' : 'passed'
     return { status, ms, shown: !!waves?.scopes.length } as const
   }
@@ -799,7 +804,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const names = [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})]
     const bench =
       chooseBench(names, activeFile, lastBench.current) ??
-      (names.some(isBench) && !(activeFile && isVerilog(activeFile))
+      (names.some(isBench) && !(activeFile && isUnit(activeFile))
         ? void notifyError(Error('Open the testbench to run.'))
         : create && newBench())
     if (!bench) return
@@ -1005,10 +1010,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     // A path from the project's root works in any folder. Verilog belongs in fabric.
     const rooted = /^(src|fabric|libraries|boards)\//.test(name)
-    const verilog = isVerilog('fabric/' + name) && !editing.dir.startsWith('fabric')
+    const verilog = isCircuit('fabric/' + name) && !editing.dir.startsWith('fabric')
     const dir = verilog ? 'fabric' : editing.dir
     const file = rooted ? name : dir + '/' + name
-    if (isVerilog(file) && board.id !== 'diretta')
+    if (isCircuit(file) && board.id !== 'diretta')
       throw Error('Create a Diretta project to edit Verilog.')
     if (taken(file)) throw Error('That filename already exists.')
     if (!validFile(board.runtime, file))
@@ -1040,6 +1045,30 @@ export default function Studio({ initial }: { initial: Workspace }) {
       await go(
         await create(name, undefined, target, selection, persistent, undefined, chooseParent),
       )
+    },
+    async simulate(io, testbench, waves) {
+      if (running || busy) throw Error('Finish the current operation first.')
+      const names = [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})]
+      const benches = matchBenches(names, testbench)
+      const failed: string[] = []
+      setRunning(true)
+      setCompilerErrors([])
+      try {
+        for (const bench of benches) {
+          io.print('Simulating ' + bench)
+          const print = (lines: string[]) => io.print(lines.join('\n'))
+          const { status, shown } = await runBench(bench, print, io.signal, waves)
+          if (status !== 'passed') failed.push(bench)
+          if (waves && shown) setPane('waves')
+        }
+      } finally {
+        setRunning(false)
+      }
+      if (benches.length > 1 && !failed.length) io.print(benches.length + ' testbenches passed')
+      if (benches.length > 1 && failed.length)
+        throw Error(
+          `${failed.length} of ${benches.length} testbenches failed: ${failed.join(', ')}`,
+        )
     },
     async build(io, action, external) {
       if (running || busy) throw Error('Finish the current operation first.')

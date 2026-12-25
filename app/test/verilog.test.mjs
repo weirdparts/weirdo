@@ -189,3 +189,17 @@ test('only the files that changed are checked again', () => {
   assert.notEqual(last.get('fabric/top.sv'), before.get('fabric/top.sv'))
   assert.ok(!last.has('fabric/new.v'))
 })
+
+test('headers are followed, checked and open at their name', () => {
+  const files = {
+    'fabric/a.v': '`include "sizes.vh"\nmodule a (output [`WIDTH-1:0] out);\nendmodule\n',
+    'fabric/sizes.vh': '`define WIDTH 4\n',
+  }
+  const at = (text) => definition(files, 'fabric/a.v', files['fabric/a.v'].indexOf(text) + 2)
+  assert.equal(at('sizes').path, 'fabric/sizes.vh')
+  assert.equal(at('`WIDTH').path, 'fabric/sizes.vh')
+  const last = new Map()
+  assert.deepEqual(checkFiles(tools, files, last), [])
+  const [problem] = checkFiles(tools, { ...files, 'fabric/sizes.vh': '`define WIDTH )\n' }, last)
+  assert.equal(problem.path, 'fabric/a.v')
+})

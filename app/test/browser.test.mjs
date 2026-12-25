@@ -1963,7 +1963,7 @@ endmodule
   await p.locator('.tree').getByText('chaser.v', { exact: true }).click()
   await source(p, design(4).replace('leds[3];', 'leds[3'), { paste: true })
   await bar.getByText('Check the code').waitFor()
-  assert.ok((await p.locator('.line-value').count()) > 5)
+  await p.waitForFunction(() => document.querySelectorAll('.line-value').length > 5)
   await source(p, design(1).replace('assign out = leds[3]', 'assign out = leds[3] ^ tick'), {
     paste: true,
   })

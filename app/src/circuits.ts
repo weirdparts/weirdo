@@ -15,9 +15,22 @@ const template = (module: string) => `module ${module} (
 endmodule
 `
 
-/** A new Verilog file, and the core in weird.toml that puts its module in the circuit. */
+const guarded = (name: string) => `\`ifndef ${name}
+\`define ${name}
+
+\`endif
+`
+
+/**
+ * A new Verilog file. One in fabric/ itself becomes a core of the circuit in weird.toml.
+ * Those in its folders are for other modules to use.
+ */
 export function addCircuit(files: Files, environment: string | undefined, path: string): Files {
   const module = stem(path)
+  if (/h$/.test(path)) return { [path]: guarded(module.toUpperCase() + '_VH') }
+  if (/_pkg\.sv$/.test(path)) return { [path]: `package ${module};\n\nendpackage\n` }
+  if (path.split('/').length > 2)
+    return { [path]: `module ${module} (\n  input wire clk\n);\n\nendmodule\n` }
   const manifest = files['weird.toml']
   const added = { [path]: template(module) }
   if (!environment || manifest.includes('"' + path + '"')) return added

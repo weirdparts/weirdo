@@ -116,6 +116,13 @@ debug = 2
 opt-level = 3
 debug = false
 
+# So is the interpreter that `weirdo sim` runs Icarus Verilog in.
+[profile.dev.package.wasmi]
+opt-level = 3
+
+[profile.release.package.wasmi]
+opt-level = 3
+
 [profile.release.package.weird-agrv2k]
 opt-level = 3
 debug = false

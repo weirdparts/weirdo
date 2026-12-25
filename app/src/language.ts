@@ -1,6 +1,6 @@
 const languages: [RegExp, string, string][] = [
-  [/\.v$/, 'verilog', 'Verilog'],
-  [/\.sv$/, 'systemverilog', 'SystemVerilog'],
+  [/\.vh?$/, 'verilog', 'Verilog'],
+  [/\.svh?$/, 'systemverilog', 'SystemVerilog'],
   [/\.py$/, 'python', 'Python'],
   [/\.rs$/, 'rust', 'Rust'],
   [/\.(toml|lock|properties)$/, 'ini', 'TOML'],

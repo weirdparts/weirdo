@@ -1,4 +1,5 @@
 import { isVerilog } from './files.ts'
+import { included } from './uses.ts'
 import { keywords, parseFile, type Item, type Module, type Source, type Token } from './parse.ts'
 
 type Files = Record<string, string>
@@ -81,6 +82,12 @@ function context(files: Files, path: string, tokens: Token[], index: number, at:
 /** Where the name at `at` is declared. */
 export function definition(files: Files, path: string, at: number): Place | undefined {
   if (!Object.hasOwn(files, path)) return
+  const start = files[path].lastIndexOf('\n', at - 1) + 1
+  const header = files[path].slice(start).match(/^[ \t]*`include[ \t]+"([^"\n]+)"/)
+  if (header && at <= start + header[0].length) {
+    const file = included(files, path, header[1])
+    return file ? place(file, { name: '', line: 1, column: 1, signature: file }) : undefined
+  }
   const { tokens } = parseFile(path, files[path])
   const index = tokens.findIndex(
     (t) => t.at <= at && at <= t.at + t.text.length && /\w/.test(t.text),

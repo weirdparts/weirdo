@@ -9,7 +9,10 @@ use clap::{CommandFactory, Parser};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{collections::BTreeMap, path::Path};
-use weird_board_config::{BOARDS, Board, ProjectFile};
+use weird_board_config::{
+    BOARDS, Board, ProjectFile,
+    fabric::{Assertions, assertions},
+};
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -25,6 +28,8 @@ struct Request {
     imported: Vec<String>,
     inputs: bool,
     circuit: bool,
+    /// Verilog files to simulate, whose assertions Icarus does not know.
+    assertions: BTreeMap<String, String>,
     explain: String,
     report: Option<circuit::Results>,
     erase_response: Option<Vec<u8>>,
@@ -114,6 +119,15 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
         return Ok(print(
             "Erased the saved program and circuit. Diretta Boot is ready for upload.",
         ));
+    }
+    if !req.assertions.is_empty() {
+        let mut problems = Vec::new();
+        for (path, text) in &mut req.assertions {
+            for (line, message) in assertions(path, text, Assertions::Simulate) {
+                problems.push(json!({"path":path,"line":line+1,"column":1,"message":message,"severity":"warning"}));
+            }
+        }
+        return Ok(json!({"files":req.assertions,"problems":problems}));
     }
     if req.inspect {
         return config::inspect(&req);
@@ -466,6 +480,13 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
                 "Only Diretta has an FPGA. Open a Diretta project to see its circuit."
             );
             Ok(json!({"action":"circuit","json":json}))
+        }
+        Command::Sim { testbench, waves } => {
+            ensure!(
+                target == "diretta" && target == req.target,
+                "Only Diretta has an FPGA. Open a Diretta project to simulate its circuit."
+            );
+            Ok(json!({"action":"sim","testbench":testbench,"waves":waves}))
         }
         Command::Flash {
             image,

@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write,
+    fs,
     path::{Path, PathBuf},
 };
 
@@ -42,11 +43,19 @@ use pins::*;
 mod layout;
 use layout::*;
 
+mod packages;
+
+mod properties;
+pub use properties::{Assertions, assertions, provable};
+
+mod sources;
+pub use sources::{Sources, is_bench, is_verilog, plain, project_files};
+
 mod timing;
 use timing::{PWM_MULTICYCLE, timing};
 
 mod verilog;
-pub use verilog::{Design, Part, design};
+pub use verilog::{Bundle, Design, Part, design, formal};
 
 mod rust;
 pub(crate) use rust::board_source_for_boot;

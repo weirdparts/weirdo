@@ -335,6 +335,9 @@ impl Resolved {
     /// storage access belong to their separately validated SRAM first stage.
     pub fn application(&self) -> Self {
         let mut config = self.clone();
+        if let Some(fabric) = &mut config.fabric {
+            fabric.files.clear();
+        }
         if !ch32::is_chip(&config.board.chip) && !ag32::is_chip(&config.board.chip) {
             config.boot = "d121-rom-sram".into();
         }
@@ -386,6 +389,10 @@ impl Resolved {
         // Port and USB bridge selection cannot alter firmware hardware identity.
         let mut hardware = self.clone();
         hardware.board.upload = UploadHints::default();
+        // Nor do the files of a circuit beside its sources.
+        if let Some(fabric) = &mut hardware.fabric {
+            fabric.files.clear();
+        }
         Ok(Sha256::digest(toml::to_string(&hardware)?.as_bytes()).into())
     }
     pub fn identity(&self) -> Result<Vec<u8>> {
@@ -1020,6 +1027,7 @@ pub fn resolve_files(
                 .cloned()
                 .with_context(|| format!("no such project file: {}", source.display()))
         },
+        &|| files.clone(),
     )
 }
 
@@ -1028,10 +1036,16 @@ fn resolve_definition(
     environment: &Environment,
     board: toml::Value,
 ) -> Result<Resolved> {
-    resolve_with(root, environment, board, &|source: &Path| {
-        let path = root.join(source);
-        fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
-    })
+    resolve_with(
+        root,
+        environment,
+        board,
+        &|source: &Path| {
+            let path = root.join(source);
+            fs::read_to_string(&path).with_context(|| format!("reading {}", path.display()))
+        },
+        &|| fabric::project_files(root, environment.fabric.as_ref()),
+    )
 }
 
 fn resolve_with(
@@ -1039,13 +1053,14 @@ fn resolve_with(
     environment: &Environment,
     mut board: toml::Value,
     read: &dyn Fn(&Path) -> Result<String>,
+    verilog: &dyn Fn() -> BTreeMap<String, String>,
 ) -> Result<Resolved> {
     if let Some(overrides) = &environment.board_overrides {
         compose::merge(&mut board, toml::Value::Table(overrides.clone()));
     }
     let mut fabric = environment.fabric.clone();
     if let Some(fabric) = &mut fabric {
-        fabric.read_sources(read)?;
+        fabric.read_sources(read, &verilog())?;
     }
     let board: Board = board.try_into()?;
     let boot = if !environment.boot.is_empty() {
@@ -1131,11 +1146,11 @@ pub fn configure() -> Result<()> {
             }
         }
         if let Some(fabric) = &e.fabric {
-            for source in fabric
+            let sources = fabric
                 .cores
                 .values()
-                .filter_map(|core| core.source.as_ref())
-            {
+                .filter_map(|core| core.source.as_deref());
+            for source in sources.chain([Path::new("fabric")]) {
                 println!("cargo:rerun-if-changed={}", root.join(source).display());
             }
         }

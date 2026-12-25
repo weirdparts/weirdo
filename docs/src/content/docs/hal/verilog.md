@@ -90,6 +90,11 @@ tab shows every signal over time. `meta`, `synced` and `previous` each follow
 isn't yet. Change `3` to `4` and simulate again to see a check fail at its
 line.
 
+In a terminal, `weirdo sim edges` runs the same testbench. `weirdo sim` runs
+every testbench in the project and exits with an error if one fails, so you can
+use it in CI. It needs no board and no other tools. Add `--waves` to save each
+signal to a VCD file in `target/weirdo/sim`.
+
 [More about simulation](/ide/build/#simulate-a-circuit).
 
 ### Read the count in Rust
@@ -151,8 +156,49 @@ Give a file the `.sv` ending to use SystemVerilog, such as `logic`,
 One project can have both, and a module in one kind of file can use a module
 in the other.
 
-Each core builds from its one `source` file and the files of the other cores.
-Put a helper module in the same file as the module that uses it.
+`import` works for whole packages and single names.
+
+### Use more than one file
+
+Split a circuit into as many files as you like. `source` names the file with the
+core's module. Weirdo finds the others in `fabric/`, `src/` and their folders by
+the modules, packages and interfaces that they define.
+
+```
+fabric/
+  uart/
+    uart.sv         module uart, uses fifo and uart_types
+    uart_types.sv   package uart_types
+    uart_tb.sv      testbench
+  fifo.sv           module fifo
+  config.vh         `define DEPTH 16
+  sine.hex          values for $readmemh
+```
+
+- `` `include "config.vh" `` looks beside the file, then in `fabric/`, then in
+  the project folder.
+- `$readmemh("fabric/sine.hex", table)` and `$readmemb` take a path from the
+  project folder. The values become part of the circuit. Use the ending `.hex` or `.mem`.
+- Weirdo compiles only the files that a core uses. Give each module its own name.
+
+### Check your work with assertions
+
+An assertion says what must always be true. Put it in a `.sv` file, next to the
+code it is about.
+
+```systemverilog
+  // The count never passes the limit.
+  always_comb assert (count <= LIMIT);
+
+  // Every request gets an answer two clocks later.
+  assert property (@(posedge clk) disable iff (rst) request |-> ##2 answer);
+```
+
+The simulator checks them on every run and names the line of one that fails. A
+build leaves them out, so they take no space on the FPGA. Weirdo knows `|->`,
+`|=>`, delays such as `##2`, `disable iff`, named properties and default clocks.
+It warns about a property that uses anything else, such as `[*3]` or `until`, and
+doesn't check it.
 
 ### Mastering the processor's bus
 

@@ -1,8 +1,8 @@
 import type { Diagnostic } from '../build'
 import { check, type Tools } from '../simulation/icarus.ts'
-import { dependencies } from '../simulation/testbench.ts'
-import { isVerilog } from './files.ts'
+import { isUnit, isVerilog } from './files.ts'
 import { parseFile } from './parse.ts'
+import { dependencies, withIncludes } from './uses.ts'
 
 type Files = Record<string, string>
 type Checked = { key: string; found: Diagnostic[] }
@@ -14,14 +14,17 @@ export function checkFiles(
   last: Map<string, Checked>,
   library = '',
 ): Diagnostic[] {
-  const paths = Object.keys(files).filter(isVerilog)
+  const paths = Object.keys(files).filter(isUnit)
   for (const path of last.keys()) if (!paths.includes(path)) last.delete(path)
   for (const path of paths) {
     const sources = dependencies(files, path)
+    const headers = sources.flatMap((s) => withIncludes(files, s))
     const names = Object.keys(files).filter(
       (p) => !isVerilog(p) && sources.some((s) => files[s].includes(p.split('/').at(-1)!)),
     )
-    const key = JSON.stringify([...sources, ...names].map((p) => [p, files[p]]))
+    const key = JSON.stringify(
+      [...new Set([...sources, ...headers, ...names])].map((p) => [p, files[p]]),
+    )
     if (last.get(path)?.key === key) continue
     last.set(path, { key, found: checkFile(tools, files, path, sources, library) })
   }

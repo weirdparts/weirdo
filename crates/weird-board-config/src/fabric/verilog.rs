@@ -10,25 +10,33 @@ const MASTER_CDC: &str = include_str!("../../fabric/master_cdc.v");
 const BUS_CDC: &str = include_str!("../../fabric/bus_cdc.v");
 
 /// A project file's lines in the generated Verilog.
-#[derive(Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Part {
-    pub path: PathBuf,
+    pub path: String,
     /// Whether it went in `system_verilog` instead.
     pub system: bool,
     /// Its first line, counted from 1.
     pub line: usize,
     pub lines: usize,
+    /// The line of the project file that it starts with.
+    pub from: usize,
 }
 
-/// What the open toolchain builds: the Verilog and its pin constraints.
-#[derive(Debug, PartialEq)]
-pub struct Design {
+/// Verilog put together from files of the project.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Bundle {
     pub verilog: String,
     /// The project's `.sv` files, which Yosys reads as SystemVerilog. Empty
     /// when it has none.
     pub system_verilog: String,
     /// Where each project file went.
     pub parts: Vec<Part>,
+}
+
+/// What the open toolchain builds: the Verilog and its pin constraints.
+#[derive(Debug, PartialEq)]
+pub struct Design {
+    pub code: Bundle,
     pub pcf: String,
     /// Package pins with the weak pull-up on, as the toolchain takes them.
     pub pull_ups: String,
@@ -77,7 +85,14 @@ pub struct Design {
     pub output_delay_ns: BTreeMap<String, f64>,
 }
 
-impl Design {
+impl std::ops::Deref for Design {
+    type Target = Bundle;
+    fn deref(&self) -> &Bundle {
+        &self.code
+    }
+}
+
+impl Bundle {
     /// The Verilog under the names the build request gives it.
     pub fn files(&self) -> Vec<(&'static str, &str)> {
         let mut files = vec![("top.v", self.verilog.as_str())];
@@ -88,13 +103,51 @@ impl Design {
     }
 
     /// The project file and line that `line` of one of the [`files`](Self::files) came from.
-    pub fn locate(&self, file: &str, line: usize) -> Option<(&Path, usize)> {
+    pub fn locate(&self, file: &str, line: usize) -> Option<(&str, usize)> {
         let part = self.parts.iter().find(|part| {
             part.system == file.ends_with(".sv")
                 && (part.line..part.line + part.lines).contains(&line)
         })?;
-        Some((&part.path, line - part.line + 1))
+        Some((&part.path, line - part.line + part.from))
     }
+
+    fn add(&mut self, file: &sources::Text) {
+        let system = file.path.ends_with(".sv");
+        let into = if system {
+            &mut self.system_verilog
+        } else {
+            &mut self.verilog
+        };
+        let first = into.lines().count() + 1;
+        for (n, (path, line)) in file.lines.iter().enumerate() {
+            match self.parts.last_mut() {
+                Some(part) if n > 0 && part.path == *path && part.from + part.lines == *line => {
+                    part.lines += 1;
+                }
+                _ => self.parts.push(Part {
+                    path: path.clone(),
+                    system,
+                    line: first + n,
+                    lines: 1,
+                    from: *line,
+                }),
+            }
+        }
+        into.push_str(&file.text);
+        // One file's choice must not reach the next.
+        if file.text.contains("`default_nettype") {
+            into.push_str("`default_nettype wire\n");
+        }
+    }
+}
+
+/// A file and the ones it uses, with assertions that the FPGA tools can prove.
+pub fn formal(sources: &mut Sources, path: &str) -> Result<Bundle> {
+    let mut code = Bundle::default();
+    for text in sources.formal(path)? {
+        code.add(&text);
+    }
+    Ok(code)
 }
 
 pub fn design(fabric: &Fabric) -> Result<Design> {
@@ -119,47 +172,43 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
     );
     let split = fabric.external_clock.is_none() && core_hz(fabric) != clock_hz(fabric);
     let mut verilog = String::new();
-    let mut system_verilog = String::new();
-    let mut parts: Vec<Part> = Vec::new();
     let mut seen = BTreeSet::new();
-    let captured = capture::signals(fabric)?;
     for instance in &instances {
-        if seen.insert(instance.module) {
-            let path = fabric
-                .cores
-                .get(instance.name)
-                .and_then(|core| core.source.as_ref());
-            let system = path.is_some_and(|path| path.extension().is_some_and(|e| e == "sv"));
-            let into = if system {
-                &mut system_verilog
-            } else {
-                &mut verilog
-            };
-            let tapped: Vec<_> = captured
-                .iter()
-                .enumerate()
-                .filter(|(_, signal)| {
-                    path.is_some()
-                        && instances
-                            .iter()
-                            .any(|i| i.name == signal.core && i.module == instance.module)
-                })
-                .collect();
-            let source = capture::tap(instance.verilog, instance.module, &tapped, &|n| {
-                fabric.capture.as_ref().unwrap().signals[n].clone()
-            })?;
-            let source = source.trim_end();
-            if let Some(path) = path {
-                parts.push(Part {
-                    path: path.clone(),
-                    system,
-                    line: into.lines().count() + 1,
-                    lines: source.lines().count().max(1),
-                });
-            }
-            writeln!(into, "{source}")?;
+        let own = fabric
+            .cores
+            .get(instance.name)
+            .is_some_and(|core| core.source.is_some());
+        if !own && seen.insert(instance.module) {
+            writeln!(verilog, "{}", instance.verilog.trim_end())?;
         }
     }
+    let captured = capture::signals(fabric)?;
+    let tapped: Vec<_> = captured
+        .iter()
+        .enumerate()
+        .filter(|(_, signal)| fabric.cores[signal.core].source.is_some())
+        .filter_map(|(n, signal)| {
+            let instance = instances.iter().find(|i| i.name == signal.core)?;
+            Some((n, instance.module, signal))
+        })
+        .collect();
+    let mut texts = fabric.texts();
+    let mut files: Vec<&mut String> = texts.iter_mut().map(|file| &mut file.text).collect();
+    capture::tap(&mut files, &tapped, &|n| {
+        fabric.capture.as_ref().unwrap().signals[n].clone()
+    })?;
+    let mut code = Bundle {
+        verilog,
+        ..Bundle::default()
+    };
+    for file in &texts {
+        code.add(file);
+    }
+    let Bundle {
+        mut verilog,
+        system_verilog,
+        parts,
+    } = code;
     // With core_mhz unlike the system clock the cores run on PLL output 3, a
     // second global clock line; the build tags their registers. Requests
     // cross between the clocks through handshakes that hold their data.
@@ -466,9 +515,11 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
         paths: exceptions.paths,
         input_delay_ns: exceptions.input_delay_ns,
         output_delay_ns: exceptions.output_delay_ns,
-        verilog,
-        system_verilog,
-        parts,
+        code: Bundle {
+            verilog,
+            system_verilog,
+            parts,
+        },
         pcf,
         pull_ups: package(&fabric.pull_ups)?.join(","),
         pads,

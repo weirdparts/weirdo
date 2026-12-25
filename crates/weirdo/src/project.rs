@@ -295,7 +295,12 @@ pub fn build(project: &Project, example: Option<&str>) -> Result<PathBuf> {
         .map(|b| format!("{b:02x}"))
         .collect::<String>();
     let config_path = output.join(format!("resolved-{fingerprint}.toml"));
-    let encoded = toml::to_string(r)?;
+    // The program needs no Verilog, and older SDKs refuse settings they don't know.
+    let mut firmware = r.clone();
+    if let Some(fabric) = &mut firmware.fabric {
+        fabric.files.clear();
+    }
+    let encoded = toml::to_string(&firmware)?;
     if fs::read_to_string(&config_path).ok().as_deref() != Some(&encoded) {
         fs::write(&config_path, encoded)?;
     }

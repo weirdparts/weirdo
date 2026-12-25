@@ -1,7 +1,8 @@
 import type { Files } from '../workspace'
 import type { Bench } from './icarus'
-import { isBench, isVerilog, stem } from '../verilog/files.ts'
+import { isBench, isUnit, stem } from '../verilog/files.ts'
 import { parseFile, type Item } from '../verilog/parse.ts'
+import { dependencies } from '../verilog/uses.ts'
 
 export const benchFor = (path: string) => path.replace(/\.(s?v)$/, '_tb.$1')
 
@@ -14,34 +15,28 @@ function main(path: string, text: string) {
 
 /** The testbench to run from `path`: itself, its own, or the project's only one. */
 export function chooseBench(files: string[], path?: string, last?: string) {
-  const all = files.filter((file) => isVerilog(file) && isBench(file))
+  const all = files.filter((file) => isUnit(file) && isBench(file))
   if (path && all.includes(path)) return path
-  if (path && isVerilog(path)) return all.find((file) => file === benchFor(path))
+  if (path && isUnit(path)) return all.find((file) => file === benchFor(path))
   if (last && all.includes(last)) return last
   return all.length === 1 ? all[0] : undefined
 }
 
-/** A file with the files whose modules and packages it uses, directly or not. */
-export function dependencies(files: Files, path: string) {
-  const owners = new Map<string, string[]>()
-  for (const [other, text] of Object.entries(files))
-    if (isVerilog(other) && !isBench(other))
-      for (const { name } of parseFile(other, text).modules)
-        owners.set(name, [...(owners.get(name) ?? []), other])
-  const packages = new Set<string>()
-  const sources = [path]
-  for (const source of sources)
-    for (const { text } of parseFile(source, files[source]).tokens)
-      for (const owner of owners.get(text) ?? []) {
-        if (!sources.includes(owner)) sources.push(owner)
-        if (parseFile(owner, files[owner]).modules.some((m) => m.kind === 'package'))
-          packages.add(owner)
-      }
-  // A package comes before what imports it.
-  return [
-    ...sources.filter((s) => packages.has(s)).reverse(),
-    ...sources.filter((s) => !packages.has(s)),
-  ]
+/** The testbenches that `weirdo sim` runs: all, or those for a file or its name. */
+export function matchBenches(files: string[], name?: string) {
+  const all = files.filter((file) => isUnit(file) && isBench(file)).sort()
+  if (!name) {
+    if (!all.length)
+      throw Error('This project has no testbench. Add one, such as fabric/blinker_tb.v.')
+    return all
+  }
+  const short = (path: string) => stem(path).replace(/_tb$/, '')
+  const found = all.filter((file) =>
+    name.includes('/') ? file === name || file === benchFor(name) : short(file) === short(name),
+  )
+  if (found.length > 1) throw Error(`${name} could be ${found.join(' or ')}. Give its path.`)
+  if (!found.length) throw Error(`No testbench ${name}. Their names end in _tb.v or _tb.sv.`)
+  return found
 }
 
 export function gather(files: Files, bench: string): Bench {

@@ -444,7 +444,12 @@ circuit uses and put each in the flash slot that has room.
 
 **Simulate** runs a `_tb.v` or `_tb.sv` testbench with Icarus Verilog, in the
 browser and the desktop app. The same Icarus checks Verilog files while you
-type. **Circuit** shows the result of `weirdo circuit`: pins, space, the slowest
+type. `weirdo sim` runs the same `icarus.pack` in `wasmi`, see
+`crates/weirdo/src/sim.rs`. Icarus takes files that
+[`src/verilog/uses.ts`](src/verilog/uses.ts) finds and the build takes files that
+`crates/weird-board-config/src/fabric/sources.rs` finds, by the same rules.
+`properties.rs` beside it turns concurrent assertions into plain ones for the
+simulator. **Circuit** shows the result of `weirdo circuit`: pins, space, the slowest
 path and the netlist, which [`src/circuit/`](src/circuit/) draws with elkjs. Its
 Rust side is `crates/weirdo-core/src/fabric/report.rs`. **Capture** in the same
 tab records the signals in `[fabric.capture]` on Diretta. The recorder is

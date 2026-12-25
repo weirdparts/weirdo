@@ -1,6 +1,6 @@
 //! What the fabric engine is asked to build, for the native CLI and the browser.
 use serde_json::{Value, json};
-use weird_board_config::fabric::{Design, EnableMode, ExternalClock, Fabric};
+use weird_board_config::fabric::{Bundle, Design, EnableMode, ExternalClock, Fabric};
 
 pub mod report;
 
@@ -108,7 +108,7 @@ pub fn request(fabric: &Fabric, design: &Design) -> Value {
 }
 
 /// Yosys' error in a build log, at its line in the project's own Verilog.
-pub fn explain(design: &Design, log: &str) -> Option<String> {
+pub fn explain(design: &Bundle, log: &str) -> Option<String> {
     if log.contains("two-array RAM qualification") {
         let capture = if design.verilog.contains("module weird_capture") {
             ", and [fabric.capture] uses it"
@@ -149,7 +149,7 @@ pub fn explain(design: &Design, log: &str) -> Option<String> {
             })
         });
     Some(match at {
-        Some((path, line)) => format!("{}:{line}: error: {message}", path.display()),
+        Some((path, line)) => format!("{path}:{line}: error: {message}"),
         None => format!("error: {message}"),
     })
 }
@@ -166,12 +166,15 @@ mod tests {
         )
         .unwrap();
         fabric
-            .read_sources(&|path| {
-                Ok(format!(
-                    "\nmodule {}(input clk);\nendmodule\n\n",
-                    path.file_stem().unwrap().display()
-                ))
-            })
+            .read_sources(
+                &|path| {
+                    Ok(format!(
+                        "\nmodule {}(input clk);\nendmodule\n\n",
+                        path.file_stem().unwrap().display()
+                    ))
+                },
+                &Default::default(),
+            )
             .unwrap();
         let design = design(&fabric).unwrap();
         assert_eq!(request(&fabric, &design)["sources"], json!(["top.v"]));
@@ -203,12 +206,15 @@ mod tests {
         )
         .unwrap();
         fabric
-            .read_sources(&|path| {
-                Ok(format!(
-                    "module {}(input clk);\nendmodule\n",
-                    path.file_stem().unwrap().display()
-                ))
-            })
+            .read_sources(
+                &|path| {
+                    Ok(format!(
+                        "module {}(input clk);\nendmodule\n",
+                        path.file_stem().unwrap().display()
+                    ))
+                },
+                &Default::default(),
+            )
             .unwrap();
         let design = design(&fabric).unwrap();
         assert_eq!(
