@@ -2732,6 +2732,86 @@ fn panic(_: &core::panic::PanicInfo<'_>) -> ! { loop {} }
   }
 })
 
+test('the waves show what a bus says', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('bus_tb.v')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('bus_tb.v', { exact: true }).waitFor()
+  await source(
+    p,
+    `\`timescale 1ns/1ps
+module bus_tb;
+  reg tx = 1, scl = 1, sda = 1;
+  integer i;
+  task send(input [7:0] value);
+    begin
+      tx = 0; #8680;
+      for (i = 0; i < 8; i = i + 1) begin tx = value[i]; #8680; end
+      tx = 1; #8680;
+    end
+  endtask
+  initial begin #20000 send("H"); send("i"); send("!"); #20000 $finish; end
+endmodule
+`,
+    { paste: true },
+  )
+  await button(p, 'Simulate').click()
+  await p
+    .locator('.output')
+    .getByText(/✓ Simulated /)
+    .waitFor()
+  const signals = p.getByRole('listbox')
+  await signals.getByTitle('bus_tb.tx', { exact: true }).click()
+  await p.getByRole('button', { name: 'Decode', exact: true }).click()
+  const panel = p.getByRole('region', { name: 'Decoded bus' })
+  assert.equal(await panel.getByLabel('Signal').inputValue(), 'bus_tb.tx')
+  const read = () => panel.locator('.decode-items').innerText()
+  assert.match(await read(), /^H\s+i\s+!$/)
+  assert.equal(await panel.getByRole('status').innerText(), '3 words · 115,200 baud')
+
+  // The bytes, the cursor and the row go together.
+  await panel.getByRole('button', { name: 'i', exact: true }).click()
+  const row = signals.getByTitle('UART on tx')
+  assert.equal(await row.locator('code').innerText(), 'i')
+  await signals.focus()
+  await p.keyboard.press('ArrowRight')
+  assert.equal(await row.locator('code').innerText(), '!')
+  await p.getByLabel('Number format').selectOption('Hex')
+  assert.equal(await row.locator('code').innerText(), '21')
+
+  // A click in the waves leaves the keyboard to them.
+  await p.getByLabel('Waves', { exact: true }).click({ position: { x: 200, y: 40 } })
+  await p.keyboard.press('+')
+  assert.ok(await p.getByTitle('Show everything (0)').isEnabled())
+
+  await panel.getByLabel('Baud').fill('57600')
+  await panel.getByLabel('Baud').press('Enter')
+  await panel.getByText(/57,600 baud/).waitFor()
+  await panel.getByLabel('Baud').fill('')
+  await panel.getByLabel('Baud').press('Enter')
+  await panel.getByText('3 words · 115,200 baud').waitFor()
+
+  // The decoder stays for the next run, and reads the new waves.
+  await p.locator('.tree').getByText('bus_tb.v', { exact: true }).click()
+  await source(
+    p,
+    'module bus_tb;\n  reg tx = 1;\n  initial begin #90 tx = 0; #90 tx = 1; #900 $finish; end\nendmodule\n',
+    { paste: true },
+  )
+  await button(p, 'Simulate').click()
+  await signals.getByTitle('UART on tx').click()
+  await panel.getByText('1 word').waitFor()
+  assert.equal(await read(), 'ff')
+
+  await panel.getByRole('button', { name: 'I2C', exact: true }).click()
+  assert.match(await read(), /Nothing to read/)
+  await panel.getByTitle('Remove this decoder').click()
+  assert.equal(await panel.count(), 0)
+  assert.equal(await signals.getByTitle(/ on /).count(), 0)
+})
+
 test('a testbench runs offline and shows its waves', async (t) => {
   const p = await start(t)
   await circuit(p)

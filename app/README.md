@@ -459,6 +459,8 @@ tab records the signals in `[fabric.capture]` on Diretta. The recorder is
 [`src/capture/`](src/capture/) between the program's own output, see
 `crates/weird-hal-agm/src/capture.rs`. [`src/moment/`](src/moment/) holds the time
 and signal that the waves, the code and the schematic share.
+[`src/simulation/decode.ts`](src/simulation/decode.ts) reads UART, SPI and I2C in the
+waves of a simulation or a capture.
 `src/circuit/evaluate.ts` computes every wire of the netlist from the recorded signals, and
 `src/circuit/why.ts` follows a value back to its causes. `test/moment.test.mjs`
 checks both against Icarus.

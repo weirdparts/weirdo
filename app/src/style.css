@@ -467,6 +467,102 @@ aside {
   margin-left: auto;
   color: var(--green);
 }
+.waves-names small {
+  flex: none;
+  color: var(--muted);
+}
+.waves-names svg {
+  flex: none;
+  color: var(--green);
+}
+.waves-tools .waves-decode {
+  gap: 5px;
+}
+.decode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  flex: none;
+  border-top: 1px solid var(--line);
+  background: var(--tint);
+  font-size: 12px;
+}
+.decode-settings {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 5px 8px;
+  color: var(--muted);
+}
+.decode-settings label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.decode-settings :is(input, select) {
+  height: 24px;
+  max-width: 130px;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+}
+.decode-settings input {
+  width: 74px;
+}
+.decode-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 5px 8px 0 0;
+  color: var(--muted);
+}
+.decode-actions button {
+  padding: 5px;
+}
+.decode-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 3px;
+  height: 56px;
+  padding: 2px 8px 6px;
+  overflow: hidden auto;
+  font: 12px var(--font-mono);
+}
+.decode-items span {
+  align-self: center;
+  color: var(--muted);
+}
+.decode-items button {
+  height: 22px;
+  min-width: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  white-space: pre;
+}
+.decode-items .mark {
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+.decode-items .bad {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.decode-items button[aria-current] {
+  border-color: var(--green);
+  background: var(--selection);
+}
+.decode > small {
+  align-self: end;
+  padding: 0 10px 8px;
+  color: var(--muted);
+}
 .waves canvas {
   flex: 1;
   min-width: 0;
@@ -805,11 +901,11 @@ aside {
   border-radius: 7px;
   background: var(--soft);
 }
-.schematic nav .chip-modes button {
+:is(.schematic nav, .decode) .chip-modes button {
   padding: 2px 9px;
   border-radius: 5px;
 }
-.schematic nav .chip-modes button:is([aria-selected='true'], [aria-pressed='true']) {
+:is(.schematic nav, .decode) .chip-modes button:is([aria-selected='true'], [aria-pressed='true']) {
   background: var(--surface);
   color: var(--ink);
   font-weight: 550;

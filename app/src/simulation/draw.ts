@@ -1,3 +1,4 @@
+import { itemAt, itemText, type Item } from './decode'
 import { bits, changeAt, format, type Radix, type Signal, type Waves } from './vcd'
 
 export type Colors = Record<
@@ -31,28 +32,69 @@ export function prepare(canvas: HTMLCanvasElement, width: number, height: number
   return draw
 }
 
+type Area = {
+  from: number
+  scale: number
+  width: number
+  top: number
+  bottom: number
+  radix: Radix
+  color: Colors
+}
+
+/** Draw what a decoder read between two heights. */
+export function drawItems(
+  draw: CanvasRenderingContext2D,
+  items: Item[],
+  { from, scale, width, top, bottom, radix, color }: Area,
+) {
+  const middle = (top + bottom) / 2
+  draw.lineWidth = 1.25
+  draw.fillStyle = color.line
+  draw.fillRect(0, Math.round(middle), width, 1)
+  let drawn = -1
+  for (let i = Math.max(0, itemAt(items, from)); i < items.length; i++) {
+    const item = items[i]
+    const left = (item.from - from) * scale
+    const right = (item.to - from) * scale
+    if (left > width) break
+    // Too many to tell apart.
+    if (right < drawn + 1) continue
+    drawn = Math.max(right, left + 1)
+    const paint = item.bad ? color.danger : item.value === undefined ? color.muted : color.green
+    const slope = Math.max(0, Math.min(4, (right - left) / 2 - 1))
+    draw.beginPath()
+    draw.moveTo(left, middle)
+    draw.lineTo(left + slope, top)
+    draw.lineTo(right - slope, top)
+    draw.lineTo(right, middle)
+    draw.lineTo(right - slope, bottom)
+    draw.lineTo(left + slope, bottom)
+    draw.closePath()
+    draw.fillStyle = color.surface
+    draw.fill()
+    draw.strokeStyle = draw.fillStyle = paint
+    draw.globalAlpha = 0.16
+    draw.fill()
+    draw.globalAlpha = 1
+    draw.stroke()
+    const text = itemText(item, radix)
+    const start = Math.max(left, 0)
+    const room = Math.min(right, width) - start - 8
+    const fits = Math.floor(room / 6.7)
+    if (fits < text.length && (fits < 2 || item.value === undefined)) continue
+    const label = text.length > fits ? text.slice(0, fits - 1) + '…' : text
+    draw.fillStyle = item.bad ? color.danger : color.ink
+    draw.fillText(label, start + 4 + (room - label.length * 6.7) / 2, middle + 0.5)
+  }
+}
+
 /** Draw a signal between two heights, `scale` pixels to a unit of time. */
 export function drawSignal(
   draw: CanvasRenderingContext2D,
   waves: Waves,
   signal: Signal,
-  {
-    from,
-    scale,
-    width,
-    top,
-    bottom,
-    radix,
-    color,
-  }: {
-    from: number
-    scale: number
-    width: number
-    top: number
-    bottom: number
-    radix: Radix
-    color: Colors
-  },
+  { from, scale, width, top, bottom, radix, color }: Area,
 ) {
   const x = (time: number) => (time - from) * scale
   const middle = (top + bottom) / 2

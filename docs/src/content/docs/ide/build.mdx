@@ -56,6 +56,25 @@ value. Weirdo records every signal unless your testbench calls `$dumpvars`.
 A simulation checks your logic, not its speed or its pins. It runs your own
 Verilog. Library circuits from `weird.toml`, such as `pwm`, aren't included.
 
+### Read UART, SPI and I2C
+
+Select **Decode** above the waves to see the bytes on a bus instead of its edges.
+Weirdo picks the protocol and the signals by their names, such as `tx`, `sck` or
+`sda`, and starts near the selected signal. Change them in the panel below the
+waves. The bytes show above the signals, and errors are red.
+
+- **UART** measures the speed unless you fill in **Baud**, and shows text. Pick
+  **Hex** to see numbers.
+- **SPI** reads both directions. It starts in mode 0, or in mode 3 if the clock
+  rests high. Without a **Select** signal, a pause in the clock ends a word.
+- **I2C** shows each address with its direction, the bytes, and an address or byte
+  that nobody answered.
+
+Select a byte in the panel to go to it. <kbd>←</kbd> and <kbd>→</kbd> go from byte
+to byte. A testbench keeps its decoders for the next run. This also works on a
+[capture from the board](#capture-signals-on-the-board), with at least four samples
+in each bit.
+
 ## Prove a circuit
 
 **Prove** appears when your Verilog has
@@ -162,7 +181,8 @@ select **Stop** to see the latest samples.
 
 A capture has 512 samples of up to 18 bits. For a wide signal, edit the range
 next to its name to choose its bits. Raise **Clocks per sample** to cover more time.
-Changes between two samples don't show. The
+Changes between two samples don't show. To read a UART at 115,200 baud with
+**Decode**, use 40 clocks per sample, which covers about 10 characters. The
 [Verilog guide](/hal/verilog/#capture-signals-on-the-board) lists what your
 circuit needs.
 

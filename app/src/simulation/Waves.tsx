@@ -6,12 +6,24 @@ import {
   ChevronsRight,
   Download,
   Maximize2,
+  ScanText,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
 import { useColorMode } from '../ColorMode'
 import { useMoment, type Moment } from '../moment/store'
-import { colors, drawSignal, prepare } from './draw'
+import {
+  decode,
+  itemAt,
+  itemText,
+  kinds,
+  linesOf,
+  suggest,
+  type Decoder,
+  type Lane,
+} from './decode'
+import { DecodePanel } from './DecodePanel'
+import { colors, drawItems, drawSignal, prepare } from './draw'
 import {
   bits,
   changeAt,
@@ -26,8 +38,12 @@ import {
 
 const height = 26
 const ruler = 26
-type Row = { depth: number; scope?: Scope; signal?: Signal }
-type Saved = { radix: Record<string, Radix>; closed: string[] }
+/** What one decoder read on one of its signals. `id` is in place of a signal's path. */
+type Read = { id: string; decoder: Decoder; index: number; lane: Lane }
+type Row = { depth: number; scope?: Scope; signal?: Signal; read?: Read }
+type Saved = { radix: Record<string, Radix>; closed: string[]; decoders: Decoder[] }
+
+const nothing: Saved = { radix: {}, closed: [], decoders: [] }
 
 /** The next power of ten, or two or five times one, for ruler labels. */
 function tick(min: number) {
@@ -56,19 +72,24 @@ export default function WaveView({
   const key = 'weirdo:waves:' + bench
   const [saved] = useState<Saved>(() => {
     try {
-      return { radix: {}, closed: [], ...JSON.parse(localStorage.getItem(key) ?? '{}') }
+      return { ...nothing, ...JSON.parse(localStorage.getItem(key) ?? '{}') }
     } catch {
-      return { radix: {}, closed: [] }
+      return nothing
     }
   })
   const [closed, setClosed] = useState(saved.closed)
   const { time: cursor, signal: selected, radix } = useMoment(moment)
   const setCursor = (time: number) => moment.set({ time, playing: false })
-  const setSelected = (signal: string) => moment.set({ signal })
+  const [decoders, setDecoders] = useState(saved.decoders)
+  const [reading, setReading] = useState<string>()
+  const setSelected = (signal: string) => {
+    setReading(undefined)
+    moment.set({ signal })
+  }
   useEffect(() => moment.set({ radix: saved.radix }), [])
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify({ radix, closed }))
-  }, [key, radix, closed])
+    localStorage.setItem(key, JSON.stringify({ radix, closed, decoders }))
+  }, [key, radix, closed, decoders])
   const [filter, setFilter] = useState('')
   const [marker, setMarker] = useState(trigger)
   // The visible time range, or everything when it is not set.
@@ -83,9 +104,20 @@ export default function WaveView({
   const [from, to] = range ?? [0, end]
   const scale = size.width / (to - from)
 
+  const lines = useMemo(() => linesOf(waves.scopes), [waves])
+  const reads = useMemo(() => {
+    const signals = new Map(lines.map((signal) => [signal.path, signal]))
+    return decoders.map((decoder) => ({ decoder, decoded: decode(waves, signals, decoder) }))
+  }, [waves, lines, decoders])
+
   const rows = useMemo(() => {
     const out: Row[] = []
     const match = filter.trim().toLowerCase()
+    for (const { decoder, decoded } of reads)
+      decoded.lanes.forEach((lane, index) => {
+        if (match && !(lane.name + ' ' + kinds[decoder.kind]).toLowerCase().includes(match)) return
+        out.push({ depth: 0, read: { id: `${decoder.id}/${index}`, decoder, index, lane } })
+      })
     const add = (scope: Scope, depth: number) => {
       const at = out.length
       out.push({ depth, scope })
@@ -100,14 +132,30 @@ export default function WaveView({
     // The recorder that a run adds has nothing to show.
     for (const scope of waves.scopes) if (scope.signals.length || scope.scopes.length) add(scope, 0)
     return out
-  }, [waves, filter, closed])
+  }, [waves, filter, closed, reads])
   // The list can get shorter than where it was scrolled to.
   const scroll = Math.min(scrolled, Math.max(0, rows.length * height - size.height + ruler))
   const first = Math.floor(scroll / height)
   const shown = rows.slice(first, first + Math.ceil(size.height / height) + 1)
-  const current = rows.find((row) => row.signal && row.signal.path === selected)?.signal
+  const read = rows.find((row) => row.read && row.read.id === reading)?.read
+  const current = read ? undefined : rows.find((row) => row.signal?.path === selected)?.signal
 
   const radixOf = (signal: Signal) => radix[signal.path] ?? 'Hex'
+  const readRadix = ({ id, decoder }: Read) =>
+    radix[id] ?? (decoder.kind === 'uart' ? 'ASCII' : 'Hex')
+  function addDecoder() {
+    const id = Math.max(0, ...decoders.map((decoder) => decoder.id)) + 1
+    setDecoders([...decoders, { id, ...suggest(waves, lines, selected, decoders) }])
+    setReading(id + '/0')
+    pane.current!.scrollTop = 0
+  }
+  function changeDecoder(id: number, next: Partial<Decoder>) {
+    setDecoders(decoders.map((d) => (d.id === id ? ({ ...d, ...next } as Decoder) : d)))
+  }
+  const readAt = (own: Read) => {
+    const item = own.lane.items[itemAt(own.lane.items, cursor)]
+    return item && item.to > cursor ? itemText(item, readRadix(own)) : ''
+  }
   const show = (signal: Signal, change: number) =>
     format(bits(waves, signal, change), signal.kind, radixOf(signal))
 
@@ -147,6 +195,14 @@ export default function WaveView({
     setCursor(time)
   }
   function edge(direction: 1 | -1) {
+    if (read) {
+      const { items } = read.lane
+      const at = itemAt(items, cursor)
+      const before = items[at]?.from === cursor ? at - 1 : at
+      const next = items[direction > 0 ? at + 1 : before]
+      if (next) moveTo(next.from)
+      return
+    }
     if (!current) return
     const at = changeAt(current, cursor)
     if (direction > 0) {
@@ -157,11 +213,14 @@ export default function WaveView({
     }
   }
   function select(direction: 1 | -1) {
-    const signals = rows.flatMap((row, index) => (row.signal ? [{ ...row, index }] : []))
+    const signals = rows.flatMap((row, index) => (row.scope ? [] : [{ ...row, index }]))
     if (!signals.length) return
-    const at = signals.findIndex((row) => row.signal!.path === selected)
+    const at = signals.findIndex((row) =>
+      read ? row.read?.id === read.id : row.signal?.path === selected,
+    )
     const next = signals[Math.max(0, Math.min(signals.length - 1, at + direction))]
-    setSelected(next.signal!.path)
+    if (next.read) setReading(next.read.id)
+    else setSelected(next.signal!.path)
     const top = next.index * height
     const view = pane.current!
     if (top < view.scrollTop) view.scrollTop = top
@@ -216,24 +275,18 @@ export default function WaveView({
     draw.clip()
     shown.forEach((row, i) => {
       const signal = row.signal
-      if (!signal) return
+      if (row.scope) return
       const top = ruler + (first + i) * height - scroll + 5
       const bottom = top + height - 10
-      if (signal.path === selected) {
+      if (row.read ? row.read.id === read?.id : signal === current) {
         draw.fillStyle = selection
         draw.globalAlpha = 0.45
         draw.fillRect(0, top - 5, size.width, height)
         draw.globalAlpha = 1
       }
-      drawSignal(draw, waves, signal, {
-        from,
-        scale,
-        width: size.width,
-        top,
-        bottom,
-        radix: radixOf(signal),
-        color,
-      })
+      const area = { from, scale, width: size.width, top, bottom, color }
+      if (row.read) drawItems(draw, row.read.lane.items, { ...area, radix: readRadix(row.read) })
+      else drawSignal(draw, waves, signal!, { ...area, radix: radixOf(signal!) })
     })
     draw.restore()
 
@@ -289,24 +342,33 @@ export default function WaveView({
         <button title="Show everything (0)" disabled={!range} onClick={() => setRange(undefined)}>
           <Maximize2 size={14} />
         </button>
-        <button title="Previous change (←)" disabled={!current} onClick={() => edge(-1)}>
+        <button title="Previous change (←)" disabled={!current && !read} onClick={() => edge(-1)}>
           <ChevronsLeft size={16} />
         </button>
-        <button title="Next change (→)" disabled={!current} onClick={() => edge(1)}>
+        <button title="Next change (→)" disabled={!current && !read} onClick={() => edge(1)}>
           <ChevronsRight size={16} />
         </button>
         <select
           aria-label="Number format"
-          disabled={!current || current.width < 2 || current.kind === 'real'}
-          value={current ? radixOf(current) : 'Hex'}
-          onChange={(e) =>
-            moment.set({ radix: { ...radix, [current!.path]: e.target.value as Radix } })
-          }
+          disabled={!read && (!current || current.width < 2 || current.kind === 'real')}
+          value={read ? readRadix(read) : current ? radixOf(current) : 'Hex'}
+          onChange={(e) => {
+            const id = read?.id ?? current!.path
+            moment.set({ radix: { ...radix, [id]: e.target.value as Radix } })
+          }}
         >
           {radixes.map((name) => (
             <option key={name}>{name}</option>
           ))}
         </select>
+        <button
+          className="waves-decode"
+          disabled={!lines.length}
+          title="Read UART, SPI or I2C in the waves"
+          onClick={addDecoder}
+        >
+          <ScanText size={15} /> Decode
+        </button>
         <span role="status">
           {formatTime(cursor, waves.unit)}
           {span > 0 &&
@@ -327,8 +389,22 @@ export default function WaveView({
           onScroll={(e) => setScroll(e.currentTarget.scrollTop)}
         >
           <div style={{ height: rows.length * height, paddingTop: first * height }}>
-            {shown.map(({ depth, scope, signal }) =>
-              scope ? (
+            {shown.map(({ depth, scope, signal, read: own }) =>
+              own ? (
+                <div
+                  key={own.id}
+                  role="option"
+                  aria-selected={own === read}
+                  title={`${kinds[own.decoder.kind]} on ${own.lane.name}`}
+                  style={{ paddingLeft: 8 }}
+                  onClick={() => setReading(own.id)}
+                >
+                  <ScanText size={13} />
+                  <span className="truncate">{own.lane.name || 'No signal'}</span>
+                  <small>{kinds[own.decoder.kind]}</small>
+                  <code className="truncate">{readAt(own)}</code>
+                </div>
+              ) : scope ? (
                 <button
                   key={scope.path}
                   className="scope"
@@ -353,7 +429,7 @@ export default function WaveView({
                 <div
                   key={signal!.path}
                   role="option"
-                  aria-selected={signal!.path === selected}
+                  aria-selected={signal === current}
                   title={signal!.path}
                   style={{ paddingLeft: 10 + depth * 12 }}
                   onClick={() => setSelected(signal!.path)}
@@ -368,6 +444,8 @@ export default function WaveView({
         <canvas
           ref={canvas}
           aria-label="Waves"
+          // The list keeps the focus for the keyboard.
+          onMouseDown={(e) => e.preventDefault()}
           onPointerDown={(e) => {
             if (e.button) return
             e.currentTarget.setPointerCapture(e.pointerId)
@@ -375,6 +453,7 @@ export default function WaveView({
             const y = e.clientY - e.currentTarget.getBoundingClientRect().top - ruler
             const row = y < 0 ? undefined : rows[Math.floor((y + scroll) / height)]
             if (row?.signal) setSelected(row.signal.path)
+            else if (row?.read) setReading(row.read.id)
             if (e.shiftKey) setMarker(timeAt(e))
             else setCursor(timeAt(e))
           }}
@@ -385,6 +464,29 @@ export default function WaveView({
           }}
         />
       </div>
+      {read && (
+        <DecodePanel
+          key={read.decoder.id}
+          decoder={read.decoder}
+          decoded={reads.find(({ decoder }) => decoder === read.decoder)!.decoded}
+          lane={read.index}
+          lines={lines}
+          cursor={cursor}
+          radix={readRadix(read)}
+          change={(next) => changeDecoder(read.decoder.id, next)}
+          swap={(kind) => {
+            const others = decoders.filter((d) => d !== read.decoder)
+            changeDecoder(read.decoder.id, suggest(waves, lines, selected, others, kind))
+            setReading(read.decoder.id + '/0')
+          }}
+          remove={() => {
+            setDecoders(decoders.filter((d) => d !== read.decoder))
+            setReading(undefined)
+          }}
+          close={() => setReading(undefined)}
+          go={moveTo}
+        />
+      )}
     </div>
   )
 }
