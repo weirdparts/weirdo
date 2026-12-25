@@ -492,6 +492,10 @@ such as `lights.p0`.
 - The modules need a port list in parentheses, and connections by name.
 - Your program keeps its serial port. The USB driver answers the IDE.
 
+[**Compare**](/ide/build/#compare-the-board-with-a-simulation) checks a capture
+against your Verilog. It needs one clock per sample, and modules whose registers
+all change on the rising edge of `clk`.
+
 A Rust project keeps its own copy of the SDK. If you made yours with Weirdo 0.1.3
 or earlier, create a new project and copy its `vendor/weird-hal` over yours.
 

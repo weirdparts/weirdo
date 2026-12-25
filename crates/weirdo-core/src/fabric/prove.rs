@@ -168,11 +168,11 @@ struct Statement {
 
 /// Which signals are the clock of a design with one.
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
-struct Clock {
-    names: BTreeSet<String>,
-    falling: bool,
+pub(super) struct Clock {
+    pub(super) names: BTreeSet<String>,
+    pub(super) falling: bool,
     /// More than one clock, so a step is a moment instead of a whole clock.
-    many: bool,
+    pub(super) many: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -642,7 +642,7 @@ fn number(value: &Value) -> u64 {
     }
 }
 
-fn find_clock(design: &Value, name: &str) -> Clock {
+pub(super) fn find_clock(design: &Value, name: &str) -> Clock {
     let module = &design["modules"][name];
     let mut edges = BTreeSet::new();
     for cell in module["cells"]

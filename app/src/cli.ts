@@ -6,6 +6,7 @@ import type { Design } from './fabric/engine'
 import type { Report as CircuitReport } from './circuit/report'
 import type { Recorder } from './capture/record'
 import type { Check } from './prove/run'
+import type { BoardComparison } from './capture/compare'
 import { isCircuit } from './verilog/files'
 
 type Api = {
@@ -162,6 +163,24 @@ export function proofStep(
 ) {
   const circuit = Object.entries(files).filter(([path]) => isCircuit(path))
   return invoke<ProofStep>({ prove, files: Object.fromEntries(circuit) })
+}
+
+type ComparisonStep = {
+  state: unknown
+  step: { run: ProofRun | null; bench: string | null; result: BoardComparison | null }
+}
+/** Start to compare a recording, or go on with what the last script or simulation left. */
+export function comparisonStep(
+  board: Pack,
+  compare: { samples: number[] } | { state: unknown; output: ProofOutput },
+  files: Files = {},
+) {
+  return invoke<ComparisonStep>({
+    compare,
+    base: board.project,
+    target: board.id,
+    files: configurationFiles(files),
+  })
 }
 
 export type Circuit = {

@@ -432,6 +432,33 @@ aside {
 .waves-tools .stale {
   color: var(--warn);
 }
+.waves-board {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 10px;
+  min-height: 30px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--tint);
+  color: var(--muted);
+  font-size: 12px;
+}
+.waves-board button {
+  margin: 0 -6px;
+  padding: 2px 6px;
+  text-align: left;
+  color: var(--ink);
+}
+.waves-board .same {
+  color: var(--green);
+}
+.waves-board :is(.differs, .simulation, .bad) {
+  color: var(--danger);
+}
+.waves-board .unknown {
+  color: var(--warn);
+}
 .waves-body {
   display: flex;
   flex: 1;

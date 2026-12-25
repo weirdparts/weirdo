@@ -138,6 +138,15 @@ pub enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Compare a recording from the IDE with a simulation of the circuit.
+    #[command(hide = true)]
+    Compare {
+        /// JSON with the samples.
+        recording: PathBuf,
+        /// Print each step and the result as a line of JSON, with the signals.
+        #[arg(long)]
+        json: bool,
+    },
     /// Query the device loader, or inspect its flash with `info flash`.
     #[command(args_conflicts_with_subcommands = true)]
     Info {

@@ -76,6 +76,7 @@ import {
   type Phase,
   type CaptureSettings,
 } from './capture/record'
+import { compareBoard, type BoardComparison } from './capture/compare'
 import { draw, loadReport, sameCircuit, type Report } from './circuit/report'
 import { Spare } from './circuit/spare'
 import MomentBar, { type Live } from './moment/MomentBar'
@@ -154,6 +155,9 @@ type Recorded = {
   step?: number
   /** Whether a capture has every clock. */
   exact: boolean
+  /** The samples of a capture that a simulation can be compared with. */
+  samples?: number[]
+  board?: { progress?: string; result?: BoardComparison; error?: string; stop?: AbortController }
 }
 
 const proofName = ({ at }: Check) => stem(at.path) + ':' + at.line
@@ -189,6 +193,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [pane, setPane] = useState<'comparison' | 'waves' | 'circuit'>()
   const comparing = pane === 'comparison'
   const [simulation, setSimulation] = useState<Recorded>()
+  const shownWaves = useRef(simulation)
+  shownWaves.current = simulation
   const [moment] = useState(() => new Moment())
   const [proof] = useState(() => new Proof())
   const [spare] = useState(() => new Spare())
@@ -569,6 +575,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         trigger: trigger === undefined ? trigger : time(recorder.hz, settings.every, trigger),
         step: 1e12 / (recorder.hz / settings.every),
         exact: settings.every === 1,
+        ...(settings.every === 1 && { samples }),
       })
       setPane('waves')
       setSettingUp(false)
@@ -578,6 +585,44 @@ export default function Studio({ initial }: { initial: Workspace }) {
       setCapturing({ error: (e as Error).message })
     }
   }
+  /** Look for a simulation that does what the board did. */
+  async function compareCapture() {
+    const recorder = config.capture
+    const { samples, files } = simulation ?? {}
+    if (!recorder || !samples || !files || simulation!.board?.progress) return
+    const stop = new AbortController()
+    // Another capture can take the place of this one.
+    const set = (next: Partial<Recorded>) =>
+      setSimulation((old) => (old?.samples === samples ? { ...old, ...next } : old))
+    const progress = (progress: string) => set({ board: { progress, stop } })
+    try {
+      if (desktop) await ready()
+      const sources = { ...(await verilogSources()), ...files }
+      const result = await compareBoard(
+        { ...current.current, files },
+        sources,
+        samples,
+        progress,
+        stop.signal,
+      )
+      if (shownWaves.current?.samples !== samples) return
+      const next = {
+        waves: parse(new TextEncoder().encode(result.waves)),
+        files,
+        step: 1e12 / recorder.hz,
+        exact: true,
+        samples,
+        trigger: simulation!.trigger,
+        board: { result },
+      }
+      present({ ...next, ...difference(result, recorder.hz) }, sources)
+    } catch (e) {
+      set({ board: stop.signal.aborted ? undefined : { error: (e as Error).message } })
+    }
+  }
+  /** Where a comparison found the board and the simulation to part. */
+  const difference = ({ signals: [signal], same }: BoardComparison, hz: number) =>
+    signal && { trigger: time(hz, 1, same), signal: signal.name.replace(/\[.*/, '') }
   function closeSetup() {
     setStarter(undefined)
     setSettingUp(false)
@@ -2224,7 +2269,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         {simulation && pane === 'waves' && (
           <Suspense fallback={<p className="p-6">Opening waves…</p>}>
             <Waves
-              key={wavesName}
+              key={wavesName + (simulation.board?.result ? ' compared' : '')}
               moment={moment}
               waves={simulation.waves}
               bench={wavesName}
@@ -2241,6 +2286,19 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   : sameCircuit(simulation.files, ws.files)
                     ? ''
                     : 'The circuit changed since.'
+              }
+              board={
+                simulation.samples && config.capture
+                  ? {
+                      ...simulation.board,
+                      compare: () => void compareCapture(),
+                      cancel: () => simulation.board?.stop?.abort(canceled('Comparison')),
+                      show: () => {
+                        const at = difference(simulation.board!.result!, config.capture!.hz)
+                        if (at) moment.set({ time: at.trigger, signal: at.signal, playing: false })
+                      },
+                    }
+                  : undefined
               }
               save={() =>
                 download(

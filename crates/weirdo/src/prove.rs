@@ -13,7 +13,7 @@ use weirdo_core::fabric::prove::{Output, Prover, Run};
 /// Where the signals of a failure go in the project.
 const OUTPUT: &str = "target/weirdo/prove";
 
-fn execute(tools: &Tools, work: &Path, run: &Run) -> Result<Output> {
+pub fn execute(tools: &Tools, work: &Path, run: &Run) -> Result<Output> {
     for (name, text) in &run.files {
         fs::write(work.join(name), text)?;
     }

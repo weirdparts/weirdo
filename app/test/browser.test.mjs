@@ -2206,6 +2206,26 @@ test('signals captured on the board open as waves', async (t) => {
   await button(p, 'Serial').click()
   assert.match(await p.locator('.device-panel pre').innerText(), /^(running\n?)+$/)
 
+  // No start of the counter explains when `out` changed.
+  await p.locator('.tabs').getByRole('button', { name: 'Captured waves' }).click()
+  await button(p, 'Compare').click()
+  const compared = p.getByRole('status', { name: 'Comparison' })
+  const differs = 'Differs after 256 clocks: part.out is 1 on the board and 0 in the simulation'
+  await compared.getByRole('button', { name: differs }).waitFor({ timeout: 120000 })
+  assert.match(await p.locator('.waves-tools').innerText(), /12\.8 µs/)
+  assert.equal(await value('board.out'), '1')
+  assert.equal(await value('part.out'), '0')
+  assert.match(await value('part.count'), /dc$/)
+  // One that keeps counting does.
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await capture.getByLabel('Start').selectOption({ label: 'right away' })
+  const { probes } = board
+  board.probes = (clock) => (clock + 40) & 255
+  await button(p, 'Capture').click()
+  await button(p, 'Compare').click()
+  await compared.getByText('Same as the simulation for all 512 clocks').waitFor({ timeout: 120000 })
+  board.probes = probes
+
   // Stop a capture whose trigger never comes.
   await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
   await capture.getByLabel('Start').selectOption({ label: 'when count[7:0]' })

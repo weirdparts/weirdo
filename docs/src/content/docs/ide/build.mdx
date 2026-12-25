@@ -198,6 +198,25 @@ Changes between two samples don't show. To read a UART at 115,200 baud with
 [Verilog guide](/hal/verilog/#capture-signals-on-the-board) lists what your
 circuit needs.
 
+### Compare the board with a simulation
+
+Select **Compare** above a capture to find out if the circuit did what your
+Verilog says. Weirdo simulates the same clocks and tells you one of these:
+
+- **Same as the simulation for all 512 clocks.**
+- **Differs after 300 clocks**, with the signal and its value on the board and in
+  the simulation. Select the message to go there.
+
+The viewer then shows every register, not only the ones you captured. Your
+captured signals are in the `board` group, next to the simulated ones.
+
+A capture starts in the middle of a run and doesn't hold every input. Weirdo
+looks for start values and inputs that fit what the board did. If there are none,
+the board did something your Verilog can't do. Common causes are a signal that
+crosses clocks, a clock that's too fast and an input that changes right at a clock
+edge. Weirdo lists the inputs it had to work out under **Not captured**. Capture
+those too for a stricter check.
+
 ## Upload
 
 You need a USB-C cable that carries data. Some only charge. In the browser, use

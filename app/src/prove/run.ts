@@ -27,8 +27,8 @@ export type Listener = {
   check: (check: Check) => void
 }
 
-/** Yosys in a worker. It is stopped when a proof takes too long. */
-class Yosys {
+/** Yosys in a worker. It is stopped when a script takes too long. */
+export class Yosys {
   private worker?: Worker
   /** What the scripts left, for the next one. */
   private files: Tree = {}

@@ -4,6 +4,7 @@ use weird_board_config::fabric::{Bundle, Design, EnableMode, ExternalClock, Fabr
 
 pub mod blocks;
 pub mod chip;
+pub mod compare;
 pub mod crossing;
 pub mod prove;
 pub mod report;

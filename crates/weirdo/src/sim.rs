@@ -22,13 +22,13 @@ const ROOM: usize = 1 << 30;
 /// Where a simulation's files go in the project.
 const OUTPUT: &str = "target/weirdo/sim";
 
-struct Simulator {
+pub struct Simulator {
     engine: Engine,
     tools: BTreeMap<String, Module>,
 }
 
 impl Simulator {
-    fn load() -> Result<Self> {
+    pub fn load() -> Result<Self> {
         let mut bytes = Vec::new();
         flate2::read::GzDecoder::new(PACK).read_to_end(&mut bytes)?;
         let head = bytes
@@ -235,7 +235,7 @@ fn message(line: &str, files: &Files) -> String {
     format!("{at}: error: syntax error{hint}")
 }
 
-/// Run one testbench. Returns whether it passed.
+/// Run one testbench and write its files. Returns whether it passed.
 fn simulate(
     tools: &Simulator,
     root: &Path,
@@ -243,6 +243,31 @@ fn simulate(
     bench: &str,
     waves: bool,
 ) -> Result<bool> {
+    // The reader may have closed the pipe.
+    let mut print = |line: &str| drop(writeln!(std::io::stdout(), "{line}"));
+    let (passed, files) = run_bench(tools, root, project, bench, waves, &mut print)?;
+    let output = root.join(OUTPUT);
+    for (path, bytes) in &files {
+        let path = output.join(path);
+        fs::create_dir_all(path.parent().unwrap())?;
+        fs::write(&path, bytes).with_context(|| format!("writing {}", path.display()))?;
+        eprintln!(
+            "Wrote {}",
+            path.strip_prefix(root).unwrap_or(&path).display()
+        );
+    }
+    Ok(passed)
+}
+
+/// Run one testbench. Returns whether it passed, and the files it wrote.
+pub fn run_bench(
+    tools: &Simulator,
+    root: &Path,
+    project: &Files,
+    bench: &str,
+    waves: bool,
+    output: &mut dyn FnMut(&str),
+) -> Result<(bool, Files)> {
     let read = |path: &str| fs::read_to_string(root.join(path)).ok();
     let verilog = verilog(project);
     let mut sources = Sources::new(verilog, &read);
@@ -254,7 +279,7 @@ fn simulate(
     for path in &order {
         let text = texts.get_mut(path).context("missing file")?;
         for (line, problem) in assertions(path, text, Assertions::Simulate) {
-            println!("{path}:{}: warning: {problem}", line + 1);
+            output(&format!("{path}:{}: warning: {problem}", line + 1));
         }
     }
     let mut files = project.clone();
@@ -338,8 +363,7 @@ fn simulate(
         }
         let line = message(line, &before);
         failed |= place(&line).is_some_and(|(_, rest)| rest.starts_with("error: "));
-        // The reader may have closed the pipe.
-        let _ = writeln!(std::io::stdout(), "{line}");
+        output(&line);
     };
     for args in [
         &[
@@ -365,20 +389,8 @@ fn simulate(
             }
         }
     }
-    let output = root.join(OUTPUT);
-    for (path, bytes) in &files {
-        if path.starts_with(".icarus/") || before.get(path) == Some(bytes) {
-            continue;
-        }
-        let path = output.join(path);
-        fs::create_dir_all(path.parent().unwrap())?;
-        fs::write(&path, bytes).with_context(|| format!("writing {}", path.display()))?;
-        eprintln!(
-            "Wrote {}",
-            path.strip_prefix(root).unwrap_or(&path).display()
-        );
-    }
-    Ok(!failed)
+    files.retain(|path, bytes| !path.starts_with(".icarus/") && before.get(path) != Some(bytes));
+    Ok((!failed, files))
 }
 
 /// The modules of the chip's library that the code uses.

@@ -1,4 +1,5 @@
 mod backends;
+mod compare;
 mod deploy;
 mod device_lock;
 mod flash;
@@ -457,6 +458,15 @@ fn run() -> Result<()> {
                 false,
             )?;
             prove::run(&project.root, &tools, file.as_deref(), *clocks, *json)?;
+        }
+        Command::Compare { recording, json } => {
+            let tools = toolchain::Tools::ensure(
+                &project.root,
+                &project.config.toolchain,
+                project.config.framework,
+                false,
+            )?;
+            compare::run(&project.root, &tools, &project.resolved, recording, *json)?;
         }
         Command::Circuit { json } => {
             let tools = toolchain::Tools::ensure(
@@ -1029,6 +1039,7 @@ fn ag32_command(cli: &Cli, project: &Project) -> Result<bool> {
         Command::Build { .. }
         | Command::Circuit { .. }
         | Command::Prove { .. }
+        | Command::Compare { .. }
         | Command::Board { .. }
         | Command::Ports
         | Command::Bootloader { .. }

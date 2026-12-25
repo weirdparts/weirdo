@@ -5,6 +5,7 @@ mod config;
 mod packages;
 use crate::fabric::{
     blocks,
+    compare::Comparer,
     prove::{CLOCKS, Output, Prover},
 };
 use crate::{BoardCommand, Cli, Command, PiocCommand, init::Runtime, pioc};
@@ -28,6 +29,16 @@ struct Prove {
     output: Output,
 }
 
+/// Compare a recording of `samples`, or go on from `state`.
+#[derive(Deserialize)]
+struct Compare {
+    #[serde(default)]
+    samples: Vec<u32>,
+    state: Option<Comparer>,
+    #[serde(default)]
+    output: Output,
+}
+
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Request {
@@ -45,6 +56,7 @@ struct Request {
     /// Verilog files to simulate, whose assertions Icarus does not know.
     assertions: BTreeMap<String, String>,
     prove: Option<Prove>,
+    compare: Option<Compare>,
     explain: String,
     report: Option<circuit::Results>,
     erase_response: Option<Vec<u8>>,
@@ -161,6 +173,19 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
         };
         let step = prover.step(prove.output)?;
         return Ok(json!({"state":prover,"step":step}));
+    }
+    if let Some(compare) = req.compare.take() {
+        let mut comparer = match compare.state {
+            Some(state) => state,
+            None => {
+                let (resolved, _) = config::resolve(&req)?;
+                let fabric = resolved.fabric.context("The project has no circuit.")?;
+                let design = weird_board_config::fabric::design(&fabric)?;
+                Comparer::new(&fabric, &design, compare.samples)?
+            }
+        };
+        let step = comparer.step(compare.output)?;
+        return Ok(json!({"state":comparer,"step":step}));
     }
     if req.inspect {
         return config::inspect(&req);

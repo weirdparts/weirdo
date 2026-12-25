@@ -5,11 +5,13 @@ import {
   ChevronsLeft,
   ChevronsRight,
   Download,
+  GitCompareArrows,
   Maximize2,
   ScanText,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
+import type { BoardComparison } from '../capture/compare'
 import { useColorMode } from '../ColorMode'
 import { useMoment, type Moment } from '../moment/store'
 import {
@@ -57,6 +59,7 @@ export default function WaveView({
   bench,
   trigger,
   stale,
+  board,
   save,
 }: {
   /** Holds the cursor and the selected signal, which the code and schematic share. */
@@ -67,6 +70,16 @@ export default function WaveView({
   trigger?: number
   /** Why the waves are out of date. */
   stale?: string
+  /** For a capture, to see whether a simulation does the same. */
+  board?: {
+    compare: () => void
+    cancel: () => void
+    progress?: string
+    result?: BoardComparison
+    /** Open the moment where they differ. */
+    show: () => void
+    error?: string
+  }
   save: () => void
 }) {
   const key = 'weirdo:waves:' + bench
@@ -377,10 +390,50 @@ export default function WaveView({
             ` · Δ ${formatTime(span, waves.unit)} · ${(1e9 / (span * waves.unit)).toLocaleString('en-US', { maximumSignificantDigits: 4 })} MHz`}
         </span>
         {stale && <span className="stale">{stale}</span>}
+        {board && !board.result && !board.progress && !stale && (
+          <button
+            className="waves-decode"
+            title="See whether your Verilog does the same in a simulation"
+            onClick={board.compare}
+          >
+            <GitCompareArrows size={15} /> Compare
+          </button>
+        )}
         <button className="ml-auto" title="Download the waves as VCD" onClick={save}>
           <Download size={15} />
         </button>
       </div>
+      {board && (board.progress || board.result || board.error) && (
+        <div className="waves-board" role="status" aria-label="Comparison">
+          {board.progress ? (
+            <>
+              <span>{board.progress}…</span>
+              <button onClick={board.cancel}>Cancel</button>
+            </>
+          ) : board.result ? (
+            <>
+              {board.result.signals.length ? (
+                <button
+                  className={board.result.outcome}
+                  title="Go to the difference"
+                  onClick={board.show}
+                >
+                  {board.result.text}
+                </button>
+              ) : (
+                <span className={board.result.outcome}>{board.result.text}</span>
+              )}
+              {board.result.unknown.length > 0 && (
+                <small title="Weirdo looked for values that fit. Capture them too for a stricter check.">
+                  Not captured: {board.result.unknown.join(', ')}
+                </small>
+              )}
+            </>
+          ) : (
+            <span className="bad">{board.error}</span>
+          )}
+        </div>
+      )}
       <div className="waves-body">
         <div
           ref={pane}
