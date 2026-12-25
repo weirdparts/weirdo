@@ -21,13 +21,19 @@ jobs:
       - run: python3 scripts/ci-build-tools.py
       - name: Check features, cross-builds, docs, and Embassy host example
         run: sh scripts/check.sh
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.15.1
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
       - name: Compare the browser CLI with the native executable
         working-directory: app
         run: |
           rustup target add wasm32-unknown-unknown
+          pnpm install --frozen-lockfile
           node build-cli.mjs
           node --test test/cli.test.mjs
 
