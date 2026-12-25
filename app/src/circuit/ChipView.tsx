@@ -8,13 +8,12 @@ import { bits, changeAt } from '../simulation/vcd'
 import { usePreference } from '../usePreference'
 import {
   columns,
-  isLogic,
-  memory,
+  padsAt,
   partsOf,
   recorded,
-  routeTo,
   rows,
   slowest,
+  tileAt,
   type Chip,
   type ChipCell,
 } from './chip'
@@ -34,22 +33,40 @@ const left = (x: number) => x * tile
 const top = (y: number) => (rows - 1 - y) * tile
 const middle = (x: number, y: number): Point => [left(x) + tile / 2, top(y) + tile / 2]
 
-/** A place for each cell: 16 slices to a tile, and pins and connections next to each other. */
+/** Where a pad is, at the edge of the chip. */
+function padSpot(x: number, y: number, index: number): Spot {
+  const count = padsAt(x, y)
+  const step = tile / count
+  const along = step * (index + 0.5) - 3.25
+  const far = tile - 14
+  return x === 0 || x === columns - 1
+    ? { x: left(x) + (x ? far : 7.5), y: top(y) + along, size: 6.5 }
+    : { x: left(x) + along, y: top(y) + (y ? 7.5 : far), size: 6.5 }
+}
+
+/**
+ * A place for each cell. The slices of a tile and the pads are in their order on
+ * the chip. The connections of the processor share a tile's place.
+ */
 function arrange(cells: ChipCell[]): Spot[] {
-  const taken = new Map<string, number>()
-  return cells.map(({ x, y, z, kind }) => {
-    if (kind === 'memory') return { x: left(x) + 5, y: top(y) + 5, size: tile - 10 }
-    let index = z
-    if (kind !== 'logic' || !isLogic(x, y)) {
-      const key = x + ',' + y
-      index = taken.get(key) ?? 0
-      taken.set(key, index + 1)
+  const pad = ({ x, y, z, kind }: ChipCell) => kind === 'pin' && z % 100 < padsAt(x, y)
+  const others = new Map<string, ChipCell[]>()
+  for (const cell of cells)
+    if (cell.kind !== 'memory' && cell.kind !== 'logic' && !pad(cell)) {
+      const key = cell.x + ',' + cell.y
+      others.set(key, [...(others.get(key) ?? []), cell])
     }
-    const step = 10.5
-    const row = Math.floor(index / 4) % 4
+  return cells.map((cell) => {
+    const { x, y, z, kind } = cell
+    if (kind === 'memory') return { x: left(x) + 5, y: top(y) + 5, size: tile - 10 }
+    if (pad(cell)) return padSpot(x, y, z % 100)
+    const own = kind === 'logic' ? undefined : others.get(x + ',' + y)!
+    const index = own ? own.indexOf(cell) : z
+    const side = Math.max(4, Math.ceil(Math.sqrt(own?.length ?? 16)))
+    const step = 42 / side
     return {
-      x: left(x) + 3.75 + (index % 4) * step,
-      y: top(y) + tile - 3.75 - (row + 1) * step,
+      x: left(x) + 3.75 + (index % side) * step,
+      y: top(y) + tile - 3.75 - (Math.floor(index / side) + 1) * step,
       size: step - 2,
     }
   })
@@ -127,11 +144,13 @@ export default function ChipView({
 
   const fitted = useRef('')
   useEffect(() => {
+    // The canvas can close before this stops watching it.
+    const own = canvas.current!
     const watch = new ResizeObserver(() => {
-      const { clientWidth, clientHeight } = canvas.current!
+      const { clientWidth, clientHeight } = own
       setRoom({ width: clientWidth, height: clientHeight })
     })
-    watch.observe(canvas.current!)
+    watch.observe(own)
     return () => watch.disconnect()
   }, [])
   useEffect(() => {
@@ -166,7 +185,7 @@ export default function ChipView({
     draw.strokeStyle = color.strong
     draw.fill()
     draw.stroke()
-    box(8, 8, 13 * tile + 36, 9 * tile - 14, 10)
+    box(2, 2, 14 * tile - 4, 9 * tile - 4, 8)
     draw.fillStyle = color.soft
     draw.strokeStyle = color.line
     draw.fill()
@@ -174,21 +193,27 @@ export default function ChipView({
     draw.fillStyle = color.muted
     draw.font = '500 15px Rubik, sans-serif'
     draw.fillText('RISC-V processor', 26, 34)
-    for (let x = 0; x < columns; x++)
-      for (let y = 0; y < rows; y++) {
-        if (!isLogic(x, y) && !(x === memory && y >= 1 && y <= 4)) continue
-        box(left(x) + 2, top(y) + 2, tile - 4, tile - 4, 5)
-        draw.fillStyle = color.surface
-        draw.strokeStyle = color.line
-        draw.fill()
-        draw.stroke()
-      }
     draw.font = '9px "Sometype Mono", monospace'
     draw.textAlign = 'center'
-    for (let y = 1; y <= 4; y++) {
-      const [x, at] = middle(memory, y)
-      draw.fillText('RAM', x, at)
-    }
+    for (let x = 0; x < columns; x++)
+      for (let y = 0; y < rows; y++) {
+        const kind = tileAt(x, y)
+        if (!kind) continue
+        draw.strokeStyle = color.line
+        for (let i = 0; i < padsAt(x, y); i++) {
+          const pad = padSpot(x, y, i)
+          box(pad.x, pad.y, pad.size, pad.size, 1.5)
+          draw.stroke()
+        }
+        if (kind === 'pins') continue
+        box(left(x) + 2, top(y) + 2, tile - 4, tile - 4, 5)
+        draw.fillStyle = kind === 'logic' || kind === 'RAM' ? color.surface : color.soft
+        draw.fill()
+        draw.stroke()
+        if (kind !== kind.toUpperCase()) continue
+        draw.fillStyle = color.muted
+        draw.fillText(kind, ...middle(x, y))
+      }
 
     const wire = (index: number, branch?: number) => {
       const { from, to, route } = wires[index]
@@ -199,7 +224,7 @@ export default function ChipView({
       }
       const start = cells[from]
       const ends = branch === undefined ? to : [to[branch]]
-      const steps = branch === undefined ? route : routeTo(route, start, cells[to[branch].cell])
+      const steps = branch === undefined ? route : to[branch].route.map((step) => route[step])
       draw.beginPath()
       draw.moveTo(...center(from))
       if (steps.length) draw.lineTo(...lane(start.x, start.y))
@@ -293,13 +318,21 @@ export default function ChipView({
       box(x - 2, y - 2, size + 4, size + 4, 4)
       draw.stroke()
     }
-    draw.font = '10px "Sometype Mono", monospace'
+    draw.font = '9px "Sometype Mono", monospace'
     draw.fillStyle = color.ink
-    draw.textAlign = 'left'
     if (view.scale > 0.5)
-      cells.forEach(({ kind, signal }, i) => {
-        if (kind === 'pin' && signal?.includes(' '))
-          draw.fillText(signal.split(' ')[0], spots[i].x, spots[i].y - 7)
+      cells.forEach(({ kind, signal, x, y }, i) => {
+        if (kind !== 'pin' || !signal?.includes(' ')) return
+        const side = x === 0 || x === columns - 1
+        const before = side ? x > 0 : y === 0
+        const half = spots[i].size / 2
+        draw.save()
+        draw.translate(spots[i].x + half, spots[i].y + half)
+        if (!side) draw.rotate(Math.PI / 2)
+        draw.textAlign = before ? 'right' : 'left'
+        draw.textBaseline = 'middle'
+        draw.fillText(signal.split(' ')[0], before ? -half - 3 : half + 3, 0)
+        draw.restore()
       })
   }, [view, room, theme, mode, chip, shown, values, playing, slow])
 
@@ -335,7 +368,7 @@ export default function ChipView({
       ? own.register
         ? 'Register'
         : 'Logic'
-      : { pin: 'Pin', memory: 'Memory', processor: 'Processor' }[own.kind]
+      : { pin: 'Pin', memory: 'Memory', processor: 'Processor', clock: 'Clock' }[own.kind]
   const modes: [Mode, string][] = [
     ['parts', 'Parts'],
     ['time', 'Time'],

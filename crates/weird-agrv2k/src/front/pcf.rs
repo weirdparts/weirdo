@@ -2,6 +2,8 @@
 //! pre-placement PCF refusals `cli.py` applies to the synthesized netlist.
 
 use super::Report;
+#[cfg(not(feature = "ordered"))]
+use super::ShiftRemove as _;
 use super::pyjson::{self, Row, conn, direction, is_int, py_str, read_csv, s};
 use anyhow::{Result, anyhow, bail};
 use indexmap::IndexMap;

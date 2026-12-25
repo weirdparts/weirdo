@@ -26,6 +26,18 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+/// Maps without the `ordered` feature are sorted, and only have `remove`.
+#[cfg(not(feature = "ordered"))]
+trait ShiftRemove {
+    fn shift_remove(&mut self, key: &str) -> Option<Value>;
+}
+#[cfg(not(feature = "ordered"))]
+impl ShiftRemove for serde_json::Map<String, Value> {
+    fn shift_remove(&mut self, key: &str) -> Option<Value> {
+        self.remove(key)
+    }
+}
+
 /// What one Python step would have printed and whether it rewrote its file.
 #[derive(Clone, Debug, Default)]
 pub struct Report {

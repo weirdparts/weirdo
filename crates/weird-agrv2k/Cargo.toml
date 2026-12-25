@@ -13,10 +13,14 @@ indexmap = "2"
 libm = "0.2"
 regex = "1.12"
 rustc-hash = "2"
-serde_json = { version = "1.0", features = ["preserve_order"] }
+serde_json = "1.0"
 sha2 = "0.11"
 
 [features]
+default = ["ordered"]
+# Write JSON in the order that the reference engine does. It would change what
+# every other crate in the build writes, so `weirdo` leaves it out.
+ordered = ["serde_json/preserve_order"]
 # Link Yosys in (built by toolchains/yosys/build.sh; set WEIRD_AGRV2K_YOSYS to
 # its output). Without it, synthesis runs the `yosys` on PATH.
 yosys = []

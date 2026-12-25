@@ -19,6 +19,8 @@ export type Pin = {
   x: number
   y: number
   label?: string
+  /** Active when it is 0. */
+  low?: boolean
 }
 export type Part = {
   id: string
@@ -28,6 +30,8 @@ export type Part = {
   title: string
   inverted?: boolean
   output?: boolean
+  /** The edge that a register waits for. A latch has none. */
+  edge?: 'rising' | 'falling'
   width: number
   height: number
   at: Place | null
@@ -52,10 +56,10 @@ export type Graph = { parts: Part[]; wires: Wire[] }
 
 const gates: Record<string, [Shape, string, boolean?]> = {
   $and: ['and', 'And'],
-  $logic_and: ['and', 'And'],
+  $logic_and: ['and', 'Both have a bit set'],
   $reduce_and: ['and', 'And of all bits'],
   $or: ['or', 'Or'],
-  $logic_or: ['or', 'Or'],
+  $logic_or: ['or', 'Either has a bit set'],
   $reduce_or: ['or', 'Or of all bits'],
   $reduce_bool: ['or', 'Any bit set'],
   $xor: ['xor', 'Exclusive or'],
@@ -141,7 +145,18 @@ export function graph(module: Module, modules: Module[]): Graph {
       for (const port of cell.ports)
         if (/CLK$/.test(port.name))
           for (const bit of port.bits) if (typeof bit === 'number') clocks.add(bit)
-  const clocked = (bits: Bit[]) => bits.length > 0 && bits.every((bit) => clocks.has(bit))
+  // One that is also a signal, such as an input of a gate, is drawn as one.
+  const isClock = ({ type }: Cell, port: Port) => /CLK$/.test(port.name) && builtin(type)
+  const plain = new Set<Bit>()
+  for (const cell of module.cells)
+    if (builtin(cell.type))
+      for (const port of cell.ports)
+        if (port.direction !== 'output' && !isClock(cell, port))
+          for (const bit of port.bits) plain.add(bit)
+  for (const port of module.ports)
+    if (port.direction !== 'input') for (const bit of port.bits) plain.add(bit)
+  const clocked = (bits: Bit[]) =>
+    bits.length > 0 && bits.every((bit) => clocks.has(bit) && !plain.has(bit))
 
   function add(
     part: Omit<Part, 'pins'>,
@@ -229,26 +244,28 @@ export function graph(module: Module, modules: Module[]): Graph {
     }
     if (registers.test(type)) {
       const label = name(bits('Q')) ?? ''
-      const clock = bits(type.startsWith('$dlatch') ? 'EN' : 'CLK')
-      const inputs = cell.ports.filter(
-        (p) => p.direction === 'input' && p.name !== 'CLK' && p.bits !== clock,
-      )
+      const latch = type.startsWith('$dlatch')
+      const inputs = cell.ports.filter((p) => p.direction === 'input' && p.name !== 'CLK')
+      const low = (port: string) => cell.parameters?.[port + '_POLARITY'] === false
+      const edge = latch ? undefined : low('CLK') ? 'falling' : 'rising'
       inputs.sort((a, b) => +(b.name === 'D') - +(a.name === 'D'))
       const width = Math.max(64, text(label) + 28)
       const height = 26 + inputs.length * 18
-      const by = name(clock)
+      const by = name(bits('CLK'))
       const size = bits('Q').length
       const title =
-        (type.startsWith('$dlatch') ? 'Latch' : 'Register') +
+        (latch ? 'Latch' : 'Register') +
         (size > 1 ? `, ${size} bits` : '') +
-        (by && by !== 'clk' ? ', clocked by ' + by : '')
+        (by && by !== 'clk' ? ', clocked by ' + by : '') +
+        (edge === 'falling' ? ', on the falling edge' : '')
       const holds = bits('Q')
-      add({ id, shape: 'register', label, title, width, height, at, cell, holds }, [
+      add({ id, shape: 'register', label, title, width, height, at, cell, holds, edge }, [
         ...inputs.map((port, i) => ({
           side: 'left' as const,
           x: 0,
           y: 28 + i * 18,
           label: port.name === 'D' ? '' : port.name.toLowerCase(),
+          low: low(port.name),
           bits: port.bits,
         })),
         { side: 'right', x: width, y: 28, bits: bits('Q'), named: true },
@@ -259,7 +276,12 @@ export function graph(module: Module, modules: Module[]): Graph {
     const inside = modules.find((m) => m.id === type)
     const kind = memory ? 'memory' : (inside?.name ?? type)
     const shown = cell.ports.filter(
-      (p) => p.bits.length && !clocked(p.bits) && (!memory || /ADDR|DATA|WR_EN/.test(p.name)),
+      (p) =>
+        p.bits.length &&
+        !clocked(p.bits) &&
+        (!memory ||
+          /ADDR|DATA|WR_EN/.test(p.name) ||
+          (/EN$|RST$/.test(p.name) && p.bits.some((bit) => typeof bit === 'number'))),
     )
     const direction = (p: Port) =>
       p.direction ?? inside?.ports.find((other) => other.name === p.name)?.direction

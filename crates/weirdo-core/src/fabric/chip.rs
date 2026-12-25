@@ -23,6 +23,8 @@ pub enum Kind {
     Memory,
     Pin,
     Processor,
+    /// What puts a pin's clock on the clock wires.
+    Clock,
 }
 
 /// One used place: a slice, memory block, pin or processor connection.
@@ -58,6 +60,8 @@ pub struct Branch {
     pub cell: usize,
     pub ns: f64,
     pub slack: Option<f64>,
+    /// Its own steps, as indices in the wire's route.
+    pub route: Vec<u64>,
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -142,9 +146,10 @@ pub fn chip(
         .iter()
         .map(|cell| {
             let kind = match cell[1].as_str().unwrap_or_default() {
+                kind if kind.starts_with("AG32_PIN_CLKBUF") => Kind::Clock,
                 "ALTA_BRAM9K" => Kind::Memory,
                 "GENERIC_IOB" | "IB" | "OB" | "IOB" => Kind::Pin,
-                "GENERIC_SLICE" => Kind::Logic,
+                "GENERIC_SLICE" | "AGRV2K_DUAL_LUT_CONST" => Kind::Logic,
                 _ => Kind::Processor,
             };
             let name = cell[0].as_str().unwrap_or_default();
@@ -152,7 +157,7 @@ pub fn chip(
             let port = port.strip_suffix("[0]").unwrap_or(port);
             let pin = pins
                 .iter()
-                .find(|pin| kind == Kind::Pin && port == pin.signal.replacen('.', "_", 1));
+                .find(|pin| kind == Kind::Pin && port == pin.port);
             Cell {
                 x: cell[2].as_i64().unwrap_or(0),
                 y: cell[3].as_i64().unwrap_or(0),
@@ -185,6 +190,12 @@ pub fn chip(
                     cell: branch[0].as_u64()? as usize,
                     ns: branch[1].as_f64()?,
                     slack: branch[2].as_f64(),
+                    route: branch[3]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(Value::as_u64)
+                        .collect(),
                 })
             })
             .collect();

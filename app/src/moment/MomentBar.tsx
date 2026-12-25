@@ -58,11 +58,13 @@ export default function MomentBar({
   const signal = signalAt(run, path)
 
   useEffect(() => {
+    // The canvas can close before this stops watching it.
+    const own = canvas.current!
     const watch = new ResizeObserver(() => {
-      const { clientWidth, clientHeight } = canvas.current!
+      const { clientWidth, clientHeight } = own
       setSize({ width: clientWidth, height: clientHeight })
     })
-    watch.observe(canvas.current!)
+    watch.observe(own)
     return () => watch.disconnect()
   }, [])
   useEffect(() => {

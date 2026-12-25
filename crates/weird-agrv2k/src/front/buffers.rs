@@ -2,6 +2,8 @@
 //! and `fanout_split.py`.
 
 use super::Report;
+#[cfg(not(feature = "ordered"))]
+use super::ShiftRemove as _;
 use super::pcf::py_repr;
 use super::pyjson::{self, K4, conn, direction};
 use anyhow::{Result, anyhow, bail};

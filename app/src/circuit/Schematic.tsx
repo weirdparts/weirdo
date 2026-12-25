@@ -123,7 +123,9 @@ const Symbol = memo(function Symbol({ part }: { part: Part }) {
       <text className="name" x={w / 2} y={13} textAnchor="middle">
         {label}
       </text>
-      {shape === 'register' && <path className="clock" d={`M0 ${h - 13}l7 5l-7 5`} />}
+      {part.edge && <path className="clock" d={`M0 ${h - 13}l7 5l-7 5`} />}
+      {part.edge === 'falling' && <circle cx={-3.5} cy={h - 8} r={3.5} />}
+      {pins.map((pin) => pin.low && <circle key={pin.id} cx={-3.5} cy={pin.y} r={3.5} />)}
       {pins.map(
         (pin) =>
           pin.label && (

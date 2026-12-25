@@ -2,6 +2,8 @@
 //! and nextpnr: top presentation, async-clear and BRAM surfaces, direct-D
 //! admission, `--pin`, the GPIO4 request corridor and the placer choice.
 
+#[cfg(not(feature = "ordered"))]
+use super::ShiftRemove as _;
 use super::pyjson::{self, conn, is_int, py_str};
 use super::qin::{REPLICATION_EXEMPT_WIDTH, bram_width_code, narrow_write_spec};
 use anyhow::{Result, anyhow, bail};

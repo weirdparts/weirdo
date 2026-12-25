@@ -1,6 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { partsOf, recorded, routeTo, slowest, split } from '../src/circuit/chip.ts'
+import { readFile } from 'node:fs/promises'
+import {
+  columns,
+  padsAt,
+  partsOf,
+  recorded,
+  rows,
+  slowest,
+  split,
+  tileAt,
+} from '../src/circuit/chip.ts'
 import { constant, graph } from '../src/circuit/graph.ts'
 import { lineSpare, Spare, spareText } from '../src/circuit/spare.ts'
 
@@ -69,6 +79,60 @@ test('a module becomes gates, registers and named wires without its clock', () =
   for (const { from, to } of wires) assert.ok(pins.has(from) && pins.has(to))
 })
 
+test('registers show what is active low, and clocks that are also signals are drawn', () => {
+  const top = module('top', {
+    ports: [port('clk', 'input', [1]), port('slow', 'output', [4])],
+    nets: [{ name: 'clk', bits: [1], at: null }],
+    cells: [
+      {
+        name: '$dff',
+        type: '$adff',
+        at: null,
+        parameters: { CLK_POLARITY: false, ARST_POLARITY: false },
+        ports: [
+          port('CLK', 'input', [1]),
+          port('ARST', 'input', [2]),
+          port('D', 'input', [3]),
+          port('Q', 'output', [4]),
+        ],
+      },
+      {
+        name: '$latch',
+        type: '$dlatch',
+        at: null,
+        parameters: { EN_POLARITY: true },
+        ports: [port('EN', 'input', [1]), port('D', 'input', [4]), port('Q', 'output', [5])],
+      },
+      {
+        name: '$next',
+        type: '$dff',
+        at: null,
+        parameters: { CLK_POLARITY: true },
+        ports: [port('CLK', 'input', [4]), port('D', 'input', [5]), port('Q', 'output', [3])],
+      },
+    ],
+  })
+  const { parts, wires } = graph(top, [top])
+  const [falling, latch, rising] = parts.filter((part) => part.shape === 'register')
+  assert.equal(falling.edge, 'falling')
+  assert.match(falling.title, /on the falling edge$/)
+  assert.deepEqual(
+    falling.pins.map(({ label, low }) => [label, !!low]),
+    [
+      ['', false],
+      ['arst', true],
+      [undefined, false],
+    ],
+  )
+  assert.equal(latch.edge, undefined)
+  assert.deepEqual(latch.pins[1].label, 'en')
+  assert.equal(rising.edge, 'rising')
+  const into = (id) => wires.find((wire) => wire.to === id)?.from
+  // The clock opens the latch, and the divided clock leaves the module.
+  assert.equal(into(latch.pins[1].id), 'in clk/0')
+  assert.equal(into('out slow/0'), falling.pins.at(-1).id)
+})
+
 const cell = (signal, rest) => ({ x: 1, y: 1, z: 0, kind: 'logic', signal, helps: null, ...rest })
 
 test('the parts of a circuit get colors with the largest first', () => {
@@ -77,22 +141,60 @@ test('the parts of a circuit get colors with the largest first', () => {
     cell('lamp.on'),
     cell('part.count[0]'),
     cell(null, { helps: 'part.half.count[1]' }),
+    cell(null, { helps: 'IO7 part.out' }),
     cell('bus_ready'),
     cell('IO7 part.out', { kind: 'pin' }),
   ])
   assert.deepEqual(two.parts, [
-    { name: 'part', cells: 2 },
+    { name: 'part', cells: 3 },
     { name: 'lamp', cells: 1 },
     { name: 'processor bus', cells: 1 },
   ])
-  assert.deepEqual(two.of, [1, 0, 0, 2, -1])
+  assert.deepEqual(two.of, [1, 0, 0, 0, 2, -1])
   // A circuit alone is shown by its modules, and only the largest get a color.
   const one = partsOf(['a', 'a', 'b', 'c', 'd', 'e'].map((name) => cell(`part.${name}.count`)))
   assert.deepEqual(one.of, [0, 0, 1, 2, 3, -1])
   assert.equal(one.others, 1)
 })
 
-test('the slowest path and the way to one end of a wire', () => {
+test('the chip has the tiles of the vendor data, and their pads', async () => {
+  const data = new URL('../../crates/weird-agrv2k/data/chipdb/wires.csv', import.meta.url)
+  const own = {
+    alta_pllve: 'PLL',
+    alta_adc: 'ADC',
+    alta_cmp: 'CMP',
+    alta_dac: 'DAC',
+    // Only a clock of the processor's side.
+    alta_mipi_clk: undefined,
+  }
+  const kinds = {
+    LogicTILE: 'logic',
+    BramTILE: 'RAM',
+    RogicTILE: 'wires',
+    IOTILE: 'pins',
+    UFMTILE: 'processor',
+    ClkdisTILE: 'CLK',
+  }
+  const tiles = new Map()
+  const pads = new Map()
+  for (const line of (await readFile(data, 'utf8')).trim().split(/\r?\n/).slice(1)) {
+    const [, , , tile, x, y, resource] = line.split(',')
+    const at = x + ',' + y
+    const part = resource.replace(/\d+$/, '')
+    if (part in own) tiles.set(at, own[part])
+    else if (!tiles.has(at)) tiles.set(at, kinds[tile])
+    if (part === 'alta_io') pads.set(at, (pads.get(at) ?? 0) + 1)
+  }
+  assert.equal([...tiles.values()].filter((kind) => kind === 'logic').length, 132)
+  for (let x = 0; x < columns + 2; x++)
+    for (let y = 0; y < rows + 2; y++) {
+      const at = x + ',' + y
+      assert.equal(tileAt(x, y), tiles.get(at), at)
+      assert.equal(padsAt(x, y), pads.get(at) ?? 0, at)
+    }
+})
+
+test('the slowest path', () => {
   const to = (cell, slack) => ({ cell, ns: 1, slack })
   const chip = {
     cells: [],
@@ -108,13 +210,6 @@ test('the slowest path and the way to one end of a wire', () => {
     { wire: 0, branch: 0 },
     { wire: 1, branch: 0 },
   ])
-  const route = [
-    [1, 1, 5, 1],
-    [5, 1, 5, 4],
-    [5, 1, 9, 1],
-  ]
-  assert.deepEqual(routeTo(route, { x: 1, y: 1 }, { x: 5, y: 4 }), route.slice(0, 2))
-  assert.deepEqual(routeTo(route, { x: 1, y: 1 }, { x: 7, y: 7 }), [])
 })
 
 test('a place on the chip finds its bit in the waves', () => {

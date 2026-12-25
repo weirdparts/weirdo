@@ -18,7 +18,7 @@ layout = ["dep:weird-agrv2k"]
 
 [dependencies]
 weirdo-core = { path = "../weirdo-core" }
-weird-agrv2k = { path = "../weird-agrv2k", optional = true }
+weird-agrv2k = { path = "../weird-agrv2k", default-features = false, optional = true }
 nusb = "=0.2.9"
 webpki-root-certs = "1.0.11"
 base64 = "0.23"

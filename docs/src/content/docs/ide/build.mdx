@@ -138,7 +138,9 @@ The schematic draws one module at a time, as you wrote it. After a simulation it
 also shows [the value on each wire](#step-through-a-circuit). Select a part to see
 its line. Double-click a module to look inside, and use the names at the top to
 go back. Drag to move. Hold <kbd>Ctrl</kbd> or <kbd>⌘</kbd> and scroll to zoom.
-The clock isn't drawn, because nearly every register uses it.
+A small circle on an input means that it is active when it is 0, or that the
+register waits for the falling edge of its clock. The clock's wire is only drawn
+where your circuit also uses it as a signal, because nearly every register has one.
 
 In the browser, the schematic follows your edits. Select **Refresh** to update
 speed and space, and the schematic in the desktop app. The numbers
@@ -148,8 +150,15 @@ to use, so it has no speed until you change it.
 ### See where it sits on the FPGA
 
 After a build, select **Chip** above the schematic. It draws the whole FPGA with
-your circuit on it. Each small square is a slice, which holds one LUT and one
-register. The lines are the wires as the tools routed them.
+your circuit on it. The plain tiles are logic. Each has 16 slices, and a slice
+holds one LUT and one register. Memories are marked **RAM**, and the pads of the
+pins are at the edges. The shaded tiles hold wiring and connections to the
+processor, the ADCs, the DACs, the comparators and the PLL.
+
+Every tile and pad is where it is on the chip. The slices are numbered from the
+bottom left of a tile, but their places inside it are only an arrangement. The
+lines join the tiles that each wire goes through, and don't show the exact tracks.
+Clock wires aren't drawn, because they reach every tile.
 
 - **Parts** gives each core a color. If you have only one core, each module in it
   gets one.

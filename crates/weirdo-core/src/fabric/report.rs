@@ -76,6 +76,9 @@ pub struct Pin {
     /// The core and its port, such as `edges.pulse`.
     pub signal: String,
     pub at: Option<Location>,
+    /// Its port on the generated top module.
+    #[serde(skip)]
+    pub(super) port: String,
 }
 
 #[derive(Serialize, Debug)]
@@ -104,6 +107,39 @@ pub struct Path {
     pub to_at: Option<Location>,
     #[serde(skip)]
     sink: String,
+    #[serde(skip)]
+    clock: String,
+}
+
+impl Path {
+    /// The engine counts the time beyond one processor clock, which a slower
+    /// clock or a multicycle path has, as a negative setup time. This puts the
+    /// register's own setup time back, from the speed that the clock can reach.
+    fn count_setup(&mut self, clocks: &[Clock]) {
+        let Some(clock) = clocks.iter().find(|clock| clock.name == self.clock) else {
+            return;
+        };
+        let Some(setup) = self.steps.last_mut().filter(|step| step.ns < -1.0) else {
+            return;
+        };
+        let before = self.ns - setup.ns;
+        let period = 1000.0 / clock.mhz;
+        let own = (before / period).ceil() * period - before;
+        // Another path can be the one that limits the clock.
+        let own = if own < 3.0 { own } else { 0.0 };
+        self.logic += own - setup.ns;
+        self.ns = before + own;
+        setup.ns = own;
+    }
+}
+
+/// A clock's name in the project's terms.
+fn clock_name(name: &str) -> String {
+    if name.ends_with("(processor lanes)") {
+        "processor bus".to_owned()
+    } else {
+        name.rsplit('.').next().unwrap_or(name).to_owned()
+    }
 }
 
 /// Neighbouring parts of the path that come from one line.
@@ -273,8 +309,10 @@ fn pins(fabric: &Fabric, design: &Design, netlist: &Value) -> Vec<Pin> {
             .chain(&settings.outputs)
             .chain(&settings.inouts)
         {
-            let direction = &top["ports"][format!("{core}_{port}")]["direction"];
+            let own = format!("{core}_{port}");
+            let direction = &top["ports"][&own]["direction"];
             pins.push(Pin {
+                port: own,
                 pin: pin.clone(),
                 direction: direction.as_str().unwrap_or("inout").to_owned(),
                 signal: format!("{core}.{port}"),
@@ -284,6 +322,21 @@ fn pins(fabric: &Fabric, design: &Design, netlist: &Value) -> Vec<Pin> {
                         .find_map(|name| source(design, &nets[name]["attributes"]))
                 }),
             });
+        }
+    }
+    if let Some(clock) = &fabric.external_clock {
+        for (pin, signal, port) in [
+            (Some(&clock.pin), "external clock", "pin_clock"),
+            (clock.enable.as_ref(), "clock enable", "pin_clock_enable"),
+            (clock.second.as_ref(), "second clock", "pin_clock2"),
+        ] {
+            pins.extend(pin.map(|pin| Pin {
+                pin: pin.clone(),
+                direction: "input".to_owned(),
+                signal: signal.to_owned(),
+                at: None,
+                port: port.to_owned(),
+            }));
         }
     }
     pins
@@ -338,11 +391,7 @@ fn timing(design: &Design, mapped: &Value, log: &str) -> (Vec<Clock>, Option<Pat
                 .split([' ', ')'])
                 .filter_map(|word| word.parse::<f64>().ok());
             if let (Some(mhz), Some(target)) = (numbers.next(), numbers.next()) {
-                let name = if name.ends_with("(processor lanes)") {
-                    "processor bus".to_owned()
-                } else {
-                    name.rsplit('.').next().unwrap_or(name).to_owned()
-                };
+                let name = clock_name(name);
                 clocks.retain(|clock| clock.name != name);
                 clocks.push(Clock { name, mhz, target });
             }
@@ -350,7 +399,13 @@ fn timing(design: &Design, mapped: &Value, log: &str) -> (Vec<Clock>, Option<Pat
         }
         if line.starts_with("Critical path report") {
             // Paths to or from a pin or the processor have no clock at one end.
-            path = (line.contains("for clock")).then(Path::default);
+            path = line
+                .split_once("for clock '")
+                .and_then(|(_, rest)| rest.split_once("' ("))
+                .map(|(name, _)| Path {
+                    clock: clock_name(name),
+                    ..Path::default()
+                });
             continue;
         }
         let Some(current) = &mut path else { continue };
@@ -388,6 +443,9 @@ fn timing(design: &Design, mapped: &Value, log: &str) -> (Vec<Clock>, Option<Pat
                 }
             }
         }
+    }
+    for path in &mut paths {
+        path.count_setup(&clocks);
     }
     let path = paths
         .into_iter()
@@ -739,6 +797,36 @@ Slowest path: 1.6 ns (1.3 ns logic, 0.3 ns routing)
         assert_eq!(chip.signals[0].name, "count");
         assert_eq!(chip.signals[0].slack, 48.4);
         assert!(report.text().contains("Least time to spare"));
+    }
+
+    #[test]
+    fn a_slower_clock_does_not_make_the_slowest_path_negative() {
+        let mut path = Path {
+            ns: -1943.25,
+            logic: -1944.75,
+            routing: 1.5,
+            steps: [5.69, -1948.94]
+                .map(|ns| Step {
+                    signal: None,
+                    at: None,
+                    levels: 0,
+                    ns,
+                })
+                .into(),
+            clock: clock_name("core_part.clk"),
+            ..Path::default()
+        };
+        let clock = |mhz| Clock {
+            name: "clk".to_owned(),
+            mhz,
+            target: 0.5,
+        };
+        path.count_setup(&[clock(148.148)]);
+        assert!((path.ns - 6.75).abs() < 0.001, "{path:?}");
+        assert!((path.logic - 5.25).abs() < 0.001, "{path:?}");
+        // The time of a path within one clock stays.
+        path.count_setup(&[clock(100.0)]);
+        assert!((path.ns - 6.75).abs() < 0.001, "{path:?}");
     }
 
     #[test]

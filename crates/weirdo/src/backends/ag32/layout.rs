@@ -70,7 +70,9 @@ pub fn write(dir: &Path) -> Result<()> {
     if output.exists() {
         return Ok(());
     }
-    let log = fs::read(dir.join("build.log"))?;
+    let Ok(log) = fs::read(dir.join("build.log")) else {
+        return Ok(());
+    };
     let found = seeds(dir)
         .find(|(_, seed)| fs::read(seed.join("build.log")).is_ok_and(|own| own == log))
         .and_then(|(seed, own)| {

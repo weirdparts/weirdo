@@ -3,21 +3,22 @@
 //!
 //! ```json
 //! {"cells": [["name", "TYPE", x, y, z]],
-//!  "nets": [{"name": "...", "from": [0, "Q"], "to": [[1, 1.25, 38.5]],
+//!  "nets": [{"name": "...", "from": [0, "Q"], "to": [[1, 1.25, 38.5, [0]]],
 //!            "route": [[x1, y1, x2, y2]]}]}
 //! ```
 //! `from` is the cell that drives the net, an index in `cells`, and its port.
 //! `to` has each cell that the net reaches, the connection's delay and the
 //! time to spare on its slowest path in nanoseconds, or null when no clock
-//! times it. `route` has the net's steps between tiles.
+//! times it, and its own steps, as indices in `route`. `route` has the net's
+//! steps between tiles.
 
 use crate::agrv2k::{
     Arch, LUT_INPUTS, add_io_timing, add_lane_timing, add_slice_timing, lut_pin_swap_bias_ns,
     lut_pin_swap_move_ns,
 };
-use crate::ctx::{CellIdx, Ctx, NetIdx};
+use crate::ctx::{CellIdx, Ctx, NetIdx, PortRef};
 use crate::delay::DelayQuad;
-use crate::device::WireId;
+use crate::device::{PipId, WireId};
 use crate::env::Env;
 use crate::id::ids;
 use crate::json::{ImportOptions, read_json};
@@ -46,6 +47,18 @@ fn place(ctx: &Ctx, net: NetIdx, wire: WireId) -> (i32, i32) {
     (at.x, at.y)
 }
 
+/// Whether a cell's port is a clock, which reaches every tile by itself.
+fn is_clock(port: &str) -> bool {
+    matches!(port, "CLK" | "Clk0" | "Clk1")
+}
+
+/// The step that a pip makes, unless it stays in its tile.
+fn step(ctx: &Ctx, net: NetIdx, pip: PipId) -> Option<[i32; 4]> {
+    let pip = ctx.dev.pip(pip);
+    let (a, b) = (place(ctx, net, pip.src), place(ctx, net, pip.dst));
+    (a != b).then_some([a.0, a.1, b.0, b.1])
+}
+
 /// The layout of a routed design, without its clocks. Call it while the timing ports are there.
 pub fn describe(arch: &Arch, cfg: &TimingCfg) -> Result<Value> {
     let ctx = &arch.ctx;
@@ -59,15 +72,21 @@ pub fn describe(arch: &Arch, cfg: &TimingCfg) -> Result<Value> {
             continue;
         }
         let at = ctx.bel_location(info.bel);
-        // The processor's bels share one place. Its wires show where each is.
+        // The processor's bels share one place, and the one of the clock input
+        // is made up. Their wires show where each is, but for the global
+        // clock, which has no place.
+        let ty = ctx.s(info.ty);
         let wire = info
             .ports
             .iter()
-            .filter(|_| ctx.s(info.ty).starts_with("MCU_"))
+            .filter(|_| ty.starts_with("MCU_") || ty == "GENERIC_IOB")
             .find_map(|(name, port)| {
                 let pin = *info.bel_pins.get(name)?.first()?;
                 let wire = ctx.dev.bel_pin_wire(info.bel, pin);
-                Some(place(ctx, port.net?, wire)).filter(|_| wire.is_some())
+                if wire.is_none() || ctx.s(ctx.dev.wire(wire).ty).starts_with("GCLK") {
+                    return None;
+                }
+                Some(place(ctx, port.net?, wire))
             });
         let (x, y) = wire.unwrap_or((at.x, at.y));
         index.insert(cell, cells.len());
@@ -82,10 +101,31 @@ pub fn describe(arch: &Arch, cfg: &TimingCfg) -> Result<Value> {
         else {
             continue;
         };
+        let route: BTreeSet<[i32; 4]> = info
+            .wires
+            .iter()
+            .filter(|(_, wire)| wire.pip.is_some())
+            .filter_map(|(_, wire)| step(ctx, net, wire.pip))
+            .collect();
+        let route: Vec<_> = route.into_iter().collect();
+        // The steps to where a connection ends, or to each of its ends in turn.
+        // It can go between the same tiles twice, on other tracks.
+        let way = |user: PortRef| {
+            let mut steps = Vec::new();
+            for mut wire in arch.net_sink_wires(user).into_iter().rev() {
+                while let Some(before) = info.wires.get(&wire).filter(|w| w.pip.is_some()) {
+                    let own = step(ctx, net, before.pip).and_then(|s| route.binary_search(&s).ok());
+                    steps.extend(own);
+                    wire = ctx.dev.pip(before.pip).src;
+                }
+            }
+            steps.reverse();
+            steps
+        };
         let to: Vec<Value> = info
             .users
             .iter()
-            .filter(|(_, user)| !ctx.s(user.port).to_ascii_uppercase().contains("CLK"))
+            .filter(|(_, user)| !is_clock(ctx.s(user.port)))
             .filter_map(|(_, user)| {
                 let cell = index.get(&user.cell)?;
                 let key = CellPortKey {
@@ -99,23 +139,17 @@ pub fn describe(arch: &Arch, cfg: &TimingCfg) -> Result<Value> {
                 } else {
                     Value::Null
                 };
-                Some(json!([cell, ns(arch.net_route_delay(net, *user)), slack]))
+                Some(json!([
+                    cell,
+                    ns(arch.net_route_delay(net, *user)),
+                    slack,
+                    way(*user)
+                ]))
             })
             .collect();
         if to.is_empty() {
             continue;
         }
-        let route: BTreeSet<[i32; 4]> = info
-            .wires
-            .iter()
-            .filter(|(_, step)| step.pip.is_some())
-            .map(|(_, step)| {
-                let pip = ctx.dev.pip(step.pip);
-                let (a, b) = (place(ctx, net, pip.src), place(ctx, net, pip.dst));
-                [a.0, a.1, b.0, b.1]
-            })
-            .filter(|[ax, ay, bx, by]| (ax, ay) != (bx, by))
-            .collect();
         nets.push(json!({"name": ctx.net_name(net), "from": [from, ctx.s(port)], "to": to, "route": route}));
     }
     Ok(json!({"cells": cells, "nets": nets}))

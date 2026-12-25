@@ -7,7 +7,7 @@ export type ChipCell = {
   x: number
   y: number
   z: number
-  kind: 'logic' | 'memory' | 'pin' | 'processor'
+  kind: 'logic' | 'memory' | 'pin' | 'processor' | 'clock'
   signal: string | null
   /** Without a signal of its own, the one that it helps to make. */
   helps: string | null
@@ -18,7 +18,8 @@ export type ChipCell = {
 export type ChipWire = {
   signal: string | null
   from: number
-  to: { cell: number; ns: number; slack: number | null }[]
+  /** `route` has the steps of one end, as indices in the wire's. */
+  to: { cell: number; ns: number; slack: number | null; route: number[] }[]
   route: [number, number, number, number][]
 }
 export type ChipSignal = {
@@ -30,12 +31,44 @@ export type ChipSignal = {
 }
 export type Chip = { cells: ChipCell[]; wires: ChipWire[]; signals: ChipSignal[] }
 
-/** The FPGA of the AG32: 132 tiles of logic beside its processor, and four memories. */
-export const columns = 23
-export const rows = 14
-export const memory = 13
-export const isLogic = (x: number, y: number) =>
-  y >= 1 && ((x >= 1 && x <= 12 && y <= 4) || (x >= 14 && x <= 20 && y <= 12))
+const tiles = {
+  l: 'logic',
+  w: 'wires',
+  p: 'pins',
+  /** Where wires go in and out of the processor. */
+  u: 'processor',
+  m: 'RAM',
+  a: 'ADC',
+  c: 'CMP',
+  d: 'DAC',
+  k: 'PLL',
+  g: 'CLK',
+} as const
+/** The FPGA of the AG32 from the vendor's list of its tiles, with the top row first. */
+const map = [
+  '..............ppppppp..',
+  '.............ulllllllwd',
+  '.............ulllllllwd',
+  '.............ulllllllwc',
+  '.............ulllllllwa',
+  '.............ulllllllwa',
+  '.............ulllllllwa',
+  '.............ulllllllwu',
+  'uuuuuuuuuuuuuulllllllwk',
+  'pllllllllllllmlllllllwp',
+  'pllllllllllllmlllllllwp',
+  'pllllllllllllmlllllllwp',
+  'pllllllllllllmlllllllwp',
+  '.ppppppppppppgppppppp..',
+]
+export const columns = map[0].length
+export const rows = map.length
+export type Tile = (typeof tiles)[keyof typeof tiles]
+export const tileAt = (x: number, y: number): Tile | undefined =>
+  tiles[map[rows - 1 - y]?.[x] as keyof typeof tiles]
+/** The pads of a tile of pins. They go down at the sides and to the right elsewhere. */
+export const padsAt = (x: number, y: number) =>
+  tileAt(x, y) !== 'pins' ? 0 : x === 0 || (x === columns - 1 && y < 4) ? 6 : 4
 
 /** Where the parts of a signal such as `part.count[3]` are. */
 export function split(signal: string) {
@@ -57,7 +90,8 @@ export function partsOf(cells: ChipCell[]) {
     const own = signal ?? helps
     if (kind === 'pin' || !own) return []
     if (/^bus_/.test(own)) return ['processor bus']
-    return split(own).inside.split('.').filter(Boolean)
+    // One that feeds a pin has the pin's name first.
+    return split(own.replace(/^\S+ /, '')).inside.split('.').filter(Boolean)
   })
   const cores = new Set(ways.map(([core]) => core).filter(Boolean))
   // One core alone is shown by the modules in it.
@@ -90,20 +124,6 @@ export function slowest({ wires }: Chip) {
     }),
   )
   return { least, cells, branches }
-}
-
-/** The steps between tiles from a wire's start to one of its ends. */
-export function routeTo(route: ChipWire['route'], from: ChipCell, to: ChipCell) {
-  const before = new Map(route.map((step) => [step[2] + ',' + step[3], step]))
-  const steps: ChipWire['route'] = []
-  let at = to.x + ',' + to.y
-  while (at !== from.x + ',' + from.y) {
-    const step = before.get(at)
-    if (!step || steps.includes(step)) break
-    steps.unshift(step)
-    at = step[0] + ',' + step[1]
-  }
-  return steps
 }
 
 /** The module that an instance such as `part.half` is of, by its names in the circuit. */

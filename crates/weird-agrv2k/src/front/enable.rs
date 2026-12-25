@@ -1,6 +1,8 @@
 //! Native clock-enable group stamping and selective lowering
 //! (`synth/selective_enable.py`) and `cli._native_enable_qin_safe`.
 
+#[cfg(not(feature = "ordered"))]
+use super::ShiftRemove as _;
 use super::pyjson::{self, is_int};
 use anyhow::{Result, anyhow, bail};
 use serde_json::{Map, Value, json};

@@ -160,11 +160,13 @@ export default function WaveView({
     format(bits(waves, signal, change), signal.kind, radixOf(signal))
 
   useEffect(() => {
+    // The canvas can close before this stops watching it.
+    const own = canvas.current!
     const watch = new ResizeObserver(() => {
-      const { clientWidth, clientHeight } = canvas.current!
+      const { clientWidth, clientHeight } = own
       setSize({ width: clientWidth, height: clientHeight })
     })
-    watch.observe(canvas.current!)
+    watch.observe(own)
     return () => watch.disconnect()
   }, [])
   // A new run keeps the view when it still fits.

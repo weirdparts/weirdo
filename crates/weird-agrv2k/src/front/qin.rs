@@ -2,6 +2,8 @@
 //! characterized pad inputs and BRAM terminals.
 
 use super::Report;
+#[cfg(not(feature = "ordered"))]
+use super::ShiftRemove as _;
 use super::pyjson::{self, K4, Row, conn, is_int, read_csv, s};
 use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Map, Value, json};

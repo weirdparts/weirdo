@@ -77,10 +77,56 @@ fn check_layout(name: &str, layout: &serde_json::Value) {
         );
     }
     assert!(!places.is_empty(), "{name}: no logic");
+    // Every cell is in a tile that has its kind.
+    let wires = Path::new(env!("CARGO_MANIFEST_DIR")).join("data/chipdb/wires.csv");
+    let wires = fs::read_to_string(wires).unwrap();
+    let tiles: std::collections::BTreeMap<(i64, i64), &str> = wires
+        .lines()
+        .skip(1)
+        .map(|line| {
+            let row: Vec<&str> = line.split(',').collect();
+            ((row[4].parse().unwrap(), row[5].parse().unwrap()), row[3])
+        })
+        .collect();
+    let at = |x: &serde_json::Value, y: &serde_json::Value| {
+        let place = (x.as_i64().unwrap(), y.as_i64().unwrap());
+        *tiles.get(&place).unwrap_or(&"none")
+    };
+    for cell in cells {
+        let tile = at(&cell[2], &cell[3]);
+        let fits = match cell[1].as_str().unwrap() {
+            "GENERIC_SLICE" => tile == "LogicTILE",
+            "ALTA_BRAM9K" => tile == "BramTILE",
+            "GENERIC_IOB" => tile == "IOTILE",
+            _ => !matches!(tile, "LogicTILE" | "BramTILE" | "none"),
+        };
+        assert!(fits, "{name}: {cell} is in {tile}");
+    }
     for net in layout["nets"].as_array().unwrap() {
         let ends = net["to"].as_array().unwrap().iter().map(|to| &to[0]);
         for cell in ends.chain([&net["from"][0]]) {
             assert!(cell.as_u64().unwrap() < cells.len() as u64, "{name}: {net}");
+        }
+        // The steps to each end follow each other from the net's start.
+        let place = |cell: &serde_json::Value| {
+            let cell = &cells[cell.as_u64().unwrap() as usize];
+            (cell[2].clone(), cell[3].clone())
+        };
+        for to in net["to"].as_array().unwrap() {
+            let (from, end) = (place(&net["from"][0]), place(&to[0]));
+            let mut here = from.clone();
+            for index in to[3].as_array().unwrap() {
+                let step = &net["route"][index.as_u64().unwrap() as usize];
+                assert_ne!(at(&step[2], &step[3]), "none", "{name}: {step}");
+                let start = (step[0].clone(), step[1].clone());
+                // One connection can have several ends.
+                assert!(
+                    start == here || (here == end && start == from),
+                    "{name}: {net}"
+                );
+                here = (step[2].clone(), step[3].clone());
+            }
+            assert_eq!(here, end, "{name}: {net}");
         }
     }
 }
