@@ -18,9 +18,15 @@ module \$alu (A, B, CI, BI, X, Y, CO);
     input  CI, BI;
     output [Y_WIDTH-1:0] X, Y, CO;
 
-    // width-extend A and B to Y_WIDTH (sign- or zero-extend per *_SIGNED)
-    wire [Y_WIDTH-1:0] AA = A_SIGNED ? $signed(A) : $unsigned(A);
-    wire [Y_WIDTH-1:0] BE = B_SIGNED ? $signed(B) : $unsigned(B);
+    // width-extend A and B to Y_WIDTH (sign- or zero-extend per *_SIGNED). A `?:` with an unsigned
+    // side is unsigned as a whole, so it never sign-extends.
+    wire [Y_WIDTH-1:0] AA, BE;
+    generate
+        if (A_SIGNED) assign AA = $signed(A);
+        else assign AA = A;
+        if (B_SIGNED) assign BE = $signed(B);
+        else assign BE = B;
+    endgenerate
     wire [Y_WIDTH-1:0] BB = BI ? ~BE : BE;    // subtract: A + ~B + 1 (CI carries the +1)
 
     wire [Y_WIDTH:0] carry;
