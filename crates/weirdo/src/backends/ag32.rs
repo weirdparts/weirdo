@@ -36,6 +36,29 @@ fn windows_yosys(tools: &Tools, command: &mut Command) -> Result<()> {
     Ok(())
 }
 
+/// The release's Yosys, without its output.
+pub fn yosys(tools: &Tools) -> Result<Command> {
+    #[cfg(windows)]
+    let mut command = {
+        let mut command = Command::new(tools.root.join("yosys/bin/yosys.exe"));
+        windows_yosys(tools, &mut command)?;
+        command
+    };
+    #[cfg(not(windows))]
+    let mut command = {
+        let engine = tools.ag32_fabric()?;
+        let exe = engine.yosys.as_ref().unwrap_or(&engine.exe);
+        let mut command = Command::new(exe);
+        command.arg("yosys");
+        if let Some(root) = exe.parent().and_then(Path::parent) {
+            command.env("TCL_LIBRARY", root.join("share/tcl8.6"));
+        }
+        command
+    };
+    command.arg("-q");
+    Ok(command)
+}
+
 /// Describe the project's circuit. Its speed is known once it is built.
 pub fn report(tools: &Tools, output: &Path, r: &Resolved) -> Result<shared::report::Report> {
     let cores = r.fabric.as_ref().context("this project has no circuit")?;
@@ -71,25 +94,8 @@ pub fn report(tools: &Tools, output: &Path, r: &Resolved) -> Result<shared::repo
         fs::write(work.join(name), text)?;
     }
     fs::copy(engine.data.join("synth/prims.v"), work.join("prims.v"))?;
-    let yosys = |args: &[&std::ffi::OsStr]| -> Result<()> {
-        #[cfg(windows)]
-        let mut command = {
-            let mut command = Command::new(tools.root.join("yosys/bin/yosys.exe"));
-            windows_yosys(tools, &mut command)?;
-            command
-        };
-        #[cfg(not(windows))]
-        let mut command = {
-            let exe = engine.yosys.as_ref().unwrap_or(&engine.exe);
-            let mut command = Command::new(exe);
-            command.arg("yosys");
-            if let Some(root) = exe.parent().and_then(Path::parent) {
-                command.env("TCL_LIBRARY", root.join("share/tcl8.6"));
-            }
-            command
-        };
-        let result = command
-            .arg("-q")
+    let run = |args: &[&std::ffi::OsStr]| -> Result<()> {
+        let result = yosys(tools)?
             .args(args)
             .current_dir(work)
             .envs(shared::report::synthesis(&request))
@@ -109,14 +115,14 @@ pub fn report(tools: &Tools, output: &Path, r: &Resolved) -> Result<shared::repo
     let read = |name: &str| -> Result<serde_json::Value> {
         Ok(serde_json::from_slice(&fs::read(work.join(name))?)?)
     };
-    yosys(&["-p".as_ref(), shared::report::schematic(&design).as_ref()])?;
+    run(&["-p".as_ref(), shared::report::schematic(&design).as_ref()])?;
     let script = engine.data.join("synth/synth_pads.tcl");
     let mut args = vec!["-c".as_ref(), script.as_os_str()];
     let from = built.as_deref().unwrap_or(work);
     let files = design.files().into_iter().map(|(name, _)| from.join(name));
     let files: Vec<_> = files.collect();
     args.extend(files.iter().map(|file| file.as_os_str()));
-    yosys(&args)?;
+    run(&args)?;
     Ok(shared::report::report(
         cores,
         &design,

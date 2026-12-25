@@ -1980,6 +1980,75 @@ endmodule
   assert.equal(await bar.locator('.moment-result').count(), 0)
 })
 
+test('assertions are proved, and a failure opens its waves', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('level.sv')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('level.sv', { exact: true }).waitFor()
+  const design = (guard) => `module level (input logic clk, up, output logic [2:0] n);
+  initial n = 0;
+  always_ff @(posedge clk) if (up${guard}) n <= n + 1;
+  always_comb assert (n < 6);
+  always_comb cover (n == 2);
+endmodule
+`
+  assert.equal(await button(p, 'Prove').count(), 0)
+  await source(p, design(''), { paste: true })
+  await p.context().setOffline(false)
+  await button(p, 'Prove').click()
+  const output = p.locator('.output')
+  await output.getByText(/^Proof failed · [\d.]+ s$/).waitFor({ timeout: 120000 })
+  await output
+    .getByRole('button', {
+      name: 'fabric/level.sv:4: error: this assertion fails at clock 6 in level',
+    })
+    .waitFor()
+  await output.getByText('✓ fabric/level.sv:5: reached at clock 2 in level').waitFor()
+
+  // The waves open where it breaks, with the signal that breaks it.
+  const bar = p.getByRole('group', { name: 'Moment' })
+  await p.locator('.tabs').getByRole('button', { name: 'level:4', exact: true }).waitFor()
+  assert.equal(await bar.locator('.moment-time').innerText(), '60 ns')
+  assert.match(
+    await bar.innerText(),
+    /n\s+6\s+since 60 ns\s+because\s+up\s+1\s+n\s+5\s+level\.sv:3/,
+  )
+  assert.equal(await bar.getByRole('button', { name: 'Live' }).count(), 0)
+
+  // The code shows every result, and each opens its own waves.
+  await p.locator('.tree').getByText('level.sv', { exact: true }).click()
+  const marks = p.locator('.proof-mark')
+  await marks.nth(1).waitFor()
+  assert.deepEqual(await marks.allInnerTexts(), [
+    '✕\u00a0fails\u00a0at\u00a0clock\u00a06',
+    '✓\u00a0reached\u00a0at\u00a0clock\u00a02',
+  ])
+  await marks.nth(1).click()
+  await p.locator('.tabs').getByRole('button', { name: 'level:5', exact: true }).waitFor()
+  assert.equal(await bar.locator('.moment-time').innerText(), '20 ns')
+  await output.getByRole('button', { name: 'Waves' }).first().click()
+  await p.locator('.tabs').getByRole('button', { name: 'level:4', exact: true }).waitFor()
+
+  // A change takes the results away until the next proof, which closes the failure.
+  await p.locator('.tree').getByText('level.sv', { exact: true }).click()
+  await source(p, design(' && n < 5'), { paste: true })
+  await marks.first().waitFor({ state: 'detached' })
+  await p.locator('.tabs').getByRole('button', { name: 'level:4', exact: true }).click()
+  await button(p, 'Prove').click()
+  await output.getByText(/^✓ Proved · [\d.]+ s$/).waitFor({ timeout: 120000 })
+  await p.locator('.tabs').getByRole('button', { name: 'level:4' }).waitFor({ state: 'detached' })
+  assert.equal((await marks.first().innerText()).replaceAll('\u00a0', ' '), '✓ proved')
+
+  await terminal(p)
+  await enter(p, 'weirdo prove level --clocks 1')
+  assert.match(
+    await terminalOutput(p, 'Proof failed'),
+    /level\.sv:5: error: not reached within 1 clock in level/,
+  )
+})
+
 /** A port whose board runs the project's circuit and prints a line with each answer. */
 async function mockRecorder(p, board) {
   await p.exposeFunction('boardAnswer', (packet) => board.answer(packet))

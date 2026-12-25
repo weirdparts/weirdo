@@ -461,6 +461,11 @@ and signal that the waves, the code and the schematic share.
 `src/circuit/why.ts` follows a value back to its causes. `test/moment.test.mjs`
 checks both against Icarus.
 
+**Prove** checks assertions with the SAT solver in Yosys.
+`crates/weirdo-core/src/fabric/prove.rs` plans the scripts for the browser and
+`weirdo prove`. [`src/prove/`](src/prove/) runs them in a worker. The desktop app
+runs `weirdo prove --json`.
+
 **Debug** builds a Diretta program with the debugger of
 `crates/weird-hal-agm/src/debug.rs` in it, which stops and steps the program with the
 processor's own triggers. It answers over the program's serial port, like the

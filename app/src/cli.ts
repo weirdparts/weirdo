@@ -5,6 +5,7 @@ import type { Files } from './workspace'
 import type { Design } from './fabric/engine'
 import type { Report as CircuitReport } from './circuit/report'
 import type { Recorder } from './capture/record'
+import type { Check } from './prove/run'
 import { isCircuit } from './verilog/files'
 
 type Api = {
@@ -23,6 +24,7 @@ export type Plan =
   | { action: 'boards' | 'ports' | 'prune' | 'build' | 'flash' | 'run' | 'sync' }
   | { action: 'circuit'; json: boolean }
   | { action: 'sim'; testbench?: string; waves: boolean }
+  | { action: 'prove'; file?: string | null; clocks: number }
   | { action: 'init'; target: Target; name: string; runtime: Runtime }
   | {
       action: 'info'
@@ -131,6 +133,35 @@ export async function plainAssertions(files: Files): Promise<{
     assertions: Object.fromEntries(found),
   })
   return { files: { ...files, ...plain.files }, problems: plain.problems }
+}
+
+/** The netlist of a module that is being proved. */
+export type ProofCircuit = { module: string; modules: CircuitReport['modules'] }
+/** A Yosys script that a proof needs, in a folder that keeps its files. */
+export type ProofRun = {
+  title: string
+  script: string
+  files: Files
+  read: string[]
+  seconds: number
+}
+export type ProofOutput = { files?: Files; error?: string; timeout?: boolean }
+type ProofStep = {
+  state: unknown
+  step: {
+    circuit: ProofCircuit | null
+    checks: Check[]
+    problem: string | null
+    run: ProofRun | null
+  }
+}
+/** Start a proof, or go on with what the last script left. */
+export function proofStep(
+  prove: { file?: string; clocks?: number } | { state: unknown; output: ProofOutput },
+  files: Files = {},
+) {
+  const circuit = Object.entries(files).filter(([path]) => isCircuit(path))
+  return invoke<ProofStep>({ prove, files: Object.fromEntries(circuit) })
 }
 
 export type Circuit = {

@@ -121,6 +121,17 @@ pub enum Command {
         #[arg(long)]
         waves: bool,
     },
+    /// Prove the assertions in the project's Verilog for every possible input.
+    Prove {
+        /// A file such as fabric/fifo.sv. Omit to prove all.
+        file: Option<String>,
+        /// Clocks from the start to look for a failure in.
+        #[arg(long, default_value_t = fabric::prove::CLOCKS)]
+        clocks: usize,
+        /// Print each result as a line of JSON, with its signals.
+        #[arg(long)]
+        json: bool,
+    },
     /// Query the device loader, or inspect its flash with `info flash`.
     #[command(args_conflicts_with_subcommands = true)]
     Info {

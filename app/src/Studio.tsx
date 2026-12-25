@@ -39,6 +39,7 @@ import {
   FolderPlus,
   CircleX,
   Play,
+  ShieldCheck,
   Square,
   SquareTerminal,
   Trash2,
@@ -46,7 +47,7 @@ import {
   Usb,
   X,
 } from 'lucide-react'
-import { validateConfig, type ImageRequest } from './cli'
+import { validateConfig, type ImageRequest, type ProofCircuit } from './cli'
 import { Compiler, diagnose, type Build, type Diagnostic } from './build'
 import { diagnosticReader } from './diagnostics'
 import { pendingChanges } from './changes'
@@ -86,9 +87,12 @@ import type { Ask } from './link'
 import { instances, ticks } from './moment/scopes'
 import { firstSignal, Moment, signalAt } from './moment/store'
 import { useFollow } from './moment/useFollow'
+import { prove, type Check } from './prove/run'
+import { bad, good, Proof, provable } from './prove/store'
+import { lineValues } from './moment/values'
 import { runSimulation, type Simulation } from './simulation/run'
 import { benchFor, chooseBench, gather, matchBenches, testbench } from './simulation/testbench'
-import { formatTime } from './simulation/vcd'
+import { formatTime, parse } from './simulation/vcd'
 import { isBench, isCircuit, isUnit, isVerilog, stem } from './verilog/files'
 import { useProblems as useVerilogProblems } from './verilog/useProblems'
 import { starterBoards, available, resolveBoard, runtimes, type Target } from './boards'
@@ -130,11 +134,17 @@ function savedStatus(ws: Workspace) {
 
 /** Stop a simulation that runs while typing after so many milliseconds. */
 const longest = 3000
-const canceled = () => Error('Simulation canceled')
+const canceled = (what = 'Simulation') => Error(what + ' canceled')
 
 type Recorded = {
-  /** The testbench, or none for signals captured on the board. */
+  /** The testbench, or none for a proof and for signals captured on the board. */
   bench?: string
+  /** What a proof says about the signals. */
+  proof?: Check
+  /** The netlist that explains the signals, if not the project's circuit. */
+  report?: Report
+  /** The signal to select. */
+  signal?: string
   waves: NonNullable<Simulation['waves']>
   files: ProjectFiles
   trigger?: number
@@ -143,6 +153,8 @@ type Recorded = {
   /** Whether a capture has every clock. */
   exact: boolean
 }
+
+const proofName = ({ at }: Check) => stem(at.path) + ':' + at.line
 
 export default function Studio({ initial }: { initial: Workspace }) {
   const navigate = useNavigate()
@@ -157,6 +169,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const hasCircuit =
     board.id === 'diretta' &&
     [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})].some(isUnit)
+  const hasProof = useMemo(
+    () => hasCircuit && Object.entries(ws.files).some(([path, text]) => provable(path, text)),
+    [hasCircuit, ws.files],
+  )
   const canInspect = board.id === 'diretta'
   const [starter, setStarter] = useState<Starter>()
   const [settingUp, setSettingUp] = useState(false)
@@ -172,6 +188,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const comparing = pane === 'comparison'
   const [simulation, setSimulation] = useState<Recorded>()
   const [moment] = useState(() => new Moment())
+  const [proof] = useState(() => new Proof())
+  const [proving, setProving] = useState<string>()
   const [follow, setFollow] = usePreference<boolean>('live', true)
   const [breakpoints] = useState(() => new Breakpoints(initial.id))
   const [watches, setWatches] = useState<Watch[]>([])
@@ -250,6 +268,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const current = useRef(initial)
   const editors = useEditors(ws, main)
   const { path, tabs, preview } = editors
+  const wavesName = simulation?.proof ? proofName(simulation.proof) : (simulation?.bench ?? '')
   const activeFile = settingUp || pane || !tabs.length ? undefined : path
   useEffect(() => {
     activeTab.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -457,9 +476,26 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const run = { waves, instances: all, ticks: ticks(waves, step) }
     const { state } = moment
     const time = simulation?.bench === next.bench ? Math.min(state.time, waves.end) : 0
-    const signal = signalAt(run, state.signal) ? state.signal : firstSignal(run)
+    const signal = next.signal ?? (signalAt(run, state.signal) ? state.signal : firstSignal(run))
     moment.set({ run, signal, time: trigger ?? time, playing: false })
     setSimulation(next)
+  }
+  /** Open the signals that lead to a result, at the moment that decides it. */
+  async function openProof(check: Check) {
+    const { files } = proof
+    const waves = parse(new TextEncoder().encode(check.trace))
+    const sources = { ...(await verilogSources()), ...files }
+    const { path, line } = check.at
+    const all = instances(waves, sources)
+    const moment = { time: 0, before: 0, radix: {} }
+    const [named] = lineValues(path, sources[path] ?? '', [line, line], waves, all, moment)
+    const signal = named?.signals[0]?.path
+    const report = proof.circuits.get(check.module)
+    const shown = { proof: check, report, waves, files, signal }
+    present({ ...shown, trigger: check.time, exact: true }, sources)
+    setPane('waves')
+    setSettingUp(false)
+    setExpanded(false)
   }
   function closeWaves() {
     setSimulation(undefined)
@@ -837,9 +873,72 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     return output
   }
+  useEffect(() => proof.follow(ws.files), [ws.files])
+  /** Prove the assertions in a file, or in every file. Returns whether nothing fails. */
+  async function runProof(
+    file: string | undefined,
+    clocks: number | undefined,
+    print: (line: string) => void,
+    signal: AbortSignal,
+  ) {
+    const start = performance.now()
+    const reader = diagnosticReader(diagnose)
+    const report = (line: string) => {
+      reader.read(line)
+      print(line)
+    }
+    setCompilerErrors([])
+    setProving('')
+    print('Proving ' + (file ?? 'the assertions of every file'))
+    try {
+      if (desktop) await ready()
+      const { files } = current.current
+      proof.start(files)
+      const circuit = (found: ProofCircuit) => proof.add(found)
+      const check = (found: Check) => {
+        proof.show(found)
+        if (good(found)) print('✓ ' + found.print)
+        else report(found.print)
+      }
+      const listener = { progress: setProving, print: report, circuit, check }
+      await prove(current.current, file, clocks, listener, signal)
+      const took = ((performance.now() - start) / 1000).toFixed(1) + ' s'
+      const failed = reader.found.some((d) => d.severity !== 'warning')
+      if (failed) print('Proof failed · ' + took)
+      else if (reader.found.length)
+        print('Found no failure, but not everything is proved · ' + took)
+      else print('✓ Proved · ' + took)
+      if (files === current.current.files) setCompilerErrors(reader.found)
+      return { failed, trace: proof.checks.find((c) => c.trace && bad(c)) }
+    } finally {
+      setProving(undefined)
+    }
+  }
+  async function startProof() {
+    if (running || busy || settingUp) return
+    show('Output')
+    setRunning(true)
+    setLines([])
+    following.current?.abort(canceled())
+    const stop = (simulating.current = new AbortController())
+    // From the waves of a failure, prove the same file again.
+    const seen = pane === 'waves' ? simulation?.proof?.at.path : undefined
+    const at = activeFile ?? seen ?? ''
+    const file = provable(at, ws.files[at] ?? '') ? at : undefined
+    try {
+      const { trace } = await runProof(file, undefined, log, stop.signal)
+      if (trace) await openProof(trace)
+      else if (seen) closeWaves()
+    } catch (e) {
+      log('Proof stopped · ' + (e as Error).message)
+    } finally {
+      simulating.current = undefined
+      setRunning(false)
+    }
+  }
   function cancel() {
     compiler.cancel()
-    simulating.current?.abort(canceled())
+    simulating.current?.abort(canceled(proving === undefined ? 'Simulation' : 'Proof'))
   }
   async function attempt(fn: () => Promise<void>) {
     setMenu(false)
@@ -1069,6 +1168,16 @@ export default function Studio({ initial }: { initial: Workspace }) {
         throw Error(
           `${failed.length} of ${benches.length} testbenches failed: ${failed.join(', ')}`,
         )
+    },
+    async prove(io, file, clocks) {
+      if (running || busy) throw Error('Finish the current operation first.')
+      setRunning(true)
+      try {
+        const { failed } = await runProof(file, clocks, io.print, io.signal)
+        if (failed) throw Error('Not everything could be proved.')
+      } finally {
+        setRunning(false)
+      }
     },
     async build(io, action, external) {
       if (running || busy) throw Error('Finish the current operation first.')
@@ -1314,6 +1423,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
       run: () => void simulate(),
     },
     {
+      label: 'FPGA: Prove Assertions',
+      disabled: !hasCircuit || running || busy || settingUp,
+      run: () => void startProof(),
+    },
+    {
       label: 'FPGA: Play or Pause Waves',
       disabled: !simulation,
       run: () => moment.set({ playing: !moment.state.playing }),
@@ -1350,6 +1464,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         save: 'File: Save',
         build: 'Weirdo: Build Project',
         simulate: 'FPGA: Simulate',
+        prove: 'FPGA: Prove Assertions',
         cancel: 'Weirdo: Cancel Build',
         upload: 'Weirdo: Review Upload',
         serial: 'View: Show Serial',
@@ -1482,7 +1597,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         (!panelOpen ? 'panel-hidden' : '')
       }
     >
-      <header>
+      <header className={hasProof ? 'crowded' : undefined}>
         <span className="brand">Weirdo</span>
         <span className="divider" />
         <div className="project-menu" ref={menuRoot}>
@@ -1588,23 +1703,37 @@ export default function Studio({ initial }: { initial: Workspace }) {
         {canDebug && (
           <button
             className="tool"
+            aria-label="Debug"
             disabled={running || busy || settingUp}
             onClick={() => void startDebug()}
             title="Run the program line by line on the board"
           >
             <Bug size={15} />
-            Debug
+            <span>Debug</span>
           </button>
         )}
         {hasCircuit && (
           <button
             className="tool"
+            aria-label="Simulate"
             disabled={running || busy || settingUp}
             onClick={() => void simulate()}
             title="Run the open testbench and show its waves"
           >
             <AudioWaveform size={15} />
-            Simulate
+            <span>Simulate</span>
+          </button>
+        )}
+        {hasProof && (
+          <button
+            className="tool"
+            aria-label="Prove"
+            disabled={running || busy || settingUp}
+            onClick={() => void startProof()}
+            title="Check the assertions for every possible input"
+          >
+            <ShieldCheck size={15} />
+            <span>Prove</span>
           </button>
         )}
         <button
@@ -1961,14 +2090,22 @@ export default function Studio({ initial }: { initial: Workspace }) {
               className={pane === 'waves' ? 'active' : ''}
             >
               <button
-                title={'Waves from ' + (simulation.bench ?? 'the board')}
+                title={
+                  simulation.proof
+                    ? `${simulation.proof.at.path}:${simulation.proof.at.line} ${simulation.proof.text}`
+                    : 'Waves from ' + (simulation.bench ?? 'the board')
+                }
                 onClick={() => {
                   setSettingUp(false)
                   setPane('waves')
                 }}
               >
                 <AudioWaveform size={15} />
-                {simulation.bench ? stem(simulation.bench) + ' waves' : 'Captured waves'}
+                {simulation.proof
+                  ? proofName(simulation.proof)
+                  : simulation.bench
+                    ? stem(simulation.bench) + ' waves'
+                    : 'Captured waves'}
               </button>
               <button title="Close waves" onClick={closeWaves}>
                 <X size={14} />
@@ -2052,10 +2189,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
         {simulation && pane === 'waves' && (
           <Suspense fallback={<p className="p-6">Opening waves…</p>}>
             <Waves
-              key={simulation.bench}
+              key={wavesName}
               moment={moment}
               waves={simulation.waves}
-              bench={simulation.bench ?? ''}
+              bench={wavesName}
               trigger={simulation.trigger}
               stale={
                 simulation.bench
@@ -2071,7 +2208,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     : 'The circuit changed since.'
               }
               save={() =>
-                download(stem(simulation.bench ?? 'capture') + '.vcd', simulation.waves.bytes)
+                download(
+                  (wavesName ? stem(wavesName).replace(':', '-') : 'capture') + '.vcd',
+                  simulation.waves.bytes,
+                )
               }
             />
           </Suspense>
@@ -2140,6 +2280,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 problems={problems}
                 jump={jump}
                 moment={moment}
+                proof={proof}
+                openProof={openProof}
                 breakpoints={canDebug ? breakpoints : undefined}
                 session={debug?.session}
                 onCursor={setCursor}
@@ -2170,6 +2312,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     onEdit={edit}
                     problems={problems}
                     moment={moment}
+                    proof={proof}
+                    openProof={openProof}
                     breakpoints={canDebug ? breakpoints : undefined}
                     session={debug?.session}
                     onCursor={setCursor}
@@ -2193,9 +2337,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
           <MomentBar
             moment={moment}
             report={
-              circuit?.drawn && sameCircuit(circuit.drawn, simulation.files)
+              simulation.report ??
+              (circuit?.drawn && sameCircuit(circuit.drawn, simulation.files)
                 ? circuit.report
-                : undefined
+                : undefined)
             }
             reading={circuit?.loading ? circuit.progress || 'Reading the circuit…' : undefined}
             exact={simulation.exact}
@@ -2317,31 +2462,40 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 </>
               )}
               {lines.map((line, i) => {
-                const point = diagnose(line)[0]
+                const point = line.startsWith('✓') ? undefined : diagnose(line)[0]
+                const check = proof.checks.find((c) => c.trace && line.endsWith(c.print))
+                const waves = check && (
+                  <button className="line-waves" onClick={() => void openProof(check)}>
+                    <AudioWaveform size={13} />
+                    Waves
+                  </button>
+                )
                 if (
                   point &&
                   (Object.hasOwn(ws.files, point.path) ||
                     Object.hasOwn(ws.native?.deferred ?? {}, point.path))
                 )
                   return (
-                    <button
-                      key={i}
-                      className={
-                        'source-line ' + (point.severity === 'warning' ? 'warning' : 'failure')
-                      }
-                      title="Open this line"
-                      onClick={() => jumpTo(point)}
-                    >
-                      {line}
-                    </button>
+                    <div key={i} className="source-row">
+                      <button
+                        className={
+                          'source-line ' + (point.severity === 'warning' ? 'warning' : 'failure')
+                        }
+                        title="Open this line"
+                        onClick={() => jumpTo(point)}
+                      >
+                        {line}
+                      </button>
+                      {waves}
+                    </div>
                   )
                 return (
                   <div
                     key={i}
                     className={
                       line.startsWith('✓')
-                        ? 'success'
-                        : /error(\[\w+\])?:|^(Build|Simulation) (stopped|failed)/.test(line)
+                        ? 'success source-row'
+                        : /error(\[\w+\])?:|^(Build|Simulation|Proof) (stopped|failed)/.test(line)
                           ? 'failure'
                           : /warning(\[\w+\])?:/.test(line)
                             ? 'warning'
@@ -2349,10 +2503,15 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     }
                   >
                     {line}
+                    {waves}
                   </div>
                 )
               })}
-              {running && <LoaderCircle size={15} className="animate-spin" />}
+              {running && (
+                <div className="progress">
+                  <LoaderCircle size={15} className="animate-spin" /> {proving}
+                </div>
+              )}
               <div role="status">
                 {result &&
                   !running &&

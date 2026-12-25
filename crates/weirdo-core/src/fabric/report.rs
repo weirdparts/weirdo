@@ -7,6 +7,10 @@ use weird_board_config::fabric::{TAP, clock_hz};
 /// Logic tiles of 16 slices each; a slice is a LUT with a register.
 const SLICES: usize = 132 * 16;
 
+/// Yosys commands that write a design's modules to `schematic.json`.
+pub(super) const NETLIST: &str =
+    "proc; opt_clean; memory -nomap; opt_clean; write_json schematic.json";
+
 /// Yosys commands that turn the design's files, beside the engine's `prims.v`,
 /// into `schematic.json`: the circuit as written, before any optimization.
 pub fn schematic(design: &Design) -> String {
@@ -15,8 +19,7 @@ pub fn schematic(design: &Design) -> String {
         let system = if file.ends_with(".sv") { "-sv " } else { "" };
         write!(script, "read_verilog {system}{file}; ").unwrap();
     }
-    script
-        + "hierarchy -check -top top; proc; opt_clean; memory -nomap; opt_clean; write_json schematic.json"
+    script + "hierarchy -check -top top; " + NETLIST
 }
 
 /// The `AGRV2K_` settings that the engine synthesizes this design with.
@@ -111,7 +114,7 @@ pub struct Step {
     pub ns: f64,
 }
 
-#[derive(Serialize, Debug)]
+#[derive(Serialize, Debug, PartialEq)]
 pub struct Module {
     pub id: String,
     pub name: String,
@@ -121,14 +124,14 @@ pub struct Module {
     pub nets: Vec<Net>,
 }
 
-#[derive(Serialize, Debug)]
+#[derive(Serialize, Debug, PartialEq)]
 pub struct Port {
     pub name: String,
     pub direction: Value,
     pub bits: Value,
 }
 
-#[derive(Serialize, Debug)]
+#[derive(Serialize, Debug, PartialEq)]
 pub struct Cell {
     pub name: String,
     #[serde(rename = "type")]
@@ -140,7 +143,7 @@ pub struct Cell {
 }
 
 /// A signal with a name in the Verilog.
-#[derive(Serialize, Debug)]
+#[derive(Serialize, Debug, PartialEq)]
 pub struct Net {
     pub name: String,
     pub bits: Value,
@@ -150,7 +153,7 @@ pub struct Net {
 }
 
 /// `file:line.column-line.column` as a place in the project.
-fn locate(design: &Design, source: &str) -> Option<Location> {
+fn locate(design: &Bundle, source: &str) -> Option<Location> {
     let (file, place) = source.rsplit_once(':')?;
     let (line, column) = place.split('-').next()?.split_once('.')?;
     let file = file.rsplit(['/', '\\']).next()?;
@@ -165,7 +168,7 @@ fn locate(design: &Design, source: &str) -> Option<Location> {
     })
 }
 
-fn source(design: &Design, attributes: &Value) -> Option<Location> {
+fn source(design: &Bundle, attributes: &Value) -> Option<Location> {
     attributes["src"]
         .as_str()?
         .split('|')
@@ -201,7 +204,7 @@ fn range(net: &Value) -> String {
     }
 }
 
-fn modules(design: &Design, netlist: &Value) -> Vec<Module> {
+pub(super) fn modules(design: &Bundle, netlist: &Value) -> Vec<Module> {
     entries(&netlist["modules"])
         .filter(|(_, module)| module["attributes"]["blackbox"].is_null())
         .map(|(id, module)| Module {

@@ -1,6 +1,7 @@
 import { boards, resolveBoard, type Target, type Runtime, available, runtimes } from './boards'
 import { chooseInput, download, type Files, type Workspace } from './workspace'
 import { isBench } from './verilog/files'
+import { provable } from './prove/store'
 import { plan, inspectProject, completions, type DeviceCommand, type ImageRequest } from './cli'
 export type { MonitorOptions } from './cli'
 
@@ -24,6 +25,7 @@ export type Actions = {
   ) => Promise<void>
   build: (io: ConsoleIO, action: 'build' | 'sync' | 'flash', image?: ImageRequest) => Promise<void>
   simulate: (io: ConsoleIO, testbench: string | undefined, waves: boolean) => Promise<void>
+  prove: (io: ConsoleIO, file: string | undefined, clocks: number) => Promise<void>
   device: (io: ConsoleIO, operation: DeviceCommand) => Promise<void>
 }
 
@@ -128,6 +130,9 @@ export class BrowserShell {
       if (tokens.at(-1) === 'check') choices.push(...targets)
       if (tokens.at(-1) === 'sim')
         choices.push(...Object.keys(this.actions().workspace.files).filter(isBench))
+      if (tokens.at(-1) === 'prove')
+        for (const [path, text] of Object.entries(this.actions().workspace.files))
+          if (provable(path, text)) choices.push(path)
       if (tokens.at(-1) === '--format') choices = ['c', 'rust', 'bin', 'list']
     }
     if (
@@ -265,6 +270,8 @@ export class BrowserShell {
       }
       case 'sim':
         return actions.simulate(io, reply.testbench, reply.waves)
+      case 'prove':
+        return actions.prove(io, reply.file ?? undefined, reply.clocks)
       case 'info':
       case 'erase':
       case 'monitor':

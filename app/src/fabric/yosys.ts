@@ -22,6 +22,17 @@ export type RunYosys = (
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
 
+/** Download Yosys, in a worker. */
+export async function loadYosys(): Promise<RunYosys> {
+  const url = new URL('/yosys/bundle.js', self.location.origin).href
+  const { runYosys } = await import(/* @vite-ignore */ url).catch(() => {
+    throw Error('Could not download the FPGA tools. Check your connection, then reload Weirdo.')
+  })
+  // The first run downloads Yosys. Later ones can then run synchronously.
+  await runYosys(['-V'], {}, { stdout: null, stderr: null, fetchProgress: () => {} })
+  return runYosys
+}
+
 // Script lines split at spaces, except inside a quoted word.
 function line(args: string[]) {
   for (const arg of args)

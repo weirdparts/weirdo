@@ -1,7 +1,7 @@
 import { Directory } from '@bjorn3/browser_wasi_shim'
 import { map, place, schematic, type Design, type Engine } from './engine'
 import { unpack } from './wasi'
-import type { RunYosys } from './yosys'
+import { loadYosys } from './yosys'
 
 async function sha256(bytes: BufferSource) {
   const hash = await crypto.subtle.digest('SHA-256', bytes)
@@ -17,19 +17,10 @@ async function load(manifest: Record<string, string>): Promise<Engine> {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
     return new Uint8Array(await new Response(stream).arrayBuffer())
   }
-  async function yosys(): Promise<RunYosys> {
-    const url = new URL('/yosys/bundle.js', self.location.origin).href
-    const { runYosys } = await import(/* @vite-ignore */ url).catch(() => {
-      throw Error('Could not download the FPGA tools. Check your connection, then reload Weirdo.')
-    })
-    // The first run downloads Yosys. Later ones can then run synchronously.
-    await runYosys(['-V'], {}, { stdout: null, stderr: null, fetchProgress: () => {} })
-    return runYosys
-  }
   const [code, data, run] = await Promise.all([
     pack('fabric-engine.pack').then((bytes) => WebAssembly.compile(bytes)),
     pack('fabric-data.pack').then(unpack),
-    yosys(),
+    loadYosys(),
   ])
   return { code, data, yosys: run, cache: new Directory([]) }
 }

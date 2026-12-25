@@ -3,6 +3,7 @@
 mod circuit;
 mod config;
 mod packages;
+use crate::fabric::prove::{CLOCKS, Output, Prover};
 use crate::{BoardCommand, Cli, Command, PiocCommand, init::Runtime, pioc};
 use anyhow::{Context, Result, bail, ensure};
 use clap::{CommandFactory, Parser};
@@ -11,8 +12,18 @@ use serde_json::{Value, json};
 use std::{collections::BTreeMap, path::Path};
 use weird_board_config::{
     BOARDS, Board, ProjectFile,
-    fabric::{Assertions, assertions},
+    fabric::{Assertions, Sources, assertions, is_verilog},
 };
+
+/// Start to prove `file`, or go on from `state` with what the last script left.
+#[derive(Deserialize)]
+struct Prove {
+    file: Option<String>,
+    clocks: Option<usize>,
+    state: Option<Prover>,
+    #[serde(default)]
+    output: Output,
+}
 
 #[derive(Default, Deserialize)]
 #[serde(default)]
@@ -30,6 +41,7 @@ struct Request {
     circuit: bool,
     /// Verilog files to simulate, whose assertions Icarus does not know.
     assertions: BTreeMap<String, String>,
+    prove: Option<Prove>,
     explain: String,
     report: Option<circuit::Results>,
     erase_response: Option<Vec<u8>>,
@@ -128,6 +140,24 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             }
         }
         return Ok(json!({"files":req.assertions,"problems":problems}));
+    }
+    if let Some(prove) = req.prove {
+        let mut prover = match prove.state {
+            Some(state) => state,
+            None => {
+                let verilog = req.files.iter().filter(|(path, _)| is_verilog(path));
+                let verilog = verilog.map(|(path, text)| (path.clone(), text.clone()));
+                let read = |path: &str| req.files.get(path).cloned();
+                let mut sources = Sources::new(verilog.collect(), &read);
+                Prover::new(
+                    &mut sources,
+                    prove.file.as_deref(),
+                    prove.clocks.unwrap_or(CLOCKS),
+                )?
+            }
+        };
+        let step = prover.step(prove.output)?;
+        return Ok(json!({"state":prover,"step":step}));
     }
     if req.inspect {
         return config::inspect(&req);
@@ -480,6 +510,17 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
                 "Only Diretta has an FPGA. Open a Diretta project to see its circuit."
             );
             Ok(json!({"action":"circuit","json":json}))
+        }
+        Command::Prove {
+            file,
+            clocks,
+            json: false,
+        } => {
+            ensure!(
+                target == "diretta" && target == req.target,
+                "Only Diretta has an FPGA. Open a Diretta project to prove its circuit."
+            );
+            Ok(json!({"action":"prove","file":file,"clocks":clocks}))
         }
         Command::Sim { testbench, waves } => {
             ensure!(

@@ -110,6 +110,7 @@ pub async fn task(
     id: String,
     action: String,
     port: Option<String>,
+    file: Option<String>,
     log: Channel<String>,
 ) -> Result<Value, Error> {
     let project = projects.get(&id, true)?;
@@ -126,6 +127,9 @@ pub async fn task(
         "build-debug" => {
             cmd.args(["build", "--debug"])
                 .env("WEIRDO_OUTPUT", "json-v1");
+        }
+        "prove" => {
+            cmd.args(["prove", "--json"]).args(file);
         }
         "sync" => {
             cmd.arg("sync");
@@ -158,7 +162,10 @@ pub async fn task(
         let stdout = child.stdout.take().unwrap();
         let stderr = child.stderr.take().unwrap();
         let child = Arc::new(Mutex::new(child));
-        jobs.insert(id.clone(), build.then(|| child.clone()));
+        jobs.insert(
+            id.clone(),
+            (build || action == "prove").then(|| child.clone()),
+        );
         (child, stdout, stderr)
     };
     let output = log.clone();

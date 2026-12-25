@@ -7,6 +7,7 @@ mod init;
 mod libraries;
 mod pioc;
 mod project;
+mod prove;
 mod provision;
 mod sdk;
 mod serial;
@@ -428,6 +429,15 @@ fn run() -> Result<()> {
                     })
                 );
             }
+        }
+        Command::Prove { file, clocks, json } => {
+            let tools = toolchain::Tools::ensure(
+                &project.root,
+                &project.config.toolchain,
+                project.config.framework,
+                false,
+            )?;
+            prove::run(&project.root, &tools, file.as_deref(), *clocks, *json)?;
         }
         Command::Circuit { json } => {
             let tools = toolchain::Tools::ensure(
@@ -998,6 +1008,7 @@ fn ag32_command(cli: &Cli, project: &Project) -> Result<bool> {
         } => anyhow::bail!("AG32 has no serial flash agent; `info flash` is unavailable"),
         Command::Build { .. }
         | Command::Circuit { .. }
+        | Command::Prove { .. }
         | Command::Board { .. }
         | Command::Ports
         | Command::Bootloader { .. }

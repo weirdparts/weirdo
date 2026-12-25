@@ -56,6 +56,22 @@ value. Weirdo records every signal unless your testbench calls `$dumpvars`.
 A simulation checks your logic, not its speed or its pins. It runs your own
 Verilog. Library circuits from `weird.toml`, such as `pwm`, aren't included.
 
+## Prove a circuit
+
+**Prove** appears when your Verilog has
+[assertions](/hal/verilog/#check-your-work-with-assertions). It checks them for
+every possible input, not only the ones that a testbench tries. It proves the open
+file, or every file if the open one has no assertions.
+
+The result shows beside each assertion. If one fails, the waves open at the clock
+that breaks it. The line below them says what caused it. Select a cause to follow it
+back through your code. To see another result's waves, select the result beside its
+line, or **Waves** in **Output**.
+
+The results disappear when you change the circuit. In the terminal, use
+`weirdo prove`. The [Verilog guide](/hal/verilog/#prove-your-assertions) explains
+each result.
+
 ## Step through a circuit
 
 After a simulation, a bar under the waves holds one moment of the run. Your

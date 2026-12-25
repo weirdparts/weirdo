@@ -8,6 +8,9 @@ import { readOnly, type Files } from './workspace'
 import type { Diagnostic } from './build'
 import { decorate } from './moment/decorate'
 import type { Moment } from './moment/store'
+import { decorate as decorateProof } from './prove/decorate'
+import type { Check } from './prove/run'
+import type { Proof } from './prove/store'
 import { decorate as decorateDebug } from './debug/decorate'
 import type { Breakpoints } from './debug/breakpoints'
 import type { Debugger } from './debug/debugger'
@@ -19,6 +22,9 @@ type Props = {
   problems: Diagnostic[]
   jump?: Location
   moment: Moment
+  proof: Proof
+  /** Show the signals that lead to a result. */
+  openProof: (check: Check) => void
   /** Set when the board has a debugger. */
   breakpoints?: Breakpoints
   session?: Debugger
@@ -47,6 +53,8 @@ export default function Editor({
   problems,
   jump,
   moment,
+  proof,
+  openProof,
   breakpoints,
   session,
   onCursor,
@@ -57,8 +65,8 @@ export default function Editor({
   const models = useRef(new Map<string, monaco.editor.ITextModel>())
   const states = useRef(new Map<string, monaco.editor.ICodeEditorViewState>())
   const syncing = useRef(false)
-  const tools = useRef({ symbols, go })
-  tools.current = { symbols, go }
+  const tools = useRef({ symbols, go, openProof })
+  tools.current = { symbols, go, openProof }
   const running = useRef(session)
   running.current = session
   const edit = useRef(onEdit)
@@ -111,10 +119,12 @@ export default function Editor({
       onCursor('Ln ' + p.lineNumber + ', Col ' + p.column),
     )
     const undecorate = decorate(editor, moment)
+    const unprove = decorateProof(editor, proof, (check) => tools.current.openProof(check))
     document.fonts.ready.then(() => monaco.editor.remeasureFonts())
     return () => {
       stop()
       undecorate()
+      unprove()
       cursor.dispose()
       editor.dispose()
       models.current.forEach((m) => m.dispose())

@@ -200,6 +200,84 @@ build leaves them out, so they take no space on the FPGA. Weirdo knows `|->`,
 It warns about a property that uses anything else, such as `[*3]` or `until`, and
 doesn't check it.
 
+### Prove your assertions
+
+A simulation checks the inputs that your testbench tries. A proof checks all of
+them. Weirdo looks for inputs that break an assertion, starting from the registers'
+start values, and shows you the shortest way to do it.
+
+Select **Prove** in the app, or run `weirdo prove`. This first-in, first-out
+buffer has a bug. It forgets to check that it isn't empty:
+
+```systemverilog
+module fifo (
+    input  logic       clk, push, pop,
+    input  logic [7:0] din,
+    output logic [7:0] dout,
+    output logic       empty, full
+);
+  logic [7:0] mem [0:3];
+  logic [2:0] wr = 0, rd = 0;
+  wire  [2:0] used = wr - rd;
+
+  assign empty = used == 0;
+  assign full  = used == 4;
+  assign dout  = mem[rd[1:0]];
+
+  always_ff @(posedge clk) begin
+    if (push && !full) begin
+      mem[wr[1:0]] <= din;
+      wr <= wr + 1;
+    end
+    if (pop) rd <= rd + 1;
+  end
+
+  always_ff @(posedge clk) assert (used <= 4);
+  always_ff @(posedge clk) cover (full);
+endmodule
+```
+
+```console
+$ weirdo prove fifo
+fabric/fifo.sv:23: error: this assertion fails at clock 2 in fifo
+Wrote target/weirdo/prove/fifo-23.vcd
+fabric/fifo.sv:24: reached at clock 5 in fifo
+Wrote target/weirdo/prove/fifo-24.vcd
+Error: not everything could be proved
+```
+
+The file has the signals that lead to the failure. The app opens them at the
+clock that matters. Here `pop` is high while the buffer is empty. Change the line
+to `if (pop && !empty)`, prove again, and it says `proved`.
+
+| Result | Meaning |
+| --- | --- |
+| proved | No inputs can ever break it |
+| holds for 20 clocks, but is not proved | Nothing breaks it in the first 20 clocks. It could still fail later |
+| fails at clock 2 | These inputs break it |
+| reached at clock 5 | A `cover` statement can happen, and this is how |
+| not reached within 20 clocks | Nothing makes the `cover` statement happen that soon |
+| gave up after 60 seconds | The circuit is too hard. Wide multipliers often are |
+
+An assertion that holds but isn't proved often needs help. Add assertions about
+the registers it depends on, such as `assert (state < 5)`. Weirdo uses each one
+to prove the others. `weirdo prove --clocks 40` looks further from the start.
+
+Use `assume` for what the rest of the circuit promises about your inputs:
+
+```systemverilog
+  always_comb assume (!(push && full));
+```
+
+When you prove a module that contains this one, Weirdo checks that it keeps the
+promise. Put code that only a proof needs inside `` `ifdef FORMAL ``. A build and a
+simulation skip it. There you can use `$past`, `$rose`, `$fell` and `$stable`,
+and assertions work in `.v` files too.
+
+A proof covers one module and the modules in it, and doesn't need a testbench.
+It treats every register without a start value as unknown. If a module has more
+than one clock, their edges can come in any order.
+
 ### Mastering the processor's bus
 
 `master = true` gives one core an AHB-lite master port into the processor's

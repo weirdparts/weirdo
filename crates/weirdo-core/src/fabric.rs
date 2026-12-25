@@ -2,6 +2,7 @@
 use serde_json::{Value, json};
 use weird_board_config::fabric::{Bundle, Design, EnableMode, ExternalClock, Fabric};
 
+pub mod prove;
 pub mod report;
 
 /// Placement seeds built four at a time in parallel; the first to finish is
