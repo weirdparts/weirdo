@@ -11,8 +11,11 @@
 //            4 write: read address; read: the sample there
 //            5 read: bits 8:0 the next sample's address, bits 24:16 the
 //            trigger's, bit 31 set once the buffer has wrapped
+//            write: bits 4:0 the control that register 7 is about, which goes
+//            back to the circuit unless bit 8 is set
 //            6 write: the signals to record, one bit each, if the circuit has
-//            more of them than fit
+//            more of them than fit; read: the controls that have a set value
+//            7 write: set the control; read: what it is now
 module weird_capture #(parameter WIDTH = 18, parameter KEY = 0) (
   input wire clk,
   input wire bus_we,
@@ -20,6 +23,10 @@ module weird_capture #(parameter WIDTH = 18, parameter KEY = 0) (
   input wire [31:0] bus_wdata,
   output wire [31:0] bus_rdata,
   output reg [31:0] chosen,
+  output reg [4:0] control,
+  output reg free, set,
+  output reg [31:0] value_to_set,
+  input wire [31:0] held, seen,
   input wire [WIDTH-1:0] probes
 );
   (* ram_style = "block" *) reg [WIDTH-1:0] mem [0:511];
@@ -29,7 +36,13 @@ module weird_capture #(parameter WIDTH = 18, parameter KEY = 0) (
   reg armed = 1'b0, triggered = 1'b0, done = 1'b0, wrapped = 1'b0;
   reg hit = 1'b0, before = 1'b1, any = 1'b1;
   wire recording = armed && !done;
-  initial chosen = 32'd0;
+  initial begin
+    chosen = 32'd0;
+    control = 5'd0;
+    free = 1'b0;
+    set = 1'b0;
+    value_to_set = 32'd0;
+  end
   // One address port: the write address while recording, else the reader's.
   wire [8:0] addr = recording ? waddr : raddr;
   wire store = recording && !bus_we && tick == 16'd0;
@@ -41,6 +54,8 @@ module weird_capture #(parameter WIDTH = 18, parameter KEY = 0) (
     any <= mask == 0;
     q <= mem[addr];
     if (store) mem[addr] <= sample;
+    free <= bus_we && bus_addr == 3'd5 && !bus_wdata[8];
+    set <= bus_we && bus_addr == 3'd7;
     if (bus_we) begin
       case (bus_addr)
         3'd0: begin
@@ -61,8 +76,9 @@ module weird_capture #(parameter WIDTH = 18, parameter KEY = 0) (
           post <= bus_wdata[24:16];
         end
         3'd4: raddr <= bus_wdata[8:0];
+        3'd5: control <= bus_wdata[4:0];
         3'd6: chosen <= bus_wdata;
-        default: ;
+        default: value_to_set <= bus_wdata;
       endcase
     end else if (recording) begin
       if (tick == 16'd0) begin
@@ -89,5 +105,7 @@ module weird_capture #(parameter WIDTH = 18, parameter KEY = 0) (
                    : bus_addr == 3'd2 ? WIDTH
                    : bus_addr == 3'd3 ? {7'd0, post, divider}
                    : bus_addr == 3'd4 ? q
-                   : {wrapped, 6'd0, taddr, 7'd0, waddr};
+                   : bus_addr == 3'd5 ? {wrapped, 6'd0, taddr, 7'd0, waddr}
+                   : bus_addr == 3'd6 ? held
+                   : seen;
 endmodule

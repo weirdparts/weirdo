@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, type ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { Location } from '../QuickOpen'
 import Capture, { type CaptureProps } from '../capture/Capture'
+import Controls, { type ControlsProps } from '../capture/Controls'
 import type { Moment } from '../moment/store'
 import { usePreference } from '../usePreference'
 import type { Module, Place, Report } from './report'
@@ -37,6 +38,7 @@ export default function Circuit({
   error,
   progress,
   capture,
+  controls,
   moment,
   simulate,
   matches,
@@ -55,6 +57,7 @@ export default function Circuit({
   /** What is happening while there is nothing to show. */
   progress: string
   capture: CaptureProps
+  controls: ControlsProps
   moment: Moment
   /** Run the project's testbench. */
   simulate: () => void
@@ -135,6 +138,7 @@ export default function Circuit({
           </section>
         )}
         <Capture {...capture} report={report} />
+        <Controls {...controls} report={report} />
         <section aria-label="Speed">
           <h3>Speed</h3>
           {clocks.map((clock) => (

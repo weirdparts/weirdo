@@ -2,13 +2,13 @@
 //!
 //! The formatter keeps the author's lines and only changes the space in them:
 //! indentation, one space around operators, and columns where the author made
-//! some. [`format`] compares the tokens before and after, so that it can't
+//! some. [`format()`] compares the tokens before and after, so that it can't
 //! change what the code means.
 use anyhow::{Result, bail, ensure};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-enum Kind {
+pub(super) enum Kind {
     Word,
     Number,
     Text,
@@ -25,9 +25,9 @@ enum Kind {
 use Kind::*;
 
 #[derive(Clone, Debug)]
-struct Token<'a> {
-    kind: Kind,
-    text: &'a str,
+pub(super) struct Token<'a> {
+    pub kind: Kind,
+    pub text: &'a str,
     /// Its column before, and the space in front of it, now and before.
     column: usize,
     old_gap: usize,
@@ -35,21 +35,29 @@ struct Token<'a> {
 }
 
 impl Token<'_> {
-    fn is(&self, text: &str) -> bool {
+    pub fn is(&self, text: &str) -> bool {
         self.text == text && !matches!(self.kind, Text | LineComment | BlockComment | Raw)
     }
-    fn any(&self, texts: &[&str]) -> bool {
+    pub fn any(&self, texts: &[&str]) -> bool {
         texts.iter().any(|text| self.is(text))
     }
-    fn comment(&self) -> bool {
+    pub fn comment(&self) -> bool {
         matches!(self.kind, LineComment | BlockComment)
     }
     fn width(&self) -> usize {
         self.text.chars().count()
     }
     /// A name that is no keyword, or a macro.
-    fn name(&self) -> bool {
+    pub fn name(&self) -> bool {
         self.kind == Word && !KEYWORDS.contains(&self.text)
+    }
+    /// A register that an assertion needs.
+    pub fn generated(&self) -> bool {
+        self.text.starts_with("weird_last_") || self.text.starts_with("weird_seq_")
+    }
+    /// Whether a declaration starts with this token.
+    pub fn declares(&self) -> bool {
+        self.kind == Word && TYPES.contains(&self.text)
     }
     /// Whether an operator after this token has a left side.
     fn value(&self) -> bool {
@@ -60,10 +68,10 @@ impl Token<'_> {
 }
 
 #[derive(Debug, Default)]
-struct Line<'a> {
+pub(super) struct Line<'a> {
     /// Counted from 1.
     number: usize,
-    tokens: Vec<Token<'a>>,
+    pub tokens: Vec<Token<'a>>,
     blank_before: bool,
     /// The column of its first token before.
     old: usize,
@@ -198,7 +206,19 @@ fn leading(line: &str) -> usize {
     column
 }
 
-fn split(text: &str) -> Vec<Line<'_>> {
+/// The code of some tokens on one line, with single spaces.
+pub(super) fn flat(tokens: &[Token]) -> String {
+    let mut out = String::new();
+    for (at, token) in tokens.iter().enumerate() {
+        if at > 0 && (token.old_gap > 0 || token.column < tokens[at - 1].column) {
+            out.push(' ');
+        }
+        out += token.text;
+    }
+    out
+}
+
+pub(super) fn split(text: &str) -> Vec<Line<'_>> {
     let mut lines: Vec<Line> = Vec::new();
     let mut line = Line::default();
     let bytes = text.as_bytes();

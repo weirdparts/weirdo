@@ -18,7 +18,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write,
 };
-use weird_board_config::fabric::{Bundle, CAPTURE_SAMPLES, Design, Fabric, TAP, recorder};
+use weird_board_config::fabric::{Bundle, CAPTURE_SAMPLES, Fabric, TAP, design, recorder};
 
 /// The testbench, which is not a file of the project.
 pub const BENCH: &str = "fabric/weirdo_board_tb.sv";
@@ -159,7 +159,18 @@ pub struct Comparer {
 }
 
 impl Comparer {
-    pub fn new(fabric: &Fabric, design: &Design, recording: Recording) -> Result<Self> {
+    pub fn new(fabric: &Fabric, recording: Recording) -> Result<Self> {
+        // The project's Verilog without the ports that set signals.
+        let mut fabric = fabric.clone();
+        if let Some(capture) = &mut fabric.capture {
+            capture.controls.clear();
+            ensure!(
+                !capture.signals.is_empty(),
+                "the project records no signals"
+            );
+        }
+        let fabric = &fabric;
+        let design = design(fabric)?;
         let Recording { samples, signals } = recording;
         let recorder = recorder(fabric)?.context("the project records no signals")?;
         ensure!(
@@ -209,7 +220,7 @@ impl Comparer {
             })
             .collect::<Result<_>>()?;
         Ok(Comparer {
-            code: design.code.clone(),
+            code: design.code,
             hz: recorder.hz,
             samples,
             taps,

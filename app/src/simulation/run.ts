@@ -1,11 +1,13 @@
 import pack from '../../../toolchains/icarus/icarus.pack?url'
 import SimulationWorker from './worker?worker'
 import type { Diagnostic } from '../build'
-import { plainAssertions } from '../cli'
+import { markCoverage, plainAssertions } from '../cli'
+import type { Covered } from '../coverage/changed'
+import { isBench, isVerilog } from '../verilog/files'
 import type { Bench, Run } from './icarus'
 import type { Waves } from './vcd'
 
-export type Simulation = { stopped?: Run['stopped']; waves?: Waves }
+export type Simulation = { stopped?: Run['stopped']; waves?: Waves; covered?: Covered }
 
 async function start() {
   const response = await fetch(pack)
@@ -49,16 +51,22 @@ class Icarus {
 }
 
 const simulator = new Icarus()
-/** Compile and run a testbench. */
+/** Compile and run a testbench, and note what it reaches if asked. */
 export async function runSimulation(
   bench: Bench,
   log: (lines: string[]) => void,
   signal: AbortSignal,
+  cover = false,
 ) {
   const { files, problems } = await plainAssertions(bench.files)
   const used = problems.filter((p) => bench.sources.includes(p.path))
   if (used.length) log(used.map((p) => `${p.path}:${p.line}: warning: ${p.message}`))
-  return simulator.run<Simulation>({ bench: { ...bench, files } }, log, signal)
+  const circuits = Object.fromEntries(
+    Object.entries(files).filter(([path]) => isVerilog(path) && !isBench(path)),
+  )
+  const marked = cover ? await markCoverage(circuits) : undefined
+  const run = await simulator.run<Simulation>({ bench: { ...bench, files, marked } }, log, signal)
+  return { ...run, circuits }
 }
 
 // A long simulation must not hold up the errors for what is typed meanwhile.

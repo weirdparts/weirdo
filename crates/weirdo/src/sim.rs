@@ -12,6 +12,7 @@ use std::{
 use wasi::{End, Files};
 use wasmi::{Engine, Module};
 use weird_board_config::fabric::{Assertions, Sources, assertions, is_bench, is_verilog, plain};
+use weirdo_core::fabric::cover::{self, Coverage, MARK};
 
 const PACK: &[u8] = include_bytes!("../../../toolchains/icarus/icarus.pack");
 /// The chip's own parts, such as LUTs, for circuits that name them.
@@ -242,10 +243,11 @@ fn simulate(
     project: &Files,
     bench: &str,
     waves: bool,
+    coverage: Option<&mut Coverage>,
 ) -> Result<bool> {
     // The reader may have closed the pipe.
     let mut print = |line: &str| drop(writeln!(std::io::stdout(), "{line}"));
-    let (passed, files) = run_bench(tools, root, project, bench, waves, &mut print)?;
+    let (passed, files) = run_bench(tools, root, project, bench, waves, coverage, &mut print)?;
     let output = root.join(OUTPUT);
     for (path, bytes) in &files {
         let path = output.join(path);
@@ -266,6 +268,7 @@ pub fn run_bench(
     project: &Files,
     bench: &str,
     waves: bool,
+    coverage: Option<&mut Coverage>,
     output: &mut dyn FnMut(&str),
 ) -> Result<(bool, Files)> {
     let read = |path: &str| fs::read_to_string(root.join(path)).ok();
@@ -282,115 +285,204 @@ pub fn run_bench(
             output(&format!("{path}:{}: warning: {problem}", line + 1));
         }
     }
-    let mut files = project.clone();
-    for (path, text) in &texts {
-        files.insert(path.clone(), text.clone().into_bytes());
-    }
-    let before = files.clone();
-
-    let library = library(order.iter().map(|path| texts[path].as_str()));
-    // One file's settings must not reach the next.
-    let mut list: Vec<&str> = Vec::new();
-    for path in &order {
-        if is_plain(path) {
-            list.extend([".icarus/plain.v", path, ".icarus/end.v"]);
-        } else {
-            list.extend([path.as_str(), ".icarus/next.v"]);
-        }
-    }
-    if !library.is_empty() {
-        list.push(".icarus/library.v");
-    }
-    let record = waves && !order.iter().any(|path| texts[path].contains("$dumpvars"));
-    if record {
-        list.push(".icarus/waves.v");
-    }
-    let mut config = String::from("basedir:/.icarus\n");
-    for name in TASKS {
-        config += &format!("module:/.icarus/{name}.vpi\n");
-        files.insert(format!(".icarus/{name}.vpi"), Vec::new());
-    }
-    for option in [
-        "2012",
-        "no-specify",
-        "no-interconnect",
-        "supported-assertions",
-        "xtypes",
-        "icarus-misc",
-    ] {
-        config += &format!("generation:{option}\n");
-    }
-    config += &format!("timescale:1ns/1ns\nwarnings:dfilps\nroot:{top}\n");
-    if record {
-        config += "root:weirdo_waves\n";
-    }
-    config += "functor:cprop\nfunctor:nodangle\nflag:DLL=vvp.tgt\nflag:VVP_EXECUTABLE=vvp\n\
-        iwidth:32\nwidthcap:65536\nout:/.icarus/design.vvp\n";
-    let name = bench.rsplit('/').next().unwrap_or(bench);
-    let name = name.split('.').next().unwrap_or(name);
-    for (path, text) in [
-        ("library.v", library),
-        ("plain.v", "`begin_keywords \"1364-2005\"\n".to_owned()),
-        ("end.v", "`end_keywords\n`default_nettype wire\n".to_owned()),
-        ("next.v", "`default_nettype wire\n".to_owned()),
-        (
-            "waves.v",
-            format!(
-                "`begin_keywords \"1364-2005\"\nmodule weirdo_waves;\n  initial begin $dumpfile(\"{name}.vcd\"); $dumpvars(0, {top}); end\nendmodule\n`end_keywords\n"
-            ),
-        ),
-        ("sources", list.join("\n") + "\n"),
-        (
-            "defines",
-            "D:__ICARUS__=1\nI:fabric\nrelative include:true\n".to_owned(),
-        ),
-        ("config", config),
-    ] {
-        files.insert(format!(".icarus/{path}"), text.into_bytes());
-    }
-
-    let mut failed = false;
-    let mut print = |line: &str| {
-        let hidden = line.is_empty()
-            || line == "I give up."
-            || line.starts_with("VCD info: ")
-            || line.starts_with(".icarus/")
-            || line.starts_with("VCD warning: .icarus")
-            || line.contains("System task ($error) cannot be synthesized")
-            || line.contains("constant selects in always_");
-        if hidden {
-            return;
-        }
-        let line = message(line, &before);
-        failed |= place(&line).is_some_and(|(_, rest)| rest.starts_with("error: "));
-        output(&line);
+    let job = Job {
+        tools,
+        project,
+        bench,
+        top: &top,
+        order: &order,
     };
-    for args in [
-        &[
-            "ivlpp",
-            "-L",
-            "-F/.icarus/defines",
-            "-f/.icarus/sources",
-            "-o/.icarus/design.i",
-        ][..],
-        &["ivl", "-C/.icarus/config", "--", "/.icarus/design.i"],
-        &["vvp", "-n", "/.icarus/design.vvp"],
-    ] {
-        match tools.run(args, &mut files, &mut print)? {
-            End::Exit(0) => (),
-            End::Exit(_) => {
-                failed = true;
-                break;
+    let measured = coverage.is_some();
+    if let Some(coverage) = coverage {
+        let mut marked = texts.clone();
+        // The library's blocks have tests of their own.
+        marked.retain(|path, _| project.contains_key(path));
+        coverage.mark(&mut marked);
+        let marked = texts.clone().into_iter().chain(marked).collect();
+        let mut marks = Vec::new();
+        if let Some((passed, mut files)) = job.run(&marked, true, Some(&mut marks), output)? {
+            for dump in files.values().filter(|bytes| bytes.starts_with(b"$date")) {
+                coverage.add(marks.iter().map(String::as_str), &cover::values(dump));
             }
-            End::Full => {
-                eprintln!("Stopped {bench}: it wrote more than 1 GB");
-                failed = true;
-                break;
+            if !waves {
+                files.remove(&job.dump());
             }
+            return Ok((passed, files));
         }
     }
-    files.retain(|path, bytes| !path.starts_with(".icarus/") && before.get(path) != Some(bytes));
-    Ok((!failed, files))
+    let (passed, files) = job.run(&texts, waves, None, output)?.unwrap_or_default();
+    if measured && passed {
+        output(&format!("Weirdo can't measure the coverage of {bench}"));
+    }
+    Ok((passed, files))
+}
+
+/// A testbench and what it needs.
+struct Job<'a> {
+    tools: &'a Simulator,
+    project: &'a Files,
+    bench: &'a str,
+    top: &'a str,
+    order: &'a [String],
+}
+
+impl Job<'_> {
+    /// The file that gets the waves.
+    fn dump(&self) -> String {
+        let name = self.bench.rsplit('/').next().unwrap_or(self.bench);
+        format!("{}.vcd", name.split('.').next().unwrap_or(name))
+    }
+
+    /// Compile and run it. Returns nothing if Verilog with marks for coverage
+    /// doesn't compile.
+    fn run(
+        &self,
+        texts: &BTreeMap<String, String>,
+        waves: bool,
+        mut marks: Option<&mut Vec<String>>,
+        output: &mut dyn FnMut(&str),
+    ) -> Result<Option<(bool, Files)>> {
+        let Job {
+            tools,
+            project,
+            bench,
+            top,
+            order,
+        } = *self;
+        let mut files = project.clone();
+        for (path, text) in texts {
+            files.insert(path.clone(), text.clone().into_bytes());
+        }
+        let before = files.clone();
+
+        let library = library(order.iter().map(|path| texts[path].as_str()));
+        // One file's settings must not reach the next.
+        let mut list: Vec<&str> = Vec::new();
+        for path in order {
+            if is_plain(path) {
+                list.extend([".icarus/plain.v", path, ".icarus/end.v"]);
+            } else {
+                list.extend([path.as_str(), ".icarus/next.v"]);
+            }
+        }
+        if !library.is_empty() {
+            list.push(".icarus/library.v");
+        }
+        let record = waves && !order.iter().any(|path| texts[path].contains("$dumpvars"));
+        if record {
+            list.push(".icarus/waves.v");
+        }
+        let mut config = String::from("basedir:/.icarus\n");
+        for name in TASKS {
+            config += &format!("module:/.icarus/{name}.vpi\n");
+            files.insert(format!(".icarus/{name}.vpi"), Vec::new());
+        }
+        for option in [
+            "2012",
+            "no-specify",
+            "no-interconnect",
+            "supported-assertions",
+            "xtypes",
+            "icarus-misc",
+        ] {
+            config += &format!("generation:{option}\n");
+        }
+        config += &format!("timescale:1ns/1ns\nwarnings:dfilps\nroot:{top}\n");
+        if record {
+            config += "root:weirdo_waves\n";
+        }
+        config += "functor:cprop\nfunctor:nodangle\nflag:DLL=vvp.tgt\nflag:VVP_EXECUTABLE=vvp\n\
+        iwidth:32\nwidthcap:65536\nout:/.icarus/design.vvp\n";
+        let dump = self.dump();
+        for (path, text) in [
+            ("library.v", library),
+            ("plain.v", "`begin_keywords \"1364-2005\"\n".to_owned()),
+            ("end.v", "`end_keywords\n`default_nettype wire\n".to_owned()),
+            ("next.v", "`default_nettype wire\n".to_owned()),
+            (
+                "waves.v",
+                format!(
+                    "`begin_keywords \"1364-2005\"\nmodule weirdo_waves;\n  initial begin $dumpfile(\"{dump}\"); $dumpvars(0, {top}); end\nendmodule\n`end_keywords\n"
+                ),
+            ),
+            ("sources", list.join("\n") + "\n"),
+            (
+                "defines",
+                "D:__ICARUS__=1\nI:fabric\nrelative include:true\n".to_owned(),
+            ),
+            ("config", config),
+        ] {
+            files.insert(format!(".icarus/{path}"), text.into_bytes());
+        }
+
+        let mut failed = false;
+        // What the compiler says about code with marks may have to be said again.
+        let mut held: Option<Vec<String>> = marks.is_some().then(Vec::new);
+        // A mark can come after text without a line end.
+        let mut start = String::new();
+        let mut print =
+            |line: &str, marks: &mut Option<&mut Vec<String>>, held: &mut Option<Vec<String>>| {
+                if let (Some(marks), Some((text, mark))) = (marks, line.split_once(MARK)) {
+                    start += text;
+                    marks.push(mark.to_owned());
+                    return;
+                }
+                let line = &(std::mem::take(&mut start) + line);
+                let hidden = line.is_empty()
+                    || line == "I give up."
+                    || line.starts_with("VCD info: ")
+                    || line.starts_with(".icarus/")
+                    || line.starts_with("VCD warning: .icarus")
+                    || line.contains("System task ($error) cannot be synthesized")
+                    || line.contains("constant selects in always_");
+                if hidden {
+                    return;
+                }
+                let line = message(line, &before);
+                failed |= place(&line).is_some_and(|(_, rest)| rest.starts_with("error: "));
+                match held {
+                    Some(held) => held.push(line),
+                    None => output(&line),
+                }
+            };
+        let mut ended = true;
+        for args in [
+            &[
+                "ivlpp",
+                "-L",
+                "-F/.icarus/defines",
+                "-f/.icarus/sources",
+                "-o/.icarus/design.i",
+            ][..],
+            &["ivl", "-C/.icarus/config", "--", "/.icarus/design.i"],
+            &["vvp", "-n", "/.icarus/design.vvp"],
+        ] {
+            if args[0] == "vvp" {
+                for line in held.take().into_iter().flatten() {
+                    print(line.as_str(), &mut None, &mut None);
+                }
+            }
+            match tools.run(args, &mut files, &mut |line| {
+                print(line, &mut marks, &mut held)
+            })? {
+                End::Exit(0) => (),
+                End::Exit(_) if held.is_some() => return Ok(None),
+                End::Exit(_) => {
+                    ended = false;
+                    break;
+                }
+                End::Full => {
+                    eprintln!("Stopped {bench}: it wrote more than 1 GB");
+                    ended = false;
+                    break;
+                }
+            }
+        }
+        print("", &mut None, &mut None);
+        files
+            .retain(|path, bytes| !path.starts_with(".icarus/") && before.get(path) != Some(bytes));
+        Ok(Some((ended && !failed, files)))
+    }
 }
 
 /// The modules of the chip's library that the code uses.
@@ -421,17 +513,32 @@ fn library<'a>(code: impl Iterator<Item = &'a str>) -> String {
     out
 }
 
-pub fn run(file: Option<&str>, waves: bool) -> Result<()> {
+/// Say what the testbenches don't test, and write it for other tools.
+fn report(root: &Path, coverage: &Coverage) -> Result<()> {
+    let report = coverage.report();
+    drop(writeln!(std::io::stdout(), "{}", report.text()));
+    let path = root.join(OUTPUT).join("coverage.info");
+    fs::create_dir_all(path.parent().unwrap())?;
+    fs::write(&path, report.lcov())?;
+    eprintln!("Wrote {OUTPUT}/coverage.info");
+    Ok(())
+}
+
+pub fn run(file: Option<&str>, waves: bool, coverage: bool) -> Result<()> {
     let (root, _) = weird_board_config::discover(&std::env::current_dir()?)?;
     let project = project_files(&root);
     let benches = choose(&project, file)?;
     let tools = Simulator::load()?;
     let mut failed = Vec::new();
+    let mut covered = coverage.then(Coverage::default);
     for bench in &benches {
         eprintln!("Simulating {bench}");
-        if !simulate(&tools, &root, &project, bench, waves)? {
+        if !simulate(&tools, &root, &project, bench, waves, covered.as_mut())? {
             failed.push(bench.as_str());
         }
+    }
+    if let Some(covered) = &covered {
+        report(&root, covered)?;
     }
     match (failed.as_slice(), benches.len()) {
         ([], 1) => eprintln!("Passed"),
@@ -444,4 +551,52 @@ pub fn run(file: Option<&str>, waves: bool) -> Result<()> {
         ),
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn coverage_adds_up_testbenches_and_changes_nothing_else() {
+        let circuit = "module gate(input clk, input [1:0] mode, output reg [1:0] q = 0);\n\
+             always @(posedge clk)\n\
+             if (mode == 0) q <= 1;\n\
+             else if (mode == 1) q <= 2;\n\
+             else q <= 3;\n\
+             endmodule\n";
+        let bench = |name: &str, mode: u32| {
+            format!(
+                "module {name};\nreg clk = 0; wire [1:0] q;\ngate dut (clk, 2'd{mode}, q);\n\
+                 initial begin #1 $write(\"q \"); clk = 1; #1 $display(\"is %0d\", q); $finish; end\n\
+                 endmodule\n"
+            )
+        };
+        let project = Files::from([
+            ("fabric/gate.v".to_owned(), circuit.into()),
+            ("fabric/a_tb.v".to_owned(), bench("a_tb", 0).into_bytes()),
+            ("fabric/b_tb.v".to_owned(), bench("b_tb", 1).into_bytes()),
+        ]);
+        let tools = Simulator::load().unwrap();
+        let mut coverage = Coverage::default();
+        for (path, said) in [("fabric/a_tb.v", "q is 1"), ("fabric/b_tb.v", "q is 2")] {
+            let mut with = Vec::new();
+            let mut print = |line: &str| with.push(line.to_owned());
+            let root = Path::new("/nowhere");
+            let cover = Some(&mut coverage);
+            let run = run_bench(&tools, root, &project, path, false, cover, &mut print).unwrap();
+            assert_eq!(run, (true, Files::new()));
+            let mut without = Vec::new();
+            let mut print = |line: &str| without.push(line.to_owned());
+            run_bench(&tools, root, &project, path, false, None, &mut print).unwrap();
+            assert_eq!(with, without);
+            assert_eq!(with[0], said);
+        }
+        assert_eq!(
+            coverage.report().text(),
+            "fabric/gate.v:5: if (mode == 1) was never false\n\
+             fabric/gate.v:1: mode[1] never changed\n\
+             Covered: lines 66% (2 of 3), branches 80% (4 of 5), signal bits 80% (4 of 5)"
+        );
+    }
 }

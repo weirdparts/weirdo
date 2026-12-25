@@ -6,6 +6,7 @@ mod packages;
 use crate::fabric::{
     blocks,
     compare::{Comparer, Recording},
+    cover::{Coverage, Values},
     format,
     prove::{CLOCKS, Output, Prover},
 };
@@ -39,6 +40,18 @@ struct Compare {
     output: Output,
 }
 
+/// Mark the Verilog in `files`, or say what these simulations of it didn't reach.
+#[derive(Deserialize)]
+struct Cover {
+    runs: Option<Vec<Covered>>,
+}
+
+#[derive(Deserialize)]
+struct Covered {
+    marks: Vec<String>,
+    values: Vec<Values>,
+}
+
 #[derive(Default, Deserialize)]
 #[serde(default)]
 struct Request {
@@ -57,6 +70,7 @@ struct Request {
     assertions: BTreeMap<String, String>,
     prove: Option<Prove>,
     compare: Option<Compare>,
+    cover: Option<Cover>,
     explain: String,
     /// Verilog to format.
     format: Option<String>,
@@ -182,13 +196,24 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             None => {
                 let (resolved, _) = config::resolve(&req)?;
                 let fabric = resolved.fabric.context("The project has no circuit.")?;
-                let design = weird_board_config::fabric::design(&fabric)?;
                 let recording = compare.recording.context("No recording to compare.")?;
-                Comparer::new(&fabric, &design, recording)?
+                Comparer::new(&fabric, recording)?
             }
         };
         let step = comparer.step(compare.output)?;
         return Ok(json!({"state":comparer,"step":step}));
+    }
+    if let Some(cover) = req.cover {
+        let mut coverage = Coverage::default();
+        coverage.mark(&mut req.files);
+        let Some(runs) = cover.runs else {
+            return Ok(json!({"files":req.files}));
+        };
+        for run in &runs {
+            coverage.add(run.marks.iter().map(String::as_str), &run.values);
+        }
+        let report = coverage.report();
+        return Ok(json!({"report":report,"text":report.text()}));
     }
     if let Some(text) = &req.format {
         return Ok(json!({"text":format::format(text)?}));
@@ -596,12 +621,16 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             let (changes, message) = format::files(&files, check)?;
             Ok(json!({"action":"packages","changes":changes,"message":message,"sync":false}))
         }
-        Command::Sim { testbench, waves } => {
+        Command::Sim {
+            testbench,
+            waves,
+            coverage,
+        } => {
             ensure!(
                 target == "diretta" && target == req.target,
                 "Only Diretta has an FPGA. Open a Diretta project to simulate its circuit."
             );
-            Ok(json!({"action":"sim","testbench":testbench,"waves":waves}))
+            Ok(json!({"action":"sim","testbench":testbench,"waves":waves,"coverage":coverage}))
         }
         Command::Flash {
             image,

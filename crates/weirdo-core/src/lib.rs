@@ -121,6 +121,10 @@ pub enum Command {
         /// Record every signal in target/weirdo/sim, as a VCD file.
         #[arg(long)]
         waves: bool,
+        /// Show which lines, branches and signal bits the testbenches don't test.
+        /// Writes target/weirdo/sim/coverage.info for tools that read LCOV.
+        #[arg(long)]
+        coverage: bool,
     },
     /// Add a ready-made Verilog block to the project, or list them.
     Block {

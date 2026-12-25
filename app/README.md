@@ -457,7 +457,10 @@ which `crates/weird-agrv2k/src/layout.rs` writes for each build and
 tab records the signals in `[fabric.capture]` on Diretta. The recorder is
 `crates/weird-board-config/fabric/capture.v`. The firmware's USB driver answers
 [`src/capture/`](src/capture/) between the program's own output, see
-`crates/weird-hal-agm/src/capture.rs`. [`src/moment/`](src/moment/) holds the time
+`crates/weird-hal-agm/src/capture.rs`. **Controls** sets the signals in `controls` over
+the same link. `crates/weird-board-config/src/fabric/control.rs` adds them to the
+project's Verilog, and `crates/weirdo-core/src/fabric/written.rs` takes them out of the
+schematic. [`src/moment/`](src/moment/) holds the time
 and signal that the waves, the code and the schematic share.
 [`src/simulation/decode.ts`](src/simulation/decode.ts) reads UART, SPI and I2C in the
 waves of a simulation or a capture.

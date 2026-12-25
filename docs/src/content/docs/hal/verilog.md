@@ -93,7 +93,8 @@ line.
 In a terminal, `weirdo sim edges` runs the same testbench. `weirdo sim` runs
 every testbench in the project and exits with an error if one fails, so you can
 use it in CI. It needs no board and no other tools. Add `--waves` to save each
-signal to a VCD file in `target/weirdo/sim`.
+signal to a VCD file in `target/weirdo/sim`, or `--coverage` to list the branches and
+signals that [no testbench tries](/ide/build/#see-what-the-testbench-misses).
 
 [More about simulation](/ide/build/#simulate-a-circuit).
 
@@ -499,6 +500,31 @@ such as `lights.p0`.
 [**Compare**](/ide/build/#compare-the-board-with-a-simulation) checks a capture
 against your Verilog. It needs one clock per sample, and modules whose registers
 all change on the rising edge of `clk`.
+
+### Set signals on the board
+
+`controls` lists signals that
+[you can set from the IDE](/ide/build/#change-signals-while-the-circuit-runs)
+while the circuit runs. It works with or without `signals`.
+
+```toml
+[env.prototype.fabric.capture]
+controls = ["dimmer.limit[7:0]", "dimmer.enable", "dimmer.fade.level[7:0]"]
+```
+
+- You can list up to 32 controls of up to 32 bits each.
+- A register takes your value at every clock, after everything else in its `always`
+  block. If the block has an asynchronous reset, the reset still wins.
+- A wire takes it instead of its expression, and an input of a module instead of
+  what is connected to it. An input from a pin works too, for library cores as well.
+- You can't set `clk`, another signal that registers use as a clock, or the
+  `bus_` signals. For a signal that comes out of a module instance, name the signal
+  inside that instance.
+- Without a set value, the circuit does what your Verilog says. Controls take
+  about 5 LUTs and 2 registers for each bit, and can make the slowest path longer.
+- Simulations, proofs and the schematic leave the controls out.
+
+### Older Rust projects
 
 A Rust project keeps its own copy of the SDK. If you made yours with Weirdo 0.1.3
 or earlier, create a new project and copy its `vendor/weird-hal` over yours.

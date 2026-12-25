@@ -11,10 +11,14 @@ export type Bench = {
   sources: string[]
   /** The testbench module. */
   top: string
+  /** The project's circuits with marks for coverage. */
+  marked?: Record<string, string>
 }
 export type Run = {
   /** The value change dump, if the simulation got to write one. */
   waves?: Uint8Array
+  /** The marks that it reached. */
+  marks?: string[]
   /** Why it did not run to its own end. */
   stopped?: 'compile' | 'failed' | 'full'
 }
@@ -201,14 +205,34 @@ export function check(tools: Tools, job: Job, library = '') {
 /** Compile a testbench with Icarus Verilog and run it. */
 export function simulate(
   tools: Tools,
-  { files, sources, top }: Bench,
+  { files, sources, top, marked }: Bench,
   print: (line: string) => void,
   library = '',
 ): Run {
   // Record every signal, unless the project says what to record.
   const code = sources.map((path) => files[path].replace(/\/\*[^]*?\*\/|\/\/.*/g, '')).join('\n')
   const record = !/\$dumpvars\b/.test(code)
-  const compiled = compile(tools, { files, sources, tops: [top], record }, library, print)
+  const job = { files, sources, tops: [top], record }
+  const marks: string[] = []
+  let compiled: ReturnType<typeof compile>
+  if (marked) {
+    // The compiler speaks first. What it says about marks is not for the author.
+    let said: string[] | undefined = []
+    let start = ''
+    const read = (line: string) => {
+      if (said) return void said.push(line)
+      const at = line.indexOf('\u0001')
+      if (at < 0) print(start + line)
+      else marks.push(line.slice(at + 1))
+      // A mark can come after text without a line end.
+      start = at < 0 ? '' : start + line.slice(0, at)
+    }
+    compiled = compile(tools, { ...job, files: { ...files, ...marked } }, library, read)
+    if (compiled) said.forEach(print)
+    said = undefined
+  }
+  const measured = !!compiled
+  compiled ??= compile(tools, job, library, print)
   if (!compiled) return { stopped: 'compile' }
   const before = new Set(Object.keys(files))
   let stopped: Run['stopped']
@@ -218,7 +242,8 @@ export function simulate(
     if (!(error instanceof Full)) throw error
     stopped = 'full'
   }
-  return { stopped, waves: dump(compiled.root, '', before) }
+  const waves = dump(compiled.root, '', before)
+  return { stopped, waves, ...(measured && { marks }) }
 }
 
 function dump(at: Folder, prefix: string, skip: Set<string>): Uint8Array | undefined {

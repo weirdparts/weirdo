@@ -2,8 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Link } from '../src/link.ts'
 import { capturedSignals, captureSignals } from '../src/capture/manifest.ts'
-import { record, recorded, waves } from '../src/capture/record.ts'
-import { choices, lowest, widthOf } from '../src/capture/signals.ts'
+import { control, record, recorded, waves } from '../src/capture/record.ts'
+import { choices, lowest, settable, widthOf } from '../src/capture/signals.ts'
 import { bits, changeAt } from '../src/simulation/vcd.ts'
 import { recorder } from './recorder.mjs'
 
@@ -18,6 +18,7 @@ const circuit = {
     { name: 'edges.count[7:0]', width: 8 },
     { name: 'edges.lane.busy', width: 1 },
   ],
+  controls: [],
 }
 /** A counter that steps every four clocks, and a bit that is high for 1000 of 4000 clocks. */
 const probes = (clock) => ((clock >> 2) & 255) | ((clock % 4000 >= 3000) << 8)
@@ -179,6 +180,44 @@ test('stopping keeps the samples so far', async () => {
   assert.ok(samples.every((sample) => sample === 7))
 })
 
+test('controls show what the circuit does, and hold what they are set to', async () => {
+  const controls = [
+    { name: 'a.level[7:0]', width: 8 },
+    { name: 'a.mask[31:0]', width: 32 },
+    { name: 'a.on', width: 1 },
+  ]
+  const board = recorder({
+    key: circuit.key,
+    probes,
+    controls: [3, 0xffffffff, 1],
+    held: [false, true, false],
+  })
+  const { ask } = connect(board)
+  const stop = new AbortController()
+  const changes = new Map()
+  const seen = []
+  const plan = [
+    () => {
+      changes.set(0, 9).set(0, 200)
+      changes.set(1, undefined)
+    },
+    () => changes.set(2, 0),
+    () => stop.abort(),
+  ]
+  await control(ask, { ...circuit, controls }, changes, stop.signal, (levels) => {
+    seen.push(levels.map(({ value, held }) => (held ? 'set ' : '') + value).join())
+    plan.shift()()
+  })
+  assert.deepEqual(seen, ['3,set 4294967295,1', 'set 200,4294967295,1', 'set 200,4294967295,set 0'])
+  // What the circuit does then says nothing about its Verilog.
+  const settings = { signals: [], every: 1, before: 0 }
+  const taken = (recorder) => record(ask, recorder, settings, never, () => {})
+  assert.equal((await taken({ ...circuit, controls })).held, true)
+  assert.equal((await taken(circuit)).held, false)
+  const other = control(ask, { ...circuit, key: 1, controls }, changes, never, () => {})
+  await assert.rejects(other, /another circuit/)
+})
+
 test('another circuit, or none, is refused', async () => {
   const run = (board) =>
     record(connect(board).ask, circuit, { signals: [], every: 1, before: 0 }, never, () => {})
@@ -214,6 +253,22 @@ test('weird.toml keeps its text around the captured signals', () => {
   )
 })
 
+test('weird.toml keeps the controls apart from the captured signals', () => {
+  const start = '[env.main.fabric.cores.a]\nsource = "a.v"\n'
+  const change = (text, names, list) =>
+    captureSignals({ 'weird.toml': text }, 'main', names, list)['weird.toml'] ?? text
+  const header = start + '\n[env.main.fabric.capture]\n'
+  const alone = change(start, ['a.x'], 'controls')
+  assert.equal(alone, header + 'controls = ["a.x"]\n')
+  const both = change(alone, ['a.y'])
+  assert.equal(both, header + 'controls = ["a.x"]\nsignals = ["a.y"]\n')
+  assert.deepEqual(capturedSignals({ 'weird.toml': both }, 'main', 'controls'), ['a.x'])
+  assert.deepEqual(capturedSignals({ 'weird.toml': both }, 'main'), ['a.y'])
+  assert.equal(change(both, []), alone)
+  assert.equal(change(both, [], 'controls'), header + 'signals = ["a.y"]\n')
+  assert.equal(change(alone, [], 'controls'), start)
+})
+
 test('signals are offered by instance, with the bits that fit', () => {
   const at = { path: 'fabric/a.v', line: 1, column: 1 }
   const net = (name, width, range = '') => ({ name, range, bits: Array(width).fill(2), at })
@@ -236,6 +291,11 @@ test('signals are offered by instance, with the bits that fit', () => {
     groups.map((g) => g.signals.map((s) => s.name)),
     [['a.count'], ['a.lane.busy'], ['lights.p0']],
   )
+  // A pin that a library core drives can't be set.
+  const offered = (direction) =>
+    settable({ modules, pins: [{ ...pins[0], direction }] }).map((group) => group.name)
+  assert.deepEqual(offered('output'), ['a', 'a.lane'])
+  assert.deepEqual(offered('input'), ['a', 'a.lane', 'lights'])
   const [count] = groups[0].signals
   assert.equal(lowest(count, 18), 'a.count[17:0]')
   assert.equal(lowest(count, 1), 'a.count[0]')

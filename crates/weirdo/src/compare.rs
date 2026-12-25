@@ -6,7 +6,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use std::{fs, path::Path};
-use weird_board_config::{Resolved, fabric};
+use weird_board_config::Resolved;
 use weirdo_core::fabric::{
     compare::{self, BENCH, Comparer, LOG},
     prove::Output,
@@ -19,7 +19,7 @@ pub fn run(root: &Path, tools: &Tools, r: &Resolved, recording: &Path, json: boo
     let recording =
         serde_json::from_slice(&fs::read(recording)?).context("reading the recording")?;
     let cores = r.fabric.as_ref().context("the project has no circuit")?;
-    let mut comparer = Comparer::new(cores, &fabric::design(cores)?, recording)?;
+    let mut comparer = Comparer::new(cores, recording)?;
     let output = root.join("target/weirdo");
     fs::create_dir_all(&output)?;
     let work = tempfile::tempdir_in(&output)?;
@@ -40,7 +40,8 @@ pub fn run(root: &Path, tools: &Tools, r: &Resolved, recording: &Path, json: boo
             project.insert(BENCH.into(), bench.into_bytes());
             let mut log = String::new();
             let mut print = |line: &str| log += &format!("{line}\n");
-            let (_, files) = sim::run_bench(&simulator, root, &project, BENCH, true, &mut print)?;
+            let (_, files) =
+                sim::run_bench(&simulator, root, &project, BENCH, true, None, &mut print)?;
             let mut output = Output::default();
             output.files.insert(LOG.into(), log);
             if let Some(vcd) = files.into_values().next() {

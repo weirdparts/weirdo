@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
+import { changed } from '../src/coverage/changed.ts'
 import { read, unpack } from '../src/fabric/wasi.ts'
 import { simulate } from '../src/simulation/icarus.ts'
 import { chooseBench, gather, testbench } from '../src/simulation/testbench.ts'
@@ -120,4 +121,55 @@ test('values read in each number format', () => {
   assert.equal(format('xxxxxxxx', 'reg', 'Hex'), 'x')
   assert.equal(formatTime(2500000, 1e3), '2.5 µs')
   assert.equal(formatTime(0, 1e6), '0 ns')
+})
+
+test('marks tell what ran, and never change what a testbench prints', () => {
+  const mark = (id) => `$display("\\001${id}");`
+  const files = {
+    'fabric/counter.v': counter,
+    'fabric/counter_tb.v': `module counter_tb;
+  reg clk = 0;
+  wire [3:0] q;
+  counter dut (clk, 1'b1, q);
+  always #5 clk = !clk;
+  initial begin
+    #1 $write("a");
+    #40 $display("b");
+    $finish;
+  end
+endmodule
+`,
+  }
+  const lines = counter.split('\n')
+  const marked = {
+    'fabric/counter.v': [
+      ...lines.slice(0, 2),
+      `reg weirdo_cover_0 [0:1]; initial begin wait (weirdo_cover_0[0]); ${mark('ran')} end ` +
+        "always @(posedge clk) begin weirdo_cover_0[0] = 1; if (enable) q <= q + 1'b1; end",
+      `initial ${mark('here')} endmodule`,
+    ].join('\n'),
+  }
+  const bench = gather(files, 'fabric/counter_tb.v')
+  const output = []
+  const result = simulate(tools, { ...bench, marked }, (line) => output.push(line))
+  assert.deepEqual(result.marks.sort(), ['here', 'ran'])
+  const plain = run(files, 'fabric/counter_tb.v')
+  assert.equal(output.join('\n'), plain.output)
+  assert.match(plain.output, /^ab$/m)
+  assert.equal(plain.marks, undefined)
+  const waves = parse(result.waves)
+  assert.deepEqual(waves.scopes[0], parse(plain.waves).scopes[0])
+  const bits = Object.fromEntries(changed(waves).map(({ path, bits }) => [path, bits]))
+  assert.equal(bits['counter_tb.dut.q'], '0bbb')
+  assert.equal(bits['counter_tb.dut.enable'], '1')
+
+  // Marks that don't compile are left out without a word.
+  const broken = []
+  const again = simulate(
+    tools,
+    { ...bench, marked: { 'fabric/counter.v': 'module counter(' } },
+    (line) => broken.push(line),
+  )
+  assert.deepEqual([again.stopped, again.marks], [undefined, undefined])
+  assert.equal(broken.join('\n'), plain.output)
 })

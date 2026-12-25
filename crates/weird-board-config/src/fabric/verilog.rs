@@ -182,7 +182,46 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
             writeln!(verilog, "{}", instance.verilog.trim_end())?;
         }
     }
-    let captured = capture::signals(fabric)?;
+    let mut captured = capture::signals(fabric)?;
+    let first = captured.iter().filter(|signal| !signal.control).count();
+    let mut texts = fabric.texts();
+    let mut files: Vec<&mut String> = texts.iter_mut().map(|file| &mut file.text).collect();
+    // The wires that take the place of a pin.
+    let mut pins = BTreeMap::new();
+    for (n, signal) in captured[first..].iter_mut().enumerate() {
+        let Some(instance) = instances.iter().find(|i| i.name == signal.core) else {
+            continue;
+        };
+        let own = fabric.cores[signal.core].source.is_some();
+        if own && !control::outside(&files, instance.module, signal) {
+            continue;
+        }
+        // The circuit reads an inout as `sda_in`.
+        let inout = if own {
+            signal.name.strip_suffix("_in")
+        } else {
+            Some(signal.name)
+        };
+        let input = |name: &str| instance.inputs.iter().any(|(port, _)| *port == name);
+        let both = |name: &&str| instance.inouts.iter().any(|(port, _)| *port == *name);
+        signal.pin = Some(signal.name)
+            .filter(|name| input(name))
+            .or(inout.filter(both));
+        let pin = signal.pin.with_context(|| {
+            let why = match own {
+                true if signal.name == "clk" || signal.name.starts_with("bus_") => {
+                    "It comes from the processor."
+                }
+                true => "It isn't connected to a pin.",
+                false => "Only pins that a library core reads can be set.",
+            };
+            format!(
+                "[fabric.capture] can't set {}.{}. {why}",
+                signal.core, signal.name
+            )
+        })?;
+        pins.insert(format!("in_{}_{pin}", signal.core), n);
+    }
     let tapped: Vec<_> = captured
         .iter()
         .enumerate()
@@ -192,11 +231,28 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
             Some((n, instance.module, signal))
         })
         .collect();
-    let mut texts = fabric.texts();
-    let mut files: Vec<&mut String> = texts.iter_mut().map(|file| &mut file.text).collect();
-    capture::tap(&mut files, &tapped, &|n| {
-        fabric.capture.as_ref().unwrap().signals[n].clone()
-    })?;
+    let shown = |n: usize| {
+        let capture = fabric.capture.as_ref().unwrap();
+        capture
+            .signals
+            .iter()
+            .chain(&capture.controls)
+            .nth(n)
+            .unwrap()
+            .clone()
+    };
+    let system: Vec<bool> = fabric
+        .texts()
+        .iter()
+        .map(|file| file.path.ends_with(".sv"))
+        .collect();
+    let set: Vec<_> = tapped
+        .iter()
+        .filter(|(_, _, signal)| signal.control)
+        .map(|&(n, module, signal)| (n - first, module, signal))
+        .collect();
+    control::set(&mut files, &system, &set, &|n| shown(first + n))?;
+    capture::tap(&mut files, &tapped, &shown)?;
     let mut code = Bundle {
         verilog,
         ..Bundle::default()
@@ -411,8 +467,15 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
             connections.push(".bus_wdata(wdata)".into());
             connections.push(format!(".bus_rdata(rdata_{})", instance.name));
         }
+        let input = |port: &str| {
+            let wire = format!("in_{}_{port}", instance.name);
+            match pins.get(&wire) {
+                Some(n) => format!("{}{n}", control::INPUT),
+                None => wire,
+            }
+        };
         for (port, _) in &instance.inputs {
-            connections.push(format!(".{port}(in_{}_{port})", instance.name));
+            connections.push(format!(".{port}({})", input(port)));
         }
         for (port, _) in &instance.outputs {
             connections.push(format!(".{port}({}_{port})", instance.name));
@@ -420,7 +483,8 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
         for (port, _) in &instance.inouts {
             let name = format!("{}_{port}", instance.name);
             connections.push(format!(
-                ".{port}_in(in_{name}), .{port}_out(out_{name}), .{port}_oe(oe_{name})"
+                ".{port}_in({}), .{port}_out(out_{name}), .{port}_oe(oe_{name})",
+                input(port)
             ));
         }
         for port in &instance.unused {

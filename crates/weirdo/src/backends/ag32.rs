@@ -162,7 +162,7 @@ fn warn(
         ensure!(result.status.success(), "Yosys did not read the circuit");
         fs::rename(work.path().join("schematic.json"), &kept)?;
     }
-    let netlist = serde_json::from_slice(&fs::read(kept)?)?;
+    let netlist = shared::as_written(serde_json::from_slice(&fs::read(kept)?)?);
     for warning in shared::crossing::warnings(cores, design, &netlist) {
         eprintln!("{warning}");
     }

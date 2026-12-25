@@ -2,7 +2,7 @@
 use super::{chip::Chip, crossing::Warning, *};
 use serde::Serialize;
 use std::{collections::BTreeMap, fmt::Write};
-use weird_board_config::fabric::{TAP, clock_hz};
+use weird_board_config::fabric::{added, clock_hz};
 
 /// Logic tiles of 16 slices each; a slice is a LUT with a register.
 const SLICES: usize = 132 * 16;
@@ -252,7 +252,7 @@ pub(super) fn modules(design: &Bundle, netlist: &Value) -> Vec<Module> {
             name: module_name(id).to_owned(),
             at: source(design, &module["attributes"]),
             ports: entries(&module["ports"])
-                .filter(|(name, _)| !name.starts_with(TAP))
+                .filter(|(name, _)| !added(name))
                 .map(|(name, port)| Port {
                     name: name.clone(),
                     direction: port["direction"].clone(),
@@ -266,6 +266,7 @@ pub(super) fn modules(design: &Bundle, netlist: &Value) -> Vec<Module> {
                     kind: cell["type"].as_str().unwrap_or_default().to_owned(),
                     at: source(design, &cell["attributes"]),
                     ports: entries(&cell["connections"])
+                        .filter(|(name, _)| !added(name))
                         .map(|(name, bits)| Port {
                             name: name.clone(),
                             direction: cell["port_directions"][name].clone(),
@@ -284,7 +285,7 @@ pub(super) fn modules(design: &Bundle, netlist: &Value) -> Vec<Module> {
                 })
                 .collect(),
             nets: entries(&module["netnames"])
-                .filter(|(name, net)| net["hide_name"] != 1 && !name.starts_with(TAP))
+                .filter(|(name, net)| net["hide_name"] != 1 && !added(name))
                 .map(|(name, net)| Net {
                     name: name.clone(),
                     bits: net["bits"].clone(),
@@ -567,6 +568,7 @@ pub fn report(
     log: &str,
     layout: &Value,
 ) -> Report {
+    let netlist = &as_written(netlist.clone());
     let (clocks, path) = timing(design, mapped, log);
     let pins = pins(fabric, design, netlist);
     let modules = modules(design, netlist);

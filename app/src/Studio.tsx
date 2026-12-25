@@ -47,7 +47,7 @@ import {
   Usb,
   X,
 } from 'lucide-react'
-import { validateConfig, type ImageRequest, type ProofCircuit } from './cli'
+import { coverageReport, validateConfig, type ImageRequest, type ProofCircuit } from './cli'
 import { Compiler, diagnose, type Build, type Diagnostic } from './build'
 import { diagnosticReader } from './diagnostics'
 import { pendingChanges } from './changes'
@@ -93,6 +93,8 @@ import { useFollow } from './moment/useFollow'
 import { prove, type Check } from './prove/run'
 import { bad, good, Proof, provable } from './prove/store'
 import { lineValues } from './moment/values'
+import type { Covered } from './coverage/changed'
+import { Coverage } from './coverage/store'
 import { runSimulation, type Simulation } from './simulation/run'
 import { benchFor, chooseBench, gather, matchBenches, testbench } from './simulation/testbench'
 import { formatTime, parse } from './simulation/vcd'
@@ -198,6 +200,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   shownWaves.current = simulation
   const [moment] = useState(() => new Moment())
   const [proof] = useState(() => new Proof())
+  const [coverage] = useState(() => new Coverage())
   const [spare] = useState(() => new Spare())
   const [proving, setProving] = useState<string>()
   const [follow, setFollow] = usePreference<boolean>('live', true)
@@ -512,6 +515,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setExpanded(false)
   }
   function closeWaves() {
+    coverage.show(undefined)
     setSimulation(undefined)
     setRerun(undefined)
     moment.set({ run: undefined, playing: false })
@@ -567,7 +571,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const progress = (phase: Phase) => setCapturing({ phase, stop })
     progress('waiting')
     try {
-      const { samples, trigger } = await device.current.talk('recorder', (ask) =>
+      const { samples, trigger, held } = await device.current.talk('recorder', (ask) =>
         record(ask, recorder, settings, stop.signal, progress),
       )
       const signals = recorded(recorder, settings.signals)
@@ -577,9 +581,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
         trigger: trigger === undefined ? trigger : time(recorder.hz, settings.every, trigger),
         step: 1e12 / (recorder.hz / settings.every),
         exact: settings.every === 1,
-        ...(settings.every === 1 && {
-          recording: { samples, signals: signals.map(({ name }) => name) },
-        }),
+        ...(settings.every === 1 &&
+          !held && {
+            recording: { samples, signals: signals.map(({ name }) => name) },
+          }),
       })
       setPane('waves')
       setSettingUp(false)
@@ -589,6 +594,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
       setCapturing({ error: (e as Error).message })
     }
   }
+  const captureProblem = config.diagnostics.find((d) =>
+    d.message.includes('[fabric.capture]'),
+  )?.message
+  const controlled = capturedSignals(ws.files, config.environment, 'controls')
+  const aboutControls =
+    !capturedSignals(ws.files, config.environment).length ||
+    controlled.some((name) => captureProblem?.includes(name))
   /** Look for a simulation that does what the board did. */
   async function compareCapture() {
     const recorder = config.capture
@@ -829,19 +841,20 @@ export default function Studio({ initial }: { initial: Workspace }) {
     bench: string,
     print: (lines: string[]) => void,
     signal: AbortSignal,
-    keep = true,
+    { view = true, cover = view }: { view?: boolean; cover?: boolean } = {},
   ) {
     const reader = diagnosticReader(diagnose)
     const start = performance.now()
     const sources = await verilogSources()
     const { files } = current.current
-    const { stopped, waves } = await runSimulation(
+    const { stopped, waves, covered, circuits } = await runSimulation(
       gather(sources, bench),
       (lines) => {
         lines.forEach(reader.read)
         print(lines)
       },
       signal,
+      cover,
     )
     const ms = Math.round(performance.now() - start)
     const failed = stopped === 'failed' || reader.found.some((d) => d.severity !== 'warning')
@@ -853,9 +866,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
       else print([(failed ? 'Simulation failed · ' : '✓ Simulated ') + took])
     }
     if (files === current.current.files) setCompilerErrors(reader.found)
-    if (keep && waves?.scopes.length) present({ bench, waves, files, exact: true }, sources)
+    if (view && waves?.scopes.length) {
+      present({ bench, waves, files, exact: true }, sources)
+      coverage.show(covered && coverageReport(circuits, [covered]).report, sources)
+    }
     const status = stopped === 'compile' ? 'broken' : failed ? 'failed' : 'passed'
-    return { status, ms, shown: !!waves?.scopes.length } as const
+    return { status, ms, shown: !!waves?.scopes.length, covered, circuits } as const
   }
   useFollow(
     ws.files,
@@ -933,7 +949,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     return output
   }
-  useEffect(() => proof.follow(ws.files), [ws.files])
+  useEffect(() => {
+    proof.follow(ws.files)
+    coverage.follow(ws.files)
+  }, [ws.files])
   const placed = circuit?.files && sameCircuit(circuit.files, ws.files) ? circuit.report : undefined
   useEffect(() => {
     spare.set({
@@ -1213,24 +1232,32 @@ export default function Studio({ initial }: { initial: Workspace }) {
         await create(name, undefined, target, selection, persistent, undefined, chooseParent),
       )
     },
-    async simulate(io, testbench, waves) {
+    async simulate(io, testbench, { waves, coverage: cover }) {
       if (running || busy) throw Error('Finish the current operation first.')
       const names = [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})]
       const benches = matchBenches(names, testbench)
       const failed: string[] = []
+      const reached: Covered[] = []
+      let circuits: ProjectFiles = {}
       setRunning(true)
       setCompilerErrors([])
       try {
         for (const bench of benches) {
           io.print('Simulating ' + bench)
           const print = (lines: string[]) => io.print(lines.join('\n'))
-          const { status, shown } = await runBench(bench, print, io.signal, waves)
+          const { status, shown, ...run } = await runBench(bench, print, io.signal, {
+            view: waves,
+            cover: cover || waves,
+          })
+          circuits = run.circuits
+          if (run.covered) reached.push(run.covered)
           if (status !== 'passed') failed.push(bench)
           if (waves && shown) setPane('waves')
         }
       } finally {
         setRunning(false)
       }
+      if (cover) io.print(coverageReport(circuits, reached).text)
       if (benches.length > 1 && !failed.length) io.print(benches.length + ' testbenches passed')
       if (benches.length > 1 && failed.length)
         throw Error(
@@ -2265,11 +2292,20 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   update(captureSignals(ws.files, config.environment!, signals))
                 },
                 recorder: config.capture,
-                problem: config.diagnostics.find((d) => d.message.includes('[fabric.capture]'))
-                  ?.message,
+                problem: aboutControls ? undefined : captureProblem,
                 ...capturing,
                 start: (settings) => void capture(settings),
                 stop: () => capturing.stop?.abort(),
+              }}
+              controls={{
+                controls: controlled,
+                setControls: (controls) => {
+                  setCapturing({})
+                  update(captureSignals(ws.files, config.environment!, controls, 'controls'))
+                },
+                recorder: config.capture,
+                problem: aboutControls ? captureProblem : undefined,
+                talk: async (use) => device.current?.talk('recorder', use),
               }}
               refresh={() => void readCircuit()}
               go={jumpTo}
@@ -2384,6 +2420,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 jump={jump}
                 moment={moment}
                 proof={proof}
+                coverage={coverage}
                 spare={spare}
                 openProof={openProof}
                 breakpoints={canDebug ? breakpoints : undefined}
@@ -2417,6 +2454,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     problems={problems}
                     moment={moment}
                     proof={proof}
+                    coverage={coverage}
                     spare={spare}
                     openProof={openProof}
                     breakpoints={canDebug ? breakpoints : undefined}
@@ -2449,6 +2487,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             }
             reading={circuit?.loading ? circuit.progress || 'Reading the circuit…' : undefined}
             exact={simulation.exact}
+            coverage={coverage}
             trigger={simulation.trigger}
             live={
               simulation.bench

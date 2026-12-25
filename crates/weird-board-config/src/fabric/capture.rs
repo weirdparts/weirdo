@@ -1,6 +1,7 @@
 //! `[fabric.capture]`: signals of the cores that the IDE records on the board.
 //! Each one gets an output port on its module, `weird_tap_<n>`, that leads to
-//! the `weird_capture` core.
+//! the `weird_capture` core. The IDE can also set the signals in `controls`,
+//! see [`super::control`].
 use super::{
     sources::{Token, closing, tokens},
     *,
@@ -13,10 +14,21 @@ use sha2::{Digest, Sha256};
 pub const CAPTURE_BITS: u32 = 18;
 /// The bits of the register that chooses.
 const CAPTURE_SIGNALS: usize = 32;
+/// The bits of one register, and of the one that tells which ones are held.
+const CONTROLS: u32 = 32;
 pub const CAPTURE_SAMPLES: u32 = 512;
 /// The instance that records, and the prefix of the ports it adds.
 pub(super) const CAPTURE: &str = "weird_capture";
 pub const TAP: &str = "weird_tap_";
+/// The prefix of the ports that set a signal. Their highest bit says whether to.
+pub const SET: &str = "weird_set_";
+
+/// Whether the build added this port or wire to the project's Verilog.
+pub fn added(name: &str) -> bool {
+    [TAP, SET, control::RAW, control::INPUT]
+        .iter()
+        .any(|prefix| name.starts_with(prefix))
+}
 
 /// What the IDE needs to read a recording.
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -29,6 +41,8 @@ pub struct Recorder {
     pub samples: u32,
     /// From the lowest bit of a sample, without those that aren't chosen.
     pub signals: Vec<Recorded>,
+    /// The signals that the IDE can set.
+    pub controls: Vec<Recorded>,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -42,11 +56,15 @@ pub struct Recorded {
 pub(super) struct Signal<'a> {
     pub(super) core: &'a str,
     /// Names of the module instances inside the core's module.
-    path: Vec<&'a str>,
-    name: &'a str,
+    pub(super) path: Vec<&'a str>,
+    pub(super) name: &'a str,
     /// Its bits, such as `[7:0]`.
-    range: &'a str,
-    width: u32,
+    pub(super) range: &'a str,
+    pub(super) width: u32,
+    /// Whether the IDE sets it.
+    pub(super) control: bool,
+    /// The pin that it sets, if it is one that the core reads.
+    pub(super) pin: Option<&'a str>,
 }
 
 fn parse(text: &str) -> Option<Signal<'_>> {
@@ -75,16 +93,18 @@ fn parse(text: &str) -> Option<Signal<'_>> {
         name,
         range,
         width,
+        control: false,
+        pin: None,
     })
 }
 
-/// The signals to record, checked, or none.
+/// The signals to record and then those to set, checked, or none.
 pub(super) fn signals(fabric: &Fabric) -> Result<Vec<Signal<'_>>> {
     let Some(capture) = &fabric.capture else {
         return Ok(Vec::new());
     };
     ensure!(
-        !capture.signals.is_empty(),
+        !capture.signals.is_empty() || !capture.controls.is_empty(),
         "[fabric.capture] needs at least one signal, such as signals = [\"blinker.out\"]"
     );
     ensure!(
@@ -103,8 +123,14 @@ pub(super) fn signals(fabric: &Fabric) -> Result<Vec<Signal<'_>>> {
         "fabric core {CAPTURE}: the name is taken by [fabric.capture]"
     );
     let mut out = Vec::new();
-    for text in &capture.signals {
-        let signal = parse(text).with_context(|| {
+    let controls = capture.controls.iter().map(|text| (text, true));
+    for (text, control) in capture
+        .signals
+        .iter()
+        .map(|text| (text, false))
+        .chain(controls)
+    {
+        let mut signal = parse(text).with_context(|| {
             format!(
                 "[fabric.capture] can't read {text:?}. Name a core and its signal, such as \"edges.count[7:0]\"."
             )
@@ -121,23 +147,27 @@ pub(super) fn signals(fabric: &Fabric) -> Result<Vec<Signal<'_>>> {
                 "[fabric.capture] {text}: a library core only shows its pins"
             );
         }
+        let most = if control { CONTROLS } else { CAPTURE_BITS };
         ensure!(
-            signal.width <= CAPTURE_BITS,
-            "[fabric.capture] records up to {CAPTURE_BITS} bits, and {text} has {}",
+            signal.width <= most,
+            "[fabric.capture] {} up to {most} bits, and {text} has {}",
+            if control { "sets" } else { "records" },
             signal.width
         );
+        signal.control = control;
         out.push(signal);
     }
     ensure!(
-        out.len() <= CAPTURE_SIGNALS,
-        "[fabric.capture] takes up to {CAPTURE_SIGNALS} signals"
+        capture.signals.len() <= CAPTURE_SIGNALS && capture.controls.len() <= CONTROLS as usize,
+        "[fabric.capture] takes up to {CAPTURE_SIGNALS} signals and {CONTROLS} controls"
     );
     Ok(out)
 }
 
 /// The bits of all signals.
 fn width(signals: &[Signal]) -> u32 {
-    signals.iter().map(|signal| signal.width).sum()
+    let recorded = signals.iter().filter(|signal| !signal.control);
+    recorded.map(|signal| signal.width).sum()
 }
 
 /// What the IDE needs to know about the circuit's recorder, if it has one.
@@ -146,20 +176,22 @@ pub fn recorder(fabric: &Fabric) -> Result<Option<Recorder>> {
     if signals.is_empty() {
         return Ok(None);
     }
+    let named = |control: bool| {
+        let capture = fabric.capture.iter();
+        let names = capture.flat_map(|c| if control { &c.controls } else { &c.signals });
+        let signals = signals.iter().filter(|signal| signal.control == control);
+        let named = names.zip(signals).map(|(name, signal)| Recorded {
+            name: name.clone(),
+            width: signal.width,
+        });
+        named.collect()
+    };
     Ok(Some(Recorder {
         key: key(fabric)?,
         hz: core_hz(fabric),
         samples: CAPTURE_SAMPLES,
-        signals: fabric
-            .capture
-            .iter()
-            .flat_map(|capture| &capture.signals)
-            .zip(&signals)
-            .map(|(name, signal)| Recorded {
-                name: name.clone(),
-                width: signal.width,
-            })
-            .collect(),
+        signals: named(false),
+        controls: named(true),
     }))
 }
 
@@ -192,10 +224,10 @@ pub(super) fn instance<'a>(
         irq: None,
         master: false,
         params: vec![
-            ("WIDTH".into(), width(signals).min(CAPTURE_BITS)),
+            ("WIDTH".into(), width(signals).clamp(1, CAPTURE_BITS)),
             ("KEY".into(), key(fabric)?),
         ],
-        registers: 7,
+        registers: 8,
         handle: Handle::Capture,
     })
 }
@@ -210,6 +242,11 @@ pub(super) fn wires(
     let mut connections: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut probes = Vec::new();
     for (n, signal) in signals.iter().enumerate() {
+        if signal.control && fabric.cores[signal.core].core.is_some() {
+            let first = signals.iter().filter(|signal| !signal.control).count();
+            probes.push(format!("{}{}", control::INPUT, n - first));
+            continue;
+        }
         if fabric.cores[signal.core].core.is_some() {
             let wire = format!("{}_{}", signal.core, signal.name);
             let driven = instances
@@ -225,8 +262,22 @@ pub(super) fn wires(
             .push(format!(".{TAP}{n}({TAP}{n})"));
         probes.push(format!("{TAP}{n}"));
     }
-    let mut recorder = Vec::new();
-    if width(signals) > CAPTURE_BITS {
+    let controls = signals.iter().filter(|signal| signal.control).count();
+    let set = probes.split_off(probes.len() - controls);
+    let mut recorder = control::wires(&mut text, &signals[probes.len()..], &set);
+    for (n, signal) in signals[probes.len()..].iter().enumerate() {
+        if signal.pin.is_none() {
+            let set = format!(".{SET}{n}({SET}{n})");
+            connections
+                .entry(signal.core.to_owned())
+                .or_default()
+                .push(set);
+        }
+    }
+    let signals = &signals[..probes.len()];
+    if signals.is_empty() {
+        recorder.push(".probes(1'b0)".to_owned());
+    } else if width(signals) > CAPTURE_BITS {
         recorder.push(".chosen(weird_chosen)".to_owned());
         recorder.push(format!(".probes({})", choose(&mut text, signals, &probes)));
     } else {
@@ -282,14 +333,17 @@ fn after_parameters(tokens: &[Token], at: usize) -> Option<usize> {
     Some(closing(tokens, at + 1)? + 1)
 }
 
-struct Module {
+#[derive(Clone, Copy)]
+pub(super) struct Module {
+    /// The file it is in.
+    pub(super) file: usize,
     /// Brackets of the port list.
-    ports: (usize, usize),
+    pub(super) ports: (usize, usize),
     /// The semicolon after it, and `endmodule`.
-    body: (usize, usize),
+    pub(super) body: (usize, usize),
 }
 
-fn module(tokens: &[Token], name: &str) -> Option<Module> {
+pub(super) fn module(tokens: &[Token], name: &str) -> Option<Module> {
     let word = |at: usize| tokens.get(at).map(|t| t.1);
     for at in 0..tokens.len() {
         if !matches!(tokens[at].1, "module" | "macromodule") {
@@ -313,6 +367,7 @@ fn module(tokens: &[Token], name: &str) -> Option<Module> {
         let close = closing(tokens, open)?;
         let end = close + tokens[close..].iter().position(|t| t.1 == "endmodule")?;
         return Some(Module {
+            file: 0,
             ports: (open, close),
             body: (close + 1, end),
         });
@@ -320,9 +375,126 @@ fn module(tokens: &[Token], name: &str) -> Option<Module> {
     None
 }
 
-/// Add the ports for the signals to the modules of `files`. `signals` has each
-/// one's number and the module of its core. The text keeps its lines, so that
-/// messages still name the right one.
+/// Changes to the project's files. The text keeps its lines, so that messages
+/// still name the right one.
+pub(super) struct Edits<'a> {
+    pub(super) tokens: &'a [Vec<Token<'a>>],
+    /// The file, the place in it, how much to take out, and the text to add.
+    list: Vec<(usize, usize, usize, String)>,
+}
+
+impl<'a> Edits<'a> {
+    pub(super) fn new(tokens: &'a [Vec<Token<'a>>]) -> Self {
+        Edits {
+            tokens,
+            list: Vec::new(),
+        }
+    }
+
+    pub(super) fn add(&mut self, file: usize, at: usize, text: String) {
+        self.replace(file, at, 0, text);
+    }
+
+    pub(super) fn replace(&mut self, file: usize, at: usize, length: usize, text: String) {
+        self.list.push((file, at, length, text));
+    }
+
+    fn alone(&self, file: usize, at: usize) -> bool {
+        !self.list.iter().any(|e| (e.0, e.1) == (file, at))
+    }
+
+    pub(super) fn module(&self, name: &str, shown: &str) -> Result<Module> {
+        let mut files = self.tokens.iter().enumerate();
+        let found = files.find_map(|(file, tokens)| {
+            let found = module(tokens, name)?;
+            Some(Module { file, ..found })
+        });
+        found.with_context(|| {
+            format!("[fabric.capture] {shown}: can't add a port to module {name}. Give it a port list in parentheses.")
+        })
+    }
+
+    /// Add a port to a module.
+    pub(super) fn port(&mut self, module: &Module, kind: &str, width: u32, port: &str) {
+        let Module { file, ports, body } = *module;
+        let tokens = &self.tokens[file];
+        let (open, close) = ports;
+        let list = &tokens[open + 1..close];
+        let size = format!("[{}:0]", width - 1);
+        let comma = match list.is_empty() && self.alone(file, tokens[close].0) {
+            true => "",
+            false => ", ",
+        };
+        let directions = ["input", "output", "inout"];
+        if list.is_empty() || list.iter().any(|t| directions.contains(&t.1)) {
+            let text = format!("{comma}{kind} wire {size} {port}");
+            self.add(file, tokens[close].0, text);
+        } else {
+            self.add(file, tokens[close].0, format!("{comma}{port}"));
+            let text = format!(" {kind} wire {size} {port};");
+            self.add(file, tokens[body.0].0 + 1, text);
+        }
+    }
+
+    /// The module of `part` in module `name`, and the bracket that opens its
+    /// connections.
+    pub(super) fn part(
+        &self,
+        module: &Module,
+        name: &str,
+        part: &str,
+        shown: &str,
+    ) -> Result<(&'a str, usize)> {
+        let tokens = &self.tokens[module.file][..module.body.1];
+        // `kind #(...) part (`
+        let (kind, open) = (module.body.0..module.body.1)
+            .find_map(|at| {
+                let next = after_parameters(tokens, at + 1)?;
+                (tokens.get(next)?.1 == part && tokens.get(next + 1)?.1 == "(")
+                    .then_some((tokens[at].1, next + 1))
+            })
+            .with_context(|| {
+                format!("[fabric.capture] {shown}: module {name} has no part {part}")
+            })?;
+        ensure!(
+            matches!(tokens.get(open + 1).map(|t| t.1), Some("." | ")")),
+            "[fabric.capture] {shown}: connect the ports of {part} by name, such as .clk(clk)"
+        );
+        Ok((kind, open))
+    }
+
+    /// Connect a port of the part whose connections start at `open`.
+    pub(super) fn connect(&mut self, file: usize, open: usize, port: &str) {
+        let tokens = &self.tokens[file];
+        let at = tokens[open].0 + 1;
+        let text = format!(".{port}({port})");
+        let text = match tokens[open + 1].1 {
+            ")" if self.alone(file, at) => text,
+            ")" => format!(", {text}"),
+            _ => format!("{text}, "),
+        };
+        self.add(file, at, text);
+    }
+
+    pub(super) fn apply(mut self, sources: &[String], files: &mut [&mut String]) {
+        // Text for one place goes in the order of the signals.
+        self.list.sort_by_key(|(file, at, ..)| (*file, *at));
+        for (n, file) in files.iter_mut().enumerate() {
+            let source = &sources[n];
+            let mut last = 0;
+            file.clear();
+            for (_, at, length, text) in self.list.iter().filter(|(file, ..)| *file == n) {
+                file.push_str(&source[last..*at]);
+                file.push_str(text);
+                last = *at + length;
+            }
+            file.push_str(&source[last..]);
+        }
+    }
+}
+
+/// Lead the signals out of the modules of `files`. `signals` has each one's
+/// number and the module of its core.
 pub(super) fn tap(
     files: &mut [&mut String],
     signals: &[(usize, &str, &Signal)],
@@ -333,99 +505,34 @@ pub(super) fn tap(
     }
     let sources: Vec<String> = files.iter().map(|file| file.to_string()).collect();
     let tokens: Vec<_> = sources.iter().map(|source| tokens(source)).collect();
-    // The file, the place in it and the text to add.
-    let mut edits: Vec<(usize, usize, String)> = Vec::new();
+    let mut edits = Edits::new(&tokens);
     for (n, top, signal) in signals {
         let shown = text(*n);
+        let port = format!("{TAP}{n}");
         let mut name = *top;
-        for part in signal.path.iter().map(Some).chain([None]) {
-            let (file, found) = tokens
-                .iter()
-                .enumerate()
-                .find_map(|(file, tokens)| Some((file, module(tokens, name)?)))
-                .with_context(|| {
-                    format!("[fabric.capture] {shown}: can't add a port to module {name}. Give it a port list in parentheses.")
-                })?;
-            let tokens = &tokens[file];
-            let (open, close) = found.ports;
-            let list = &tokens[open + 1..close];
-            let port = format!("{TAP}{n}");
-            let size = format!("[{}:0]", signal.width - 1);
-            let alone = |edits: &[(usize, usize, String)], at| {
-                !edits.iter().any(|(f, other, _)| (*f, *other) == (file, at))
-            };
-            let comma = if list.is_empty() && alone(&edits, tokens[close].0) {
-                ""
-            } else {
-                ", "
-            };
-            if list.is_empty()
-                || list
-                    .iter()
-                    .any(|t| matches!(t.1, "input" | "output" | "inout"))
-            {
-                let text = format!("{comma}output wire {size} {port}");
-                edits.push((file, tokens[close].0, text));
-            } else {
-                edits.push((file, tokens[close].0, format!("{comma}{port}")));
-                edits.push((
-                    file,
-                    tokens[found.body.0].0 + 1,
-                    format!(" output wire {size} {port};"),
-                ));
-            }
-            let body = &tokens[found.body.0..found.body.1];
-            let Some(part) = part else {
-                ensure!(
-                    list.iter().chain(body).any(|t| t.1 == signal.name),
-                    "[fabric.capture] {shown}: module {name} has no signal {}",
-                    signal.name
-                );
-                edits.push((
-                    file,
-                    tokens[found.body.1].0,
-                    format!("assign {port} = {}{}; ", signal.name, signal.range),
-                ));
-                break;
-            };
-            // `kind #(...) part (`
-            let (kind, open) = (0..body.len())
-                .find_map(|at| {
-                    let next = after_parameters(body, at + 1)?;
-                    (body.get(next)?.1 == *part && body.get(next + 1)?.1 == "(")
-                        .then_some((body[at].1, next + 1))
-                })
-                .with_context(|| {
-                    format!("[fabric.capture] {shown}: module {name} has no part {part}")
-                })?;
-            let first = body.get(open + 1).map(|t| t.1);
-            ensure!(
-                matches!(first, Some("." | ")")),
-                "[fabric.capture] {shown}: connect the ports of {part} by name, such as .clk(clk)"
-            );
-            let at = body[open].0 + 1;
-            let text = format!(".{port}({port})");
-            let text = match first {
-                Some(")") if alone(&edits, at) => text,
-                Some(")") => format!(", {text}"),
-                _ => format!("{text}, "),
-            };
-            edits.push((file, at, text));
+        for part in &signal.path {
+            let found = edits.module(name, &shown)?;
+            edits.port(&found, "output", signal.width, &port);
+            let (kind, open) = edits.part(&found, name, part, &shown)?;
+            edits.connect(found.file, open, &port);
             name = kind;
         }
+        let found = edits.module(name, &shown)?;
+        edits.port(&found, "output", signal.width, &port);
+        let own = &tokens[found.file];
+        ensure!(
+            own[found.ports.0..found.body.1]
+                .iter()
+                .any(|t| t.1 == signal.name),
+            "[fabric.capture] {shown}: module {name} has no signal {}",
+            signal.name
+        );
+        edits.add(
+            found.file,
+            own[found.body.1].0,
+            format!("assign {port} = {}{}; ", signal.name, signal.range),
+        );
     }
-    // Text for one place goes in the order of the signals.
-    edits.sort_by_key(|(file, at, _)| (*file, *at));
-    for (n, file) in files.iter_mut().enumerate() {
-        let source = &sources[n];
-        let mut last = 0;
-        file.clear();
-        for (_, at, text) in edits.iter().filter(|(file, ..)| *file == n) {
-            file.push_str(&source[last..*at]);
-            file.push_str(text);
-            last = *at;
-        }
-        file.push_str(&source[last..]);
-    }
+    edits.apply(&sources, files);
     Ok(())
 }

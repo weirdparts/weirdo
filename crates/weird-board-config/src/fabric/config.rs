@@ -76,7 +76,11 @@ pub struct Fabric {
 pub struct Capture {
     /// `core.signal`, with the bits of a wide one: `edges.count[15:0]`. Name
     /// the module instances in between for a signal further inside.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub signals: Vec<String>,
+    /// Signals that the IDE can set while the circuit runs, up to 32 bits each.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub controls: Vec<String>,
 }
 
 /// How the PIN21 global clock gate accepts IO5.

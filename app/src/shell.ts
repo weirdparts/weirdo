@@ -25,7 +25,11 @@ export type Actions = {
     chooseParent?: boolean,
   ) => Promise<void>
   build: (io: ConsoleIO, action: 'build' | 'sync' | 'flash', image?: ImageRequest) => Promise<void>
-  simulate: (io: ConsoleIO, testbench: string | undefined, waves: boolean) => Promise<void>
+  simulate: (
+    io: ConsoleIO,
+    testbench: string | undefined,
+    show: { waves: boolean; coverage: boolean },
+  ) => Promise<void>
   prove: (io: ConsoleIO, file: string | undefined, clocks: number) => Promise<void>
   device: (io: ConsoleIO, operation: DeviceCommand) => Promise<void>
 }
@@ -273,7 +277,7 @@ export class BrowserShell {
         return
       }
       case 'sim':
-        return actions.simulate(io, reply.testbench, reply.waves)
+        return actions.simulate(io, reply.testbench, reply)
       case 'prove':
         return actions.prove(io, reply.file ?? undefined, reply.clocks)
       case 'info':

@@ -5,10 +5,13 @@ use weird_board_config::fabric::{Bundle, Design, EnableMode, ExternalClock, Fabr
 pub mod blocks;
 pub mod chip;
 pub mod compare;
+pub mod cover;
 pub mod crossing;
 pub mod format;
 pub mod prove;
 pub mod report;
+mod written;
+pub use written::as_written;
 
 /// Placement seeds built four at a time in parallel; the first to finish is
 /// kept. The second wave runs only if the first builds nothing.

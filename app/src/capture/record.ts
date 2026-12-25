@@ -9,6 +9,8 @@ export type Recorder = {
   samples: number
   /** From the lowest bit of a sample. */
   signals: { name: string; width: number }[]
+  /** The signals that the IDE can set. */
+  controls: { name: string; width: number }[]
 }
 export type CaptureSettings = {
   /** The names of the signals to record. */
@@ -20,7 +22,12 @@ export type CaptureSettings = {
   /** Samples to keep from before the trigger. */
   before: number
 }
-export type Recording = { samples: number[]; trigger?: number }
+export type Recording = {
+  samples: number[]
+  trigger?: number
+  /** The IDE has set a signal, so the circuit isn't doing what its Verilog says. */
+  held: boolean
+}
 export type Phase = 'waiting' | 'recording' | 'reading'
 
 const status = 0
@@ -29,6 +36,10 @@ const value = 2
 const timing = 3
 const positions = 5
 const chosen = 6
+/** What these registers are to a circuit with controls. */
+const selected = 5
+const held = 6
+const level = 7
 /** The bits of a sample. */
 export const sampleBits = 18
 const hex = (number: number, digits = 8) => (number >>> 0).toString(16).padStart(digits, '0')
@@ -44,14 +55,8 @@ export function recorded({ signals }: Recorder, names: string[]) {
   return choosable(signals) ? signals.filter(({ name }) => names.includes(name)) : signals
 }
 
-export async function record(
-  ask: Ask,
-  recorder: Recorder,
-  { signals, trigger, every, before }: CaptureSettings,
-  stop: AbortSignal,
-  progress: (phase: Phase) => void,
-): Promise<Recording> {
-  const { key, samples: size } = recorder
+/** The registers of the project's recorder on the board. */
+async function connect(ask: Ask, key: number) {
   const request = async (text: string) => {
     const answer = await ask(text)
     if (answer === 'n')
@@ -69,6 +74,18 @@ export async function record(
 
   if ((await read(mask)) !== key)
     throw Error('The board runs another circuit. Build and upload this project, then try again.')
+  return { request, read, write }
+}
+
+export async function record(
+  ask: Ask,
+  recorder: Recorder,
+  { signals, trigger, every, before }: CaptureSettings,
+  stop: AbortSignal,
+  progress: (phase: Phase) => void,
+): Promise<Recording> {
+  const { key, samples: size } = recorder
+  const { request, read, write } = await connect(ask, key)
   await write(status, 0)
   const taken = recorded(recorder, signals)
   if (choosable(recorder.signals))
@@ -116,6 +133,41 @@ export async function record(
   return {
     samples: Array.from({ length: count }, (_, i) => memory[(first + i) % size]),
     trigger: state & 2 ? (((place >>> 16) & (size - 1)) - first + size) % size : undefined,
+    held: recorder.controls.length > 0 && (await read(held)) !== 0,
+  }
+}
+
+/** What a control is now, and whether the IDE has set it. */
+export type Level = { value: number; held: boolean }
+
+/**
+ * Show what the controls are until `stop`. `changes` has the values to set by
+ * control, or undefined to let the circuit drive it again.
+ */
+export async function control(
+  ask: Ask,
+  { key, controls }: Recorder,
+  changes: Map<number, number | undefined>,
+  stop: AbortSignal,
+  show: (levels: Level[]) => void,
+) {
+  const { read, write } = await connect(ask, key)
+  const select = (n: number, keep: boolean) => write(selected, n + (keep ? 256 : 0))
+  while (!stop.aborted) {
+    for (const [n, value] of changes) {
+      changes.delete(n)
+      await select(n, value !== undefined)
+      if (value !== undefined) await write(level, value)
+    }
+    const values: number[] = []
+    for (let n = 0; n < controls.length && !changes.size; n++) {
+      await select(n, true)
+      values.push(await read(level))
+    }
+    if (values.length < controls.length) continue
+    const set = await read(held)
+    if (!changes.size) show(values.map((value, n) => ({ value, held: !!((set >>> n) & 1) })))
+    await new Promise((done) => setTimeout(done, 100))
   }
 }
 

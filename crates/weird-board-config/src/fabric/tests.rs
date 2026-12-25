@@ -877,6 +877,96 @@ fn a_capture_that_cannot_work_says_why() {
     );
 }
 
+const DIMMER: &str = "\
+module dimmer (
+  input clk, button,
+  input reset,
+  output reg [3:0] level = 0
+);
+  reg [7:0] limit = 40, unused;
+  reg [7:0] step = 8'd1; // how much
+  wire [4:0] next = level + // carry
+    step, other = 0;
+  wire slow;
+  assign slow = level[3] && button;
+  meter #(.N(2)) meter (
+    .clk(clk),
+    .level(level[1:0]), .slow);
+  always @(posedge clk or posedge reset)
+    if (reset) level <= 0;
+    else if (slow) level <= next;
+endmodule
+module meter #(parameter N = 1) (input clk, input [1:0] level, input slow);
+  reg [N-1:0] seen;
+  always @(posedge clk) begin
+    case (level)
+      0: seen <= 0;
+      default: if (slow) seen <= level;
+    endcase
+  end
+endmodule
+";
+
+fn controlling(controls: &str) -> Result<String> {
+    let mut fabric: Fabric = toml::from_str(&format!(
+        "[capture]\ncontrols = {controls}\n[cores.dimmer]\nsource = \"fabric/dimmer.v\"\nmodule = \"dimmer\"\ninputs = {{ button = \"IO7\" }}\n[cores.lights]\ncore = \"gpio\"\npins = {{ p0 = \"IO18\" }}\n[cores.usb]\ncore = \"usb0\"\n"
+    ))?;
+    fabric.read_sources(&|_| Ok(DIMMER.into()), &BTreeMap::new())?;
+    let design = design(&fabric)?;
+    // Lines stay where they were.
+    assert_eq!(design.parts[0].lines, DIMMER.lines().count());
+    Ok(design.verilog.clone())
+}
+
+#[test]
+fn controls_set_a_signal_after_everything_else_does() {
+    let v = controlling("[\"dimmer.level[3:0]\", \"dimmer.step[7:0]\", \"dimmer.next[3:1]\", \"dimmer.slow\", \"dimmer.button\", \"dimmer.meter.level[1:0]\", \"dimmer.meter.slow\", \"dimmer.meter.seen[1:0]\", \"lights.p0\"]").unwrap();
+    for line in [
+        "    else begin if (slow) level <= next; if (weird_set_0[4]) level[3:0] <= weird_set_0[3:0]; end ",
+        "  wire [7:0] step = (weird_set_1[8] ? (8'd1) & ~({8{1'b1}} << 0) | (weird_set_1[7:0] << 0) : (8'd1)); // how much",
+        "  wire [4:0] weird_raw_2; wire [4:0] next = (weird_set_2[3] ? (weird_raw_2) & ~({3{1'b1}} << 1) | (weird_set_2[2:0] << 1) : (weird_raw_2))\n, other = 0; assign weird_raw_2 = level + step;",
+        "  wire [$bits(slow)-1:0] weird_raw_3; assign slow = (weird_set_3[1] ? (weird_raw_3) & ~({1{1'b1}} << 0) | (weird_set_3[0:0] << 0) : (weird_raw_3)); assign weird_raw_3 = level[3] && button;",
+        ".level(weird_set_5[2] ? weird_set_5[1:0] : level[1:0]), .slow(weird_set_6[1] ? weird_set_6[0:0] : slow));",
+        "  always @(posedge clk) begin begin",
+        "  end if (weird_set_7[2]) seen[1:0] <= weird_set_7[1:0]; end ",
+        "input slow, input wire [2:0] weird_set_7, output wire",
+        "  wire weird_in_4 = weird_set_4[1] ? weird_set_4[0] : in_dimmer_button;",
+        ".button(weird_in_4)",
+        "  wire weird_in_8 = weird_set_8[1] ? weird_set_8[0] : in_lights_p0;",
+        ".p0_in(weird_in_8)",
+        "    if (weird_put) weird_set_0 <= {1'b1, weird_value[3:0]};",
+        "weird_control == 5'd8 ? weird_in_8 : ",
+        "weird_control == 5'd0 ? weird_tap_0 : 32'd0;",
+        ".held({weird_set_8[1], weird_set_7[2], ",
+        ".probes(1'b0)",
+        "weird_capture #(.WIDTH(1), .KEY(",
+    ] {
+        assert!(v.contains(line), "{line}\n{v}");
+    }
+}
+
+#[test]
+fn a_control_that_cannot_work_says_why() {
+    for (control, reason) in [
+        ("dimmer.clk", "It comes from the processor"),
+        ("dimmer.reset", "It isn't connected to a pin"),
+        (
+            "dimmer.limit[7:0]",
+            "Declare it alone, such as reg [7:0] limit = 0;",
+        ),
+        ("dimmer.meter.clk", "because registers change with it"),
+        ("dimmer.nothing", "module dimmer has no signal nothing"),
+        ("dimmer.meter.slow[32:0]", "sets up to 32 bits"),
+        ("lights.enable", "only shows its pins"),
+    ] {
+        let error = controlling(&format!("[\"{control}\"]")).unwrap_err();
+        assert!(
+            format!("{error:#}").contains(reason),
+            "{control}: {error:#}"
+        );
+    }
+}
+
 #[test]
 fn arduino_and_python_get_a_list_of_what_the_circuit_connects() {
     let fabric = parse(

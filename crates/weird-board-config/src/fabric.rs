@@ -32,7 +32,9 @@ pub use library::library;
 use library::{ANALOG_PINS, Handle, LIBRARY, Library};
 
 mod capture;
-pub use capture::{CAPTURE_BITS, CAPTURE_SAMPLES, Recorded, Recorder, TAP, recorder};
+pub use capture::{CAPTURE_BITS, CAPTURE_SAMPLES, Recorded, Recorder, SET, TAP, added, recorder};
+
+mod control;
 
 mod clock;
 pub use clock::*;

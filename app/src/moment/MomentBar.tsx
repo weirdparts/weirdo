@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { AudioWaveform, Pause, Play, StepBack, StepForward, Undo2 } from 'lucide-react'
 import { useColorMode } from '../ColorMode'
 import type { Report } from '../circuit/report'
+import { CoverageList } from '../coverage/CoverageList'
+import { percent, type Coverage } from '../coverage/store'
 import type { Location } from '../QuickOpen'
 import { colors, drawSignal, prepare } from '../simulation/draw'
 import { bits, changeAt, format, formatTime } from '../simulation/vcd'
@@ -31,6 +33,7 @@ export default function MomentBar({
   exact,
   trigger,
   live,
+  coverage,
   read,
   waves: showWaves,
   go,
@@ -45,6 +48,7 @@ export default function MomentBar({
   exact: boolean
   trigger?: number
   live?: Live
+  coverage: Coverage
   read: () => void
   /** Open the waves, unless they are in view. */
   waves?: () => void
@@ -56,6 +60,8 @@ export default function MomentBar({
   const [trail, setTrail] = useState<{ path?: string; time: number }[]>([])
   const mode = useColorMode()
   const signal = signalAt(run, path)
+  useSyncExternalStore(coverage.subscribe, coverage.read)
+  const covered = coverage.report
 
   useEffect(() => {
     // The canvas can close before this stops watching it.
@@ -144,6 +150,7 @@ export default function MomentBar({
   const clocked = explanation?.causes.some((cause) => cause.time < explanation.time)
   return (
     <div className="moment" role="group" aria-label="Moment">
+      {covered && coverage.open && <CoverageList coverage={coverage} report={covered} go={go} />}
       <div className="moment-bar">
         <button title="One clock back (F9)" disabled={tick < 1} onClick={() => moment.step(-1)}>
           <StepBack size={15} />
@@ -231,6 +238,16 @@ export default function MomentBar({
                 ? 'Took too long'
                 : (live.status === 'failed' ? 'Failed' : 'Passed') +
                   (live.ms === undefined ? '' : ` in ${live.ms} ms`)}
+          </button>
+        )}
+        {covered && covered.branches[1] > 0 && (
+          <button
+            className="moment-cover"
+            aria-pressed={coverage.open}
+            title="Branches of the code that the testbench runs. Select to see the others."
+            onClick={coverage.toggle}
+          >
+            Covered {percent(covered.branches)}%
           </button>
         )}
         {showWaves && (

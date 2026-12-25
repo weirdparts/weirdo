@@ -1,4 +1,6 @@
 import wasm from '../weirdo-core.wasm?url'
+import type { Covered } from './coverage/changed'
+import type { CoverageReport } from './coverage/store'
 import type { Profile, Pack, Target, Runtime } from './boards'
 import type { Diagnostic } from './build'
 import type { Files } from './workspace'
@@ -24,7 +26,7 @@ export type Plan =
   | { text: string }
   | { action: 'boards' | 'ports' | 'prune' | 'build' | 'flash' | 'run' | 'sync' }
   | { action: 'circuit'; json: boolean }
-  | { action: 'sim'; testbench?: string; waves: boolean }
+  | { action: 'sim'; testbench?: string; waves: boolean; coverage: boolean }
   | { action: 'prove'; file?: string | null; clocks: number }
   | { action: 'init'; target: Target; name: string; runtime: Runtime }
   | {
@@ -140,6 +142,16 @@ export async function plainAssertions(files: Files): Promise<{
     assertions: Object.fromEntries(found),
   })
   return { files: { ...files, ...plain.files }, problems: plain.problems }
+}
+
+/** Verilog that notes which lines run, line for line. */
+export async function markCoverage(files: Files) {
+  await loadCli()
+  return invoke<{ files: Files }>({ cover: {}, files }).files
+}
+/** What simulations of `files` did not reach. */
+export function coverageReport(files: Files, runs: Covered[]) {
+  return invoke<{ report: CoverageReport; text: string }>({ cover: { runs }, files })
 }
 
 /** The netlist of a module that is being proved. */

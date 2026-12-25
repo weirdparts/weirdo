@@ -75,6 +75,29 @@ to byte. A testbench keeps its decoders for the next run. This also works on a
 [capture from the board](#capture-signals-on-the-board), with at least four samples
 in each bit.
 
+### See what the testbench misses
+
+The bar under the waves shows how much of your circuit the testbench covers, such as
+**Covered 88%**. Select it to see the rest. Weirdo lists each branch that never ran and
+each signal with bits that never changed. Select one to go to its line.
+
+While the list is open, your code shows the same. A line that ran has a green bar, and a
+line that never ran has a red one. Yellow means that only part of the line ran, such as
+an `if` that was always true.
+
+The percentage counts branches: both ways of each `if`, each case of a `case`, each
+loop and each `always` block. A module that the testbench doesn't use counts for nothing.
+To leave out code that can't run, put `// coverage_off` before it and `// coverage_on`
+after it. Weirdo doesn't measure functions, tasks, or `always` blocks that have an
+`` `ifdef `` inside. It lists those blocks under **Not measured**.
+
+In the terminal, `weirdo sim --coverage` adds up all testbenches and prints the list. On
+your computer, it also writes `target/weirdo/sim/coverage.info`, a file that LCOV,
+Codecov and other coverage tools read.
+
+Full coverage says that your testbench ran everything. It doesn't say that the testbench
+checked the result.
+
 ## Prove a circuit
 
 **Prove** appears when your Verilog has
@@ -222,6 +245,33 @@ the board did something your Verilog can't do. Common causes are a signal that
 crosses clocks, a clock that's too fast and an input that changes right at a clock
 edge. Weirdo lists the inputs it had to work out under **Not captured**. Capture
 those too for a stricter check.
+
+## Change signals while the circuit runs
+
+You can set a signal inside your circuit on Diretta and see what happens, without
+a new build. Use it to try other values for a threshold, to press a button that
+isn't there, or to jump a counter ahead.
+
+1. Open the **Circuit** tab. Under **Controls**, use **Add a control** to choose the
+   signals. Weirdo writes the list to `weird.toml`.
+2. Build the project and upload it. Do this again whenever you add or remove a
+   control.
+3. Select **Connect**. The value of each signal now follows the board.
+4. Set a value. Use the slider, select 0 or 1, or type a number such as `42` or
+   `0x2a` and press Enter.
+
+The signal keeps your value until you select **Release**. A register then goes on
+from it, and a wire goes back to what drives it. A capture works meanwhile, but
+**Compare** doesn't show for one that you took while a signal was set.
+
+To tune a constant, make it a register that nothing changes:
+
+```verilog
+reg [7:0] limit = 40;
+```
+
+Add `limit` as a control. When you find a value you like, write it in the code. The
+[Verilog guide](/hal/verilog/#set-signals-on-the-board) lists which signals work.
 
 ## Upload
 

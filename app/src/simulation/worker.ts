@@ -4,6 +4,7 @@ import { checkFiles } from '../verilog/check'
 import library from '../../../crates/weird-agrv2k/data/synth/prims.v?raw'
 import { simulate, type Bench, type Tools } from './icarus'
 import { parse } from './vcd'
+import { changed } from '../coverage/changed'
 
 async function load(pack: ArrayBuffer): Promise<Tools> {
   const files = unpack(gunzipSync(new Uint8Array(pack)))
@@ -39,7 +40,8 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
     const run = simulate(await tools!, data.bench, print, library)
     send()
     const waves = run.waves && parse(run.waves)
-    self.postMessage({ done: { stopped: run.stopped, waves } })
+    const covered = run.marks && { marks: run.marks, values: waves ? changed(waves) : [] }
+    self.postMessage({ done: { stopped: run.stopped, waves, covered } })
   } catch (error) {
     self.postMessage({ error: error instanceof Error ? error.message : String(error) })
   }

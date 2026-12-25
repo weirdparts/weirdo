@@ -2310,6 +2310,54 @@ test('signals captured on the board open as waves', async (t) => {
   await p.locator('.waves').waitFor()
   assert.equal(await value('part.count'), '0')
 
+  // Set a signal on the board while its circuit runs.
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  const controls = p.getByRole('region', { name: 'Controls' })
+  for (const label of ['count[23:0]', 'out'])
+    await controls.getByLabel('Add a control').selectOption({ label })
+  await controls.getByLabel('Bits of part.count[23:0]').fill('[7:0]')
+  await controls.getByLabel('Bits of part.count[23:0]').press('Enter')
+  await controls.getByLabel('Bits of part.count[7:0]').waitFor()
+  Object.assign(board, { controls: [12, 1], held: [false, false] })
+  await controls.getByRole('button', { name: 'Connect' }).click()
+  await controls.getByText(/The board runs another circuit/).waitFor()
+  board.key = await p.evaluate(() => window.recorderKey)
+  await controls.getByRole('button', { name: 'Connect' }).click()
+  const count = controls.getByLabel('Set part.count[7:0]')
+  await controls.getByText('Live', { exact: true }).waitFor()
+  assert.equal(await count.inputValue(), '12')
+  await count.fill('300')
+  await count.press('Enter')
+  assert.equal(await count.getAttribute('aria-invalid'), 'true')
+  await count.fill('0x2a')
+  await count.press('Enter')
+  const release = controls.getByRole('button', { name: 'Release' })
+  await release.waitFor()
+  assert.equal(await count.inputValue(), '42')
+  await controls.getByLabel('Slide part.count[7:0]').fill('99')
+  await controls.getByLabel('Set part.out').getByRole('button', { name: '0' }).click()
+  await release.nth(1).waitFor()
+  assert.deepEqual(
+    [board.controls, board.held],
+    [
+      [99, 0],
+      [true, true],
+    ],
+  )
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT })
+  // A capture works meanwhile, though no simulation can explain it.
+  board.probes = probes
+  await capture.getByLabel('Start').selectOption({ label: 'right away' })
+  await button(p, 'Capture').click()
+  await p.locator('.waves').waitFor()
+  assert.equal(await button(p, 'Compare').count(), 0)
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await controls.getByRole('button', { name: 'Connect' }).click()
+  await release.first().click()
+  await release.nth(1).waitFor({ state: 'detached' })
+  assert.deepEqual(board.held, [false, true])
+  await controls.getByRole('button', { name: 'Disconnect' }).click()
+
   // The circuit can be built with the recorder in it.
   assert.match(await buildCircuit(p), /✓ Verified /)
   await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
@@ -2317,6 +2365,9 @@ test('signals captured on the board open as waves', async (t) => {
   await capture.getByTitle('Remove part.out').click()
   await capture.getByTitle('Remove part.count[7:0]').click()
   await capture.getByText('Record signals on the board').waitFor()
+  await controls.getByTitle('Remove part.out').click()
+  await controls.getByTitle('Remove part.count[7:0]').click()
+  await controls.getByText('Change a signal on the board').waitFor()
 })
 
 /** Diretta's loader, which starts the uploaded program in an emulated processor. */
@@ -2954,6 +3005,81 @@ endmodule
   await panel.getByTitle('Remove this decoder').click()
   assert.equal(await panel.count(), 0)
   assert.equal(await signals.getByTitle(/ on /).count(), 0)
+})
+
+test('coverage shows what a testbench misses, live and in the terminal', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('dial.v')
+  await p.getByLabel('Filename').press('Enter')
+  const dial = `module dial(input clk, input [1:0] mode, output reg [3:0] level = 0);
+  always @(posedge clk)
+    case (mode)
+      2'd0: level <= 0;
+      2'd1: level <= level + 1;
+      default: begin
+        if (level == 9) level <= 0;
+        else level <= 9;
+      end
+    endcase
+endmodule
+`
+  const bench = (mode) => `module dial_tb;
+  reg clk = 0;
+  reg [1:0] mode = 0;
+  wire [3:0] level;
+  dial dut (clk, mode, level);
+  always #5 clk = !clk;
+  initial begin
+    #20 mode = 1;
+    #40 mode = ${mode};
+    #40 $display("Done");
+    $finish;
+  end
+endmodule
+`
+  await source(p, dial, { paste: true })
+  await button(p, 'Simulate').click()
+  await p
+    .locator('.output')
+    .getByText(/✓ Simulated /)
+    .waitFor()
+  await p.locator('.tree').getByText('dial_tb.v', { exact: true }).click()
+  await source(p, bench(0), { paste: true })
+  await button(p, 'Simulate').click()
+  await p.locator('.output').getByText('Done', { exact: true }).waitFor()
+
+  // Of the block, three cases and both ways of the `if`, three ran.
+  await button(p, 'Covered 50%').click()
+  const list = p.getByRole('group', { name: 'Coverage' })
+  assert.match(await list.innerText(), /Branches 50%/)
+  const never = list.getByRole('region', { name: 'Never happened' }).getByRole('button')
+  assert.deepEqual(await never.allInnerTexts(), ['default in case (mode) never came up\ndial.v:6'])
+  const still = list.getByRole('region', { name: 'Never changed' }).getByRole('button')
+  assert.deepEqual(await still.allInnerTexts(), [
+    'mode[1] never changed\ndial.v:1',
+    'level[3] never changed\ndial.v:1',
+  ])
+  await never.click()
+  await p.locator('footer').getByText('Ln 6, Col 1').waitFor()
+  await p.locator('.cover-mark.missed').getByText('never came up').waitFor()
+  await p.waitForFunction(() => document.querySelectorAll('.cover-line.missed').length === 3)
+  assert.equal(await p.locator('.cover-line.part').count(), 0)
+
+  // The marks follow a new run.
+  await p.locator('.tree').getByText('dial_tb.v', { exact: true }).click()
+  await source(p, bench(2), { paste: true })
+  await button(p, 'Covered 100%').waitFor()
+  await p.locator('.tree').getByText('dial.v', { exact: true }).click()
+  await p.waitForFunction(() => !document.querySelector('.cover-line.missed'))
+  await button(p, 'Close coverage').click()
+  await p.waitForFunction(() => !document.querySelector('.cover-line'))
+
+  await terminal(p)
+  await enter(p, 'weirdo sim --coverage')
+  const run = await terminalOutput(p, 'Covered: ')
+  assert.match(run, /Covered: lines 100% \(5 of 5\), branches 100% \(6 of 6\), signal bits/)
 })
 
 test('a testbench runs offline and shows its waves', async (t) => {

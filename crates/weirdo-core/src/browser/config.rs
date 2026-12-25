@@ -100,6 +100,24 @@ fn field(path: &str, text: &str, keys: &[&str], message: String) -> Diagnostic {
     diagnostic(path, text, offset, message)
 }
 
+/// Which list of `[fabric.capture]` an error is about.
+fn capture_list(manifest: &str, environment: &str, error: &str) -> &'static str {
+    let named = || {
+        let doc = toml_edit::Document::parse(manifest).ok()?;
+        let capture = doc
+            .get("env")?
+            .get(environment)?
+            .get("fabric")?
+            .get("capture")?;
+        let mut names = capture.get("controls")?.as_array()?.iter();
+        Some(names.any(|name| name.as_str().is_some_and(|name| error.contains(name))))
+    };
+    match named() {
+        Some(true) => "controls",
+        _ => "signals",
+    }
+}
+
 // Compare normalized values. Return the specific differing keys for Monaco.
 fn differences(a: &Value, b: &Value, prefix: &mut Vec<String>, out: &mut Vec<Vec<String>>) {
     if a == b || out.len() >= 32 {
@@ -199,8 +217,10 @@ fn check(req: &Request) -> Result<Report> {
         match design(fabric).and_then(|_| recorder(fabric)) {
             Ok(found) => capture = found,
             Err(error) => {
-                let at = ["env", &name, "fabric", "capture", "signals"];
-                diagnostics.push(field(PROJECT, manifest, &at, format!("{error:#}")));
+                let error = format!("{error:#}");
+                let list = capture_list(manifest, &name, &error);
+                let at = ["env", &name, "fabric", "capture", list];
+                diagnostics.push(field(PROJECT, manifest, &at, error));
             }
         }
         // The rest of the circuit is the project's own.
@@ -334,7 +354,7 @@ fn check(req: &Request) -> Result<Report> {
         let setting = error.strip_prefix("[fabric] ").unwrap_or(error);
         let setting = setting.split([' ', '=']).next().unwrap_or_default();
         let at = if error.starts_with("[fabric.capture]") {
-            ["capture", "signals"]
+            ["capture", capture_list(manifest, &name, error)]
         } else if error.starts_with("[fabric.external_clock]") {
             ["external_clock", ""]
         } else if matches!(setting, "clock_mhz" | "core_mhz" | "external_clock") {
@@ -474,6 +494,25 @@ mod tests {
             assert_eq!(first["line"], 28, "{first}");
         }
         assert_eq!(ask("validate", &rust(), "")["capture"], Value::Null);
+        // Controls are on their own line.
+        for (controls, expected) in [
+            ("\"edges.none\"", "no signal none"),
+            ("\"edges.clk\"", "comes from the processor"),
+        ] {
+            let report = capture(&format!("\"edges.pulse\"]\ncontrols = [{controls}"));
+            let first = &report["diagnostics"][0];
+            assert!(
+                first["message"].as_str().unwrap().contains(expected),
+                "{first}"
+            );
+            assert_eq!(first["line"], 29, "{first}");
+        }
+        let report = capture("\"edges.pulse\"]\ncontrols = [\"edges.pulse\"");
+        assert_eq!(report["diagnostics"], json!([]));
+        assert_eq!(
+            report["capture"]["controls"],
+            json!([{"name": "edges.pulse", "width": 1}])
+        );
     }
 
     #[test]

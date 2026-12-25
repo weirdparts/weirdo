@@ -207,12 +207,16 @@ fn run() -> Result<()> {
                 .context("chipdb needs Python 3.11 or newer with sqlite3")?;
             std::process::exit(status.code().unwrap_or(1));
         }
-        Command::Sim { testbench, waves } => {
+        Command::Sim {
+            testbench,
+            waves,
+            coverage,
+        } => {
             ensure!(
                 cli.environment.is_none() && cli.board.is_none() && cli.port.is_none(),
                 "sim needs no board; it does not use --env, --board or --port"
             );
-            return sim::run(testbench.as_deref(), *waves);
+            return sim::run(testbench.as_deref(), *waves, *coverage);
         }
         Command::Fmt { files, check } => {
             let read =

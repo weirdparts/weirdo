@@ -13,6 +13,7 @@ export function recorder(board) {
   let left = 0
   let before = true
   let clock = 0
+  let selected = 0
   const hex = (n) => (n >>> 0).toString(16).padStart(8, '0')
   /** Take samples, as many as the circuit would between two requests. */
   function run(count) {
@@ -39,6 +40,8 @@ export function recorder(board) {
     if (register === 1) return board.key
     if (register === 4) return memory[registers[4] % size]
     if (register === 5) return ((wrapped << 31) | (trigger << 16) | place) >>> 0
+    if (register === 6) return board.held?.reduce((bits, set, n) => bits + (set ? 2 ** n : 0), 0)
+    if (register === 7) return board.controls[selected] ?? 0
     return registers[register]
   }
   function write(register, value) {
@@ -49,6 +52,12 @@ export function recorder(board) {
         before = true
         place = 0
       }
+    } else if (register === 5) {
+      selected = value & 31
+      if (!(value & 256) && board.held?.[selected]) board.held[selected] = false
+    } else if (register === 7) {
+      board.held[selected] = true
+      board.controls[selected] = value
     } else registers[register] = value
   }
   return Object.assign(board, {

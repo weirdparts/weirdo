@@ -13,6 +13,8 @@ import type { Moment } from './moment/store'
 import { decorate as decorateProof } from './prove/decorate'
 import type { Check } from './prove/run'
 import type { Proof } from './prove/store'
+import { decorate as decorateCoverage } from './coverage/decorate'
+import type { Coverage } from './coverage/store'
 import { decorate as decorateDebug } from './debug/decorate'
 import type { Breakpoints } from './debug/breakpoints'
 import type { Debugger } from './debug/debugger'
@@ -25,6 +27,7 @@ type Props = {
   jump?: Location
   moment: Moment
   proof: Proof
+  coverage: Coverage
   spare: Spare
   /** Show the signals that lead to a result. */
   openProof: (check: Check) => void
@@ -57,6 +60,7 @@ export default function Editor({
   jump,
   moment,
   proof,
+  coverage,
   spare,
   openProof,
   breakpoints,
@@ -133,12 +137,14 @@ export default function Editor({
     const undecorate = decorate(editor, moment)
     const unprove = decorateProof(editor, proof, (check) => tools.current.openProof(check))
     const unspare = decorateSpare(editor, spare)
+    const uncover = decorateCoverage(editor, coverage)
     document.fonts.ready.then(() => monaco.editor.remeasureFonts())
     return () => {
       stop()
       undecorate()
       unprove()
       unspare()
+      uncover()
       cursor.dispose()
       editor.dispose()
       models.current.forEach((m) => m.dispose())
