@@ -1,4 +1,5 @@
-import { isVerilog } from './files.ts'
+import { tested } from '../simulation/testbench.ts'
+import { isPython, isVerilog } from './files.ts'
 import type { Block } from './blocks.ts'
 import { included } from './uses.ts'
 import { keywords, parseFile, type Item, type Module, type Source, type Token } from './parse.ts'
@@ -82,9 +83,29 @@ function context(files: Files, path: string, tokens: Token[], index: number, at:
   return { module, instance, inside: moduleNamed(files, path, instance?.of)?.[1] }
 }
 
+/** What `dut.` and the names after it stand for in a Python testbench, up to `at`. */
+function python(files: Files, path: string, at: number) {
+  const names = files[path].slice(0, at).match(/\bdut\.((?:\w+\.)*)\w*$/)?.[1]
+  if (names === undefined) return
+  let inside = tested(files, path)?.module
+  let signal: Item | undefined
+  for (const name of names.split('.').slice(0, -1)) {
+    signal = inside?.items.find((i) => i.name === name)
+    inside = moduleNamed(files, path, signal?.of)?.[1]
+  }
+  return { inside, signal }
+}
+
 /** Where the name at `at` is declared. */
 export function definition(files: Files, path: string, at: number): Place | undefined {
   if (!Object.hasOwn(files, path)) return
+  if (isPython(path)) {
+    const name =
+      files[path].slice(0, at).match(/\w*$/)![0] + files[path].slice(at).match(/^\w*/)![0]
+    const inside = python(files, path, at)?.inside
+    const item = inside?.items.find((i) => i.name === name)
+    return item && place(moduleNamed(files, path, inside!.name)![0], item)
+  }
   const start = files[path].lastIndexOf('\n', at - 1) + 1
   const header = files[path].slice(start).match(/^[ \t]*`include[ \t]+"([^"\n]+)"/)
   if (header && at <= start + header[0].length) {
@@ -156,6 +177,11 @@ export function suggestions(
   library: Block[] = [],
 ): Suggestion[] {
   if (!Object.hasOwn(files, path)) return []
+  if (isPython(path)) {
+    const { inside, signal } = python(files, path, at) ?? {}
+    if (inside) return inside.items.map(suggestion)
+    return signal ? [{ name: 'value', detail: signal.signature, kind: 'signal' }] : []
+  }
   const { tokens } = parseFile(path, files[path])
   let index = tokens.findIndex((t) => t.at + t.text.length >= at)
   if (index < 0) index = tokens.length

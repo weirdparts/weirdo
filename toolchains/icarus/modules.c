@@ -11,6 +11,10 @@ VPI(system)
 VPI(v2005_math)
 VPI(v2009)
 VPI(va_math)
+#ifndef IVL
+extern void (*cocotb_startup[])(void);
+void weirdo_start(void);
+#endif
 #ifdef IVL
 int target_design(void *design);
 const char *target_query(const char *key);
@@ -20,6 +24,9 @@ static const struct module modules[] = {
 #ifdef IVL
     {"vvp.tgt", "target_design", (void *)target_design},
     {"vvp.tgt", "target_query", (void *)target_query},
+#else
+    {"cocotb.vpi", "vlog_startup_routines", cocotb_startup},
+    {"cocotb.vpi", "weirdo_start", (void *)weirdo_start},
 #endif
     {"system.vpi", "vlog_startup_routines", system_startup},
     {"v2005_math.vpi", "vlog_startup_routines", v2005_math_startup},

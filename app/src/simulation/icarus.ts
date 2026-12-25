@@ -9,8 +9,10 @@ export type Bench = {
   files: Record<string, string>
   /** The files to compile, in order. */
   sources: string[]
-  /** The testbench module. */
+  /** The testbench module, or the circuit that a Python testbench runs. */
   top: string
+  /** The path of the Python testbench. */
+  python?: string
   /** The project's circuits with marks for coverage. */
   marked?: Record<string, string>
   /** Whether to return what it compiles to. */
@@ -25,6 +27,13 @@ export type Run = {
   /** Why it did not run to its own end. */
   stopped?: 'compile' | 'failed' | 'full'
 }
+
+/**
+ * Runs a Python testbench. It takes the functions of the simulator and gives
+ * what the simulator calls: 0 at the start, -1 at the end, and the callbacks
+ * that Python asked for. That returns 0 to go on.
+ */
+export type Python = (simulator: WebAssembly.Exports) => (callback: number) => number
 
 const limit = 64 * 1024 * 1024
 const libraries = ['system', 'v2005_math', 'va_math', 'v2009']
@@ -53,6 +62,9 @@ const message = (line: string, files: Bench['files']) =>
 const hidden =
   /^($|VCD info: |\.icarus\/|VCD warning: \.icarus)|System task \(\$error\) cannot be synthesized|constant selects in always_/
 
+/** Python drives the inputs of the circuit. */
+const undriven = /has no drivers\.$/
+
 function lines(print: (line: string) => void) {
   const file = new OpenFile(new File([]))
   let rest = ''
@@ -73,6 +85,7 @@ function lines(print: (line: string) => void) {
 }
 
 type Job = Omit<Bench, 'top'> & { tops: string[]; record?: boolean }
+type Print = (line: string) => void
 
 /** The modules of `library` that `code` uses, such as the chip's LUT. */
 function pick(library: string, code: string) {
@@ -96,7 +109,7 @@ function pick(library: string, code: string) {
 }
 
 /** Compile with Icarus Verilog. Returns how to run the result, unless it has errors. */
-function compile(tools: Tools, job: Job, library: string, print: (line: string) => void) {
+function compile(tools: Tools, job: Job, library: string, print: Print, python?: Python) {
   const { files, tops, record } = job
   let { sources } = job
   const root = new Folder([])
@@ -121,7 +134,7 @@ function compile(tools: Tools, job: Job, library: string, print: (line: string) 
   root.contents.set(
     '.icarus',
     folder({
-      ...Object.fromEntries(libraries.map((name) => [name + '.vpi', ''])),
+      ...Object.fromEntries([...libraries, 'cocotb'].map((name) => [name + '.vpi', ''])),
       'library.v': primitives,
       'plain.v': '`begin_keywords "1364-2005"\n',
       'end.v': '`end_keywords\n`default_nettype wire\n',
@@ -145,7 +158,8 @@ endmodule
           'xtypes',
           'icarus-misc',
         ].map((flag) => 'generation:' + flag),
-        'timescale:1ns/1ns',
+        // Python can wait for parts of a nanosecond.
+        'timescale:1ns/' + (python ? '1ps' : '1ns'),
         'warnings:dfilps',
         ...tops.map((top) => 'root:' + top),
         ...(record ? ['root:' + own] : []),
@@ -163,15 +177,19 @@ endmodule
 
   const run = (tool: keyof Tools, args: string[]) => {
     let written = 0
-    const output = lines((line) => hidden.test(line) || print(message(line, files)))
+    const output = lines((line) => {
+      if (!hidden.test(line) && !(python && undriven.test(line))) print(message(line, files))
+    })
     const wasi = new WASI(
       [tool, ...args],
-      [],
+      ['GPI_USERS=cocotb.vpi,weirdo_start', 'GPI_LOG_LEVEL=WARNING'],
       [new OpenFile(new File([])), output.file, output.file, mount(root)],
       { debug: false },
     )
     const imports = wasi.wasiImport as Record<string, (...args: number[]) => number>
+    let callback: ReturnType<Python> | undefined
     const instance = new WebAssembly.Instance(tools[tool], {
+      weirdo: { python: (id: number) => (callback ??= python!(instance.exports))(id) },
       wasi_snapshot_preview1: {
         ...imports,
         fd_write(fd: number, vectors: number, count: number, size: number) {
@@ -195,7 +213,8 @@ endmodule
     run('ivl', ['-C/.icarus/config', '--', '/.icarus/design.i'])
   )
     return
-  return { root, vvp: () => run('vvp', ['-n', '/.icarus/design.vvp']) }
+  const load = python ? ['-m/.icarus/cocotb.vpi'] : []
+  return { root, vvp: () => run('vvp', ['-n', ...load, '/.icarus/design.vvp']) }
 }
 
 /** What the compiler says about a file's modules, with the project files they use. */
@@ -209,8 +228,9 @@ export function check(tools: Tools, job: Job, library = '') {
 export function simulate(
   tools: Tools,
   { files, sources, top, marked, compiled: wanted }: Bench,
-  print: (line: string) => void,
+  print: Print,
   library = '',
+  python?: Python,
 ): Run {
   // Record every signal, unless the project says what to record.
   const code = sources.map((path) => files[path].replace(/\/\*[^]*?\*\/|\/\/.*/g, '')).join('\n')
@@ -230,12 +250,12 @@ export function simulate(
       // A mark can come after text without a line end.
       start = at < 0 ? '' : start + line.slice(0, at)
     }
-    compiled = compile(tools, { ...job, files: { ...files, ...marked } }, library, read)
+    compiled = compile(tools, { ...job, files: { ...files, ...marked } }, library, read, python)
     if (compiled) said.forEach(print)
     said = undefined
   }
   const measured = !!compiled
-  compiled ??= compile(tools, job, library, print)
+  compiled ??= compile(tools, job, library, print, python)
   if (!compiled) return { stopped: 'compile' }
   const before = new Set(Object.keys(files))
   let stopped: Run['stopped']

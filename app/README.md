@@ -452,6 +452,17 @@ type. `weirdo sim` runs the same `icarus.pack` in `wasmi`, see
 simulator. **Check build** in the waves runs the testbench on the synthesized netlist too.
 `crates/weirdo-core/src/fabric/built.rs` plans the steps and compares the outputs, for
 [`src/simulation/built.ts`](src/simulation/built.ts) and `weirdo sim --built`.
+
+A `_tb.py` testbench runs on cocotb. [`toolchains/icarus/cocotb.cpp`](../toolchains/icarus/cocotb.cpp)
+builds cocotb's own interface to Icarus into `vvp.wasm`, and
+[`toolchains/cocotb/simulator.py`](../toolchains/cocotb/simulator.py) takes the place of its
+compiled Python module. The browser and the desktop app run Python as WebAssembly, with
+Pyodide, in the worker of the simulator, see
+[`src/simulation/python.ts`](src/simulation/python.ts). `weirdo sim` runs the user's Python
+and answers it over pipes, see `crates/weirdo/src/sim/python.rs`.
+`test/python.test.mjs` compares the two. [`toolchains/cocotb/build.sh`](../toolchains/cocotb/build.sh)
+collects cocotb and pytest in `cocotb.pack`, which is committed.
+
 **Circuit** shows the result of `weirdo circuit`: pins, space, the slowest
 path and the netlist, which [`src/circuit/`](src/circuit/) draws with elkjs. Its
 Rust side is `crates/weirdo-core/src/fabric/report.rs`. **Chip** draws `layout.json`,

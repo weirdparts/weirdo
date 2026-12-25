@@ -15,13 +15,19 @@ export function useFollow(
   const latest = useRef({ files, run })
   latest.current = { files, run }
   const running = useRef(false)
+  // The last run may have failed, and then `done` is older.
+  const last = useRef(done)
   useEffect(() => {
-    if (!done || running.current || sameCircuit(done, files, benches)) return
+    last.current = done
+  }, [done])
+  useEffect(() => {
+    if (!done || running.current || sameCircuit(last.current ?? done, files, benches)) return
     const timer = setTimeout(async () => {
       running.current = true
       try {
         for (;;) {
           const { files, run } = latest.current
+          last.current = files
           await run()
           if (sameCircuit(files, latest.current.files, benches)) break
         }

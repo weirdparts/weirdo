@@ -3,8 +3,9 @@
 #   toolchains/icarus/build.sh
 # writes icarus.pack beside this script, a gzip of "path size" lines, a blank
 # line and the files: ivlpp.wasm (preprocessor), ivl.wasm (compiler, with its
-# vvp code generator) and vvp.wasm (simulator, with the standard system
-# tasks). They are WASI commands. Commit the pack with changes made here.
+# vvp code generator) and vvp.wasm (simulator, with the standard system tasks
+# and cocotb's interface for Python). They are WASI commands. Commit the pack
+# with changes made here.
 #
 # Needs zig 0.17, a C compiler, Bison 3+, Flex 2.5+, gperf and make on PATH.
 set -eu
@@ -12,6 +13,9 @@ set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 URL=https://codeload.github.com/steveicarus/iverilog/tar.gz/refs/tags/v13_0
 SHA256=c897bbfa9848688982c6d5c30529fc29d68df0b9ff22ffa73bad89db73a7ce49
+
+COCOTB=https://files.pythonhosted.org/packages/source/c/cocotb/cocotb-2.1.0.tar.gz
+COCOTB_SHA256=db9761f947dedf0f264dc1e7ef632e0f0b1d0eab26a4e6bbd4ca97ee46cb6da4
 
 WORK=$(CDPATH= cd -- "$(mktemp -d)" && pwd -P)
 trap 'rm -rf "$WORK"' EXIT
@@ -30,7 +34,10 @@ chmod +x "$WORK/bin/ar"
 
 curl -fsSL "$URL" -o "$WORK/source.tar.gz"
 echo "$SHA256  $WORK/source.tar.gz" | shasum -a 256 -c - >/dev/null
-mkdir "$WORK/icarus"
+curl -fsSL "$COCOTB" -o "$WORK/cocotb.tar.gz"
+echo "$COCOTB_SHA256  $WORK/cocotb.tar.gz" | shasum -a 256 -c - >/dev/null
+mkdir "$WORK/icarus" "$WORK/cocotb"
+tar xzf "$WORK/cocotb.tar.gz" -C "$WORK/cocotb" --strip-components 1
 tar xzf "$WORK/source.tar.gz" -C "$WORK/icarus" --strip-components 1 --exclude '*/ivtest'
 cd "$WORK/icarus"
 # From here on the file is a writer thread for LXT2 waves, which need zlib.
@@ -86,9 +93,23 @@ VPI=$(in_dir vpi $SYSTEM sys_clog2.o v2005_math.o va_math.o \
 "$WORK/bin/cc" -O2 -DIVL -c "$HERE/modules.c" -o ivl-modules.o
 "$WORK/bin/cc" -O2 -c "$HERE/modules.c" -o vvp-modules.o
 
+# cocotb's interface to simulators, without the part for a Python inside them.
+GPI="$WORK/cocotb/src/cocotb/share/lib/gpi"
+# Exceptions are off. This is the only place that uses one.
+sed -i.orig -e 's/^    try {$/    if (iterate_over.count(type)) {/' \
+    -e 's/^    } catch (std::out_of_range const &) {$/    } else {/' "$GPI/vpi/VpiIterator.cpp"
+COCOTB_OBJECTS=
+for file in "$GPI"/*.cpp "$GPI"/vpi/*.cpp "$HERE/cocotb.cpp"; do
+    object="$WORK/cocotb/$(basename "$file").o"
+    "$WORK/bin/c++" -O2 -std=c++17 -DICARUS -Dvlog_startup_routines=cocotb_startup \
+        -I"$WORK/cocotb/src/cocotb/share/include" -I"$WORK/cocotb/src/cocotb" -c "$file" -o "$object"
+    COCOTB_OBJECTS="$COCOTB_OBJECTS $object"
+done
+
 link ivlpp.wasm ivlpp/main.o ivlpp/lexor.o
 link ivl.wasm $IVL $(in_dir tgt-vvp $TARGET) $VPI ivl-modules.o
-link vvp.wasm $(in_dir vvp $VVP) $VPI vvp-modules.o
+link vvp.wasm $(in_dir vvp $VVP) $VPI vvp-modules.o $COCOTB_OBJECTS \
+    $(printf ' -Wl,--export=%s' $(tr '\n' ' ' <"$HERE/exports"))
 
 cd "$WORK/out"
 {

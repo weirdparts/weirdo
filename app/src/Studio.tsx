@@ -105,10 +105,18 @@ import { lineValues } from './moment/values'
 import type { Covered } from './coverage/changed'
 import { Coverage } from './coverage/store'
 import { runSimulation, type Simulation } from './simulation/run'
-import { benchFor, chooseBench, gather, matchBenches, testbench } from './simulation/testbench'
+import {
+  benchFor,
+  chooseBench,
+  gather,
+  matchBenches,
+  pythonBenchFor,
+  pythonTestbench,
+  testbench,
+} from './simulation/testbench'
 import { formatTime, parse } from './simulation/vcd'
 import { library } from './verilog/library'
-import { isBench, isCircuit, isUnit, isVerilog, stem } from './verilog/files'
+import { isBench, isCircuit, isPython, isUnit, isVerilog, stem } from './verilog/files'
 import { useProblems as useVerilogProblems } from './verilog/useProblems'
 import { starterBoards, available, resolveBoard, runtimes, type Target } from './boards'
 import Pinout from './Pinout'
@@ -883,20 +891,22 @@ export default function Studio({ initial }: { initial: Workspace }) {
       setRunning(false)
     }
   }
-  /** The project's files, with the Verilog that the desktop app has not opened. */
+  /** The project's files, with the circuit and testbenches that the desktop app has not opened. */
   async function verilogSources() {
     const files = { ...current.current.files }
     for (const name of Object.keys(current.current.native?.deferred ?? {}))
-      if (isCircuit(name)) files[name] = await command<string>('source_file', { id: ws.id, name })
+      if (isCircuit(name) || isPython(name))
+        files[name] = await command<string>('source_file', { id: ws.id, name })
     return files
   }
-  function newBench(from = activeFile) {
+  function newBench(python = false, from = activeFile) {
     const circuits = Object.keys(current.current.files).filter((k) => isUnit(k) && !isBench(k))
     const file = from && circuits.includes(from) ? from : circuits.length === 1 ? circuits[0] : ''
     if (!file) return void notifyError(Error('Open the Verilog file to test.'))
-    const bench = benchFor(file)
+    const bench = python ? pythonBenchFor(file) : benchFor(file)
+    const write = python ? pythonTestbench : testbench
     try {
-      if (!taken(bench)) update({ [bench]: testbench(file, current.current.files[file]) })
+      if (!taken(bench)) update({ [bench]: write(file, current.current.files[file]) })
     } catch (e) {
       return void notifyError(e)
     }
@@ -1279,6 +1289,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setEditing(state)
   }
   const canAddCircuit = board.id === 'diretta' && !custom
+  const inSimulation = !!activeFile && (isVerilog(activeFile) || isPython(activeFile))
   const newFile = () => editName({ dir: 'src' })
   const example = (state?: Editing) =>
     state && 'dir' in state && state.dir.startsWith('fabric') ? 'blinker.v' : runtime.example
@@ -1290,10 +1301,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     // A path from the project's root works in any folder. Verilog belongs in fabric.
     const rooted = /^(src|fabric|libraries|boards)\//.test(name)
-    const verilog = isCircuit('fabric/' + name) && !editing.dir.startsWith('fabric')
+    const inFabric = isCircuit('fabric/' + name) || (canAddCircuit && isBench('fabric/' + name))
+    const verilog = inFabric && !editing.dir.startsWith('fabric')
     const dir = verilog ? 'fabric' : editing.dir
     const file = rooted ? name : dir + '/' + name
-    if (isCircuit(file) && board.id !== 'diretta')
+    if ((isCircuit(file) || isPython(file)) && board.id !== 'diretta')
       throw Error('Create a Diretta project to edit Verilog.')
     if (taken(file)) throw Error('That filename already exists.')
     if (!validFile(board.runtime, file))
@@ -1652,6 +1664,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
     },
     { label: 'FPGA: New Testbench', disabled: !hasCircuit, run: () => void newBench() },
     {
+      label: 'FPGA: New Python Testbench',
+      disabled: !hasCircuit,
+      run: () => void newBench(true),
+    },
+    {
       label: 'FPGA: Simulate',
       disabled: !hasCircuit || running || busy || settingUp,
       run: () => void simulate(),
@@ -1757,11 +1774,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     else if (debug && k === 'f5' && shift) void debug.session.detach()
     else if (debug && k === 'f5') resumeOrPause()
     else if (debug && k === 'f11') void (shift ? debug.session.out() : debug.session.into())
-    else if (
-      debug &&
-      k === 'f10' &&
-      !(simulation && (pane || (activeFile && isVerilog(activeFile))))
-    )
+    else if (debug && k === 'f10' && !(simulation && (pane || inSimulation)))
       void debug.session.over()
     else if ((k === 'f9' || k === 'f10') && simulation && !shift) moment.step(k === 'f9' ? -1 : 1)
     else if (e.ctrlKey && e.code === 'Backquote') {
@@ -2620,7 +2633,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             go={jumpTo}
           />
         )}
-        {simulation && (pane ? pane !== 'comparison' : activeFile && isVerilog(activeFile)) && (
+        {simulation && (pane ? pane !== 'comparison' : inSimulation) && (
           <MomentBar
             moment={moment}
             report={waveReport}

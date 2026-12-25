@@ -67,6 +67,23 @@ contains the same programs for weirdo sim.
 https://codeload.github.com/steveicarus/iverilog/tar.gz/refs/tags/v13_0
 https://github.com/weirdparts/weirdo/tree/main/toolchains/icarus
 
+Python testbenches
+
+The browser runs Python with Pyodide, under the Mozilla Public License 2.0. It
+is CPython 3.14 compiled to WebAssembly, under the Python Software Foundation
+License, with its libraries. cocotb has the BSD 3-Clause License. pytest,
+iniconfig and pluggy have the MIT License. packaging has the BSD 2-Clause or
+the Apache License 2.0. Their licenses are in cocotb.pack, and in
+target/weirdo/python of a project that used them. The build scripts are in
+toolchains/cocotb and toolchains/icarus in the Weirdo repository.
+
+https://registry.npmjs.org/pyodide/-/pyodide-314.0.8.tgz
+https://github.com/pyodide/pyodide/tree/314.0.8
+https://github.com/python/cpython/tree/3.14
+https://files.pythonhosted.org/packages/source/c/cocotb/cocotb-2.1.0.tar.gz
+https://github.com/pytest-dev/pytest/tree/9.2.0
+https://github.com/weirdparts/weirdo/tree/main/toolchains/cocotb
+
 Schematic layout
 
 The Circuit tab places parts with elkjs, under the Eclipse Public License 2.0.

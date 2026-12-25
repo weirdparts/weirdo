@@ -14,6 +14,7 @@ const notices = [
   'notices/runtimes.txt',
   '../runtimes/libc/COPYING.NEWLIB',
   'notices/synthesis.txt',
+  'notices/python.txt',
   '../crates/weird-agrv2k/data/NOTICE',
   'node_modules/@bjorn3/browser_wasi_shim/LICENSE-MIT',
   'node_modules/@fontsource-variable/rubik/LICENSE',
@@ -28,6 +29,25 @@ const licenses: Plugin = {
   generateBundle() {
     const source = notices.map((path) => readFileSync(path, 'utf8')).join('\n\n')
     this.emitFile({ type: 'asset', fileName: 'licenses.txt', source })
+  },
+}
+
+/** Python for testbenches, which the browser gets when a project first uses it. */
+const python: Plugin = {
+  name: 'python',
+  apply: 'build',
+  generateBundle() {
+    const files = ['pyodide.mjs', 'pyodide.asm.mjs', 'pyodide.asm.wasm']
+    files.push('python_stdlib.zip', 'pyodide-lock.json')
+    for (const path of [
+      ...files.map((name) => 'node_modules/pyodide/' + name),
+      '../toolchains/cocotb/cocotb.pack',
+    ])
+      this.emitFile({
+        type: 'asset',
+        fileName: 'python/' + path.split('/').at(-1),
+        source: readFileSync(path),
+      })
   },
 }
 
@@ -47,7 +67,7 @@ export default defineConfig(({ mode }) => ({
           }))
         : [],
   },
-  plugins: [react(), tailwind(), licenses],
+  plugins: [react(), tailwind(), licenses, python],
   build: { license: { fileName: 'client-licenses.txt' } },
   publicDir: mode === 'desktop' ? false : '../web/compiler/pack',
   preview: { headers },

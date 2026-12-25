@@ -3,6 +3,7 @@ import { formatVerilog } from '../cli'
 import { notifyError } from '../toasts'
 import type { Files } from '../workspace'
 import { synchronize, type Block } from './blocks'
+import { isPython } from './files'
 import { definition, suggestions, type Suggestion } from './language'
 import { library } from './library'
 
@@ -34,6 +35,7 @@ export function verilogTools(
   function at(model: m.editor.ITextModel, position: m.IPosition) {
     if (model !== editor.getModel()) return
     const path = model.uri.path.split('/').slice(2).join('/')
+    if (path.endsWith('.py') && !isPython(path)) return
     const text = model.getValue(m.editor.EndOfLinePreference.LF)
     const before = model.getValueInRange(
       new m.Range(1, 1, position.lineNumber, position.column),
@@ -50,7 +52,7 @@ export function verilogTools(
     command: 'editor.action.formatDocument',
     when: 'editorTextFocus',
   })
-  const handles = ['verilog', 'systemverilog'].flatMap((language) => [
+  const editing = ['verilog', 'systemverilog'].flatMap((language) => [
     m.languages.registerCodeActionProvider(language, {
       provideCodeActions(model, range, { markers }) {
         const query = at(model, range.getStartPosition())
@@ -90,6 +92,9 @@ export function verilogTools(
         }
       },
     }),
+  ])
+  // Python testbenches use the names of the circuit too.
+  const reading = ['verilog', 'systemverilog', 'python'].flatMap((language) => [
     m.languages.registerDefinitionProvider(language, {
       provideDefinition(model, position) {
         const query = at(model, position)
@@ -112,8 +117,9 @@ export function verilogTools(
         const query = at(model, position)
         const found = query && definition(...query)
         const fence = '\x60\x60\x60'
+        const shown = language === 'python' ? 'systemverilog' : language
         return (
-          found && { contents: [{ value: [fence + language, found.signature, fence].join('\n') }] }
+          found && { contents: [{ value: [fence + shown, found.signature, fence].join('\n') }] }
         )
       },
     }),
@@ -149,5 +155,5 @@ export function verilogTools(
       },
     }),
   ])
-  return [command, shortcut, ...handles]
+  return [command, shortcut, ...editing, ...reading]
 }

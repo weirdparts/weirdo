@@ -1,8 +1,10 @@
 //! `weirdo sim`: run testbenches with the Icarus Verilog of the IDE.
 //! `app/src/simulation/icarus.ts` runs the same tools in the browser.
+mod python;
 mod wasi;
 
 use anyhow::{Context, Result, bail, ensure};
+use python::Python;
 use std::{
     collections::BTreeMap,
     fs,
@@ -11,13 +13,16 @@ use std::{
 };
 use wasi::{End, Files};
 use wasmi::{Engine, Module};
-use weird_board_config::fabric::{Assertions, Sources, assertions, is_bench, is_verilog, plain};
+use weird_board_config::fabric::{
+    Assertions, Sources, assertions, is_bench, is_python, is_verilog, plain,
+};
 use weirdo_core::fabric::cover::{self, Coverage, MARK};
 
 const PACK: &[u8] = include_bytes!("../../../toolchains/icarus/icarus.pack");
 /// The chip's own parts, such as LUTs, for circuits that name them.
 const LIBRARY: &str = include_str!("../../weird-agrv2k/data/synth/prims.v");
 const TASKS: [&str; 4] = ["system", "v2005_math", "va_math", "v2009"];
+const COCOTB: &str = ".icarus/cocotb.vpi";
 /// Bytes that a simulation may write.
 const ROOM: usize = 1 << 30;
 /// Where a simulation's files go in the project.
@@ -36,32 +41,48 @@ pub struct Simulator {
     tools: BTreeMap<String, Module>,
 }
 
+/// The files of a pack of `path size` lines, a blank line, then the bytes.
+fn unpack(pack: &[u8]) -> Result<Vec<(String, Vec<u8>)>> {
+    let mut bytes = Vec::new();
+    flate2::read::GzDecoder::new(pack).read_to_end(&mut bytes)?;
+    let head = bytes
+        .windows(2)
+        .position(|pair| pair == b"\n\n")
+        .context("the simulator is damaged")?;
+    let mut at = head + 2;
+    std::str::from_utf8(&bytes[..head])?
+        .lines()
+        .map(|line| {
+            let (name, size) = line.split_once(' ').context("the simulator is damaged")?;
+            let from = at;
+            at += size.parse::<usize>()?;
+            Ok((name.to_owned(), bytes[from..at].to_vec()))
+        })
+        .collect()
+}
+
 impl Simulator {
     pub fn load() -> Result<Self> {
-        let mut bytes = Vec::new();
-        flate2::read::GzDecoder::new(PACK).read_to_end(&mut bytes)?;
-        let head = bytes
-            .windows(2)
-            .position(|pair| pair == b"\n\n")
-            .context("the simulator is damaged")?;
         let mut config = wasmi::Config::default();
         config
             .set_max_recursion_depth(100_000)
             .set_max_stack_height(16_000_000);
         let engine = Engine::new(&config);
         let mut tools = BTreeMap::new();
-        let mut at = head + 2;
-        for line in std::str::from_utf8(&bytes[..head])?.lines() {
-            let (name, size) = line.split_once(' ').context("the simulator is damaged")?;
-            let end = at + size.parse::<usize>()?;
+        for (name, bytes) in unpack(PACK)? {
             let name = name.trim_end_matches(".wasm").to_owned();
-            tools.insert(name, Module::new(&engine, &bytes[at..end])?);
-            at = end;
+            tools.insert(name, Module::new(&engine, &bytes)?);
         }
         Ok(Simulator { engine, tools })
     }
 
-    fn run(&self, args: &[&str], files: &mut Files, print: &mut dyn FnMut(&str)) -> Result<End> {
+    fn run(
+        &self,
+        args: &[&str],
+        files: &mut Files,
+        print: &mut dyn FnMut(&str),
+        python: Option<&mut Python>,
+    ) -> Result<End> {
         let mut rest = Vec::new();
         let end = wasi::run(
             &self.engine,
@@ -76,6 +97,7 @@ impl Simulator {
                     rest.drain(..=end);
                 }
             },
+            python,
         )
         .with_context(|| format!("{} stopped", args[0]))?;
         if !rest.is_empty() {
@@ -123,13 +145,16 @@ pub fn verilog(files: &Files) -> BTreeMap<String, String> {
         .collect()
 }
 
+/// `edges` for `fabric/edges.v` and for its testbenches.
+fn stem(path: &str) -> &str {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    let name = name.split('.').next().unwrap_or(name);
+    name.trim_end_matches("_tb")
+}
+
 /// The testbenches to run: all, or the one that is or belongs to `file`.
 pub fn choose(files: &Files, file: Option<&str>) -> Result<Vec<String>> {
-    let benches = || {
-        files
-            .keys()
-            .filter(|path| is_verilog(path) && is_bench(path))
-    };
+    let benches = || files.keys().filter(|path| is_bench(path));
     let Some(file) = file else {
         ensure!(
             benches().next().is_some(),
@@ -139,11 +164,6 @@ pub fn choose(files: &Files, file: Option<&str>) -> Result<Vec<String>> {
     };
     let path = plain(file);
     // `fabric/edges_tb.v`, `fabric/edges.v` or just `edges`.
-    let stem = |path: &str| {
-        let name = path.rsplit('/').next().unwrap_or(path);
-        let name = name.trim_end_matches(".sv").trim_end_matches(".v");
-        name.trim_end_matches("_tb").to_owned()
-    };
     let found: Vec<&String> = benches()
         .filter(|bench| {
             if path.contains('/') {
@@ -151,6 +171,7 @@ pub fn choose(files: &Files, file: Option<&str>) -> Result<Vec<String>> {
                     || path
                         .rsplit_once('.')
                         .is_some_and(|(name, kind)| **bench == format!("{name}_tb.{kind}"))
+                    || is_verilog(&path) && is_python(bench) && stem(bench) == stem(&path)
             } else {
                 stem(bench) == stem(&path)
             }
@@ -163,7 +184,7 @@ pub fn choose(files: &Files, file: Option<&str>) -> Result<Vec<String>> {
             bail!("{path} has no testbench. Add one as {name}_tb.{kind}")
         }
         [] => bail!(
-            "no testbench {path}. Testbenches are in fabric/ or src/ and end in _tb.v or _tb.sv"
+            "no testbench {path}. Testbenches are in fabric/ or src/ and end in _tb.v, _tb.sv or _tb.py"
         ),
         _ => bail!(
             "{path} could be {} or {}. Give its path",
@@ -285,11 +306,26 @@ pub fn run_bench(
 ) -> Result<(bool, Files)> {
     let read = |path: &str| fs::read_to_string(root.join(path)).ok();
     let verilog = verilog(project);
+    let circuits: Vec<String> = verilog.keys().filter(|p| !is_bench(p)).cloned().collect();
     let mut sources = Sources::new(verilog, &read);
+    let main = if is_python(bench) {
+        let name = stem(bench);
+        let named = circuits.iter().find(|path| stem(path) == name);
+        let named = named.or_else(|| {
+            circuits
+                .iter()
+                .find(|path| sources.top(path).as_deref() == Some(name))
+        });
+        named.with_context(|| {
+            format!("{bench} tests the circuit that has its name. Add fabric/{name}.sv")
+        })?
+    } else {
+        bench
+    };
     let top = sources
-        .top(bench)
-        .with_context(|| format!("add a module to {bench}"))?;
-    let order = sources.order(bench);
+        .top(main)
+        .with_context(|| format!("add a module to {main}"))?;
+    let order = sources.order(main);
     let mut texts = sources.into_files();
     for path in &order {
         let text = texts.get_mut(path).context("missing file")?;
@@ -299,6 +335,7 @@ pub fn run_bench(
     }
     let job = Job {
         tools,
+        root,
         project,
         bench,
         top: &top,
@@ -340,6 +377,7 @@ pub fn run_bench(
 /// A testbench and what it needs.
 struct Job<'a> {
     tools: &'a Simulator,
+    root: &'a Path,
     project: &'a Files,
     bench: &'a str,
     top: &'a str,
@@ -364,11 +402,13 @@ impl Job<'_> {
     ) -> Result<Option<(bool, Files)>> {
         let Job {
             tools,
+            root,
             project,
             bench,
             top,
             order,
         } = *self;
+        let python = is_python(bench);
         let mut files = project.clone();
         for (path, text) in texts {
             files.insert(path.clone(), text.clone().into_bytes());
@@ -407,7 +447,12 @@ impl Job<'_> {
         ] {
             config += &format!("generation:{option}\n");
         }
-        config += &format!("timescale:1ns/1ns\nwarnings:dfilps\nroot:{top}\n");
+        if python {
+            files.insert(COCOTB.into(), Vec::new());
+        }
+        // Python can wait for parts of a nanosecond.
+        let precision = if python { "1ps" } else { "1ns" };
+        config += &format!("timescale:1ns/{precision}\nwarnings:dfilps\nroot:{top}\n");
         if record {
             config += "root:weirdo_waves\n";
         }
@@ -454,7 +499,8 @@ impl Job<'_> {
                     || line.starts_with(".icarus/")
                     || line.starts_with("VCD warning: .icarus")
                     || line.contains("System task ($error) cannot be synthesized")
-                    || line.contains("constant selects in always_");
+                    || line.contains("constant selects in always_")
+                    || python && line.ends_with(" has no drivers.");
                 if hidden {
                     return;
                 }
@@ -475,16 +521,23 @@ impl Job<'_> {
                 "-o/.icarus/design.i",
             ][..],
             &["ivl", "-C/.icarus/config", "--", "/.icarus/design.i"],
-            &["vvp", "-n", "/.icarus/design.vvp"],
+            if python {
+                &["vvp", "-n", "-m/.icarus/cocotb.vpi", "/.icarus/design.vvp"]
+            } else {
+                &["vvp", "-n", "/.icarus/design.vvp"]
+            },
         ] {
+            let mut host = None;
             if args[0] == "vvp" {
+                if python {
+                    host = Some(Python::start(root, bench, top)?);
+                }
                 for line in held.take().into_iter().flatten() {
                     print(line.as_str(), &mut None, &mut None);
                 }
             }
-            match tools.run(args, &mut files, &mut |line| {
-                print(line, &mut marks, &mut held)
-            })? {
+            let mut print = |line: &str| print(line, &mut marks, &mut held);
+            match tools.run(args, &mut files, &mut print, host.as_mut())? {
                 End::Exit(0) => (),
                 End::Exit(_) if held.is_some() => return Ok(None),
                 End::Exit(_) => {

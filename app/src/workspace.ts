@@ -37,7 +37,7 @@ export const validLibrary =
   /^libraries\/[a-zA-Z0-9_-]+\/(?:(?:LICENSE|COPYING|NOTICE|License|license)(?:\.(?:txt|md|TXT|MD))?|library\.properties|src\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(?:cpp|h|hpp))$/
 export const validPython = /^src\/[a-zA-Z_][a-zA-Z0-9_]*\.py$/
 export const validVerilog =
-  /^(?:src|fabric)\/(?:[a-zA-Z_][a-zA-Z_0-9]*\/){0,8}[a-zA-Z_][a-zA-Z_0-9]*\.(?:s?vh?|hex|mem)$/
+  /^(?:src|fabric)\/(?:[a-zA-Z_][a-zA-Z_0-9]*\/){0,8}[a-zA-Z_][a-zA-Z_0-9]*\.(?:s?vh?|hex|mem)$|^fabric\/(?:[a-zA-Z_][a-zA-Z_0-9]*\/){0,8}[a-zA-Z_][a-zA-Z_0-9]*\.py$/
 /** The project's own sources, which it can add, rename and delete. */
 export const isSource = (path: string) => /^(src|fabric)\//.test(path)
 export const validProjectFile = (k: string) =>

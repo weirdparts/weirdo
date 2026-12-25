@@ -92,13 +92,31 @@ line.
 
 In a terminal, `weirdo sim edges` runs the same testbench. `weirdo sim` runs
 every testbench in the project and exits with an error if one fails, so you can
-use it in CI. It needs no board and no other tools. Add `--waves` to save each
+use it in CI. It needs no board, and no other tools unless your testbench is in Python. Add `--waves` to save each
 signal to a VCD file in `target/weirdo/sim`, or `--coverage` to list the branches and
 signals that [no testbench tries](/ide/build/#see-what-the-testbench-misses). Add
 `--built` to run the testbench on
 [the circuit that the FPGA tools make](/ide/build/#check-the-built-circuit) too.
 
-[More about simulation](/ide/build/#simulate-a-circuit).
+You can write the same test in Python. Open `fabric/edges.v`, select **FPGA: New Python
+Testbench** in the command palette and replace the last function with this one.
+
+```python
+@cocotb.test()
+async def counts_pulses(dut):
+    await start(dut)
+    for _ in range(3):
+        dut.pulse.value = 1
+        await ClockCycles(dut.clk, 4)
+        dut.pulse.value = 0
+        await ClockCycles(dut.clk, 4)
+    assert await read(dut, 0) == 3
+    await write(dut, 1, 42)
+    assert await read(dut, 1) == 42
+```
+
+[More about simulation](/ide/build/#simulate-a-circuit) and
+[testbenches in Python](/ide/build/#write-the-testbench-in-python).
 
 ### Read the count in Rust
 
@@ -174,6 +192,7 @@ fabric/
     uart_types.sv   package uart_types
     uart_tb.sv      testbench
   fifo.sv           module fifo
+  fifo_tb.py        testbench in Python
   config.vh         `define DEPTH 16
   sine.hex          values for $readmemh
 ```

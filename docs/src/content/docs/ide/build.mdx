@@ -25,7 +25,8 @@ A Diretta project with Verilog files has a **Simulate** button. It runs your
 circuit on your computer, so you can check it before you build. It works
 offline and doesn't need a board.
 
-Weirdo runs a testbench, a Verilog file whose name ends in `_tb.v` or `_tb.sv`. Open the
+Weirdo runs a testbench, a Verilog file whose name ends in `_tb.v` or `_tb.sv`. It can
+also be [in Python](#write-the-testbench-in-python). Open the
 testbench or the circuit it belongs to, then select **Simulate**. If the
 circuit has no testbench, Weirdo writes one to start from. The
 [Verilog guide](/hal/verilog/#try-it-in-a-simulation) has an example.
@@ -55,6 +56,65 @@ value. Weirdo records every signal unless your testbench calls `$dumpvars`.
 
 A simulation checks your logic, not its speed or its pins. It runs your own
 Verilog. Library circuits from `weird.toml`, such as `pwm`, aren't included.
+
+### Write the testbench in Python
+
+A testbench can also be a Python file, for [cocotb](https://docs.cocotb.org/) 2.1. Name it
+after the circuit, such as `fabric/fifo_tb.py` for the module `fifo`, or select
+**FPGA: New Python Testbench** in the command palette. The browser downloads Python once,
+about 8 MB. In the desktop app it is built in.
+
+Each function with `@cocotb.test()` is a test, and `dut` is your circuit. This one tries a
+FIFO against a Python list:
+
+```python
+import random
+
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import FallingEdge, ReadOnly
+
+
+@cocotb.test()
+async def keeps_the_order(dut):
+    Clock(dut.clk, 50, unit="ns").start()
+    await FallingEdge(dut.clk)
+    expected = []
+    for _ in range(1000):
+        push, pop = random.random() < 0.5, random.random() < 0.5
+        word = random.randrange(256)
+        dut.push.value = push
+        dut.pop.value = pop
+        dut.data.value = word
+        await ReadOnly()
+        assert dut.empty.value == (not expected)
+        if expected:
+            assert dut.out.value == expected[0]
+        if push and not dut.full.value:
+            expected.append(word)
+        if pop and not dut.empty.value:
+            expected.pop(0)
+        await FallingEdge(dut.clk)
+```
+
+- **Output** lists each test and how long it took. A failed `assert` shows the values, such
+  as `assert 5 == 4`, and shows up in **Problems**.
+- `await` a change: `RisingEdge(dut.clk)`, `FallingEdge(dut.clk)`,
+  `ClockCycles(dut.clk, 10)` or `Timer(200, unit="ns")`.
+- Type `dut.` to see the signals. `dut.uart.state` reads one inside the instance `uart`.
+  For a name that is a word of Python, write `dut["in"]`.
+- Inputs start at 0. The tests of a file run one after the other on the same circuit, so
+  reset it at the start of each test.
+- Random numbers are the same in every run, so a failure comes back until you fix it.
+- Tests can import other Python files in the same folder and Python's own modules.
+
+The waves, coverage, **Live** and **Check build** work the same way. The simulation ends
+with the last test. If a test can wait forever, give it a limit with
+`@cocotb.test(timeout_time=1, timeout_unit="ms")`.
+
+In the terminal on your computer, `weirdo sim` uses your own Python, 3.11 or later, with
+the packages that you have installed. It brings cocotb with it. **Check build** in the
+desktop app uses your own Python too.
 
 ### Read UART, SPI and I2C
 

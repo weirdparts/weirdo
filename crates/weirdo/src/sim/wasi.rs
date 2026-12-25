@@ -1,5 +1,6 @@
 //! The few system calls that Icarus Verilog's WebAssembly tools make, over
 //! files in memory.
+use super::python::{self, Python};
 use anyhow::{Context, Result};
 use std::collections::BTreeMap;
 use wasmi::{Caller, Engine, Error, Extern, Linker, Module, Store};
@@ -10,6 +11,11 @@ const BAD_FILE: i32 = 8;
 const NOT_FOUND: i32 = 44;
 /// The descriptor of the root folder, after standard input, output and errors.
 const ROOT: i32 = 3;
+/// Settings for cocotb's part of the simulator, which only Python testbenches load.
+const ENVIRONMENT: [&str; 2] = [
+    "GPI_USERS=cocotb.vpi,weirdo_start\0",
+    "GPI_LOG_LEVEL=WARNING\0",
+];
 
 struct Open {
     path: String,
@@ -17,15 +23,16 @@ struct Open {
     append: bool,
 }
 
-struct Host<'a> {
+pub(super) struct Host<'a> {
     args: Vec<String>,
     files: &'a mut Files,
     open: Vec<Option<Open>>,
     /// Takes standard output and errors. Returns whether to go on.
-    print: &'a mut dyn FnMut(&[u8]),
+    pub(super) print: &'a mut dyn FnMut(&[u8]),
     /// Bytes it may still write.
     room: usize,
     start: std::time::Instant,
+    pub(super) python: Option<&'a mut Python>,
 }
 
 /// Why a program ended.
@@ -45,7 +52,7 @@ impl std::fmt::Display for Full {
 }
 impl wasmi::errors::HostError for Full {}
 
-type Call<'a, 'b> = Caller<'a, Host<'b>>;
+pub(super) type Call<'a, 'b> = Caller<'a, Host<'b>>;
 
 fn load<const N: usize>(c: &Call, at: i32) -> Result<[u8; N], Error> {
     let mut bytes = [0; N];
@@ -59,7 +66,7 @@ fn store(c: &mut Call, at: i32, bytes: &[u8]) -> Result<(), Error> {
     memory(c).write(c, at as u32 as usize, bytes)?;
     Ok(())
 }
-fn memory(c: &Call) -> wasmi::Memory {
+pub(super) fn memory(c: &Call) -> wasmi::Memory {
     match c.get_export("memory") {
         Some(Extern::Memory(memory)) => memory,
         _ => panic!("the simulator has no memory"),
@@ -118,6 +125,7 @@ pub fn run(
     files: &mut Files,
     room: usize,
     print: &mut dyn FnMut(&[u8]),
+    python: Option<&mut Python>,
 ) -> Result<End> {
     let host = Host {
         args: args.iter().map(|arg| format!("{arg}\0")).collect(),
@@ -130,6 +138,7 @@ pub fn run(
         print,
         room,
         start: std::time::Instant::now(),
+        python,
     };
     let mut linker = Linker::new(engine);
     define(&mut linker)?;
@@ -146,6 +155,9 @@ pub fn run(
 }
 
 fn define(linker: &mut Linker<Host>) -> Result<(), Error> {
+    linker.func_wrap("weirdo", "python", |mut c: Call, callback: i32| {
+        python::run(&mut c, callback)
+    })?;
     const WASI: &str = "wasi_snapshot_preview1";
     linker.func_wrap(WASI, "proc_exit", |code: i32| -> Result<(), Error> {
         Err(Error::i32_exit(code))
@@ -173,12 +185,24 @@ fn define(linker: &mut Linker<Host>) -> Result<(), Error> {
         WASI,
         "environ_sizes_get",
         |mut c: Call, count: i32, size: i32| {
-            store(&mut c, count, &[0; 4])?;
-            store(&mut c, size, &[0; 4])?;
+            let total: usize = ENVIRONMENT.iter().map(|text| text.len()).sum();
+            store(&mut c, count, &(ENVIRONMENT.len() as u32).to_le_bytes())?;
+            store(&mut c, size, &(total as u32).to_le_bytes())?;
             Ok::<_, Error>(0)
         },
     )?;
-    linker.func_wrap(WASI, "environ_get", |_: i32, _: i32| 0)?;
+    linker.func_wrap(
+        WASI,
+        "environ_get",
+        |mut c: Call, list: i32, mut to: i32| {
+            for (n, text) in ENVIRONMENT.iter().enumerate() {
+                store(&mut c, list + n as i32 * 4, &to.to_le_bytes())?;
+                store(&mut c, to, text.as_bytes())?;
+                to += text.len() as i32;
+            }
+            Ok::<_, Error>(0)
+        },
+    )?;
     linker.func_wrap(
         WASI,
         "clock_time_get",

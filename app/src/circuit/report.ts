@@ -3,7 +3,7 @@ import { resolveBoard } from '../boards'
 import { circuit, explainCircuit, loadCli, reportCircuit } from '../cli'
 import { command, desktop } from '../desktop/bridge'
 import { drawDesign, inspectCircuit } from '../fabric/build'
-import { isBench, isCircuit } from '../verilog/files'
+import { isBench, isCircuit, isPython } from '../verilog/files'
 import type { Chip } from './chip'
 
 export type Place = { path: string; line: number; column: number }
@@ -73,12 +73,12 @@ export type Report = {
 }
 
 const inCircuit = (path: string) =>
-  ((/^fabric\//.test(path) || isCircuit(path)) && !isBench(path)) ||
+  ((/^fabric\//.test(path) || isCircuit(path)) && !isBench(path) && !isPython(path)) ||
   path === 'weird.toml' ||
   path.startsWith('boards/')
 /** Whether both have the same circuit. Pass `benches` to compare the testbenches too. */
 export function sameCircuit(a: Files, b: Files, benches = false) {
-  const part = (path: string) => inCircuit(path) || (benches && isBench(path))
+  const part = (path: string) => inCircuit(path) || (benches && (isBench(path) || isPython(path)))
   return [...new Set([...Object.keys(a), ...Object.keys(b)])]
     .filter(part)
     .every((path) => a[path] === b[path])

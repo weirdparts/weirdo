@@ -3325,6 +3325,74 @@ endmodule
   await terminalOutput(p, 'The built circuit does the same for all 300 ns')
 })
 
+test('a testbench in Python follows edits, and checks the built circuit', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('steps.v')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('steps.v', { exact: true }).waitFor()
+  await source(
+    p,
+    `module steps (input clk, input up, output reg [3:0] at = 0);
+  always @(posedge clk) at <= up ? at + 1 : at - 1;
+endmodule
+`,
+    { paste: true },
+  )
+  await p.context().setOffline(false)
+  await command(p, 'FPGA: New Python Testbench')
+  await p.locator('.tree').getByText('steps_tb.py', { exact: true }).waitFor()
+  await button(p, 'Simulate').click()
+  const output = p.locator('.output')
+  await output.getByText('✓ works · ').waitFor({ timeout: 60000 })
+  await output.getByText(/✓ Simulated /).waitFor()
+  const signal = (path) => p.getByTitle(path, { exact: true })
+  await signal('steps.at').waitFor()
+
+  // A failed assertion is a problem at its line, and Live runs the fixed test.
+  const bench = (at) => `import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import ClockCycles
+
+
+@cocotb.test()
+async def counts(dut):
+    dut.up.value = 1
+    Clock(dut.clk, 50, unit="ns").start()
+    await ClockCycles(dut.clk, 6)
+    assert dut.at.value == ${at}
+`
+  await p.locator('.tree').getByText('steps_tb.py', { exact: true }).click()
+  await source(p, bench(4), { paste: true })
+  await button(p, 'Simulate').click()
+  await output.getByText('fabric/steps_tb.py:11: error: assert 5 == 4').waitFor()
+  await output.getByText(/Simulation failed · /).waitFor()
+  const bar = p.getByRole('group', { name: 'Moment' })
+  await bar.getByText(/^Failed/).waitFor()
+  await p.locator('.tree').getByText('steps_tb.py', { exact: true }).click()
+  await source(p, bench(5), { paste: true })
+  await bar.getByText(/^Passed in \d+ ms$/).waitFor()
+
+  // The editor knows the circuit's signals.
+  await p.keyboard.type('    dut.', { delay: 50 })
+  await p.keyboard.press('Control+Space')
+  await p.locator('.suggest-widget [aria-label="up, Field"]').waitFor()
+  await bar.getByText(/^Failed/).waitFor()
+  await source(p, bench(5), { paste: true })
+  await bar.getByText(/^Passed in \d+ ms$/).waitFor()
+
+  await p.getByText('steps_tb waves', { exact: true }).click()
+  await button(p, 'Check build').click()
+  const compared = p.getByRole('status', { name: 'Comparison' })
+  await compared.getByText('The built circuit does the same for all ').waitFor({ timeout: 180000 })
+
+  await terminal(p)
+  await enter(p, 'weirdo sim steps --coverage')
+  await terminalOutput(p, '✓ counts · 250 ns')
+  await terminalOutput(p, 'Covered: ')
+})
+
 test('a testbench runs offline and shows its waves', async (t) => {
   const p = await start(t)
   await circuit(p)

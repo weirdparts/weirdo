@@ -110,8 +110,9 @@ pub enum Command {
         #[arg(long)]
         json: bool,
     },
-    /// Run the project's Verilog testbenches. No board is needed.
+    /// Run the project's testbenches. No board is needed.
     ///
+    /// They are in Verilog, or in Python with cocotb, which needs Python 3.11 or later.
     /// Runs Icarus Verilog 13, which has the GNU General Public License. Its source
     /// is at https://github.com/weirdparts/weirdo/tree/main/toolchains/icarus
     #[allow(rustdoc::bare_urls)]

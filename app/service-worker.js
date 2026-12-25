@@ -3,9 +3,10 @@ const notices = ['/licenses.txt', '/client-licenses.txt']
 const shell = Object.keys(hashes).filter(
   (p) => p.startsWith('/assets/') || p === '/index.html' || notices.includes(p),
 )
-// The FPGA tools download when a project first builds its own circuit.
+// The FPGA tools download when a project first builds its own circuit, and
+// Python when it first runs a Python testbench.
 const tools = Object.keys(hashes).filter(
-  (p) => !shell.includes(p) && !p.startsWith('/yosys/') && !p.startsWith('/fabric-'),
+  (p) => !shell.includes(p) && !/^\/(yosys\/|python\/|fabric-)/.test(p),
 )
 async function sha256(bytes) {
   const hash = await crypto.subtle.digest('SHA-256', bytes)

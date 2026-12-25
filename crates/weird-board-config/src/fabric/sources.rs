@@ -90,7 +90,14 @@ pub fn is_verilog(path: &str) -> bool {
 
 /// A testbench, which a circuit never takes modules from.
 pub fn is_bench(path: &str) -> bool {
-    path.ends_with("_tb.v") || path.ends_with("_tb.sv")
+    path.ends_with("_tb.v")
+        || path.ends_with("_tb.sv")
+        || is_python(path) && path.ends_with("_tb.py")
+}
+
+/// Python for testbenches: them, and what they import.
+pub fn is_python(path: &str) -> bool {
+    path.starts_with("fabric/") && path.ends_with(".py")
 }
 
 /// A file with the files it includes in their place.

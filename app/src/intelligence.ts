@@ -2,6 +2,7 @@ import * as m from 'monaco-editor/editor'
 import type { SymbolInfo } from './symbols'
 import type { Location } from './QuickOpen'
 import { verilogTools } from './verilog/editor'
+import { isPython } from './verilog/files'
 import type { Files } from './workspace'
 
 // Local declarations and starter APIs. No remote language server or project upload.
@@ -43,6 +44,24 @@ const sdk: Record<string, string[]> = {
     'value(level)',
   ],
 }
+const cocotb = [
+  'cocotb.test()',
+  'cocotb.start_soon(coroutine)',
+  'Clock(signal, period, unit="ns")',
+  'ClockCycles(signal, cycles)',
+  'RisingEdge(signal)',
+  'FallingEdge(signal)',
+  'ReadOnly()',
+  'Timer(time, unit="ns")',
+  'print(value)',
+  'range(stop)',
+  'len(object)',
+]
+const pathOf = (model: m.editor.ITextModel) => model.uri.path.split('/').slice(2).join('/')
+/** Whether the circuit has the names here, as in `dut.count` of a Python testbench. */
+const inCircuit = (model: m.editor.ITextModel, { lineNumber, column }: m.IPosition) =>
+  isPython(pathOf(model)) &&
+  /\bdut\.[\w.]*$/.test(model.getLineContent(lineNumber).slice(0, column - 1))
 export function intelligence(
   editor: m.editor.IStandaloneCodeEditor,
   get: () => SymbolInfo[],
@@ -55,10 +74,12 @@ export function intelligence(
   function available(model: m.editor.ITextModel) {
     return [
       ...get().map((s) => ({ name: s.name, signature: s.signature })),
-      ...(sdk[model.getLanguageId()] ?? []).map((signature) => ({
-        signature,
-        name: signature.split('(')[0].split(/\.|::/).at(-1)!,
-      })),
+      ...(isPython(pathOf(model)) ? cocotb : (sdk[model.getLanguageId()] ?? [])).map(
+        (signature) => ({
+          signature,
+          name: signature.split('(')[0].split(/\.|::/).at(-1)!,
+        }),
+      ),
     ]
   }
   const handles = [
@@ -97,7 +118,7 @@ export function intelligence(
       m.languages.registerCompletionItemProvider(lang, {
         triggerCharacters: ['.', ':'],
         provideCompletionItems(model, pos) {
-          if (!current(model)) return
+          if (!current(model) || inCircuit(model, pos)) return
           const w = model.getWordUntilPosition(pos)
           const range = new m.Range(pos.lineNumber, w.startColumn, pos.lineNumber, pos.column)
           const seen = new Set<string>()
@@ -118,7 +139,7 @@ export function intelligence(
       }),
       m.languages.registerHoverProvider(lang, {
         provideHover(model, pos) {
-          if (!current(model)) return
+          if (!current(model) || inCircuit(model, pos)) return
           const name = model.getWordAtPosition(pos)?.word
           const hit = available(model).find((s) => s.name === name)
           if (hit)

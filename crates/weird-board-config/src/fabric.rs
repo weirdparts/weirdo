@@ -51,7 +51,7 @@ mod properties;
 pub use properties::{Assertions, assertions, provable};
 
 mod sources;
-pub use sources::{Sources, is_bench, is_verilog, plain, project_files};
+pub use sources::{Sources, is_bench, is_python, is_verilog, plain, project_files};
 
 mod timing;
 use timing::{PWM_MULTICYCLE, timing};
