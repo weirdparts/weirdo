@@ -75,6 +75,21 @@ smaller native-enable groups automatically. The
 the fresh managed download, synthesis and board checks. Earlier pins remain
 unchanged.
 
+## Layout of a build
+
+`ag32-fabric build` writes `layout.json` beside `fabric.bin`: the place of each
+cell, the route of each net, and the delay and slack of each connection.
+[`layout.rs`](../../../../../crates/weird-agrv2k/src/layout.rs) describes the format.
+
+Release 2026.12.10-r2 doesn't write it. `weirdo` then keeps the routed netlist and
+reads the layout from that. It links each `seed-N/tmp` to a directory of its own,
+so the engine's cleanup removes only the link, and sets `AG32_FABRIC_REPLAY_DIR`
+for the options of the attempt. The code is in
+`crates/weirdo/src/backends/ag32/layout.rs`. Remove it once the pinned release
+writes `layout.json`.
+
+`tests/fabric_builds.rs` checks that both ways give the same time to spare.
+
 ## Bring-up records
 
 `firmware/ag32-diretta`, `ag32-diretta-bus`, `ag32-diretta-uart` and `ag32-diretta-flash` are the examples used to bring the package up, before weirdo built fabrics. Their scripts drive an AGaMEMnon checkout and are kept as the record behind the validation notes; weirdo projects replace them. They never write option bytes. On an unmodified v0 board BOOT0 floats high and the chip never runs flash; on a reworked one the UART loader is unreachable, because BOOT0 is not on a header.

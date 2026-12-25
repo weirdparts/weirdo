@@ -8,6 +8,7 @@ use anyhow::{Context, Result, bail, ensure};
 use std::{fs, path::Path, process::Command};
 mod cache;
 mod image;
+mod layout;
 pub use image::{image, packed_slots};
 use weird_board_config::{
     Resolved,
@@ -72,9 +73,10 @@ pub fn report(tools: &Tools, output: &Path, r: &Resolved) -> Result<shared::repo
         &design.pcf,
         &request,
     )?;
-    let log = match cache::finished(&key, &dir) {
-        Some(_) => fs::read_to_string(dir.join("build.log")).unwrap_or_default(),
-        None => String::new(),
+    let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap_or_default();
+    let (log, layout) = match cache::finished(&key, &dir) {
+        Some(_) => (read("build.log"), read("layout.json")),
+        None => Default::default(),
     };
     // Yosys names cells after the path of their file. Synthesize the copy that
     // the build used, so that its log's names can be found.
@@ -129,6 +131,7 @@ pub fn report(tools: &Tools, output: &Path, r: &Resolved) -> Result<shared::repo
         &read("mapped.json")?,
         &read("schematic.json")?,
         &log,
+        &serde_json::from_str(&layout).unwrap_or_default(),
     ))
 }
 
@@ -229,9 +232,20 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
             if let Some(yosys) = &engine.yosys {
                 command.env("AG32_FABRIC_YOSYS", yosys);
             }
-            let status = command
-                .status()
-                .with_context(|| format!("starting {}", engine.exe.display()))?;
+            let dir = request_path
+                .parent()
+                .context("request without a directory")?;
+            let _ = fs::remove_file(dir.join("layout.json"));
+            // Only the chip view needs it, so a build goes on without it.
+            let kept = layout::keep(dir, &mut command);
+            let status = command.status();
+            if status.as_ref().is_ok_and(|status| status.success())
+                && let Err(error) = kept.and_then(|()| layout::write(dir))
+            {
+                eprintln!("The circuit is built, but its chip view is missing: {error:#}");
+            }
+            layout::clean(dir);
+            let status = status.with_context(|| format!("starting {}", engine.exe.display()))?;
             if !status.success() {
                 let log = request_path.with_file_name("seed-1").join("build.log");
                 let log = fs::read_to_string(log).unwrap_or_default();

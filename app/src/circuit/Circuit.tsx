@@ -3,10 +3,13 @@ import { RefreshCw } from 'lucide-react'
 import type { Location } from '../QuickOpen'
 import Capture, { type CaptureProps } from '../capture/Capture'
 import type { Moment } from '../moment/store'
+import { usePreference } from '../usePreference'
 import type { Module, Place, Report } from './report'
 import type { Way } from './Schematic'
+import { spareText, type Spare } from './spare'
 
 const Schematic = lazy(() => import('./Schematic'))
+const ChipView = lazy(() => import('./ChipView'))
 
 const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 1 })
 
@@ -37,6 +40,7 @@ export default function Circuit({
   moment,
   simulate,
   matches,
+  spare,
   refresh,
   go,
 }: {
@@ -56,10 +60,12 @@ export default function Circuit({
   simulate: () => void
   /** The waves are from the circuit in the report. */
   matches: boolean
+  spare: Spare
   refresh: () => void
   go: (location: Location) => void
 }) {
   const [shown, setShown] = useState<Way>()
+  const [drawing, setDrawing] = usePreference<'schematic' | 'chip'>('circuit', 'schematic')
   const jump = (at: Place) => go({ ...at, length: 0 })
   const link = (at: Place | null, content: ReactNode) =>
     at ? (
@@ -80,11 +86,20 @@ export default function Circuit({
         )}
       </div>
     )
-  const { pins, space, clocks, path, modules, packaged } = report
+  const { pins, space, clocks, path, modules, chip, packaged } = report
   // Edits can take away the module in view.
   const view = shown?.every(({ id }) => modules.some((m) => m.id === id))
     ? shown
     : first(modules, file)
+  const tabs = (
+    <div className="chip-modes" role="tablist" aria-label="Drawing">
+      {(['schematic', 'chip'] as const).map((id) => (
+        <button key={id} role="tab" aria-selected={drawing === id} onClick={() => setDrawing(id)}>
+          {id === 'chip' ? 'Chip' : 'Schematic'}
+        </button>
+      ))}
+    </div>
+  )
   return (
     <div className="circuit">
       <div className="circuit-facts">
@@ -153,6 +168,26 @@ export default function Circuit({
             </>
           )}
         </section>
+        {!!chip?.signals.length && (
+          <section aria-label="Time to spare">
+            <h3>Time to spare</h3>
+            <ol>
+              {chip.signals.slice(0, 5).map(({ signal, at, slack }) => (
+                <li key={signal}>
+                  {link(
+                    at,
+                    <>
+                      <span>{signal}</span>
+                      <small className={spare.level(slack)}>
+                        {slack < 0 ? spareText(slack) : number(slack) + ' ns'}
+                      </small>
+                    </>,
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
         <section aria-label="Space">
           <h3>Space</h3>
           {measuring && <p>{progress || 'Measuring…'}</p>}
@@ -187,8 +222,8 @@ export default function Circuit({
           {!pins.length && <p>The circuit uses no pins.</p>}
         </section>
       </div>
-      {view.length > 0 && (
-        <Suspense fallback={<p className="schematic-wait">Drawing…</p>}>
+      <Suspense fallback={<p className="schematic-wait">Drawing…</p>}>
+        {drawing === 'schematic' && view.length > 0 ? (
           <Schematic
             report={report}
             path={view}
@@ -197,9 +232,30 @@ export default function Circuit({
             moment={moment}
             simulate={simulate}
             matches={matches}
+            tabs={tabs}
           />
-        </Suspense>
-      )}
+        ) : chip ? (
+          <ChipView
+            report={report}
+            chip={chip}
+            go={go}
+            moment={moment}
+            simulate={simulate}
+            matches={matches && !stale}
+            spare={spare}
+            tabs={tabs}
+          />
+        ) : (
+          <div className="schematic">
+            <nav aria-label="Chip">{tabs}</nav>
+            <p className="chip-empty">
+              {packaged
+                ? 'This is the starter’s circuit, which comes ready to use. Change it to see where it sits on the FPGA.'
+                : 'Select Build to see where the circuit sits on the FPGA.'}
+            </p>
+          </div>
+        )}
+      </Suspense>
     </div>
   )
 }

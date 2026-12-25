@@ -375,7 +375,8 @@ with a UART, I2C, SPI, PWM and CAN leaves about 4 KiB.
 
 `weirdo circuit` prints what your circuit uses and its slowest path, with the
 lines they come from. The [Circuit tab](/ide/build/#see-your-circuit) in the IDE
-shows the same and draws a schematic.
+shows the same, draws a schematic, and shows [where the circuit sits on the
+FPGA](/ide/build/#see-where-it-sits-on-the-fpga).
 
 ```
 Pins
@@ -394,11 +395,18 @@ Speed
 Slowest path: 8.2 ns (3.4 ns logic, 4.8 ns routing)
   8.2 ns         5 LUTs   edges.synced             fabric/edges.v:9
   to register             edges.count[14]          fabric/edges.v:10
+
+Least time to spare
+  41.8 ns                 edges.count              fabric/edges.v:10
+  45.9 ns                 blinker.count            fabric/blinker.sv:6
 ```
+
+The time to spare is what is left of the clock when a signal's next value
+arrives. Below zero, the signal is too slow for its clock.
 
 If a clock can't go as fast as it runs, shorten the slowest path. Put a register
 in the middle of it, or do less work in one clock. `weirdo circuit --json` also
-prints every part and connection.
+prints every part and connection, with their places on the FPGA.
 
 A clock can't drive a pin directly. `assign out = clk;` stops the browser's
 build with an error. Toggle a register and put that on the pin.

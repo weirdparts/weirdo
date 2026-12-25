@@ -51,6 +51,76 @@ gzip -dc "$recorded" >"$AGRV2K_YOSYS_JSON"
     fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
 }
 
+fn find(dir: &Path, end: &str) -> PathBuf {
+    let paths = fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().path());
+    paths
+        .filter(|path| path.to_string_lossy().ends_with(end))
+        .max()
+        .unwrap()
+}
+
+/// Each slice has its own place, and every net connects known cells.
+fn check_layout(name: &str, layout: &serde_json::Value) {
+    let cells = layout["cells"].as_array().unwrap();
+    let mut places = std::collections::BTreeSet::new();
+    for cell in cells.iter().filter(|cell| cell[1] == "GENERIC_SLICE") {
+        assert!(
+            places.insert(
+                cell.as_array().unwrap()[2..]
+                    .iter()
+                    .map(|n| n.as_i64())
+                    .collect::<Vec<_>>()
+            ),
+            "{name}: {cell}"
+        );
+    }
+    assert!(!places.is_empty(), "{name}: no logic");
+    for net in layout["nets"].as_array().unwrap() {
+        let ends = net["to"].as_array().unwrap().iter().map(|to| &to[0]);
+        for cell in ends.chain([&net["from"][0]]) {
+            assert!(cell.as_u64().unwrap() < cells.len() as u64, "{name}: {net}");
+        }
+    }
+}
+
+/// The same places with the same time to spare but for rounding. A moved LUT
+/// input can count as part of the wire's delay or of the cell's.
+fn same(a: &serde_json::Value, b: &serde_json::Value) {
+    let by_name = |layout: &serde_json::Value| {
+        let cells = layout["cells"].as_array().unwrap().clone();
+        let mut ends = std::collections::BTreeMap::new();
+        for net in layout["nets"].as_array().unwrap() {
+            for to in net["to"].as_array().unwrap() {
+                let cell = &cells[to[0].as_u64().unwrap() as usize];
+                let times: &mut Vec<_> = ends.entry(format!("{} {cell}", net["name"])).or_default();
+                times.push(to[2].as_f64());
+                times.sort_by(|a, b| a.partial_cmp(b).unwrap());
+            }
+        }
+        ends
+    };
+    let (a, b) = (by_name(a), by_name(b));
+    assert_eq!(a.keys().collect::<Vec<_>>(), b.keys().collect::<Vec<_>>());
+    let mut wrong = Vec::new();
+    for ((name, a), b) in a.iter().zip(b.values()) {
+        let close = a.iter().zip(b).all(|times| match times {
+            (Some(a), Some(b)) => (a - b).abs() < 0.003,
+            (a, b) => a == b,
+        });
+        if !close {
+            wrong.push(format!("{name}: {a:?} {b:?}"));
+        }
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} differ: {:#?}",
+        wrong.len(),
+        &wrong[..wrong.len().min(8)]
+    );
+}
+
 fn builds_to_recorded_image(name: &str) {
     let fixture = fixture(name);
     let record = std::env::var_os("AGRV2K_RECORD_FABRIC").is_some();
@@ -91,6 +161,15 @@ fn builds_to_recorded_image(name: &str) {
         &std::env::var_os("PATH").unwrap_or_default(),
     )))
     .unwrap();
+    // Keep the routed netlist, as tools that read the layout again do.
+    let (kept, attempts) = (scratch.join("kept"), scratch.join("attempts"));
+    #[cfg(unix)]
+    if matches!(name, "wusbo" | "wuart" | "masked18") {
+        fs::create_dir_all(work.join("seed-1")).unwrap();
+        fs::create_dir_all(&kept).unwrap();
+        std::os::unix::fs::symlink(&kept, work.join("seed-1/tmp")).unwrap();
+        command.env("AG32_FABRIC_REPLAY_DIR", &attempts);
+    }
     let output = command
         .arg("build")
         .arg(&request_path)
@@ -112,6 +191,15 @@ fn builds_to_recorded_image(name: &str) {
     );
     let image = fs::read(work.join("fabric.bin")).unwrap();
     assert_eq!(image.len(), 99_944, "{name}: image size");
+    let layout: serde_json::Value =
+        serde_json::from_slice(&fs::read(work.join("layout.json")).unwrap()).unwrap();
+    check_layout(name, &layout);
+    if kept.exists() {
+        let run = fs::read_dir(&kept).unwrap().next().unwrap().unwrap().path();
+        let routed = find(&run, ".validated-routed.json");
+        let again = weird_agrv2k::layout::read(&routed, &find(&attempts, ".meta.json")).unwrap();
+        same(&layout, &again);
+    }
     // These four builds have matching vendor controls for the full pad frame.
     if matches!(
         name,

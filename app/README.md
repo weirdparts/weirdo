@@ -451,7 +451,9 @@ type. `weirdo sim` runs the same `icarus.pack` in `wasmi`, see
 `properties.rs` beside it turns concurrent assertions into plain ones for the
 simulator. **Circuit** shows the result of `weirdo circuit`: pins, space, the slowest
 path and the netlist, which [`src/circuit/`](src/circuit/) draws with elkjs. Its
-Rust side is `crates/weirdo-core/src/fabric/report.rs`. **Capture** in the same
+Rust side is `crates/weirdo-core/src/fabric/report.rs`. **Chip** draws `layout.json`,
+which `crates/weird-agrv2k/src/layout.rs` writes for each build and
+`crates/weirdo-core/src/fabric/chip.rs` puts in the project's terms. **Capture** in the same
 tab records the signals in `[fabric.capture]` on Diretta. The recorder is
 `crates/weird-board-config/fabric/capture.v`. The firmware's USB driver answers
 [`src/capture/`](src/capture/) between the program's own output, see

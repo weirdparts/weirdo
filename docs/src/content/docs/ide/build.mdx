@@ -109,6 +109,7 @@ that shows what the FPGA tools make of your Verilog.
 
 - **Speed** shows the fastest clock your circuit can take and its slowest path,
   the longest chain of logic between two registers. Build first to measure it.
+- **Time to spare** lists the signals that have the least time left in each clock.
 - **Space** shows how many LUTs, registers and memory blocks it uses.
 - **Pins** shows which signal is on each board pin.
 
@@ -124,6 +125,25 @@ In the browser, the schematic follows your edits. Select **Refresh** to update
 speed and space, and the schematic in the desktop app. The numbers
 include library circuits from `weird.toml`. A starter's own circuit comes ready
 to use, so it has no speed until you change it.
+
+### See where it sits on the FPGA
+
+After a build, select **Chip** above the schematic. It draws the whole FPGA with
+your circuit on it. Each small square is a slice, which holds one LUT and one
+register. The lines are the wires as the tools routed them.
+
+- **Parts** gives each core a color. If you have only one core, each module in it
+  gets one.
+- **Time** makes a square darker the less time it has to spare, and draws the
+  slowest path. Signals that miss the clock are red.
+- **Running** lights up what is 1 at the moment that the waves show, so you can
+  play a simulation on the chip.
+
+Select a square to see its signal, its wires and its line. Double-click it to go
+to the line, or use the arrow keys to move between signals.
+
+Select **In the code** to see the time to spare after each line of Verilog that
+sets a signal. Lines with less than a tenth of the clock left always show it.
 
 ## Capture signals on the board
 

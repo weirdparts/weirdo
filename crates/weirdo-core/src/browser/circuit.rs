@@ -65,6 +65,8 @@ pub(super) struct Results {
     mapped: String,
     netlist: String,
     log: String,
+    #[serde(default)]
+    layout: String,
 }
 
 pub(super) fn plan(req: &Request) -> Result<Value> {
@@ -83,6 +85,7 @@ pub(super) fn plan(req: &Request) -> Result<Value> {
             &serde_json::from_str(&results.mapped)?,
             &serde_json::from_str(&results.netlist)?,
             &results.log,
+            &serde_json::from_str(&results.layout).unwrap_or_default(),
         );
         report.packaged = resolved.fabric == packaged.fabric;
         return Ok(json!({"text": report.text(), "report": report}));

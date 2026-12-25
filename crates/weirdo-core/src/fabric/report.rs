@@ -1,5 +1,5 @@
 //! What a circuit uses and how fast it is, in terms of the project's files.
-use super::*;
+use super::{chip::Chip, *};
 use serde::Serialize;
 use std::{collections::BTreeMap, fmt::Write};
 use weird_board_config::fabric::{TAP, clock_hz};
@@ -63,6 +63,8 @@ pub struct Report {
     pub clocks: Vec<Clock>,
     pub path: Option<Path>,
     pub modules: Vec<Module>,
+    /// Where it sits on the FPGA, once it is built.
+    pub chip: Option<Chip>,
     /// The circuit comes ready to use, so a build does not measure it.
     pub packaged: bool,
 }
@@ -168,7 +170,7 @@ fn locate(design: &Bundle, source: &str) -> Option<Location> {
     })
 }
 
-fn source(design: &Bundle, attributes: &Value) -> Option<Location> {
+pub(super) fn source(design: &Bundle, attributes: &Value) -> Option<Location> {
     attributes["src"]
         .as_str()?
         .split('|')
@@ -176,7 +178,7 @@ fn source(design: &Bundle, attributes: &Value) -> Option<Location> {
 }
 
 /// A flattened name as `core.signal`. Names that Yosys made up have none.
-fn signal(name: &str) -> Option<String> {
+pub(super) fn signal(name: &str) -> Option<String> {
     (!name.contains('$')).then(|| name.strip_prefix("core_").unwrap_or(name).to_owned())
 }
 
@@ -496,20 +498,25 @@ fn merge(mut path: Path) -> Path {
 
 /// `mapped` is the engine's synthesized netlist, `netlist` the result of
 /// [`schematic`], and `log` the engine's build log or empty before a build.
+/// `layout` has its cells and wires on the FPGA, or is null.
 pub fn report(
     fabric: &Fabric,
     design: &Design,
     mapped: &Value,
     netlist: &Value,
     log: &str,
+    layout: &Value,
 ) -> Report {
     let (clocks, path) = timing(design, mapped, log);
+    let pins = pins(fabric, design, netlist);
+    let modules = modules(design, netlist);
     Report {
-        pins: pins(fabric, design, netlist),
+        chip: chip::chip(design, mapped, &modules, &pins, layout),
+        pins,
         space: space(fabric, mapped),
         clocks,
         path,
-        modules: modules(design, netlist),
+        modules,
         packaged: false,
     }
 }
@@ -579,6 +586,15 @@ impl Report {
             }
             if let Some(to) = &path.to {
                 row(&mut out, ["to register", "", to], &place(&path.to_at));
+            }
+        }
+        if let Some(chip) = &self.chip
+            && !chip.signals.is_empty()
+        {
+            out.push_str("\nLeast time to spare\n");
+            for signal in chip.signals.iter().take(5) {
+                let ns = format!("{:.1} ns", signal.slack);
+                row(&mut out, [&ns, "", &signal.signal], &place(&signal.at));
             }
         }
         out
@@ -663,7 +679,7 @@ endmodule
             at(1),
             at(3)
         );
-        let report = report(&fabric, &design, &mapped, &netlist, &log);
+        let report = report(&fabric, &design, &mapped, &netlist, &log, &Value::Null);
         assert_eq!(report.clocks.len(), 1);
         assert_eq!(report.modules.len(), 2);
         let part = report.modules.iter().find(|m| m.name == "part").unwrap();
@@ -689,10 +705,40 @@ Slowest path: 1.6 ns (1.3 ns logic, 0.3 ns routing)
 "
         );
         assert!(
-            super::report(&fabric, &design, &mapped, &netlist, "")
+            super::report(&fabric, &design, &mapped, &netlist, "", &Value::Null)
                 .text()
                 .contains("Run `weirdo build` to measure it.")
         );
+
+        let layout = json!({
+            "cells": [
+                ["$dff", "GENERIC_SLICE", 20, 12, 3],
+                ["sum", "GENERIC_SLICE", 20, 12, 4],
+                ["$iopadmap$top.part_out", "GENERIC_IOB", 20, 13, 1],
+            ],
+            "nets": [
+                {"name": "core_part.count[1]", "from": [0, "Q"],
+                    "to": [[1, 0.25, 48.5], [2, 1.0, null]], "route": [[20, 12, 20, 13]]},
+                {"name": "sum_F", "from": [1, "F"], "to": [[0, 0.1, 48.4]], "route": []},
+            ],
+        });
+        let report = super::report(&fabric, &design, &mapped, &netlist, &log, &layout);
+        let chip = report.chip.as_ref().unwrap();
+        let [register, sum, pin] = &chip.cells[..] else {
+            panic!("{:?}", chip.cells)
+        };
+        assert_eq!(register.signal.as_deref(), Some("part.count[1]"));
+        assert_eq!((register.register, register.slack), (true, Some(48.4)));
+        assert_eq!(register.at.as_ref().unwrap().line, 2);
+        assert_eq!(sum.signal, None);
+        assert_eq!(sum.helps.as_deref(), Some("part.count[1]"));
+        assert_eq!(pin.signal.as_deref(), Some("IO7 part.out"));
+        assert_eq!(chip.wires[0].route, [[20, 12, 20, 13]]);
+        // What is left when the next value arrives, not when this one leaves.
+        assert_eq!(chip.signals.len(), 1);
+        assert_eq!(chip.signals[0].name, "count");
+        assert_eq!(chip.signals[0].slack, 48.4);
+        assert!(report.text().contains("Least time to spare"));
     }
 
     #[test]

@@ -163,6 +163,8 @@ pub struct BuildOutput {
     pub output: PathBuf,
     /// The validated routed netlist bitgen consumed.
     pub validated_routed: PathBuf,
+    /// Where it sits on the chip, see [`crate::layout`].
+    pub layout: PathBuf,
     /// The environment bitgen ran with (`to_bin.py`'s child environment).
     pub bitgen_env: BTreeMap<String, String>,
     /// The log and attempts.

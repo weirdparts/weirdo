@@ -77,6 +77,7 @@ import {
   type CaptureSettings,
 } from './capture/record'
 import { draw, loadReport, sameCircuit, type Report } from './circuit/report'
+import { Spare } from './circuit/spare'
 import MomentBar, { type Live } from './moment/MomentBar'
 import { Breakpoints, isCode } from './debug/breakpoints'
 import DebugBar from './debug/DebugBar'
@@ -189,6 +190,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [simulation, setSimulation] = useState<Recorded>()
   const [moment] = useState(() => new Moment())
   const [proof] = useState(() => new Proof())
+  const [spare] = useState(() => new Spare())
   const [proving, setProving] = useState<string>()
   const [follow, setFollow] = usePreference<boolean>('live', true)
   const [breakpoints] = useState(() => new Breakpoints(initial.id))
@@ -874,6 +876,14 @@ export default function Studio({ initial }: { initial: Workspace }) {
     return output
   }
   useEffect(() => proof.follow(ws.files), [ws.files])
+  const placed = circuit?.files && sameCircuit(circuit.files, ws.files) ? circuit.report : undefined
+  useEffect(() => {
+    spare.set({
+      signals: placed?.chip?.signals ?? [],
+      period: 1000 / Math.min(...(placed?.clocks.map((clock) => clock.target) ?? [])),
+      all: localStorage.getItem('weirdo:spare') === 'true',
+    })
+  }, [placed])
   /** Prove the assertions in a file, or in every file. Returns whether nothing fails. */
   async function runProof(
     file: string | undefined,
@@ -2167,6 +2177,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 (follow && !desktop) ||
                 (!!simulation && !!circuit.drawn && sameCircuit(circuit.drawn, simulation.files))
               }
+              spare={spare}
               capture={{
                 project: ws.id,
                 signals: capturedSignals(ws.files, config.environment),
@@ -2281,6 +2292,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 jump={jump}
                 moment={moment}
                 proof={proof}
+                spare={spare}
                 openProof={openProof}
                 breakpoints={canDebug ? breakpoints : undefined}
                 session={debug?.session}
@@ -2313,6 +2325,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     problems={problems}
                     moment={moment}
                     proof={proof}
+                    spare={spare}
                     openProof={openProof}
                     breakpoints={canDebug ? breakpoints : undefined}
                     session={debug?.session}

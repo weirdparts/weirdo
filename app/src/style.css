@@ -42,6 +42,11 @@ body {
   --danger-soft: #fff2ef;
   --warn: #8a5a00;
   --mark: #ffe59b;
+  --part-1: #1f8a5b;
+  --part-2: #e0a020;
+  --part-3: #4a8ae8;
+  --part-4: #8a3fa8;
+  --part-other: #9aa79f;
   --shadow: 0 12px 38px #1033271f;
 }
 body.dark {
@@ -67,6 +72,11 @@ body.dark {
   --danger-soft: #3a1f1d;
   --warn: #e3b662;
   --mark: #6d5a1c;
+  --part-1: #3fae7c;
+  --part-2: #b8651a;
+  --part-3: #6a98ee;
+  --part-4: #a05cce;
+  --part-other: #69766e;
   --shadow: 0 12px 38px #00000080;
 }
 @layer base {
@@ -524,6 +534,7 @@ aside {
 }
 .circuit-facts :is(li, .circuit-pin) > * {
   display: flex;
+  justify-content: flex-start;
   align-items: baseline;
   gap: 8px;
   width: calc(100% + 12px);
@@ -785,6 +796,95 @@ aside {
   fill: none;
   stroke: var(--green);
   stroke-width: 1.8;
+}
+.chip-modes {
+  display: flex;
+  flex: none;
+  margin-right: 6px;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--soft);
+}
+.schematic nav .chip-modes button {
+  padding: 2px 9px;
+  border-radius: 5px;
+}
+.schematic nav .chip-modes button:is([aria-selected='true'], [aria-pressed='true']) {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 550;
+}
+.schematic nav .chip-code {
+  gap: 5px;
+  padding: 4px 7px;
+}
+.schematic nav .chip-code[aria-pressed='true'] {
+  background: var(--selection);
+  color: var(--ink);
+}
+.chip canvas {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  cursor: grab;
+  touch-action: none;
+  outline-offset: -2px;
+}
+.chip canvas:active {
+  cursor: grabbing;
+}
+.chip canvas:focus-visible {
+  outline: 2px solid var(--focus);
+}
+.chip-legend {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-height: 28px;
+  padding: 5px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.chip-legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chip-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.chip-legend .chip-scale {
+  width: 46px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--green) 16%, transparent),
+    var(--green)
+  );
+}
+.chip-legend .chip-unseen {
+  border: 1px solid var(--muted);
+  opacity: 0.6;
+}
+.chip-legend .chip-changed {
+  border: 2px solid var(--warn);
+}
+.chip-tight,
+.circuit-facts small.tight {
+  color: var(--warn);
+}
+.chip-bad,
+.circuit-facts small.bad {
+  color: var(--danger);
+}
+.chip-empty {
+  max-width: 46ch;
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted);
 }
 .moment {
   flex: none;
@@ -1176,6 +1276,17 @@ aside {
   background: var(--soft);
   color: var(--muted) !important;
   font-size: 0.86em;
+}
+.spare-mark {
+  margin-left: 16px;
+  color: var(--muted) !important;
+  font-size: 0.86em;
+}
+.spare-mark.tight {
+  color: var(--warn) !important;
+}
+.spare-mark.bad {
+  color: var(--danger) !important;
 }
 .proof-mark.good {
   color: var(--green) !important;

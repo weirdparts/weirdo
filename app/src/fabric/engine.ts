@@ -11,7 +11,8 @@ export type Engine = {
   cache: Directory
 }
 
-export type Placed = { image: Uint8Array; log: string; mapped: string }
+/** `layout` is where the circuit sits on the FPGA. */
+export type Placed = { image: Uint8Array; log: string; mapped: string; layout: string }
 const text = (file: Tree | string | Uint8Array) =>
   typeof file === 'string' ? file : decoder.decode(file as Uint8Array)
 type Synthesis = { script: string; sources: string[]; env: Record<string, string> }
@@ -133,5 +134,8 @@ export function place(
   }
   const image = read(work, 'fabric.bin')
   if (image?.length !== 99944) throw Error('The FPGA tools wrote no circuit image.')
-  return { image: image.slice(), log: decoder.decode(read(work, 'build.log')), mapped }
+  const [report, layout] = ['build.log', 'layout.json'].map((name) =>
+    decoder.decode(read(work, name)),
+  )
+  return { image: image.slice(), log: report, mapped, layout }
 }

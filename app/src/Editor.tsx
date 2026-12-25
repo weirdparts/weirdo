@@ -6,6 +6,8 @@ import { intelligence } from './intelligence'
 import type { SymbolInfo } from './symbols'
 import { readOnly, type Files } from './workspace'
 import type { Diagnostic } from './build'
+import { decorate as decorateSpare } from './circuit/decorate'
+import type { Spare } from './circuit/spare'
 import { decorate } from './moment/decorate'
 import type { Moment } from './moment/store'
 import { decorate as decorateProof } from './prove/decorate'
@@ -23,6 +25,7 @@ type Props = {
   jump?: Location
   moment: Moment
   proof: Proof
+  spare: Spare
   /** Show the signals that lead to a result. */
   openProof: (check: Check) => void
   /** Set when the board has a debugger. */
@@ -54,6 +57,7 @@ export default function Editor({
   jump,
   moment,
   proof,
+  spare,
   openProof,
   breakpoints,
   session,
@@ -120,11 +124,13 @@ export default function Editor({
     )
     const undecorate = decorate(editor, moment)
     const unprove = decorateProof(editor, proof, (check) => tools.current.openProof(check))
+    const unspare = decorateSpare(editor, spare)
     document.fonts.ready.then(() => monaco.editor.remeasureFonts())
     return () => {
       stop()
       undecorate()
       unprove()
+      unspare()
       cursor.dispose()
       editor.dispose()
       models.current.forEach((m) => m.dispose())

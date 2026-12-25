@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ChevronRight, Maximize2, Play, ZoomIn, ZoomOut } from 'lucide-react'
 import type { Location } from '../QuickOpen'
 import { explain, netlist } from '../moment/explain'
@@ -9,6 +9,7 @@ import { portBits, selected as taken, type State } from './evaluate'
 import { graph, type Graph, type Part, type Wire } from './graph'
 import { layout, type Layout } from './layout'
 import type { Bit, Place, Report } from './report'
+import { useView } from './useView'
 
 /** The instances from the top of the circuit to the one in view. */
 export type Way = { id: string; instance: string }[]
@@ -150,8 +151,6 @@ function Taken({ part, now }: { part: Part; now: State }) {
   return <path className="taken" d={`M13 ${y}L${width} ${height / 2}`} />
 }
 
-type View = { x: number; y: number; scale: number }
-
 export default function Schematic({
   report,
   path,
@@ -160,6 +159,7 @@ export default function Schematic({
   moment,
   simulate,
   matches,
+  tabs,
 }: {
   report: Report
   path: Way
@@ -168,6 +168,7 @@ export default function Schematic({
   moment: Moment
   simulate: () => void
   matches: boolean
+  tabs: ReactNode
 }) {
   const { modules } = report
   const module = modules.find((m) => m.id === path.at(-1)!.id)!
@@ -177,11 +178,9 @@ export default function Schematic({
   // A layout only fits the drawing it was made for.
   const placed = result?.drawing === drawing ? result.placed : undefined
   const [error, setError] = useState('')
-  const [view, setView] = useState<View>()
   const [selected, setSelected] = useState<string>()
   const [hovered, setHovered] = useState<Wire>()
   const svg = useRef<SVGSVGElement>(null)
-  const drag = useRef<{ x: number; y: number; moved: boolean } | undefined>(undefined)
 
   useEffect(() => {
     setError('')
@@ -198,47 +197,9 @@ export default function Schematic({
     }
   }, [drawing, large])
 
-  function fit() {
-    if (!placed || !svg.current) return
-    const { clientWidth, clientHeight } = svg.current
-    // Small modules stay at their size. Large ones start at the left, where
-    // they can be read.
-    const scale = Math.min(1.25, clientWidth / placed.width, clientHeight / placed.height)
-    setView({
-      scale,
-      x: (clientWidth - placed.width * scale) / 2,
-      y: (clientHeight - placed.height * scale) / 2,
-    })
-  }
-  useEffect(fit, [placed])
-
-  function zoom(factor: number, at?: { x: number; y: number }) {
-    setView((old) => {
-      if (!old) return old
-      const { clientWidth, clientHeight } = svg.current!
-      const { x, y } = at ?? { x: clientWidth / 2, y: clientHeight / 2 }
-      const scale = Math.max(0.05, Math.min(4, old.scale * factor))
-      const by = scale / old.scale
-      return { scale, x: x - (x - old.x) * by, y: y - (y - old.y) * by }
-    })
-  }
-  // React's wheel listeners can't stop the page from zooming.
-  useEffect(() => {
-    const element = svg.current
-    if (!element) return
-    const wheel = (event: WheelEvent) => {
-      event.preventDefault()
-      const box = element.getBoundingClientRect()
-      if (event.ctrlKey || event.metaKey)
-        zoom(Math.exp(-event.deltaY / 200), {
-          x: event.clientX - box.left,
-          y: event.clientY - box.top,
-        })
-      else setView((old) => old && { ...old, x: old.x - event.deltaX, y: old.y - event.deltaY })
-    }
-    element.addEventListener('wheel', wheel, { passive: false })
-    return () => element.removeEventListener('wheel', wheel)
-  }, [large])
+  // Small modules stay at their size. Large ones start at the left, where
+  // they can be read.
+  const { view, fit, zoom, drag, handlers } = useView(svg, placed, { largest: 1.25, shown: large })
 
   const jump = (at: Place) => go({ ...at, length: 0 })
   const part = drawing.parts.find((p) => p.id === selected)
@@ -357,6 +318,7 @@ export default function Schematic({
   return (
     <div className="schematic">
       <nav aria-label="Modules">
+        {tabs}
         {path.map(({ id, instance }, i) => (
           <span key={i}>
             {i > 0 && <ChevronRight size={13} />}
@@ -405,25 +367,11 @@ export default function Schematic({
         <svg
           ref={svg}
           aria-label={'Schematic of ' + module.name}
-          onPointerDown={(e) => {
-            if (e.button) return
-            drag.current = { x: e.clientX, y: e.clientY, moved: false }
-          }}
-          onPointerMove={(e) => {
-            const from = drag.current
-            if (!from) return
-            const [dx, dy] = [e.clientX - from.x, e.clientY - from.y]
-            if (!from.moved && Math.hypot(dx, dy) < 4) return
-            // Capturing a plain click would send it here instead of to the part.
-            if (!from.moved) e.currentTarget.setPointerCapture(e.pointerId)
-            drag.current = { x: e.clientX, y: e.clientY, moved: true }
-            setView((old) => old && { ...old, x: old.x + dx, y: old.y + dy })
-          }}
+          {...handlers}
           onPointerUp={() => {
             if (drag.current && !drag.current.moved) setSelected(undefined)
             drag.current = undefined
           }}
-          onPointerCancel={() => (drag.current = undefined)}
         >
           {placed && view && (
             <g transform={`translate(${view.x} ${view.y}) scale(${view.scale})`}>

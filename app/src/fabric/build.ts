@@ -18,7 +18,7 @@ async function manifest(): Promise<Record<string, string>> {
   return response.json()
 }
 
-/** Where a design's results are kept: its image, build log and synthesized netlist. */
+/** Where a design's results are kept: its image, build log, netlist and layout. */
 async function stored(tools: Record<string, string>, design: Design) {
   const inputs = [
     tools['fabric-engine.pack'],
@@ -35,21 +35,23 @@ async function stored(tools: Record<string, string>, design: Design) {
   const store = await caches.open(images)
   return {
     async load() {
-      const files = ['', '/log', '/mapped'].map((name) => store.match(key + name))
-      const [image, log, mapped] = await Promise.all(files)
-      if (!image || !log || !mapped) return
+      const files = ['', '/log', '/mapped', '/layout'].map((name) => store.match(key + name))
+      const [image, log, mapped, layout] = await Promise.all(files)
+      if (!image || !log || !mapped || !layout) return
       return {
         image: new Uint8Array(await image.arrayBuffer()),
         log: await log.text(),
         mapped: await mapped.text(),
+        layout: await layout.text(),
       }
     },
-    async save({ image, log, mapped }: Placed) {
+    async save({ image, log, mapped, layout }: Placed) {
       await store.put(key + '/log', new Response(log))
       await store.put(key + '/mapped', new Response(mapped))
+      await store.put(key + '/layout', new Response(layout))
       await store.put(key, new Response(image.slice()))
       const keys = await store.keys()
-      for (const old of keys.slice(0, -60)) await store.delete(old)
+      for (const old of keys.slice(0, -80)) await store.delete(old)
     },
   }
 }
@@ -120,7 +122,7 @@ export async function inspectCircuit(
   const netlist = await inspect({ files, script })
   drawn?.(netlist)
   const mapped = saved?.mapped ?? (await inspect({ files, synthesis }))
-  return { netlist, mapped, log: saved?.log ?? '' }
+  return { netlist, mapped, log: saved?.log ?? '', layout: saved?.layout ?? '' }
 }
 
 /** A design's circuit as written, which takes much less time than to synthesize it. */

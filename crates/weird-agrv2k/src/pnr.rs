@@ -433,6 +433,10 @@ fn run_inner(
     }
     arch.ctx.rng = rng;
     report.router2 = Some(stats);
+    if let Some(path) = &opts.write {
+        let layout = crate::layout::describe(arch, &cfg.timing)?;
+        std::fs::write(layout_path(path), layout.to_string())?;
+    }
     arch.ua_post_route()?;
     let key = arch.ctx.id("route");
     arch.ctx.settings.insert(key, Property::int(1, 32));
@@ -446,6 +450,11 @@ fn run_inner(
         lap(report, "write");
     }
     Ok(())
+}
+
+/// Where a run that writes `routed` leaves its [`crate::layout`].
+pub fn layout_path(routed: &std::path::Path) -> PathBuf {
+    routed.with_extension("layout.json")
 }
 
 /// The error a [`PnrOptions::place_timing_check`] miss starts with.

@@ -41,16 +41,27 @@ fn collect(root: &Path, path: &Path, files: &mut Vec<PathBuf>) {
         files.push(path.strip_prefix(root).unwrap().to_owned());
     }
 }
+const CLI: &str = "crates/weirdo/Cargo.toml";
 // The host compiler lives in the development workspace only. Keep an exported
 // SDK a valid, independently locked workspace, including when built from itself.
-fn sdk_manifest(root: &Path, out: &Path) {
-    use toml_edit::DocumentMut;
+fn sdk_manifests(root: &Path, out: &Path) {
+    use toml_edit::{Array, DocumentMut, value};
 
     const ENGINE: &str = "weird-agrv2k";
-    let mut manifest = fs::read_to_string(root.join("Cargo.toml"))
-        .unwrap()
-        .parse::<DocumentMut>()
-        .unwrap();
+    let read = |path: &str| {
+        fs::read_to_string(root.join(path))
+            .unwrap()
+            .parse::<DocumentMut>()
+            .unwrap()
+    };
+    let mut cli = read(CLI);
+    cli["dependencies"].as_table_mut().unwrap().remove(ENGINE);
+    for feature in ["default", "layout"] {
+        cli["features"][feature] = value(Array::new());
+    }
+    fs::write(out.join("weirdo.toml"), cli.to_string()).unwrap();
+
+    let mut manifest = read("Cargo.toml");
     manifest["workspace"]["members"]
         .as_array_mut()
         .unwrap()
@@ -87,7 +98,7 @@ fn main() {
         collect(&root, &root.join(relative), &mut files);
     }
     let out = PathBuf::from(env::var_os("OUT_DIR").unwrap());
-    sdk_manifest(&root, &out);
+    sdk_manifests(&root, &out);
     // Cargo resolves the SDK independently (scripts/sdk-lock.sh). An SDK
     // building itself already has that lock at its workspace root.
     let lock = if root.join("crates/weird-agrv2k").is_dir() {
@@ -104,6 +115,7 @@ fn main() {
             "({relative:?}, include_bytes!({:?})),\n",
             match relative.as_str() {
                 "Cargo.toml" => out.join(file),
+                CLI => out.join("weirdo.toml"),
                 "Cargo.lock" => lock.clone(),
                 _ => root.join(file),
             }

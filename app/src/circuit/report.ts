@@ -4,6 +4,7 @@ import { circuit, explainCircuit, loadCli, reportCircuit } from '../cli'
 import { command, desktop } from '../desktop/bridge'
 import { drawDesign, inspectCircuit } from '../fabric/build'
 import { isBench, isCircuit } from '../verilog/files'
+import type { Chip } from './chip'
 
 export type Place = { path: string; line: number; column: number }
 /** A wire's number, or a constant 0, 1, x or z. */
@@ -41,6 +42,8 @@ export type Report = {
     to_at: Place | null
   } | null
   modules: Module[]
+  /** Where it sits on the FPGA, once it is built. */
+  chip?: Chip | null
   /** The browser has this circuit ready and does not build it, so it has no speed. */
   packaged: boolean
 }
@@ -91,9 +94,9 @@ export async function draw(ws: Workspace) {
     return { pins, modules }
   })
 }
-const drawing = (netlist: string) => ({ netlist, mapped: 'null', log: '' })
+const drawing = (netlist: string) => ({ netlist, mapped: 'null', log: '', layout: '' })
 
-type Read = (results: { netlist: string; mapped: string; log: string }) => {
+type Read = (results: { netlist: string; mapped: string; log: string; layout: string }) => {
   text: string
   report: Report
 }

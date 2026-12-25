@@ -34,6 +34,7 @@ pub mod front;
 pub mod generic_cells;
 pub mod id;
 pub mod json;
+pub mod layout;
 pub mod libcxx_sort;
 pub mod log;
 pub mod place;

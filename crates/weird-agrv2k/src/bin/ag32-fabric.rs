@@ -7,7 +7,8 @@
 //! describes (see [`weird_agrv2k::build::request`]), trying the placement
 //! seeds in order, as many at once as the widest wave; the first image wins
 //! and is written to `fabric.bin` in the request's `directory`, with its log
-//! in `build.log` and every seed's in `seed-N/build.log`. The data directory
+//! in `build.log`, where it sits on the chip in `layout.json`, and every seed's
+//! in `seed-N/`. The data directory
 //! defaults to `../data` beside the executable's `bin/`.
 
 use anyhow::{Context, Result, bail, ensure};
@@ -141,10 +142,11 @@ fn run(request: &FabricRequest, data: &Path) -> Result<()> {
         while running > 0 {
             let (seed, work, result) = results.recv()?;
             running -= 1;
-            let (log, bytes) = match result {
+            let (log, bytes, layout) = match result {
                 Ok(out) => (
                     out.report.log.join("\n") + &phases(&out.report),
                     Some(out.image),
+                    Some(out.layout),
                 ),
                 Err(error) => match error.downcast_ref::<BuildFailure>() {
                     Some(failure) => {
@@ -157,11 +159,15 @@ fn run(request: &FabricRequest, data: &Path) -> Result<()> {
                                 failure.message
                             ),
                             None,
+                            None,
                         )
                     }
-                    None => (format!("error: {error:#}"), None),
+                    None => (format!("error: {error:#}"), None, None),
                 },
             };
+            if let Some(layout) = layout {
+                fs::rename(layout, work.join("layout.json"))?;
+            }
             let score = timing_score(&log);
             fs::write(work.join("build.log"), log + "\n")?;
             let _ = fs::remove_dir_all(work.join("tmp"));
@@ -197,7 +203,9 @@ fn run(request: &FabricRequest, data: &Path) -> Result<()> {
     }
     if let Some((seed, work, bytes)) = winner {
         eprintln!("Fabric built with placement seed {seed}");
-        fs::copy(work.join("build.log"), directory.join("build.log"))?;
+        for file in ["build.log", "layout.json"] {
+            fs::copy(work.join(file), directory.join(file))?;
+        }
         let staged = directory.join("fabric.bin.tmp");
         fs::write(&staged, &bytes)?;
         fs::rename(staged, &image)?;

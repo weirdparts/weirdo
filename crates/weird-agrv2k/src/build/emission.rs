@@ -165,6 +165,7 @@ impl Builder<'_> {
             compressed: output.compressed,
             output: out,
             validated_routed: bitgen_input,
+            layout: crate::pnr::layout_path(&routed_json),
             bitgen_env,
             report: BuildReport::default(),
         })

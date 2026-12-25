@@ -2720,6 +2720,7 @@ dependencies = [
  "url",
  "wasmi",
  "webpki-root-certs",
+ "weird-agrv2k",
  "weird-app-image",
  "weird-board-config",
  "weird-chip-config",

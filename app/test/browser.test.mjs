@@ -1875,12 +1875,35 @@ endmodule
     .getByText(/^Ln 8, /)
     .waitFor()
 
+  // Where it sits on the chip, and the time each line has.
+  const code = p.locator('.monaco-editor')
+  assert.equal(await code.locator('.spare-mark').count(), 0)
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  assert.match(await facts('Time to spare').innerText(), /part\.\S+\s+[\d.]+ ns/)
+  await p.getByRole('tab', { name: 'Chip' }).click()
+  const chip = p.getByLabel(/^The circuit on the FPGA, \d+ used places/)
+  await chip.press('ArrowRight')
+  const status = p.locator('.schematic-part')
+  assert.match(await status.innerText(), /^\w+\.\S+?(Register|Logic|Pin)/)
+  await chip.press('Escape')
+  assert.match(await status.innerText(), /Select a place/)
+  await button(p, 'Time').click()
+  await p.getByText('Slowest path', { exact: true }).waitFor()
+  await button(p, 'In the code').click()
+  await facts('Time to spare').getByRole('button').first().click()
+  await code
+    .getByText(/^[\d.]+\sns\sto\sspare$/)
+    .first()
+    .waitFor()
+
   await source(
     p,
     'module part (\n  input wire clk,\n  output wire out\n);\n  assign out = 1;\nendmodule\n',
     { paste: true },
   )
   await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await p.getByText(/^Select Build to see where/).waitFor()
+  await p.getByRole('tab', { name: 'Schematic' }).click()
   await p.waitForFunction(() => document.querySelectorAll('.schematic .part').length === 2)
   assert.match(await drawn.textContent(), /Output out.*Constant 1/)
   // The drawing comes first, the measured space after it.

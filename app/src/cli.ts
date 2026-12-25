@@ -196,7 +196,7 @@ export function circuit(board: Pack, files: Files) {
 export function reportCircuit(
   board: Pack,
   files: Files,
-  report: { mapped: string; netlist: string; log: string },
+  report: { mapped: string; netlist: string; log: string; layout: string },
 ) {
   return invoke<{ text: string; report: CircuitReport }>({
     circuit: true,
