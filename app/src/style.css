@@ -763,6 +763,28 @@ aside {
   padding: 2px 4px;
   font-size: 12px;
 }
+.rules li + li {
+  margin-top: 8px;
+}
+.rules li > div button:first-child {
+  flex: 1;
+  justify-content: flex-start;
+  padding-left: 0;
+  color: var(--ink);
+  text-align: left;
+}
+.rules li small.good {
+  color: var(--green);
+}
+.capture.rules li > p {
+  display: block;
+  font-family: inherit;
+}
+.rules li > p button {
+  display: inline;
+  padding: 0;
+  text-decoration: underline;
+}
 .capture-row {
   display: flex;
   align-items: center;

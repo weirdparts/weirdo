@@ -20,7 +20,15 @@ export class Proof {
     this.tell()
   }
   add({ module, modules }: ProofCircuit) {
-    const nothing = { pins: [], space: [], clocks: [], path: null, packaged: false, warnings: [] }
+    const nothing = {
+      pins: [],
+      space: [],
+      clocks: [],
+      path: null,
+      packaged: false,
+      warnings: [],
+      rules: [],
+    }
     this.circuits.set(module, { ...nothing, modules })
   }
   show(check: Check) {
@@ -30,8 +38,9 @@ export class Proof {
   /** The project has these files now. */
   follow(files: Files) {
     const names = new Set([...Object.keys(files), ...Object.keys(this.files)])
+    const rules = this.checks.some((check) => check.rule)
     const current = [...names]
-      .filter((path) => isCircuit(path) && !isBench(path))
+      .filter((path) => (isCircuit(path) && !isBench(path)) || (rules && path === 'weird.toml'))
       .every((path) => files[path] === this.files[path])
     if (current === this.current) return
     this.current = current
@@ -47,13 +56,16 @@ export class Proof {
     }
     return lines
   }
+  /** The results while they are true. */
+  results = () => (this.current ? this.checks : nothing)
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
     return () => void this.listeners.delete(listener)
   }
 }
 
-const order = ['proved', 'reached', 'holds', 'timeout', 'missed', 'failed']
+const nothing: Check[] = []
+const order = ['proved', 'reached', 'holds', 'timeout', 'skipped', 'missed', 'failed']
 const rank = (check?: Check) => (check ? order.indexOf(check.outcome) : -1)
 export const good = ({ outcome }: Check) => outcome === 'proved' || outcome === 'reached'
 export const bad = ({ outcome }: Check) => outcome === 'failed' || outcome === 'missed'

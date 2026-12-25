@@ -292,6 +292,11 @@ impl<'a> Sources<'a> {
         own.or(names.last()).map(|name| name.to_string())
     }
 
+    /// A file of the project, which doesn't have to be Verilog.
+    pub fn read(&self, path: &str) -> Option<String> {
+        self.files.get(path).cloned().or_else(|| (self.read)(path))
+    }
+
     /// The files with something to prove.
     pub fn with_assertions(&self) -> Vec<String> {
         self.files

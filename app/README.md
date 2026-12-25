@@ -472,8 +472,9 @@ checks both against Icarus.
 
 **Prove** checks assertions with the SAT solver in Yosys.
 `crates/weirdo-core/src/fabric/prove.rs` plans the scripts for the browser and
-`weirdo prove`. [`src/prove/`](src/prove/) runs them in a worker. The desktop app
-runs `weirdo prove --json`.
+`weirdo prove`. `rules.rs` beside it turns the rules in `[fabric.timing]` into
+assertions. [`src/prove/`](src/prove/) runs the scripts in a worker. The desktop
+app runs `weirdo prove --json`.
 
 **Debug** builds a Diretta program with the debugger of
 `crates/weird-hal-agm/src/debug.rs` in it, which stops and steps the program with the

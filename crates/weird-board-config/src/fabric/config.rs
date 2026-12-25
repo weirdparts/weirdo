@@ -137,7 +137,8 @@ impl ExternalClock {
 #[serde(deny_unknown_fields)]
 pub struct Timing {
     /// Cores whose registers may take this many clocks to receive data, for
-    /// logic that only uses a result every few clocks.
+    /// logic that only uses a result every few clocks. Here and below, a
+    /// register such as `dim.total` can stand for its whole core.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub multicycle: BTreeMap<String, u32>,
     /// Cores whose registers are not timed at all, such as synchronizers of
@@ -161,9 +162,9 @@ pub struct Timing {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TimingPath {
-    /// Core whose registers launch the path.
+    /// Core or register that launches the path.
     pub from: String,
-    /// Core whose registers capture the path.
+    /// Core or register that captures the path.
     pub to: String,
     /// Capture cycles on a shared clock. Existing destination exceptions remain.
     #[serde(default, skip_serializing_if = "Option::is_none")]

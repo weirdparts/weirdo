@@ -5,7 +5,11 @@
 //! checking the target device ID.
 use crate::toolchain::Tools;
 use anyhow::{Context, Result, bail, ensure};
-use std::{fs, path::Path, process::Command};
+use std::{
+    fs,
+    path::Path,
+    process::{Command, ExitStatus, Stdio},
+};
 mod cache;
 mod image;
 mod layout;
@@ -73,11 +77,13 @@ pub fn report(tools: &Tools, output: &Path, r: &Resolved) -> Result<shared::repo
         &design.pcf,
         &request,
     )?;
-    let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap_or_default();
-    let (log, layout) = match cache::finished(&key, &dir) {
-        Some(_) => (read("build.log"), read("layout.json")),
-        None => Default::default(),
+    // A circuit that is too slow has what the build measured.
+    let dir = match cache::finished(&key, &dir) {
+        Some(_) => dir,
+        None => dir.join(MEASURED),
     };
+    let read = |name: &str| fs::read_to_string(dir.join(name)).unwrap_or_default();
+    let (log, layout) = (read("build.log"), read("layout.json"));
     // Yosys names cells after the path of their file. Synthesize the copy that
     // the build used, so that its log's names can be found.
     let built = (1..=8)
@@ -134,6 +140,72 @@ pub fn report(tools: &Tools, output: &Path, r: &Resolved) -> Result<shared::repo
         &log,
         &serde_json::from_str(&layout).unwrap_or_default(),
     ))
+}
+
+/// Where a build leaves what it knows about a circuit that is too slow.
+const MEASURED: &str = "measured";
+
+/// Find the slowest path of a circuit that misses its timing.
+fn measure(
+    tools: &Tools,
+    output: &Path,
+    r: &Resolved,
+    design: &fabric::Design,
+    request: &Path,
+) -> Result<String> {
+    eprintln!("The circuit is too slow. Looking for its slowest path");
+    let request: serde_json::Value = serde_json::from_slice(&fs::read(request)?)?;
+    let from = Path::new(request["directory"].as_str().context("no directory")?);
+    let dir = from.join(MEASURED);
+    fs::create_dir_all(&dir)?;
+    for name in design
+        .files()
+        .iter()
+        .map(|(name, _)| *name)
+        .chain(["board.pcf"])
+    {
+        fs::copy(from.join(name), dir.join(name))?;
+    }
+    let mut request = shared::measurement(request);
+    request["directory"] = serde_json::json!(dir);
+    let input = dir.join("request.json");
+    fs::write(&input, serde_json::to_vec_pretty(&request)?)?;
+    let status = place(tools, &input, Stdio::null())?;
+    ensure!(status.success(), "the circuit has no placement");
+    let report = report(tools, output, r)?;
+    report.rule_problems().for_each(|line| eprintln!("{line}"));
+    report.too_slow.context("the circuit is fast enough")
+}
+
+/// Run the engine on a request. Its layout is a bonus.
+fn place(tools: &Tools, request: &Path, messages: Stdio) -> Result<ExitStatus> {
+    let engine = tools.ag32_fabric()?;
+    let mut command = Command::new(&engine.exe);
+    command
+        .arg("build")
+        .arg(request)
+        .arg("--data")
+        .arg(&engine.data)
+        .stderr(messages);
+    #[cfg(windows)]
+    if engine.exe.starts_with(&tools.root) {
+        windows_yosys(tools, &mut command)?;
+    }
+    if let Some(yosys) = &engine.yosys {
+        command.env("AG32_FABRIC_YOSYS", yosys);
+    }
+    let dir = request.parent().context("request without a directory")?;
+    let _ = fs::remove_file(dir.join("layout.json"));
+    // Only the chip view needs it, so a build goes on without it.
+    let kept = layout::keep(dir, &mut command);
+    let status = command.status();
+    if status.as_ref().is_ok_and(ExitStatus::success)
+        && let Err(error) = kept.and_then(|()| layout::write(dir))
+    {
+        eprintln!("The circuit is built, but its chip view is missing: {error:#}");
+    }
+    layout::clean(dir);
+    status.with_context(|| format!("starting {}", engine.exe.display()))
 }
 
 /// Say which signals a register can catch while they change. The netlist of the
@@ -253,37 +325,14 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
         shared::request(cores, &design),
         |request_path| {
             eprintln!("Building fabric ({} cores)", cores.cores.len());
-            let mut command = Command::new(&engine.exe);
-            command
-                .arg("build")
-                .arg(request_path)
-                .arg("--data")
-                .arg(&engine.data);
-            #[cfg(windows)]
-            if engine.exe.starts_with(&tools.root) {
-                windows_yosys(tools, &mut command)?;
-            }
-            if let Some(yosys) = &engine.yosys {
-                command.env("AG32_FABRIC_YOSYS", yosys);
-            }
-            let dir = request_path
-                .parent()
-                .context("request without a directory")?;
-            let _ = fs::remove_file(dir.join("layout.json"));
-            // Only the chip view needs it, so a build goes on without it.
-            let kept = layout::keep(dir, &mut command);
-            let status = command.status();
-            if status.as_ref().is_ok_and(|status| status.success())
-                && let Err(error) = kept.and_then(|()| layout::write(dir))
-            {
-                eprintln!("The circuit is built, but its chip view is missing: {error:#}");
-            }
-            layout::clean(dir);
-            let status = status.with_context(|| format!("starting {}", engine.exe.display()))?;
+            let status = place(tools, request_path, Stdio::inherit())?;
             if !status.success() {
                 let log = request_path.with_file_name("seed-1").join("build.log");
                 let log = fs::read_to_string(log).unwrap_or_default();
-                if let Some(error) = shared::explain(&design, &log) {
+                let slow = shared::misses_timing(&log)
+                    .then(|| measure(tools, output, r, &design, request_path).ok())
+                    .flatten();
+                if let Some(error) = slow.or_else(|| shared::explain(&design, &log)) {
                     eprintln!("{error}");
                 }
                 bail!("the fabric did not build");
@@ -295,6 +344,11 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
         // The image is good without them.
         if let Some(dir) = image.path.parent() {
             let _ = warn(tools, &engine, cores, &design, dir);
+            if !fabric::timing_rules(cores).is_empty()
+                && let Ok(report) = report(tools, output, r)
+            {
+                report.rule_problems().for_each(|line| eprintln!("{line}"));
+            }
         }
         if std::env::var("WEIRDO_OUTPUT").as_deref() == Ok("json-v1") {
             println!(

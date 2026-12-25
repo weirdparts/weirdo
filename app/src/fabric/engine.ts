@@ -2,7 +2,11 @@ import { ConsoleStdout, Directory, File, OpenFile, WASI } from '@bjorn3/browser_
 import { decoder, encoder, folder, Folder, mount, read } from './wasi.ts'
 import { runScript, runTcl, type RunYosys, type Tree } from './yosys.ts'
 
-export type Design = { files: Record<string, string>; pcf: string; request: object }
+export type Design = {
+  files: Record<string, string>
+  pcf: string
+  request: { timing_allow_fail?: boolean }
+}
 export type Engine = {
   code: WebAssembly.Module
   yosys: RunYosys
@@ -71,8 +75,54 @@ export function schematic({ data, yosys }: Engine, files: Design['files'], scrip
   return text(result['schematic.json'])
 }
 
-/** Build the fabric image that `request` (an ag32-fabric build request) describes. */
-export function place(
+/** Failed placements before a look at how fast the circuit can be. */
+const patience = 4
+/** Other placements don't make up for more than this. */
+const hopeless = 0.7
+
+/**
+ * Build the fabric image that `request` (an ag32-fabric build request) describes.
+ * A circuit that is too slow has an empty image, and a log with its slowest path.
+ */
+export function place(engine: Engine, design: Design, log: (line: string) => void): Placed {
+  if (design.request.timing_allow_fail) return attempt(engine, design, log)
+  let slow: Placed | undefined
+  let misses = 0
+  const measure = () => {
+    log('[build] measure')
+    // One placement is enough to see the path.
+    const request = { ...design.request, seed_waves: [[1]], timing_allow_fail: true }
+    try {
+      slow = { ...attempt(engine, { ...design, request }, () => {}), image: new Uint8Array() }
+    } catch {
+      // It does not fit either.
+    }
+  }
+  try {
+    return attempt(engine, design, (line) => {
+      log(line)
+      if (!line.includes('no safe route met the target') || ++misses !== patience) return
+      measure()
+      if (slow && speed(slow.log) < hopeless) throw Error('timing target')
+      log('[build] place&route')
+    })
+  } catch (error) {
+    if (!(error as Error).message.includes('timing target')) throw error
+    if (!slow) measure()
+    if (!slow) throw error
+    return slow
+  }
+}
+
+/** How fast the slowest clock is, compared to what it has to be. */
+function speed(log: string) {
+  const clocks = log.matchAll(/for clock '(.+)': ([\d.]+) MHz \(\w+ at ([\d.]+) MHz\)/g)
+  // The last ones are for the routed circuit.
+  const last = new Map([...clocks].map(([, name, mhz, target]) => [name, +mhz / +target]))
+  return Math.min(...last.values())
+}
+
+function attempt(
   { code, yosys, data, cache }: Engine,
   design: Design,
   log: (line: string) => void,

@@ -10,6 +10,7 @@ pub mod crossing;
 pub mod format;
 pub mod prove;
 pub mod report;
+pub mod rules;
 mod written;
 pub use written::as_written;
 
@@ -113,6 +114,19 @@ pub fn request(fabric: &Fabric, design: &Design) -> Value {
     if !design.output_delay_ns.is_empty() {
         request["output_delay_ns"] = json!(design.output_delay_ns);
     }
+    request
+}
+
+/// Whether a build failed only because the circuit is too slow for its clock.
+pub fn misses_timing(log: &str) -> bool {
+    log.contains("timing target")
+}
+
+/// The request that finds the slowest path of a circuit that misses its
+/// timing. One placement is enough to see it.
+pub fn measurement(mut request: Value) -> Value {
+    request["seed_waves"] = json!([[1]]);
+    request["timing_allow_fail"] = Value::Bool(true);
     request
 }
 

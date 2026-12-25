@@ -9,6 +9,7 @@ use crate::fabric::{
     cover::{Coverage, Values},
     format,
     prove::{CLOCKS, Output, Prover},
+    rules,
 };
 use crate::{BoardCommand, Cli, Command, PiocCommand, init::Runtime, pioc};
 use anyhow::{Context, Result, bail, ensure};
@@ -72,6 +73,10 @@ struct Request {
     compare: Option<Compare>,
     cover: Option<Cover>,
     explain: String,
+    /// The synthesized netlist of a circuit that is too slow, whose log that is.
+    mapped: Option<String>,
+    /// A timing rule to change in `weird.toml`.
+    rule: Option<rules::Edit>,
     /// Verilog to format.
     format: Option<String>,
     report: Option<circuit::Results>,
@@ -172,7 +177,7 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
         }
         return Ok(json!({"files":req.assertions,"problems":problems}));
     }
-    if let Some(prove) = req.prove {
+    if let Some(prove) = req.prove.take() {
         let mut prover = match prove.state {
             Some(state) => state,
             None => {
@@ -180,8 +185,16 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
                 let verilog = verilog.map(|(path, text)| (path.clone(), text.clone()));
                 let read = |path: &str| req.files.get(path).cloned();
                 let mut sources = Sources::new(verilog.collect(), &read);
+                // The assertions don't need a project that builds.
+                let resolved = match config::resolve(&req) {
+                    Err(error) if prove.file.as_deref() == Some(rules::MANIFEST) => {
+                        return Err(error);
+                    }
+                    resolved => resolved.ok(),
+                };
                 Prover::new(
                     &mut sources,
+                    resolved.as_ref().and_then(|(r, _)| r.fabric.as_ref()),
                     prove.file.as_deref(),
                     prove.clocks.unwrap_or(CLOCKS),
                 )?
@@ -214,6 +227,13 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
         }
         let report = coverage.report();
         return Ok(json!({"report":report,"text":report.text()}));
+    }
+    if let Some(rule) = &req.rule {
+        let manifest = req
+            .files
+            .get(rules::MANIFEST)
+            .context("Missing weird.toml")?;
+        return Ok(json!({"text":rules::edit(manifest, rule)?}));
     }
     if let Some(text) = &req.format {
         return Ok(json!({"text":format::format(text)?}));

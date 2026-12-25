@@ -5,6 +5,7 @@
 use super::{
     explain,
     report::{self, Location, NETLIST},
+    rules::{self, Checked, Claim, MANIFEST},
 };
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -13,7 +14,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write,
 };
-use weird_board_config::fabric::{Bundle, Sources, formal, plain, provable};
+use weird_board_config::fabric::{Bundle, Fabric, Sources, formal, plain, provable};
 
 /// Clocks that a proof looks at from the start, unless the user says.
 pub const CLOCKS: usize = 20;
@@ -64,6 +65,8 @@ pub enum Outcome {
     /// Not covered within `clock` clocks.
     Missed,
     Timeout,
+    /// Not something that a proof can check.
+    Skipped,
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -75,6 +78,12 @@ pub struct Check {
     pub assumption: bool,
     pub outcome: Outcome,
     pub clock: usize,
+    /// The timing rule that it checks.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub rule: Option<Checked>,
+    /// More about the outcome.
+    #[serde(skip)]
+    pub reason: String,
     /// The circuit has more than one clock, so `clock` counts moments.
     pub moments: bool,
     /// The signals that lead there, as a VCD file.
@@ -112,7 +121,11 @@ impl Check {
             Outcome::Failed => format!("fails {when}"),
             Outcome::Missed => format!("not reached within {clocks}"),
             Outcome::Timeout => format!("gave up after {SECONDS} seconds"),
+            Outcome::Skipped => "not checked".to_owned(),
         };
+        if !self.reason.is_empty() {
+            write!(self.text, ": {}", self.reason).unwrap();
+        }
         let kind = if self.assumption {
             "assumption"
         } else {
@@ -122,9 +135,18 @@ impl Check {
             Outcome::Proved | Outcome::Reached => String::new(),
             Outcome::Failed => format!("error: this {kind} "),
             Outcome::Missed => "error: ".to_owned(),
-            Outcome::Holds | Outcome::Timeout => "warning: ".to_owned(),
+            _ => "warning: ".to_owned(),
         };
         let Location { path, line, .. } = &self.at;
+        if let Some(rule) = &self.rule {
+            let before = if self.outcome == Outcome::Failed {
+                "error: "
+            } else {
+                &before
+            };
+            self.print = format!("{path}:{line}: {before}{rule}: {}", self.text);
+            return;
+        }
         self.print = format!("{path}:{line}: {before}{} in {}", self.text, self.module);
     }
 }
@@ -150,6 +172,9 @@ pub struct Step {
 struct Module {
     name: String,
     code: Bundle,
+    /// Timing rules to check instead of its assertions.
+    rules: Vec<Claim>,
+    params: BTreeMap<String, u32>,
 }
 
 /// An assertion or cover statement, in every instance of its module.
@@ -164,6 +189,8 @@ struct Statement {
     assumption: bool,
     /// Checked at a clock edge, which sees the values from before it.
     clocked: bool,
+    /// Which of the module's timing rules it checks.
+    rule: Option<usize>,
 }
 
 /// Which signals are the clock of a design with one.
@@ -179,6 +206,7 @@ pub(super) struct Clock {
 enum Stage {
     Start,
     Read,
+    Rules(Clock),
     Model(Clock),
     Assumptions(Clock, Vec<Statement>),
     Together(Clock, Vec<Statement>),
@@ -210,25 +238,36 @@ pub struct Prover {
 }
 
 impl Prover {
-    /// Prove the assertions in `file`, or in every file.
-    pub fn new(sources: &mut Sources, file: Option<&str>, clocks: usize) -> Result<Self> {
+    /// Prove the assertions in `file`, or in every file, and the timing rules
+    /// about the cores there. `file` can be `weird.toml` for only the rules.
+    pub fn new(
+        sources: &mut Sources,
+        fabric: Option<&Fabric>,
+        file: Option<&str>,
+        clocks: usize,
+    ) -> Result<Self> {
         ensure!(clocks > 0, "prove at least one clock");
+        let manifest = sources.read(MANIFEST).unwrap_or_default();
+        let mut cores = fabric.map_or_else(Vec::new, |fabric| rules::claims(fabric, &manifest));
         let files = sources.with_assertions();
         let chosen: Vec<&String> = match file {
             None => files.iter().collect(),
             Some(name) => {
                 let path = plain(name);
-                files
-                    .iter()
-                    .filter(|file| {
-                        // `fabric/fifo.sv` or just `fifo`.
-                        let stem = file.rsplit('/').next().and_then(|n| n.split('.').next());
-                        **file == path || stem == Some(path.as_str())
-                    })
-                    .collect()
+                let named = |file: &str| {
+                    // `fabric/fifo.sv` or just `fifo`.
+                    let stem = file.rsplit('/').next().and_then(|n| n.split('.').next());
+                    file == path || stem == Some(path.as_str())
+                };
+                cores.retain(|core| path == MANIFEST || named(&plain(&core.source)));
+                files.iter().filter(|file| named(file)).collect()
             }
         };
         match (file, chosen.as_slice()) {
+            (_, []) if !cores.is_empty() => (),
+            (Some(MANIFEST), []) => {
+                bail!("{MANIFEST} has no rule under [fabric.timing] that a proof can check")
+            }
             (None, []) => {
                 bail!("this project has no assertions. Add one, such as assert (count < 10);")
             }
@@ -247,8 +286,18 @@ impl Prover {
                 modules.push(Module {
                     name,
                     code: code.clone(),
+                    rules: Vec::new(),
+                    params: BTreeMap::new(),
                 });
             }
+        }
+        for core in cores {
+            modules.push(Module {
+                code: formal(sources, &plain(&core.source))?,
+                name: core.module,
+                rules: core.claims,
+                params: core.params,
+            });
         }
         modules.reverse();
         Ok(Prover {
@@ -278,12 +327,13 @@ impl Prover {
                 break;
             };
             let stage = std::mem::replace(&mut self.stage, Stage::Start);
-            let next = advance(
-                stage,
-                output.take().unwrap_or_default(),
-                module,
-                self.clocks,
-            );
+            // A rule about many clocks needs to see all of them.
+            let rules = module
+                .rules
+                .iter()
+                .map(|rule| rule.rule.clocks as usize + 2);
+            let clocks = rules.fold(self.clocks, usize::max);
+            let next = advance(stage, output.take().unwrap_or_default(), module, clocks);
             match next {
                 Ok((stage, checks, run)) => {
                     step.checks.extend(checks);
@@ -346,12 +396,22 @@ fn advance(stage: Stage, output: Output, module: &Module, clocks: usize) -> Resu
                 write!(script, "read_verilog -formal {system}{name}; ")?;
             }
             let name = &module.name;
+            let mut params = String::new();
+            for (param, value) in &module.params {
+                write!(params, " -chparam {} {value}", param.to_uppercase())?;
+            }
+            // A rule needs none of the assertions.
+            let rules = if module.rules.is_empty() {
+                ""
+            } else {
+                "delete t:$assert t:$cover; "
+            };
             // What a part assumes about its inputs, the parts around it must do.
             write!(
                 script,
-                "hierarchy -check -top {name}; design -save start; \
+                "hierarchy -check -top {name}{params}; rename -top {name}; design -save start; \
                  delete t:$assert t:$assume t:$cover t:$print; {NETLIST}; \
-                 design -load start; chformal -assume2assert */* {name}/* %d; proc; \
+                 design -load start; chformal -assume2assert */* {name}/* %d; {rules}proc; \
                  flatten; delete t:$print; memory_map; opt_clean; write_rtlil read.il; \
                  write_json read.json"
             )?;
@@ -372,12 +432,45 @@ fn advance(stage: Stage, output: Output, module: &Module, clocks: usize) -> Resu
             } else {
                 "async2sync"
             };
+            if module.rules.is_empty() {
+                let script = format!(
+                    "read_rtlil read.il; {sync}; chformal -lower; opt_clean; \
+                     write_rtlil model.il; write_json model.json"
+                );
+                let run = run(module, "Reading", script, &["model.json"]);
+                return Ok((Some(Stage::Model(clock)), Vec::new(), run));
+            }
+            if clock.many {
+                let reason = "the core has more than one clock";
+                let checks = module
+                    .rules
+                    .iter()
+                    .map(|rule| skipped(rule, module, reason));
+                return Ok((None, checks.collect(), None));
+            }
+            // Registers get enables, which show when they keep their value.
             let script = format!(
-                "read_rtlil read.il; {sync}; chformal -lower; opt_clean; write_rtlil model.il; \
-                 write_json model.json"
+                "read_rtlil read.il; {sync}; chformal -lower; opt_expr; opt_dff -nosdff; \
+                 pmuxtree; \
+                 opt_clean; write_json model.json"
             );
             let run = run(module, "Reading", script, &["model.json"]);
-            Ok((Some(Stage::Model(clock)), Vec::new(), run))
+            Ok((Some(Stage::Rules(clock)), Vec::new(), run))
+        }
+        Stage::Rules(_) if output.timeout => bail!("error: {} is too big to prove", module.name),
+        Stage::Rules(clock) => {
+            let mut model: Value = serde_json::from_str(file("model.json")?)?;
+            let problems = rules::check(&mut model, &module.name, &module.rules)?;
+            let checks = module.rules.iter().zip(&problems);
+            let checks = checks
+                .filter(|(_, problem)| !problem.is_empty())
+                .map(|(rule, problem)| skipped(rule, module, problem))
+                .collect();
+            let script = "read_json rules.json; opt_clean; write_rtlil model.il; \
+                          write_json model.json";
+            let mut run = run(module, "Reading", script.into(), &["model.json"]).unwrap();
+            run.files.insert("rules.json".into(), model.to_string());
+            Ok((Some(Stage::Model(clock)), checks, Some(run)))
         }
         Stage::Model(_) if output.timeout => bail!("error: {} is too big to prove", module.name),
         Stage::Model(clock) => {
@@ -458,6 +551,12 @@ fn advance(stage: Stage, output: Output, module: &Module, clocks: usize) -> Resu
                     };
                     let (trace, last) = trace(file("trace.vcd")?, &module.name, &clock)?;
                     let mut check = check(statement, module, outcome, last - 1);
+                    if let Some(rule) = statement.rule {
+                        let vcd = file("trace.vcd")?;
+                        let [late, new] =
+                            ["late", "new"].map(|kind| rules::at_end(vcd, kind, rule));
+                        check.reason = module.rules[rule].too_soon(&late, &new);
+                    }
                     check.trace = Some(trace);
                     check.moments = clock.many;
                     let from = last - 1 - usize::from(statement.clocked && last > 1);
@@ -504,6 +603,24 @@ fn steps(clock: &Clock, clocks: usize) -> usize {
     if clock.many { clocks * 2 } else { clocks }
 }
 
+fn skipped(rule: &Claim, module: &Module, reason: &str) -> Check {
+    Check {
+        module: module.name.clone(),
+        at: (&rule.at).into(),
+        cover: false,
+        assumption: false,
+        outcome: Outcome::Skipped,
+        clock: 0,
+        rule: Some(rule.rule.clone()),
+        reason: reason.to_owned(),
+        moments: false,
+        trace: None,
+        time: 0,
+        text: String::new(),
+        print: String::new(),
+    }
+}
+
 fn check(statement: &Statement, module: &Module, outcome: Outcome, clock: usize) -> Check {
     Check {
         module: module.name.clone(),
@@ -516,6 +633,8 @@ fn check(statement: &Statement, module: &Module, outcome: Outcome, clock: usize)
         assumption: statement.assumption,
         outcome,
         clock,
+        rule: statement.rule.map(|rule| module.rules[rule].rule.clone()),
+        reason: String::new(),
         moments: false,
         trace: None,
         time: 0,
@@ -702,6 +821,19 @@ fn statements(model: &Value, module: &Module) -> (Vec<Statement>, bool) {
         if found.iter().any(|s| s.src == src) {
             continue;
         }
+        if let Some(rule) = module.rules.iter().position(|rule| rule.src == src) {
+            let at = Location::from(&module.rules[rule].at);
+            found.push(Statement {
+                src: src.to_owned(),
+                path: at.path,
+                line: at.line,
+                cover: false,
+                assumption: false,
+                clocked: false,
+                rule: Some(rule),
+            });
+            continue;
+        }
         let place = src.split('|').next().and_then(|src| {
             let (file, rest) = src.split_once(':')?;
             let line = rest.split('.').next()?.parse().ok()?;
@@ -715,6 +847,7 @@ fn statements(model: &Value, module: &Module) -> (Vec<Statement>, bool) {
             cover,
             assumption: name.contains("$assume$"),
             clocked: cell["attributes"].get("trg_on_gclk").is_some(),
+            rule: None,
         });
     }
     found.sort_by(|a, b| (a.cover, &a.path, a.line).cmp(&(b.cover, &b.path, b.line)));
@@ -745,7 +878,7 @@ fn trace(vcd: &str, module: &str, clock: &Clock) -> Result<(String, usize)> {
         let Some(name) = name.strip_prefix('\\') else {
             continue;
         };
-        if name.contains("weird_seq_") {
+        if name.contains("weird_seq_") || rules::own(name) {
             continue;
         }
         ids.insert(id, names.len());
@@ -877,7 +1010,7 @@ b1001 n2
 
     fn prover(file: Option<&str>) -> Result<Prover> {
         let files = BTreeMap::from([("fabric/counter.v".to_owned(), COUNTER.to_owned())]);
-        Prover::new(&mut Sources::new(files, &|_| None), file, CLOCKS)
+        Prover::new(&mut Sources::new(files, &|_| None), None, file, CLOCKS)
     }
 
     fn output(files: &[(&str, String)]) -> Output {

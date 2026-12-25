@@ -3,6 +3,7 @@ import { controller } from './packs'
 import {
   circuit,
   explainCircuit,
+  type CircuitError,
   loadCli,
   plan,
   reportCircuit,
@@ -42,7 +43,7 @@ export type Diagnostic = {
 }
 export const diagnose = (line: string): Diagnostic[] => {
   const m = line.match(
-    /^((?:src|fabric)\/[^:]+):(\d+)(?::(\d+))?: (?:fatal )?(error|warning)(?:\[\w+\])?: (.*)$/,
+    /^((?:src|fabric)\/[^:]+|weird\.toml):(\d+)(?::(\d+))?: (?:fatal )?(error|warning)(?:\[\w+\])?: (.*)$/,
   )
   return m
     ? [
@@ -166,10 +167,11 @@ export class Compiler {
       fabric = await buildCircuit({ files, pcf, request }, log)
     } catch (error) {
       if (generation !== this.generation) throw error
-      const report = (error as Error).message
-      const reason = explainCircuit(resolveBoard(ws), ws.files, report)
+      const failure = error as CircuitError
+      const reason = explainCircuit(resolveBoard(ws), ws.files, failure)
       if (reason) log(reason)
-      else for (const line of report.trim().split('\n').slice(-12)) log(line)
+      else for (const line of failure.message.trim().split('\n').slice(-12)) log(line)
+      if (failure.mapped) throw Error('The circuit is too slow for its clock.')
       throw Error(reason ? 'Check the Verilog.' : 'The circuit did not fit or route.')
     }
     await this.warn(ws, circuit!, log)
@@ -184,9 +186,15 @@ export class Compiler {
     log: (s: string) => void,
   ) {
     try {
-      const netlist = await drawBuilt(circuit, circuit.schematic, log)
-      const results = { netlist, mapped: 'null', log: '', layout: '' }
-      const { warnings } = reportCircuit(resolveBoard(ws), ws.files, results).report
+      const drawn = await drawBuilt(circuit, circuit.schematic, log)
+      const board = resolveBoard(ws)
+      const results = { ...drawn, log: '', layout: '' }
+      const { warnings, rules } = reportCircuit(board, ws.files, results).report
+      const lines = rules.some((rule) => rule.problem) && validateConfig(board, ws.files).rules
+      if (lines)
+        rules.forEach(({ problem }, i) => {
+          if (problem) log(`weird.toml:${lines[i].line}:1: warning: ${problem}.`)
+        })
       for (const { at, message } of warnings)
         log(`${at.path}:${at.line}:${at.column}: warning: ${message}.`)
     } catch {

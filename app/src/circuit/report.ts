@@ -56,9 +56,13 @@ export type Report = {
     logic: number
     routing: number
     steps: Step[]
+    /** The registers at its ends. */
+    from: string | null
     to: string | null
     to_at: Place | null
   } | null
+  /** The timing rules, and why one does nothing. */
+  rules: { from: string | null; to: string; clocks: number | null; problem: string | null }[]
   /** Signals that a register can catch while they change. */
   warnings: Warning[]
   modules: Module[]
@@ -131,7 +135,6 @@ async function withDesign<T>(
   try {
     return await work(design, (results) => reportCircuit(board, ws.files, results))
   } catch (error) {
-    const { message } = error as Error
-    throw Error(explainCircuit(board, ws.files, message) ?? message)
+    throw Error(explainCircuit(board, ws.files, error as Error) ?? (error as Error).message)
   }
 }

@@ -463,8 +463,9 @@ The time to spare is what is left of the clock when a signal's next value
 arrives. Below zero, the signal is too slow for its clock.
 
 If a clock can't go as fast as it runs, shorten the slowest path. Put a register
-in the middle of it, or do less work in one clock. `weirdo circuit --json` also
-prints every part and connection, with their places on the FPGA.
+in the middle of it, or do less work in one clock. If your circuit waits before it
+uses the result, [give the path more clocks](/hal/timing/#give-a-slow-path-more-time).
+`weirdo circuit --json` also prints every part and connection, with their places on the FPGA.
 
 A clock can't drive a pin directly. `assign out = clk;` stops the browser's
 build with an error. Toggle a register and put that on the pin.

@@ -150,7 +150,10 @@ Select **Circuit** under **Target board** in a Diretta project. It opens a tab
 that shows what the FPGA tools make of your Verilog.
 
 - **Speed** shows the fastest clock your circuit can take and its slowest path,
-  the longest chain of logic between two registers. Build first to measure it.
+  the longest chain of logic between two registers. Build first to measure it. A
+  circuit that is too slow doesn't build, but you can still see this path.
+- **Timing rules** lists the paths that [may take more
+  clocks](#give-a-path-more-clocks).
 - **Time to spare** lists the signals that have the least time left in each clock.
 - **Space** shows how many LUTs, registers and memory blocks it uses.
 - **Pins** shows which signal is on each board pin.
@@ -172,6 +175,19 @@ In the browser, the schematic follows your edits. Select **Refresh** to update
 speed and space, and the schematic in the desktop app. The numbers
 include library circuits from `weird.toml`. A starter's own circuit comes ready
 to use, so it has no speed until you change it.
+
+### Give a path more clocks
+
+Some paths don't have to be fast, because your circuit waits before it uses the
+result. Select **Give it more clocks** under the slowest path. Weirdo adds a rule to
+`weird.toml` that gives the path two clocks, then proves that your circuit really
+waits that long.
+
+Under **Timing rules** you can pick another number of clocks, or **Not timed** for a path
+whose speed doesn't matter. **✓ Proved** means that no input can make the
+circuit use the result too soon. If the check fails, select **Show the waves** to
+see where it does. A path that is not timed has no check. The [timing
+guide](/hal/timing/#give-a-slow-path-more-time) has an example.
 
 ### See its state machines
 

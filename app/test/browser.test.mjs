@@ -3082,6 +3082,92 @@ endmodule
   assert.match(run, /Covered: lines 100% \(5 of 5\), branches 100% \(6 of 6\), signal bits/)
 })
 
+test('a circuit that is too slow shows its path, and a rule for it is proved', async (t) => {
+  const p = await start(t)
+  await circuit(p, /^Rust/)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('slow.v')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('slow.v', { exact: true }).waitFor()
+  await source(
+    p,
+    `module slow (
+  input wire clk,
+  output reg out = 0
+);
+  reg [1:0] phase = 0;
+  reg [11:0] a = 0;
+  reg [11:0] total = 0;
+  always @(posedge clk) begin
+    phase <= phase + 1;
+    if (phase == 0) a <= {a[10:0], a[11] ~^ a[5] ^ a[3] ^ a[0]};
+    if (phase == 2) total <= a * a;
+    out <= total > 1000;
+  end
+endmodule
+`,
+    { paste: true },
+  )
+  const starter = JSON.parse(await readFile('rust-starters.json', 'utf8')).diretta.rust
+  const manifest = starter['weird.toml'].replace(
+    '[env.prototype]\n',
+    '[env.prototype]\nboot = "ag32-usb"\n',
+  )
+  const cores = `
+[env.prototype.fabric]
+clock_mhz = 150
+
+[env.prototype.fabric.cores.math]
+source = "fabric/slow.v"
+module = "slow"
+outputs = { out = "IO7" }
+`
+  await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
+  await source(p, manifest + cores, { paste: true })
+  await p.context().setOffline(false)
+  const facts = (name) => p.getByRole('region', { name, exact: true })
+  const text = await buildCircuit(p)
+  assert.match(
+    text,
+    /fabric\/slow\.v:6: error: the circuit reaches [\d.]+ MHz, and has to run at 150 MHz\. Its slowest path, from math\.a\[\d+\] to math\.total\[\d+\]/,
+  )
+  assert.match(text, /Build stopped · The circuit is too slow for its clock/)
+  await button(p, 'Circuit').click()
+  const speed = facts('Speed')
+  await speed.getByText(/Slowest path/).waitFor({ timeout: 60000 })
+  assert.match(await speed.locator('.bad').innerText(), /up to [\d.]+ MHz/)
+
+  // The product is only used two clocks after a changes.
+  await speed.getByRole('button', { name: 'Give it more clocks' }).click()
+  const rules = facts('Timing rules')
+  await rules.getByText('✓ Proved').waitFor({ timeout: 60000 })
+  await speed.getByText('A rule gives it 2 clocks.').waitFor()
+  await rules.scrollIntoViewIfNeeded()
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/rules.png' })
+  assert.equal(await speed.getByRole('button', { name: 'Give it more clocks' }).count(), 0)
+  assert.match(await buildCircuit(p), /✓ Verified /)
+
+  // Three would be too many.
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await rules.getByLabel('Clocks for math.a → math.total').selectOption('3')
+  await rules.getByText('total uses a before 3 clocks are over').waitFor({ timeout: 60000 })
+  await p
+    .locator('.output')
+    .getByText(/^Proof failed · /)
+    .waitFor()
+  await rules.scrollIntoViewIfNeeded()
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/rules-bad.png' })
+  await rules.getByRole('button', { name: 'Show the waves' }).click()
+  await p.locator('.tabs').getByRole('button', { name: 'math:total', exact: true }).waitFor()
+  await p.locator('.waves').waitFor()
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/rules-waves.png' })
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await rules.getByRole('button', { name: 'Remove the rule for math.a → math.total' }).click()
+  await rules.waitFor({ state: 'detached' })
+  await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
+  assert.doesNotMatch(await p.locator('.monaco-editor').innerText(), /timing/)
+})
+
 test('a state machine is drawn, and follows the waves', async (t) => {
   const p = await start(t)
   await circuit(p)

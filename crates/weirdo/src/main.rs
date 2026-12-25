@@ -489,7 +489,15 @@ fn run() -> Result<()> {
                 project.config.framework,
                 false,
             )?;
-            prove::run(&project.root, &tools, file.as_deref(), *clocks, *json)?;
+            let fabric = project.resolved.fabric.as_ref();
+            prove::run(
+                &project.root,
+                &tools,
+                fabric,
+                file.as_deref(),
+                *clocks,
+                *json,
+            )?;
         }
         Command::Compare { recording, json } => {
             let tools = toolchain::Tools::ensure(

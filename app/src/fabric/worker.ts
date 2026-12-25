@@ -37,6 +37,7 @@ const steps: [RegExp, string][] = [
     'Preparing the FPGA routing database. Later builds reuse it.',
   ],
   [/^\[build\] place&route/, 'Placing and routing the circuit'],
+  [/^\[build\] measure/, 'The circuit is too slow. Looking for its slowest path'],
   [/^\[build\] bitgen:/, 'Writing the circuit image'],
 ]
 

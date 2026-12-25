@@ -23,11 +23,11 @@ function call(input) {
 await runYosys(['-V'], {}, { stdout: null, stderr: null })
 const prims = readFileSync('../crates/weird-agrv2k/data/synth/prims.v', 'utf8')
 
-function prove(files, file) {
+function prove(files, file, board) {
   const checks = []
   const problems = []
   let folder = { 'prims.v': prims }
-  let { state, step } = call({ prove: { file }, files })
+  let { state, step } = call({ prove: { file }, files, ...board })
   for (;;) {
     checks.push(...step.checks)
     if (step.problem) problems.push(step.problem)
@@ -118,6 +118,63 @@ test('mistakes are named at their line', () => {
   assert.deepEqual(checks, [])
   assert.match(problems.join(), /^fabric\/fifo\.sv:11: error: syntax error/)
   assert.throws(() => prove({ 'fabric/a.v': 'module a; endmodule' }), /no assertions/)
+})
+
+test('a timing rule is proved, or names what comes too soon', () => {
+  const board = {
+    base: readFileSync('../web/compiler/diretta/weird.toml', 'utf8'),
+    target: 'diretta',
+  }
+  const math = `module math #(parameter WIDTH = 4) (input clk, input go, output reg out);
+  reg [1:0] phase = 0;
+  reg [WIDTH-1:0] a = 0, b = 0;
+  reg [2*WIDTH-1:0] total = 0;
+  always @(posedge clk) begin
+    phase <= phase + 1;
+    if (phase == 0) {a, b} <= {b, a} + go;
+    if (phase == 2) total <= a * b;
+    out <= ^total;
+  end
+endmodule
+`
+  const files = (timing) => ({
+    'fabric/math.v': math,
+    'boards/diretta.toml': readFileSync('../web/compiler/diretta/boards/diretta.toml', 'utf8'),
+    'weird.toml': `${board.base}
+[env.prototype.fabric]
+clock_mhz = 100
+[env.prototype.fabric.cores.math]
+source = "fabric/math.v"
+module = "math"
+params = { width = 6 }
+outputs = { out = "IO7" }
+[env.prototype.fabric.timing]
+${timing}`,
+  })
+  const check = (timing) => lines(prove(files(timing), 'weird.toml', board))
+  assert.deepEqual(check('multicycle = { "math.total" = 2 }'), [
+    'weird.toml:30: error: 2 clocks to math.total: fails at clock 1: total uses phase before 2 clocks are over',
+  ])
+  const paths = (clocks) => `paths = [
+  { from = "math.a", to = "math.total", multicycle = ${clocks} },
+  { from = "math.b", to = "math.total", multicycle = 2 },
+  { from = "math.total", to = "math.out", false_path = true },
+  { from = "math.nope", to = "math.out", multicycle = 2 },
+]
+`
+  const missing =
+    'weird.toml:34: warning: 2 clocks from math.nope to math.out: not checked: there is no register called nope'
+  assert.deepEqual(check(paths(2)).sort(), [
+    'weird.toml:31: 2 clocks from math.a to math.total: proved',
+    'weird.toml:32: 2 clocks from math.b to math.total: proved',
+    missing,
+  ])
+  const late = check(paths(3))
+  assert.ok(late.includes('weird.toml:32: 2 clocks from math.b to math.total: proved'))
+  assert.match(
+    late.join('\n'),
+    /weird\.toml:31: error: 3 clocks from math\.a to math\.total: fails at clock \d+: total uses a before 3 clocks are over/,
+  )
 })
 
 test('results show until the circuit changes', () => {

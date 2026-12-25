@@ -100,12 +100,24 @@ function configurationFiles(files: Files) {
     ),
   )
 }
+/** A path between registers that may take more clocks, or that is not timed. */
+export type TimingRule = {
+  /** Every register, unless the rule names some. */
+  from: string | null
+  to: string
+  /** None if the path is not timed. */
+  clocks: number | null
+  /** Where it is in `weird.toml`. */
+  line: number
+}
 type Report = {
   rustFlash?: boolean
   diagnostics: Diagnostic[]
   environment?: string
   wrongBoard?: boolean
   capture?: Recorder | null
+  /** What `[fabric.timing]` allows. */
+  rules?: TimingRule[]
 }
 export function validateConfig(board: Pack, files: Files): Report {
   try {
@@ -120,6 +132,15 @@ export function validateConfig(board: Pack, files: Files): Report {
       diagnostics: [{ path: 'weird.toml', line: 1, column: 1, message: (error as Error).message }],
     }
   }
+}
+
+/** `weird.toml` with a timing rule added, changed or removed. */
+export function editRule(
+  files: Files,
+  rule: Omit<TimingRule, 'line'> & { environment: string; remove?: boolean },
+): Files {
+  const path = 'weird.toml'
+  return { [path]: invoke<{ text: string }>({ rule, files: { [path]: files[path] } }).text }
 }
 
 /** Verilog with the space where it belongs. Throws if the code isn't complete. */
@@ -176,11 +197,16 @@ type ProofStep = {
 }
 /** Start a proof, or go on with what the last script left. */
 export function proofStep(
+  board: Pack,
   prove: { file?: string; clocks?: number } | { state: unknown; output: ProofOutput },
   files: Files = {},
 ) {
-  const circuit = Object.entries(files).filter(([path]) => isCircuit(path))
-  return invoke<ProofStep>({ prove, files: Object.fromEntries(circuit) })
+  return invoke<ProofStep>({
+    prove,
+    base: board.project,
+    target: board.id,
+    files: configurationFiles(files),
+  })
 }
 
 type ComparisonStep = {
@@ -243,11 +269,14 @@ export function reportCircuit(
     files: configurationFiles(files),
   })
 }
+/** A build log, with the synthesized netlist if the circuit is only too slow. */
+export type CircuitError = Error & { mapped?: string }
 /** Yosys' error in a failed circuit build, at its line in the project's own Verilog. */
-export function explainCircuit(board: Pack, files: Files, log: string) {
+export function explainCircuit(board: Pack, files: Files, { message, mapped }: CircuitError) {
   return invoke<{ text: string | null }>({
     circuit: true,
-    explain: log,
+    explain: message,
+    mapped,
     base: board.project,
     target: board.id,
     files: configurationFiles(files),

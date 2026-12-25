@@ -9,6 +9,7 @@ import { usePreference } from '../usePreference'
 import type { Module, Place, Report } from './report'
 import type { Way } from './Schematic'
 import { allMachines } from './machines'
+import { MoreClocks, Rules, type RulesProps } from './Rules'
 import { spareText, type Spare } from './spare'
 
 const Schematic = lazy(() => import('./Schematic'))
@@ -43,6 +44,7 @@ export default function Circuit({
   progress,
   capture,
   controls,
+  rules,
   moment,
   simulate,
   matches,
@@ -65,6 +67,7 @@ export default function Circuit({
   progress: string
   capture: CaptureProps
   controls: ControlsProps
+  rules: RulesProps
   moment: Moment
   /** Run the project's testbench. */
   simulate: () => void
@@ -212,9 +215,11 @@ export default function Circuit({
               <p>
                 {number(path.logic)} ns in logic and {number(path.routing)} ns in wires.
               </p>
+              <MoreClocks {...rules} path={path} />
             </>
           )}
         </section>
+        <Rules {...rules} report={report} />
         {!!chip?.signals.length && (
           <section aria-label="Time to spare">
             <h3>Time to spare</h3>

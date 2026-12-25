@@ -76,7 +76,12 @@ pub(super) fn plan(req: &Request) -> Result<Value> {
     };
     let design = fabric::design(fabric)?;
     if !req.explain.is_empty() {
-        return Ok(json!({"text": explain(&design, &req.explain)}));
+        let slow = req
+            .mapped
+            .as_deref()
+            .and_then(|mapped| serde_json::from_str(mapped).ok())
+            .and_then(|mapped| report::too_slow(&design, &mapped, &req.explain));
+        return Ok(json!({"text": slow.or_else(|| explain(&design, &req.explain))}));
     }
     if let Some(results) = &req.report {
         let mut report = report::report(

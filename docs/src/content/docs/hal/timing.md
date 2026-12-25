@@ -101,8 +101,8 @@ input_delay_ns = { IO26 = 4.0 }   # IO26 changes 4 ns after the clock edge
 output_delay_ns = { IO7 = 2.5 }   # IO7 must settle 2.5 ns before the next edge
 ```
 
-`multicycle` and `false_paths` name cores and apply to every path into their
-registers. For an exception between two cores, name the launch and capture cores:
+`multicycle` and `false_paths` apply to every path into the registers that they
+name. For the paths between two places, name both:
 
 ```toml
 [[env.prototype.fabric.timing.paths]]
@@ -111,11 +111,87 @@ to = "la"
 multicycle = 2
 ```
 
-Use exactly one of `multicycle` or `false_path = true` per pair. A source-specific
-multicycle rule requires a shared clock at one physical rate and preserves existing destination-wide
-exceptions. A false path excludes setup and hold only for the named launch and
-capture groups. Other launches into the same register remain timed. The build
-log reports how many launch/capture groups matched.
+Use exactly one of `multicycle` or `false_path = true` per pair. A pair with
+`multicycle` needs one clock for both ends, and keeps the rules for everything
+that goes to `to`. A pair with `false_path` leaves other paths into the same
+registers timed. The build log says how many registers each rule matched.
+
+A name is a core, such as `math`, or a register in one, such as `math.total`,
+`math.total[3]` or `math.inner.count`. Use the names that `weirdo circuit` prints.
+
+### Give a slow path more time
+
+This circuit has to run at 150 MHz, and its multiplier is too slow for that:
+
+```verilog
+module mixer (
+  input  wire clk,
+  output reg  out = 0
+);
+  reg [1:0]  phase = 0;
+  reg [11:0] a = 0;
+  reg [11:0] total = 0;
+
+  always @(posedge clk) begin
+    phase <= phase + 1;
+    if (phase == 0) a <= a + 37;
+    if (phase == 2) total <= a * a;
+    out <= total > 1000;
+  end
+endmodule
+```
+
+The build stops and names the path:
+
+```
+fabric/mixer.v:6: error: the circuit reaches 69.8 MHz, and has to run at 150 MHz. Its
+slowest path, from math.a[0] to math.total[10], takes 14.3 ns. Put a register in the
+middle of it, lower the clock, or give it more clocks with a timing rule
+```
+
+`total` takes the product two clocks after `a` changes, so the multiplier has two
+clocks. Tell the router with a rule:
+
+```toml
+[[env.prototype.fabric.timing.paths]]
+from = "math.a"
+to = "math.total"
+multicycle = 2
+```
+
+The circuit now builds at 150 MHz. In the IDE, select **Give it more clocks** under
+the slowest path in **Circuit** to add this rule.
+
+### Check your rules
+
+A wrong rule builds without a complaint, and then the board gives a wrong value now
+and then. Let Weirdo prove that the circuit waits as long as each rule says:
+
+```console
+$ weirdo prove weird.toml
+weird.toml:24: 2 clocks from math.a to math.total: proved
+```
+
+With `multicycle = 3` it fails, and writes the signals that lead there:
+
+```console
+$ weirdo prove weird.toml
+weird.toml:24: error: 3 clocks from math.a to math.total: fails at clock 2: total uses a before 3 clocks are over
+Wrote target/weirdo/prove/weird-24.vcd
+Error: not everything could be proved
+```
+
+`weirdo prove` without a file checks the rules too, with your
+[assertions](/hal/verilog/#prove-your-assertions).
+
+- Name both ends. `multicycle = { "math.total" = 2 }` also gives `phase` two clocks,
+  and `phase` decides in one when `total` takes a value. The check would fail.
+- The check follows signals inside one of your own cores. It leaves out rules between
+  two cores, rules for library cores, and paths that aren't timed. It doesn't know
+  when your module's inputs change, so paths from those aren't checked either.
+- `not checked` comes with the reason, such as a name that isn't a register.
+- The FPGA stores a bit that starts or resets to 1 inverted and under another name,
+  so a rule misses it. The build warns you. Start the register at 0 instead.
 
 Pin delays name board pins used by a core and count from the clock at the
 fabric's registers; the pad's own delay is added. Maximum frequency uses physical

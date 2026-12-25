@@ -750,6 +750,35 @@ fn source_specific_timing_resolves_both_cores_and_refuses_ambiguous_rules() {
     }
 }
 
+#[test]
+fn timing_names_single_registers() {
+    let cores = "[cores.dim]\ncore = \"pwm\"\npins = { out = \"IO7\" }\n";
+    let fabric = parse(&format!(
+        "{cores}[timing]\nmulticycle = {{ \"dim.inner.sum\" = 2 }}\nfalse_paths = [\"dim.mode[1]\"]\npaths = [{{ from = 'dim.a', to = 'dim.b', multicycle = 3 }}]\n"
+    ));
+    let d = design(&fabric).unwrap();
+    assert_eq!(d.multicycle["core_dim.inner.sum"], 2);
+    assert_eq!(d.false_paths, ["core_dim.mode[1]"]);
+    assert_eq!(d.paths[0].from, "core_dim.a");
+    let rule = |from: Option<&str>, to: &str, clocks| TimingRule {
+        from: from.map(str::to_owned),
+        to: to.to_owned(),
+        clocks,
+    };
+    assert_eq!(
+        timing_rules(&fabric),
+        [
+            rule(None, "dim.inner.sum", Some(2)),
+            rule(None, "dim.mode[1]", None),
+            rule(Some("dim.a"), "dim.b", Some(3)),
+        ]
+    );
+    for bad in ["dim.", "dim..a", "dim.a b", "nope.a", "dim.a*"] {
+        let text = format!("{cores}[timing]\nfalse_paths = [\"{bad}\"]\n");
+        assert!(design(&parse(&text)).is_err(), "{bad}");
+    }
+}
+
 const COUNTERS: &str = "// module edges (fake);
 module edges #(parameter W = 4) (
   input wire clk, // the clock

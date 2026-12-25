@@ -47,7 +47,14 @@ import {
   Usb,
   X,
 } from 'lucide-react'
-import { coverageReport, validateConfig, type ImageRequest, type ProofCircuit } from './cli'
+import {
+  coverageReport,
+  editRule,
+  validateConfig,
+  type ImageRequest,
+  type ProofCircuit,
+  type TimingRule,
+} from './cli'
 import { Compiler, diagnose, type Build, type Diagnostic } from './build'
 import { diagnosticReader } from './diagnostics'
 import { pendingChanges } from './changes'
@@ -164,7 +171,8 @@ type Recorded = {
   board?: { progress?: string; result?: BoardComparison; error?: string; stop?: AbortController }
 }
 
-const proofName = ({ at }: Check) => stem(at.path) + ':' + at.line
+const proofName = ({ at, rule }: Check) =>
+  rule ? rule.to.replaceAll('.', ':') : stem(at.path) + ':' + at.line
 
 export default function Studio({ initial }: { initial: Workspace }) {
   const navigate = useNavigate()
@@ -180,8 +188,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
     board.id === 'diretta' &&
     [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})].some(isUnit)
   const hasProof = useMemo(
-    () => hasCircuit && Object.entries(ws.files).some(([path, text]) => provable(path, text)),
-    [hasCircuit, ws.files],
+    () =>
+      hasCircuit &&
+      (Object.entries(ws.files).some(([path, text]) => provable(path, text)) ||
+        !!config.rules?.some(({ clocks }) => clocks && clocks > 1)),
+    [hasCircuit, ws.files, config.rules],
   )
   const canInspect = board.id === 'diretta'
   const [starter, setStarter] = useState<Starter>()
@@ -520,7 +531,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const all = instances(waves, sources)
     const moment = { time: 0, before: 0, radix: {} }
     const [named] = lineValues(path, sources[path] ?? '', [line, line], waves, all, moment)
-    const signal = named?.signals[0]?.path
+    const register = check.rule?.to.split('.').slice(1).join('.')
+    const signal = register ? check.module + '.' + register : named?.signals[0]?.path
     const report = proof.circuits.get(check.module)
     const shown = { proof: check, report, waves, files, signal }
     present({ ...shown, trigger: check.time, exact: true }, sources)
@@ -821,6 +833,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
       return artifact
     } catch (e) {
       report('Build stopped · ' + (e as Error).message)
+      // It has the slowest path of a circuit that is too slow.
+      if (openCircuit.current) void readCircuit()
       if (!prepareOnly && files === current.current.files) setCompilerErrors(reader.found)
     } finally {
       io?.signal.removeEventListener('abort', cancel)
@@ -990,7 +1004,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     setCompilerErrors([])
     setProving('')
-    print('Proving ' + (file ?? 'the assertions of every file'))
+    const what = file === 'weird.toml' ? 'the timing rules' : file
+    print('Proving ' + (what ?? 'the assertions of every file'))
     try {
       if (desktop) await ready()
       const { files } = current.current
@@ -1013,6 +1028,29 @@ export default function Studio({ initial }: { initial: Workspace }) {
       return { failed, trace: proof.checks.find((c) => c.trace && bad(c)) }
     } finally {
       setProving(undefined)
+    }
+  }
+  /** Change a timing rule, then see whether the circuit keeps to it. */
+  async function changeRule(rule: Omit<TimingRule, 'line'>, remove = false) {
+    try {
+      update(editRule(ws.files, { ...rule, environment: config.environment!, remove }))
+      if (!remove && rule.clocks && rule.clocks > 1 && !running && !busy) await checkRules()
+    } catch (e) {
+      notifyError(e)
+    }
+  }
+  async function checkRules() {
+    setRunning(true)
+    setLines([])
+    following.current?.abort(canceled())
+    const stop = (simulating.current = new AbortController())
+    try {
+      await runProof('weird.toml', undefined, log, stop.signal)
+    } catch (e) {
+      log('Check stopped · ' + (e as Error).message)
+    } finally {
+      simulating.current = undefined
+      setRunning(false)
     }
   }
   async function startProof() {
@@ -2323,6 +2361,14 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 problem: aboutControls ? captureProblem : undefined,
                 talk: async (use) => device.current?.talk('recorder', use),
               }}
+              rules={{
+                rules: config.rules ?? [],
+                setRule: (rule, remove) => void changeRule(rule, remove),
+                check: running || busy || settingUp ? undefined : () => void checkRules(),
+                proof,
+                open: (check) => void openProof(check),
+                go: (line) => jumpTo({ path: 'weird.toml', line, column: 1, length: 0 }),
+              }}
               refresh={() => void readCircuit()}
               go={jumpTo}
             />
@@ -2364,7 +2410,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
               }
               save={() =>
                 download(
-                  (wavesName ? stem(wavesName).replace(':', '-') : 'capture') + '.vcd',
+                  (wavesName ? stem(wavesName).replaceAll(':', '-') : 'capture') + '.vcd',
                   simulation.waves.bytes,
                 )
               }

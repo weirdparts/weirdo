@@ -1,6 +1,7 @@
 //! Resolve drafts using desktop semantics, then check what the installed
 //! browser pack can actually build. Never choose hardware from an edit.
 use super::Request;
+use crate::fabric::rules::{Listed, listed};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -49,6 +50,8 @@ struct Report {
     rust_flash: bool,
     /// The signals of `[fabric.capture]`.
     capture: Option<Recorder>,
+    /// The rules of `[fabric.timing]`.
+    rules: Vec<Listed>,
 }
 
 fn diagnostic(path: &str, text: &str, offset: usize, message: String) -> Diagnostic {
@@ -211,9 +214,11 @@ fn check(req: &Request) -> Result<Report> {
     let mut actual = resolve_files(&env, text, &req.files);
     let mut diagnostics = vec![];
     let mut capture = None;
+    let mut rules = vec![];
     if let Ok(resolved) = &mut actual
         && let Some(fabric) = &resolved.fabric
     {
+        rules = listed(fabric, manifest);
         match design(fabric).and_then(|_| recorder(fabric)) {
             Ok(found) => capture = found,
             Err(error) => {
@@ -380,6 +385,7 @@ fn check(req: &Request) -> Result<Report> {
         environment: name,
         rust_flash,
         capture,
+        rules,
         wrong_board: board.id != expected.board.id || board.chip != expected.board.chip,
     })
 }

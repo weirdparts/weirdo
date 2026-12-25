@@ -1,6 +1,7 @@
 import { Channel } from '@tauri-apps/api/core'
 import type { Place } from '../circuit/report'
 import { loadCli, proofStep, type ProofCircuit, type ProofOutput, type ProofRun } from '../cli'
+import { resolveBoard } from '../boards'
 import { command, desktop } from '../desktop/bridge'
 import type { Tree } from '../fabric/yosys'
 import type { Workspace } from '../workspace'
@@ -10,11 +11,13 @@ import ProveWorker from './worker?worker'
 export type Check = {
   module: string
   at: Place
-  outcome: 'proved' | 'holds' | 'failed' | 'reached' | 'missed' | 'timeout'
+  outcome: 'proved' | 'holds' | 'failed' | 'reached' | 'missed' | 'timeout' | 'skipped'
   /** The signals that lead there, as a VCD file. */
   trace?: string
   /** Where to look in the trace, in ns. */
   time: number
+  /** The timing rule that it checks. */
+  rule?: { from: string | null; to: string; clocks: number }
   /** The result in words, and the line to print about it. */
   text: string
   print: string
@@ -91,7 +94,8 @@ export async function prove(
   if (desktop) return proveNative(ws, file, listener, signal)
   const { progress, print, circuit, check } = listener
   await loadCli()
-  let { state, step } = proofStep({ file, clocks }, ws.files)
+  const board = resolveBoard(ws)
+  let { state, step } = proofStep(board, { file, clocks }, ws.files)
   const yosys = new Yosys(signal)
   progress('Loading Yosys. The first use downloads about 18 MB.')
   try {
@@ -101,7 +105,7 @@ export async function prove(
       if (step.problem) print(step.problem)
       if (!step.run) return
       const output = await yosys.run(step.run)
-      ;({ state, step } = proofStep({ state, output }))
+      ;({ state, step } = proofStep(board, { state, output }))
       if (step.run) progress(step.run.title)
     }
   } finally {

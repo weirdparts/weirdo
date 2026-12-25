@@ -55,6 +55,7 @@ pub use sources::{Sources, is_bench, is_verilog, plain, project_files};
 
 mod timing;
 use timing::{PWM_MULTICYCLE, timing};
+pub use timing::{TimingRule, timing_rules};
 
 mod verilog;
 pub use verilog::{Bundle, Design, Part, design, formal};

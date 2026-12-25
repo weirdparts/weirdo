@@ -38,12 +38,49 @@ pub(super) struct Exceptions {
     pub(super) output_delay_ns: BTreeMap<String, f64>,
 }
 
+/// A rule of `[fabric.timing]` about the clocks that data may take, in the
+/// names that the project uses.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TimingRule {
+    /// Every register, unless the rule names some.
+    pub from: Option<String>,
+    pub to: String,
+    /// `None` if the path is not timed.
+    pub clocks: Option<u32>,
+}
+
+pub fn timing_rules(fabric: &Fabric) -> Vec<TimingRule> {
+    let t = &fabric.timing;
+    let to = |to: &String, clocks| TimingRule {
+        from: None,
+        to: to.clone(),
+        clocks,
+    };
+    let multicycle = t.multicycle.iter().map(|(name, &n)| to(name, Some(n)));
+    let paths = t.paths.iter().map(|path| TimingRule {
+        from: Some(path.from.clone()),
+        to: path.to.clone(),
+        clocks: path.multicycle,
+    });
+    multicycle
+        .chain(t.false_paths.iter().map(|name| to(name, None)))
+        .chain(paths)
+        .collect()
+}
+
 pub(super) fn timing(fabric: &Fabric, pcf: &str) -> Result<Exceptions> {
     let t = &fabric.timing;
     let instance = |name: &String| -> Result<String> {
+        let core = name.split('.').next().unwrap_or(name);
         ensure!(
-            fabric.cores.contains_key(name),
-            "[fabric.timing] names core {name}, which is not under [fabric.cores]"
+            fabric.cores.contains_key(core),
+            "[fabric.timing] names core {core}, which is not under [fabric.cores]"
+        );
+        let word = |c: char| c.is_ascii_alphanumeric() || "_$[]".contains(c);
+        ensure!(
+            name.split('.')
+                .all(|part| !part.is_empty() && part.chars().all(word)),
+            "[fabric.timing] {name} is not a core or a register in one, such as {core}.count"
         );
         Ok(format!("core_{name}"))
     };

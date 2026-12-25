@@ -263,6 +263,7 @@ test('browser validates resolved board and active environment rather than TOML s
     const check = () => browser([], { validate: true })
     assert.deepEqual(check(), {
       environment: 'lab',
+      rules: [],
       rustFlash: false,
       wrongBoard: false,
       capture: null,

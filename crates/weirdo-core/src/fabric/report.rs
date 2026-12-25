@@ -1,4 +1,5 @@
 //! What a circuit uses and how fast it is, in terms of the project's files.
+use super::rules::{self, Rule};
 use super::{chip::Chip, crossing::Warning, *};
 use serde::Serialize;
 use std::{collections::BTreeMap, fmt::Write};
@@ -62,6 +63,11 @@ pub struct Report {
     /// Empty until the circuit is built.
     pub clocks: Vec<Clock>,
     pub path: Option<Path>,
+    /// Why the circuit did not build, if that is because of its speed.
+    #[serde(skip)]
+    pub too_slow: Option<String>,
+    /// What `[fabric.timing]` allows.
+    pub rules: Vec<Rule>,
     /// Signals that a register can catch while they change.
     pub warnings: Vec<Warning>,
     pub modules: Vec<Module>,
@@ -104,9 +110,13 @@ pub struct Path {
     pub logic: f64,
     pub routing: f64,
     pub steps: Vec<Step>,
+    /// The register at the start.
+    pub from: Option<String>,
     /// The register at the end.
     pub to: Option<String>,
     pub to_at: Option<Location>,
+    #[serde(skip)]
+    source: String,
     #[serde(skip)]
     sink: String,
     #[serde(skip)]
@@ -393,9 +403,11 @@ fn timing(design: &Design, mapped: &Value, log: &str) -> (Vec<Clock>, Option<Pat
     let mut paths: Vec<Path> = Vec::new();
     let mut path: Option<Path> = None;
     for line in log.lines() {
-        let Some(line) = line.strip_prefix("[timing] Info: ") else {
-            continue;
-        };
+        // A clock that is too slow comes as a warning.
+        let line = ["[timing] Info: ", "[timing] Warning: "]
+            .iter()
+            .find_map(|start| line.strip_prefix(start));
+        let Some(line) = line else { continue };
         if let Some(rest) = line.strip_prefix("Max frequency for clock '")
             && let Some((name, rest)) = rest.split_once("': ")
         {
@@ -433,6 +445,9 @@ fn timing(design: &Design, mapped: &Value, log: &str) -> (Vec<Clock>, Option<Pat
             ] => {
                 current.ns = total.parse().unwrap_or(current.ns);
                 let own = own.parse().unwrap_or(0.0);
+                if kind == "clk-to-q" {
+                    current.source = name.to_owned();
+                }
                 let signal = (what == "Net").then(|| signal(name)).flatten();
                 current.steps.push(Step {
                     signal,
@@ -475,6 +490,7 @@ fn timing(design: &Design, mapped: &Value, log: &str) -> (Vec<Clock>, Option<Pat
             }
         }
         let end = register(design, mapped, &path.sink);
+        path.from = register(design, mapped, &path.source).map(|(name, _)| name);
         let mut path = merge(path);
         if let Some((name, at)) = end {
             path.to = Some(name);
@@ -483,6 +499,33 @@ fn timing(design: &Design, mapped: &Value, log: &str) -> (Vec<Clock>, Option<Pat
         path
     });
     (clocks, path)
+}
+
+/// Why a circuit misses its timing, from the log of a [`super::measurement`].
+pub fn too_slow(design: &Design, mapped: &Value, log: &str) -> Option<String> {
+    let (clocks, path) = timing(design, mapped, log);
+    let clock = clocks
+        .iter()
+        .filter(|clock| clock.mhz < clock.target)
+        .min_by(|a, b| (a.mhz / a.target).total_cmp(&(b.mhz / b.target)))?;
+    let path = path?;
+    let first = path.steps.first()?;
+    let place = match first.at.as_ref().or(path.to_at.as_ref()) {
+        Some(at) => format!("{}:{}: ", at.path, at.line),
+        None => String::new(),
+    };
+    let ends = match (&path.from, &path.to) {
+        (Some(from), Some(to)) => format!(", from {from} to {to},"),
+        (Some(from), None) => format!(", from {from},"),
+        (None, Some(to)) => format!(", to {to},"),
+        _ => String::new(),
+    };
+    Some(format!(
+        "{place}error: the circuit reaches {:.1} MHz, and has to run at {} MHz. Its slowest \
+         path{ends} takes {:.1} ns. Put a register in the middle of it, lower the clock, or \
+         give it more clocks with a timing rule",
+        clock.mhz, clock.target, path.ns
+    ))
 }
 
 /// Where the project declares a signal of the path.
@@ -494,7 +537,8 @@ fn declared(design: &Design, mapped: &Value, signal: &str) -> Option<Location> {
         .find_map(|name| source(design, &nets[format!("core_{name}")]["attributes"]))
 }
 
-/// The signal that a placed cell stores, or whose register it feeds.
+/// The signal that a placed cell stores, or whose register it feeds, by the
+/// name that the engine uses.
 fn register(design: &Design, mapped: &Value, sink: &str) -> Option<(String, Option<Location>)> {
     let top = &mapped["modules"]["top"];
     let name = sink.rsplit_once('.')?.0;
@@ -517,7 +561,7 @@ fn register(design: &Design, mapped: &Value, sink: &str) -> Option<(String, Opti
     };
     entries(&top["netnames"])
         .filter(|(_, net)| net["hide_name"] != 1)
-        .find_map(|(name, net)| {
+        .filter_map(|(name, net)| {
             let bits = net["bits"].as_array()?;
             let index = bits.iter().position(|other| other == bit)?;
             let name = signal(name)?;
@@ -528,6 +572,7 @@ fn register(design: &Design, mapped: &Value, sink: &str) -> Option<(String, Opti
             };
             Some((name, source(design, &net["attributes"])))
         })
+        .min_by_key(|(name, _)| name.matches('.').count())
 }
 
 /// Join the steps that one line makes. Logic has no place of its own: it
@@ -587,6 +632,8 @@ pub fn report(
         space: space(fabric, mapped),
         clocks,
         path,
+        too_slow: too_slow(design, mapped, log),
+        rules: rules::rules(fabric, mapped),
         warnings: crossing::warnings(fabric, design, netlist),
         modules,
         packaged: false,
@@ -594,6 +641,12 @@ pub fn report(
 }
 
 impl Report {
+    /// Timing rules that don't do what they say.
+    pub fn rule_problems(&self) -> impl Iterator<Item = String> {
+        let problems = self.rules.iter().filter_map(|rule| rule.problem.as_ref());
+        problems.map(|problem| format!("weird.toml: warning: {problem}"))
+    }
+
     /// The report for a terminal, without the netlist.
     pub fn text(&self) -> String {
         let mut out = String::new();
@@ -658,6 +711,23 @@ impl Report {
             }
             if let Some(to) = &path.to {
                 row(&mut out, ["to register", "", to], &place(&path.to_at));
+            }
+        }
+        if !self.rules.is_empty() {
+            out.push_str("\nTiming rules\n");
+            for rule in &self.rules {
+                let clocks = rule.clocks.map_or("not timed".to_owned(), |n| match n {
+                    1 => "1 clock".to_owned(),
+                    n => format!("{n} clocks"),
+                });
+                let path = match &rule.from {
+                    Some(from) => format!("{from} to {}", rule.to),
+                    None => format!("to {}", rule.to),
+                };
+                let _ = match &rule.problem {
+                    Some(problem) => writeln!(out, "  {clocks:<14} {path}: {problem}"),
+                    None => writeln!(out, "  {clocks:<14} {path}"),
+                };
             }
         }
         if !self.warnings.is_empty() {
@@ -786,6 +856,19 @@ Slowest path: 1.6 ns (1.3 ns logic, 0.3 ns routing)
             super::report(&fabric, &design, &mapped, &netlist, "", &Value::Null)
                 .text()
                 .contains("Run `weirdo build` to measure it.")
+        );
+        assert_eq!(report.too_slow, None);
+        let (now, slow) = (
+            "Info: Max frequency for clock 'core_part.clk': 178.19 MHz (PASS",
+            "Warning: Max frequency for clock 'core_part.clk': 15.00 MHz (FAIL",
+        );
+        let slow = super::too_slow(&design, &mapped, &log.replace(now, slow)).unwrap();
+        assert!(
+            slow.starts_with(
+                "fabric/part.v:2: error: the circuit reaches 15.0 MHz, and has to run at 20 MHz. \
+                 Its slowest path, from part.count[1] to part.count[1], takes 1.6 ns."
+            ),
+            "{slow}"
         );
 
         let layout = json!({

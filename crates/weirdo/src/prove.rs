@@ -7,7 +7,7 @@ use std::{
     process::Stdio,
     time::{Duration, Instant},
 };
-use weird_board_config::fabric::Sources;
+use weird_board_config::fabric::{Fabric, Sources};
 use weirdo_core::fabric::prove::{Output, Prover, Run};
 
 /// Where the signals of a failure go in the project.
@@ -63,13 +63,14 @@ pub fn execute(tools: &Tools, work: &Path, run: &Run) -> Result<Output> {
 pub fn run(
     root: &Path,
     tools: &Tools,
+    fabric: Option<&Fabric>,
     file: Option<&str>,
     clocks: usize,
     json: bool,
 ) -> Result<()> {
     let read = |path: &str| fs::read_to_string(root.join(path)).ok();
     let mut sources = Sources::new(sim::verilog(&sim::project_files(root)), &read);
-    let mut prover = Prover::new(&mut sources, file, clocks)?;
+    let mut prover = Prover::new(&mut sources, fabric, file, clocks)?;
     let output = root.join("target/weirdo");
     fs::create_dir_all(&output)?;
     let work = tempfile::tempdir_in(&output)?;

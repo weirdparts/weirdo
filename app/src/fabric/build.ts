@@ -1,5 +1,6 @@
 import { devDependencies } from '../../package.json'
 import FabricWorker from './worker?worker'
+import type { CircuitError } from '../cli'
 import type { Design, Placed } from './engine'
 import type { Inspection } from './worker'
 
@@ -94,17 +95,21 @@ function ask<T>(request: object, log: (line: string) => void): Promise<T> {
   return answer
 }
 
+const tooSlow = ({ log, mapped }: Placed): CircuitError => Object.assign(Error(log), { mapped })
+
 /** Build a circuit's fabric image in this browser, or reuse the one from the same design. */
 export async function buildCircuit(design: Design, log: (line: string) => void) {
   const tools = await manifest()
   const results = await stored(tools, design)
   const saved = await results.load()
+  if (saved && !saved.image.length) throw tooSlow(saved)
   if (saved) {
     log('Reused the circuit image. Its Verilog and settings are unchanged.')
     return saved.image
   }
   const placed = await ask<Placed>({ design, manifest: tools }, log)
   await results.save(placed)
+  if (!placed.image.length) throw tooSlow(placed)
   return placed.image
 }
 
@@ -136,9 +141,10 @@ export async function drawDesign({ files }: Design, script: string, log: (line: 
 /** The same for a design that is built, which keeps it for the next build. */
 export async function drawBuilt(design: Design, script: string, log: (line: string) => void) {
   const results = await stored(await manifest(), design)
+  const mapped = (await results.load())?.mapped ?? 'null'
   const saved = await results.written()
-  if (saved) return saved
+  if (saved) return { netlist: saved, mapped }
   const netlist = await drawDesign(design, script, log)
   await results.write(netlist)
-  return netlist
+  return { netlist, mapped }
 }
