@@ -1,16 +1,19 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
 import type { Location } from '../QuickOpen'
 import Capture, { type CaptureProps } from '../capture/Capture'
 import Controls, { type ControlsProps } from '../capture/Controls'
 import type { Moment } from '../moment/store'
+import type { Files } from '../workspace'
 import { usePreference } from '../usePreference'
 import type { Module, Place, Report } from './report'
 import type { Way } from './Schematic'
+import { allMachines } from './machines'
 import { spareText, type Spare } from './spare'
 
 const Schematic = lazy(() => import('./Schematic'))
 const ChipView = lazy(() => import('./ChipView'))
+const States = lazy(() => import('./States'))
 
 const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: 1 })
 
@@ -31,6 +34,7 @@ function first(modules: Module[], file?: string): Way {
 /** What the circuit uses, how fast it is, and how its parts connect. */
 export default function Circuit({
   report,
+  files,
   file,
   stale,
   loading,
@@ -42,11 +46,14 @@ export default function Circuit({
   moment,
   simulate,
   matches,
+  exact,
   spare,
   refresh,
   go,
 }: {
   report?: Report
+  /** The project that the report is about. */
+  files: Files
   file?: string
   /** What is out of date. */
   stale: string
@@ -63,12 +70,22 @@ export default function Circuit({
   simulate: () => void
   /** The waves are from the circuit in the report. */
   matches: boolean
+  /** The waves have every clock. */
+  exact: boolean
   spare: Spare
   refresh: () => void
   go: (location: Location) => void
 }) {
   const [shown, setShown] = useState<Way>()
-  const [drawing, setDrawing] = usePreference<'schematic' | 'chip'>('circuit', 'schematic')
+  const [drawing, setDrawing] = usePreference<'schematic' | 'states' | 'chip'>(
+    'circuit',
+    'schematic',
+  )
+  const [chosen, setChosen] = useState<string>()
+  const machines = useMemo(
+    () => (report ? allMachines(report, files) : []),
+    [report?.modules, files],
+  )
   const jump = (at: Place) => go({ ...at, length: 0 })
   const link = (at: Place | null, content: ReactNode) =>
     at ? (
@@ -94,13 +111,17 @@ export default function Circuit({
   const view = shown?.every(({ id }) => modules.some((m) => m.id === id))
     ? shown
     : first(modules, file)
+  // A circuit without state machines has nothing to show there.
+  const shows = drawing === 'states' && !machines.length ? 'schematic' : drawing
   const tabs = (
     <div className="chip-modes" role="tablist" aria-label="Drawing">
-      {(['schematic', 'chip'] as const).map((id) => (
-        <button key={id} role="tab" aria-selected={drawing === id} onClick={() => setDrawing(id)}>
-          {id === 'chip' ? 'Chip' : 'Schematic'}
-        </button>
-      ))}
+      {(['schematic', 'states', 'chip'] as const)
+        .filter((id) => id !== 'states' || machines.length)
+        .map((id) => (
+          <button key={id} role="tab" aria-selected={shows === id} onClick={() => setDrawing(id)}>
+            {{ schematic: 'Schematic', states: 'States', chip: 'Chip' }[id]}
+          </button>
+        ))}
     </div>
   )
   return (
@@ -249,7 +270,19 @@ export default function Circuit({
         </section>
       </div>
       <Suspense fallback={<p className="schematic-wait">Drawing…</p>}>
-        {drawing === 'schematic' && view.length > 0 ? (
+        {shows === 'states' ? (
+          <States
+            machines={machines}
+            chosen={chosen}
+            choose={setChosen}
+            go={go}
+            moment={moment}
+            simulate={simulate}
+            matches={matches}
+            exact={exact}
+            tabs={tabs}
+          />
+        ) : shows === 'schematic' && view.length > 0 ? (
           <Schematic
             report={report}
             path={view}

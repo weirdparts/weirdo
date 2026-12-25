@@ -180,6 +180,9 @@ pub struct Cell {
     pub ports: Vec<Port>,
     /// How it reads its inputs, such as whether `A_SIGNED`.
     pub parameters: BTreeMap<String, bool>,
+    /// What an asynchronous reset sets a register to, highest bit first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reset: Option<String>,
 }
 
 /// A signal with a name in the Verilog.
@@ -190,6 +193,9 @@ pub struct Net {
     /// Its bits in Verilog, such as `[7:0]`. Empty when it has one.
     pub range: String,
     pub at: Option<Location>,
+    /// What it starts with, highest bit first.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub init: Option<String>,
 }
 
 /// `file:line.column-line.column` as a place in the project.
@@ -245,6 +251,7 @@ fn range(net: &Value) -> String {
 }
 
 pub(super) fn modules(design: &Bundle, netlist: &Value) -> Vec<Module> {
+    let text = |value: &Value| value.as_str().map(str::to_owned);
     entries(&netlist["modules"])
         .filter(|(_, module)| module["attributes"]["blackbox"].is_null())
         .map(|(id, module)| Module {
@@ -282,6 +289,7 @@ pub(super) fn modules(design: &Bundle, netlist: &Value) -> Vec<Module> {
                             (name.clone(), on)
                         })
                         .collect(),
+                    reset: text(&cell["parameters"]["ARST_VALUE"]),
                 })
                 .collect(),
             nets: entries(&module["netnames"])
@@ -291,6 +299,7 @@ pub(super) fn modules(design: &Bundle, netlist: &Value) -> Vec<Module> {
                     bits: net["bits"].clone(),
                     range: range(net),
                     at: source(design, &net["attributes"]),
+                    init: text(&net["attributes"]["init"]),
                 })
                 .collect(),
         })

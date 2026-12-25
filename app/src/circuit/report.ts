@@ -17,9 +17,18 @@ export type Cell = {
   ports: Port[]
   /** How a gate or register reads its inputs, such as whether `A_SIGNED`. */
   parameters?: Record<string, boolean>
+  /** What an asynchronous reset sets a register to, highest bit first. */
+  reset?: string
 }
 /** `range` is empty for one bit, else such as `[7:0]`. */
-export type Net = { name: string; bits: Bit[]; range: string; at: Place | null }
+export type Net = {
+  name: string
+  bits: Bit[]
+  range: string
+  at: Place | null
+  /** What it starts with, highest bit first. */
+  init?: string
+}
 export type Module = {
   id: string
   name: string

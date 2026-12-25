@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { Radix, Signal, Waves } from '../simulation/vcd'
+import { format, type Radix, type Signal, type Waves } from '../simulation/vcd.ts'
 import { tickAt, type Instance } from './scopes.ts'
 
 /** One run of the circuit, simulated or captured on the board. */
@@ -17,6 +17,22 @@ export type State = {
   /** Ticks to play in a second. */
   rate: number
   radix: Record<string, Radix>
+  /** What the code calls the values of a signal, by its path. */
+  names?: Names
+}
+export type Names = Map<string, Map<string, string>>
+
+/** How to write a signal's values, by name if they have one. */
+export const radixOf = ({ radix, names }: Pick<State, 'radix' | 'names'>, path: string): Radix =>
+  radix[path] ?? (names?.has(path) ? 'Name' : 'Hex')
+
+export function valueOf(
+  state: Pick<State, 'radix' | 'names'>,
+  { path, kind }: Pick<Signal, 'path' | 'kind'>,
+  value: string,
+) {
+  const radix = radixOf(state, path)
+  return (radix === 'Name' && state.names?.get(path)?.get(value)) || format(value, kind, radix)
 }
 
 /**

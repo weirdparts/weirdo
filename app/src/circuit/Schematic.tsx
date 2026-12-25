@@ -2,7 +2,7 @@ import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from 'reac
 import { ChevronRight, Maximize2, Play, ZoomIn, ZoomOut } from 'lucide-react'
 import type { Location } from '../QuickOpen'
 import { explain, netlist } from '../moment/explain'
-import { signalAt, useMoment, type Moment } from '../moment/store'
+import { signalAt, useMoment, valueOf, type Moment } from '../moment/store'
 import { circuitLookup, lookup, viewed } from '../moment/scopes'
 import { format } from '../simulation/vcd'
 import { portBits, selected as taken, type State } from './evaluate'
@@ -210,7 +210,7 @@ export default function Schematic({
     else if (target.at) jump(target.at)
   }
   // What everything has at the moment that the waves and the code show too.
-  const { run: last, time, signal, playing, rate, radix } = useMoment(moment)
+  const { run: last, time, signal, playing, rate, radix, names } = useMoment(moment)
   const run = matches ? last : undefined
   const circuit = useMemo(() => netlist(report, module), [report, module])
   const instance = useMemo(
@@ -249,8 +249,9 @@ export default function Schematic({
   const show = (bits: Bit[]) => {
     const value = [...now!.read(bits)].reverse().join('')
     const signal = signalAt(run, pathOf(bits))
-    const own = signal?.width === bits.length && radix[signal.path]
-    return format(value, 'wire', own || 'Hex')
+    return signal?.width === bits.length
+      ? valueOf({ radix, names }, signal, value)
+      : format(value, 'wire', 'Hex')
   }
   // Why the selected signal has its value, and what everything was at that time.
   const reason = useMemo(() => {

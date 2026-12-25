@@ -192,12 +192,14 @@ export class Netlist {
 }
 
 export class State {
-  private values = new Map<Bit, string>()
+  private values: Map<Bit, string>
   private signals = new Map<string, string | undefined>()
   private netlist: Netlist
   private lookup: Lookup
-  constructor(netlist: Netlist, lookup: Lookup) {
+  /** `given` has bits that are known already. */
+  constructor(netlist: Netlist, lookup: Lookup, given?: Map<Bit, string>) {
     this.netlist = netlist
+    this.values = new Map(given)
     this.lookup = lookup
   }
   /** A recorded signal, lowest bit first. */

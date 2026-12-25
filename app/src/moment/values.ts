@@ -1,6 +1,7 @@
-import { bits, changeAt, format, type Radix, type Waves } from '../simulation/vcd.ts'
+import { bits, changeAt, type Waves } from '../simulation/vcd.ts'
 import { parseFile } from '../verilog/parse.ts'
 import { instanceOf, type Instance } from './scopes.ts'
+import { valueOf, type State } from './store.ts'
 
 export type LineValues = {
   line: number
@@ -14,7 +15,7 @@ export function lineValues(
   [first, last]: [number, number],
   waves: Waves,
   all: Map<string, Instance>,
-  moment: { time: number; before: number; signal?: string; radix: Record<string, Radix> },
+  moment: Pick<State, 'time' | 'signal' | 'radix' | 'names'> & { before: number },
 ): LineValues[] {
   const lines = new Map<number, LineValues>()
   const { tokens, modules } = parseFile(path, text)
@@ -37,7 +38,7 @@ export function lineValues(
       row.signals.push({
         name: token.text,
         path: signal.path,
-        value: format(bits(waves, signal, change), signal.kind, moment.radix[signal.path] ?? 'Hex'),
+        value: valueOf(moment, signal, bits(waves, signal, change)),
         changed: change > 0 && signal.times[change] > moment.before,
       })
     }

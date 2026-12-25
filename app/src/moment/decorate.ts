@@ -15,13 +15,13 @@ export function decorate(editor: monaco.editor.IStandaloneCodeEditor, moment: Mo
   let frame = 0
   function draw() {
     frame = 0
-    const { run, time, signal, radix } = moment.state
+    const { run, time, signal, radix, names } = moment.state
     const model = editor.getModel()
     const path = file()
     const [view] = editor.getVisibleRanges()
     if (!run || !model || !view || !isVerilog(path)) return shown.clear()
     const last = editor.getVisibleRanges().at(-1)!.endLineNumber
-    const state = { time, before: moment.before(), signal, radix }
+    const state = { time, before: moment.before(), signal, radix, names }
     const lines = lineValues(
       path,
       model.getValue(),

@@ -173,6 +173,28 @@ speed and space, and the schematic in the desktop app. The numbers
 include library circuits from `weird.toml`. A starter's own circuit comes ready
 to use, so it has no speed until you change it.
 
+### See its state machines
+
+**States** appears next to **Schematic** when your circuit has a state machine. That
+is a register that your code moves between a few fixed values, such as with a
+`case` statement. Weirdo draws each value as a state with its name from your
+`localparam`, `parameter`, `enum` or `` `define ``, and each move with its condition.
+
+- The state with a second outline is the one it starts in. A dot starts the moves
+  that every state has, such as a reset.
+- After a simulation or a capture, the current state is green. Play or step to
+  watch it move. Dashed states and moves didn't happen in that run.
+- Select a state or a move to go to the next time it happens. The bar below shows how
+  often it did, and its line.
+- If a capture has every clock and the register changed in a way that your code can't,
+  the bar says so. A common cause is an input that crosses clocks.
+- A dashed state without a line to it is one that your code never gets to.
+
+The waves, the code and the schematic then show the names too, such as `OPENING`
+in place of `1`. To see the number, change the number format above the waves.
+
+A counter isn't a state machine, and one with over 64 states isn't drawn.
+
 ### See where it sits on the FPGA
 
 After a build, select **Chip** above the schematic. It draws the whole FPGA with

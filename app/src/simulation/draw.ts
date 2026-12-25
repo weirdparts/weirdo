@@ -1,5 +1,5 @@
 import { itemAt, itemText, type Item } from './decode'
-import { bits, changeAt, format, type Radix, type Signal, type Waves } from './vcd'
+import { bits, changeAt, type Radix, type Signal, type Waves } from './vcd'
 
 export type Colors = Record<
   'ink' | 'line' | 'muted' | 'green' | 'danger' | 'warn' | 'selection' | 'surface',
@@ -38,7 +38,6 @@ type Area = {
   width: number
   top: number
   bottom: number
-  radix: Radix
   color: Colors
 }
 
@@ -46,7 +45,7 @@ type Area = {
 export function drawItems(
   draw: CanvasRenderingContext2D,
   items: Item[],
-  { from, scale, width, top, bottom, radix, color }: Area,
+  { from, scale, width, top, bottom, radix, color }: Area & { radix: Radix },
 ) {
   const middle = (top + bottom) / 2
   draw.lineWidth = 1.25
@@ -94,7 +93,7 @@ export function drawSignal(
   draw: CanvasRenderingContext2D,
   waves: Waves,
   signal: Signal,
-  { from, scale, width, top, bottom, radix, color }: Area,
+  { from, scale, width, top, bottom, text, color }: Area & { text: (value: string) => string },
 ) {
   const x = (time: number) => (time - from) * scale
   const middle = (top + bottom) / 2
@@ -155,7 +154,7 @@ export function drawSignal(
       }
       const room = Math.min(right, width) - left - 10
       if (room > 7) {
-        const label = format(value, signal.kind, radix)
+        const label = text(value)
         const fits = Math.floor(room / 6.7)
         draw.fillStyle = unknown ? color.danger : color.ink
         if (fits > 0)

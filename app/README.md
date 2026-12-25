@@ -467,6 +467,8 @@ waves of a simulation or a capture.
 `src/circuit/evaluate.ts` computes every wire of the netlist from the recorded signals, and
 `src/circuit/why.ts` follows a value back to its causes. `test/moment.test.mjs`
 checks both against Icarus.
+`src/circuit/machines.ts` finds state machines by trying every state of a register, for
+**States** and for the names in the waves.
 
 **Prove** checks assertions with the SAT solver in Yosys.
 `crates/weirdo-core/src/fabric/prove.rs` plans the scripts for the browser and

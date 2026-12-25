@@ -3082,6 +3082,104 @@ endmodule
   assert.match(run, /Covered: lines 100% \(5 of 5\), branches 100% \(6 of 6\), signal bits/)
 })
 
+test('a state machine is drawn, and follows the waves', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('door.v')
+  await p.getByLabel('Filename').press('Enter')
+  const door = `module door(input clk, input rst, input button, output out);
+  localparam CLOSED = 2'd0, OPENING = 2'd1, OPEN = 2'd2, CLOSING = 2'd3;
+  reg [1:0] state = CLOSED;
+  reg [3:0] timer = 0;
+  wire arrived = timer == 9;
+  assign out = state == OPENING || state == CLOSING;
+  always @(posedge clk) begin
+    timer <= out ? timer + 1 : 0;
+    if (rst) state <= CLOSED;
+    else case (state)
+      CLOSED: if (button) state <= OPENING;
+      OPENING: if (arrived) state <= OPEN;
+      OPEN: if (button) state <= CLOSING;
+      CLOSING: if (button) state <= OPENING;
+        else if (arrived) state <= CLOSED;
+    endcase
+  end
+endmodule
+`
+  const bench = `module door_tb;
+  reg clk = 0, rst = 0, button = 0;
+  wire out;
+  door dut (clk, rst, button, out);
+  always #5 clk = !clk;
+  initial begin
+    repeat (2) begin
+      #20 button = 1;
+      #10 button = 0;
+      #150;
+    end
+    $finish;
+  end
+endmodule
+`
+  await p.context().setOffline(false)
+  await source(p, door, { paste: true })
+  await button(p, 'Simulate').click()
+  await p
+    .locator('.output')
+    .getByText(/✓ Simulated /)
+    .waitFor()
+  await p.locator('.tree').getByText('door_tb.v', { exact: true }).click()
+  await source(p, bench, { paste: true })
+  await button(p, 'Simulate').click()
+  await p.locator('.output').getByText('✓ Simulated').first().waitFor()
+  await button(p, 'Circuit').click()
+  await p.getByRole('tab', { name: 'States' }).click({ timeout: 120000 })
+  const drawing = p.getByLabel('States of door.state')
+  const state = (name) => drawing.getByRole('button', { name: 'State ' + name, exact: true })
+  await state('CLOSED').waitFor()
+  assert.equal(await drawing.getByRole('button', { name: /^State / }).count(), 4)
+  assert.deepEqual(
+    (
+      await drawing
+        .getByRole('button', { name: / to / })
+        .evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))
+    ).toSorted(),
+    [
+      'Any state to CLOSED when rst',
+      'CLOSED to OPENING when button',
+      'CLOSING to CLOSED when !button && arrived',
+      'CLOSING to OPENING when button',
+      'OPEN to CLOSING when button',
+      'OPENING to OPEN when arrived',
+    ],
+  )
+  const foot = p.locator('.schematic-part')
+  // The testbench only opens and closes the door.
+  await foot.getByText('This run made 4 of 6 moves.').waitFor()
+  assert.equal(await drawing.locator('.move.never').count(), 2)
+  await state('OPEN').click()
+  await p.locator('.moment-why').getByText('OPEN', { exact: true }).waitFor()
+  assert.equal(await state('OPEN').getAttribute('aria-current'), 'true')
+  await foot.getByText('Entered 1 time in this run.').waitFor()
+  await drawing.getByRole('button', { name: 'CLOSING to CLOSED' }).locator('text').click()
+  assert.equal(await state('CLOSED').getAttribute('aria-current'), 'true')
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT })
+  await foot.getByRole('button', { name: 'fabric/door.v:15' }).click()
+  await p.locator('footer').getByText('Ln 15,').waitFor()
+
+  // Every view calls the states by their names.
+  await p.locator('.line-value').getByText('CLOSED', { exact: true }).first().waitFor()
+  await p.locator('.tabs').getByRole('button', { name: 'door_tb waves' }).click()
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.', '-waves.') })
+  const format = p.getByLabel('Number format')
+  const value = p.locator('.moment-why > code')
+  assert.equal(await format.inputValue(), 'Name')
+  assert.equal(await value.innerText(), 'CLOSED')
+  await format.selectOption('Binary')
+  assert.equal(await value.innerText(), '00')
+})
+
 test('a testbench runs offline and shows its waves', async (t) => {
   const p = await start(t)
   await circuit(p)

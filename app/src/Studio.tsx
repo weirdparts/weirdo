@@ -78,6 +78,7 @@ import {
   type CaptureSettings,
 } from './capture/record'
 import { compareBoard, type BoardComparison, type BoardRecording } from './capture/compare'
+import { allMachines, stateNames } from './circuit/machines'
 import { draw, loadReport, sameCircuit, type Report } from './circuit/report'
 import { Spare } from './circuit/spare'
 import MomentBar, { type Live } from './moment/MomentBar'
@@ -497,6 +498,19 @@ export default function Studio({ initial }: { initial: Workspace }) {
     moment.set({ run, signal, time: trigger ?? time, playing: false })
     setSimulation(next)
   }
+  /** The netlist that explains the waves. */
+  const waveReport =
+    simulation?.report ??
+    (simulation && circuit?.drawn && sameCircuit(circuit.drawn, simulation.files)
+      ? circuit.report
+      : undefined)
+  useEffect(() => {
+    const { run } = moment.state
+    if (run && waveReport)
+      moment.set({
+        names: stateNames(allMachines(waveReport, simulation!.files), run.instances),
+      })
+  }, [waveReport?.modules, simulation?.waves])
   /** Open the signals that lead to a result, at the moment that decides it. */
   async function openProof(check: Check) {
     const { files } = proof
@@ -2265,6 +2279,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           <Suspense fallback={<p className="p-6">Opening the circuit…</p>}>
             <Circuit
               report={circuit.report}
+              files={circuit.drawn ?? ws.files}
               file={path}
               stale={
                 !circuit.files || sameCircuit(circuit.files, ws.files)
@@ -2283,6 +2298,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 (follow && !desktop) ||
                 (!!simulation && !!circuit.drawn && sameCircuit(circuit.drawn, simulation.files))
               }
+              exact={!!simulation?.exact}
               spare={spare}
               capture={{
                 project: ws.id,
@@ -2479,12 +2495,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         {simulation && (pane ? pane !== 'comparison' : activeFile && isVerilog(activeFile)) && (
           <MomentBar
             moment={moment}
-            report={
-              simulation.report ??
-              (circuit?.drawn && sameCircuit(circuit.drawn, simulation.files)
-                ? circuit.report
-                : undefined)
-            }
+            report={waveReport}
             reading={circuit?.loading ? circuit.progress || 'Reading the circuit…' : undefined}
             exact={simulation.exact}
             coverage={coverage}

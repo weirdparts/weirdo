@@ -6,10 +6,10 @@ import { CoverageList } from '../coverage/CoverageList'
 import { percent, type Coverage } from '../coverage/store'
 import type { Location } from '../QuickOpen'
 import { colors, drawSignal, prepare } from '../simulation/draw'
-import { bits, changeAt, format, formatTime } from '../simulation/vcd'
+import { bits, changeAt, formatTime } from '../simulation/vcd'
 import { explain, type Cause } from './explain'
 import { tickAt } from './scopes'
-import { signalAt, useMoment, type Moment } from './store'
+import { signalAt, useMoment, valueOf, type Moment } from './store'
 
 const rates = [2, 10, 50, 250, 1000]
 /** Causes to name. The others are behind the line of code. */
@@ -54,7 +54,7 @@ export default function MomentBar({
   waves?: () => void
   go: (location: Location) => void
 }) {
-  const { run, time, signal: path, playing, rate, radix } = useMoment(moment)
+  const { run, time, signal: path, playing, rate, radix, names } = useMoment(moment)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [trail, setTrail] = useState<{ path?: string; time: number }[]>([])
@@ -106,7 +106,7 @@ export default function MomentBar({
         width: size.width,
         top,
         bottom,
-        radix: radix[signal.path] ?? 'Hex',
+        text: (value) => valueOf({ radix, names }, signal, value),
         color,
       })
     else {
@@ -117,7 +117,7 @@ export default function MomentBar({
       draw.fillStyle = color.warn
       draw.fillRect(trigger * scale, 0, 1, size.height)
     }
-  }, [run, signal, radix, size, trigger, mode])
+  }, [run, signal, radix, names, size, trigger, mode])
 
   const explanation = useMemo(
     () =>
@@ -144,7 +144,7 @@ export default function MomentBar({
   }
   const shown = (cause: string, value: string) => {
     const of = signalAt(run, cause)
-    return of ? format(value, of.kind, radix[cause] ?? 'Hex') : value
+    return of ? valueOf({ radix, names }, of, value) : value
   }
   const label = signal && path!.slice(path!.lastIndexOf('.') + 1)
   const clocked = explanation?.causes.some((cause) => cause.time < explanation.time)
@@ -277,11 +277,7 @@ export default function MomentBar({
           <>
             <strong title={path}>{label}</strong>
             <code>
-              {format(
-                bits(waves, signal, changeAt(signal, time)),
-                signal.kind,
-                radix[signal.path] ?? 'Hex',
-              )}
+              {valueOf({ radix, names }, signal, bits(waves, signal, changeAt(signal, time)))}
             </code>
             {!report ? (
               reading ? (

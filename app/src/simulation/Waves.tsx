@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import type { BoardComparison } from '../capture/compare'
 import { useColorMode } from '../ColorMode'
-import { useMoment, type Moment } from '../moment/store'
+import { radixOf, useMoment, valueOf, type Moment } from '../moment/store'
 import {
   decode,
   itemAt,
@@ -91,7 +91,7 @@ export default function WaveView({
     }
   })
   const [closed, setClosed] = useState(saved.closed)
-  const { time: cursor, signal: selected, radix } = useMoment(moment)
+  const { time: cursor, signal: selected, radix, names } = useMoment(moment)
   const setCursor = (time: number) => moment.set({ time, playing: false })
   const [decoders, setDecoders] = useState(saved.decoders)
   const [reading, setReading] = useState<string>()
@@ -153,7 +153,6 @@ export default function WaveView({
   const read = rows.find((row) => row.read && row.read.id === reading)?.read
   const current = read ? undefined : rows.find((row) => row.signal?.path === selected)?.signal
 
-  const radixOf = (signal: Signal) => radix[signal.path] ?? 'Hex'
   const readRadix = ({ id, decoder }: Read) =>
     radix[id] ?? (decoder.kind === 'uart' ? 'ASCII' : 'Hex')
   function addDecoder() {
@@ -170,7 +169,7 @@ export default function WaveView({
     return item && item.to > cursor ? itemText(item, readRadix(own)) : ''
   }
   const show = (signal: Signal, change: number) =>
-    format(bits(waves, signal, change), signal.kind, radixOf(signal))
+    valueOf({ radix, names }, signal, bits(waves, signal, change))
 
   useEffect(() => {
     // The canvas can close before this stops watching it.
@@ -301,7 +300,11 @@ export default function WaveView({
       }
       const area = { from, scale, width: size.width, top, bottom, color }
       if (row.read) drawItems(draw, row.read.lane.items, { ...area, radix: readRadix(row.read) })
-      else drawSignal(draw, waves, signal!, { ...area, radix: radixOf(signal!) })
+      else
+        drawSignal(draw, waves, signal!, {
+          ...area,
+          text: (value) => valueOf({ radix, names }, signal!, value),
+        })
     })
     draw.restore()
 
@@ -366,13 +369,13 @@ export default function WaveView({
         <select
           aria-label="Number format"
           disabled={!read && (!current || current.width < 2 || current.kind === 'real')}
-          value={read ? readRadix(read) : current ? radixOf(current) : 'Hex'}
+          value={read ? readRadix(read) : current ? radixOf({ radix, names }, current.path) : 'Hex'}
           onChange={(e) => {
             const id = read?.id ?? current!.path
             moment.set({ radix: { ...radix, [id]: e.target.value as Radix } })
           }}
         >
-          {radixes.map((name) => (
+          {[...(current && names?.has(current.path) ? ['Name'] : []), ...radixes].map((name) => (
             <option key={name}>{name}</option>
           ))}
         </select>

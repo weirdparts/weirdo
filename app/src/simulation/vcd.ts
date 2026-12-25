@@ -160,16 +160,18 @@ export function bits({ bytes }: Waves, { kind, width, values }: Signal, change: 
 }
 
 export const radixes = ['Hex', 'Unsigned', 'Signed', 'Binary', 'ASCII'] as const
-export type Radix = (typeof radixes)[number]
+/** `Name` is for signals with values that the code has names for. */
+export type Radix = (typeof radixes)[number] | 'Name'
 
 /** A value to read, without the zeros in front unless it is binary. */
 export function format(value: string, kind: string, radix: Radix) {
   if (kind === 'real' || value.length < 2) return value
   if (radix === 'Binary') return value
-  if (/[xz]/.test(value) && radix !== 'Hex') return /^z+$/.test(value) ? 'z' : 'x'
+  const hex = radix === 'Hex' || radix === 'Name'
+  if (/[xz]/.test(value) && !hex) return /^z+$/.test(value) ? 'z' : 'x'
   if (radix === 'Unsigned') return String(BigInt('0b' + value))
   if (radix === 'Signed') return String(BigInt.asIntN(value.length, BigInt('0b' + value)))
-  const group = radix === 'Hex' ? 4 : 8
+  const group = hex ? 4 : 8
   const digits = value.padStart(
     Math.ceil(value.length / group) * group,
     /^[xz]/.test(value) ? value[0] : '0',
@@ -182,7 +184,7 @@ export function format(value: string, kind: string, radix: Radix) {
       out += c > 31 && c < 127 ? String.fromCharCode(c) : c ? '·' : ''
     } else out += /^z+$/.test(part) ? 'z' : /[xz]/.test(part) ? 'x' : parseInt(part, 2).toString(16)
   }
-  return radix === 'Hex' ? out.replace(/^(0+|x+(?=x)|z+(?=z))(?=.)/, '') : out
+  return hex ? out.replace(/^(0+|x+(?=x)|z+(?=z))(?=.)/, '') : out
 }
 
 const names = ['fs', 'ps', 'ns', 'µs', 'ms', 's']

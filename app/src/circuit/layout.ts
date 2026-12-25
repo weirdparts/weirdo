@@ -1,6 +1,7 @@
 import ELK, { type ElkNode } from 'elkjs/lib/elk-api'
 import ElkWorker from 'elkjs/lib/elk-worker.min.js?worker'
 import type { Graph } from './graph'
+import type { Machine } from './machines'
 
 type Point = { x: number; y: number }
 export type Layout = {
@@ -15,8 +16,7 @@ export type Layout = {
 let elk: InstanceType<typeof ELK> | undefined
 
 /** Place the parts from left to right and route the wires around them. */
-export async function layout({ parts, wires }: Graph): Promise<Layout> {
-  elk ??= new ELK({ workerFactory: () => new ElkWorker() })
+export function layout({ parts, wires }: Graph): Promise<Layout> {
   const sides = { left: 'WEST', right: 'EAST', bottom: 'SOUTH' }
   const root: ElkNode = {
     id: 'root',
@@ -63,6 +63,63 @@ export async function layout({ parts, wires }: Graph): Promise<Layout> {
         : [],
     })),
   }
+  return place(root)
+}
+
+/** Where a move without a state to start from begins. */
+export const anywhere = (index: number) => 'any' + index
+/** The width of a state with this name. */
+export const stateWidth = (name: string) => Math.max(64, name.length * 7.5 + 28)
+export const stateHeight = 34
+/** What a move says next to its line. */
+export function moveLabel(when: string[]) {
+  const text = when.filter(Boolean).join(' or ')
+  return text.length > 30 ? text.slice(0, 29) + '…' : text
+}
+
+/** Place the states of a machine, with its start on the left. */
+export function layoutStates({ states, moves }: Machine): Promise<Layout> {
+  return place({
+    id: 'root',
+    layoutOptions: {
+      'elk.algorithm': 'layered',
+      'elk.direction': 'RIGHT',
+      'elk.edgeRouting': 'ORTHOGONAL',
+      'elk.padding': '[top=24,left=24,bottom=24,right=24]',
+      'elk.spacing.nodeNode': '34',
+      'elk.spacing.edgeNode': '18',
+      'elk.spacing.edgeEdge': '14',
+      'elk.spacing.edgeLabel': '4',
+      'elk.layered.spacing.nodeNodeBetweenLayers': '34',
+      'elk.layered.spacing.edgeNodeBetweenLayers': '18',
+      'elk.layered.spacing.edgeEdgeBetweenLayers': '14',
+      'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
+      'elk.layered.cycleBreaking.strategy': 'MODEL_ORDER',
+    },
+    children: [
+      ...moves.flatMap(({ from }, i) =>
+        from === undefined ? [{ id: anywhere(i), width: 10, height: 10 }] : [],
+      ),
+      ...states.map(({ value, name }) => ({
+        id: value,
+        width: stateWidth(name),
+        height: stateHeight,
+      })),
+    ],
+    edges: moves.map(({ from, to, when }, i) => {
+      const text = moveLabel(when)
+      return {
+        id: String(i),
+        sources: [from ?? anywhere(i)],
+        targets: [to],
+        labels: text ? [{ text, width: text.length * 6.3 + 6, height: 13 }] : [],
+      }
+    }),
+  })
+}
+
+async function place(root: ElkNode): Promise<Layout> {
+  elk ??= new ELK({ workerFactory: () => new ElkWorker() })
   const placed = await elk.layout(root)
   const dots = new Map<string, Point>()
   for (const edge of placed.edges ?? [])
