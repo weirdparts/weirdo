@@ -30,6 +30,7 @@ export type Actions = {
     testbench: string | undefined,
     show: { waves: boolean; coverage: boolean },
   ) => Promise<void>
+  checkBuilt: (io: ConsoleIO, testbench: string | undefined) => Promise<void>
   prove: (io: ConsoleIO, file: string | undefined, clocks: number) => Promise<void>
   device: (io: ConsoleIO, operation: DeviceCommand) => Promise<void>
 }
@@ -277,6 +278,7 @@ export class BrowserShell {
         return
       }
       case 'sim':
+        if (reply.built) return actions.checkBuilt(io, reply.testbench)
         return actions.simulate(io, reply.testbench, reply)
       case 'prove':
         return actions.prove(io, reply.file ?? undefined, reply.clocks)

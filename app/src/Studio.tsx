@@ -85,6 +85,7 @@ import {
   type CaptureSettings,
 } from './capture/record'
 import { compareBoard, type BoardComparison, type BoardRecording } from './capture/compare'
+import { checkBuilt, type BuiltComparison } from './simulation/built'
 import { allMachines, stateNames } from './circuit/machines'
 import { draw, loadReport, sameCircuit, type Report } from './circuit/report'
 import { Spare } from './circuit/spare'
@@ -168,7 +169,13 @@ type Recorded = {
   exact: boolean
   /** The capture, if a simulation can be compared with it. */
   recording?: BoardRecording
-  board?: { progress?: string; result?: BoardComparison; error?: string; stop?: AbortController }
+  /** How it compares with the simulation, or with the built circuit. */
+  check?: {
+    progress?: string
+    stop?: AbortController
+    result?: BoardComparison | BuiltComparison
+    error?: string
+  }
 }
 
 const proofName = ({ at, rule }: Check) =>
@@ -498,6 +505,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setPane(undefined)
     if (tabs.length) setFocus('editor')
   }
+  const cancelCheck = () => simulation?.check?.stop?.abort(canceled('Comparison'))
   /** Show a run in the waves, the code and the schematic. */
   function present(next: Recorded, sources = next.files) {
     const { waves, trigger, step } = next
@@ -507,6 +515,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const time = simulation?.bench === next.bench ? Math.min(state.time, waves.end) : 0
     const signal = next.signal ?? (signalAt(run, state.signal) ? state.signal : firstSignal(run))
     moment.set({ run, signal, time: trigger ?? time, playing: false })
+    cancelCheck()
     setSimulation(next)
   }
   /** The netlist that explains the waves. */
@@ -541,6 +550,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setExpanded(false)
   }
   function closeWaves() {
+    cancelCheck()
     coverage.show(undefined)
     setSimulation(undefined)
     setRerun(undefined)
@@ -631,12 +641,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
   async function compareCapture() {
     const recorder = config.capture
     const { recording, files } = simulation ?? {}
-    if (!recorder || !recording || !files || simulation!.board?.progress) return
+    if (!recorder || !recording || !files || simulation!.check?.progress) return
     const stop = new AbortController()
     // Another capture can take the place of this one.
     const set = (next: Partial<Recorded>) =>
       setSimulation((old) => (old?.recording === recording ? { ...old, ...next } : old))
-    const progress = (progress: string) => set({ board: { progress, stop } })
+    const progress = (progress: string) => set({ check: { progress, stop } })
     try {
       if (desktop) await ready()
       const sources = { ...(await verilogSources()), ...files }
@@ -655,13 +665,45 @@ export default function Studio({ initial }: { initial: Workspace }) {
         exact: true,
         recording,
         trigger: simulation!.trigger,
-        board: { result },
+        check: { result },
       }
       present({ ...next, ...difference(result, recorder.hz) }, sources)
     } catch (e) {
-      set({ board: stop.signal.aborted ? undefined : { error: (e as Error).message } })
+      set({ check: stop.signal.aborted ? undefined : { error: (e as Error).message } })
     }
   }
+  /** See whether the circuit that the FPGA tools make does the same as the simulation. */
+  async function compareBuilt() {
+    if (!simulation?.bench || simulation.check?.progress) return
+    const { bench, waves, files } = simulation
+    const stop = new AbortController()
+    const set = (check: Recorded['check']) =>
+      setSimulation((old) => (old?.waves === waves ? { ...old, check } : old))
+    try {
+      if (desktop) await ready()
+      const sources = { ...(await verilogSources()), ...files }
+      const progress = (progress: string) => set({ progress, stop })
+      const at = { ...current.current, files }
+      const result = await checkBuilt(at, sources, bench, progress, stop.signal)
+      if (shownWaves.current?.waves !== waves) return
+      if (result.waves) presentBuilt(bench, result, files, sources)
+      else set({ result })
+    } catch (e) {
+      set(stop.signal.aborted ? undefined : { error: (e as Error).message })
+    }
+  }
+  /** Show the waves of the simulation with those of the built circuit. */
+  function presentBuilt(
+    bench: string,
+    result: BuiltComparison,
+    files: ProjectFiles,
+    sources: ProjectFiles,
+  ) {
+    const waves = parse(new TextEncoder().encode(result.waves!))
+    const shown = { bench, waves, files, exact: true, check: { result } }
+    present({ ...shown, trigger: result.time, signal: builtSignal(result) }, sources)
+  }
+  const builtSignal = ({ signals: [signal] }: BuiltComparison) => signal && 'built.' + signal.name
   /** Where a comparison found the board and the simulation to part. */
   const difference = ({ signals: [signal], same }: BoardComparison, hz: number) =>
     signal && { trigger: time(hz, 1, same), signal: signal.name.replace(/\[.*/, '') }
@@ -1315,6 +1357,30 @@ export default function Studio({ initial }: { initial: Workspace }) {
         throw Error(
           `${failed.length} of ${benches.length} testbenches failed: ${failed.join(', ')}`,
         )
+    },
+    async checkBuilt(io, testbench) {
+      if (running || busy) throw Error('Finish the current operation first.')
+      const names = [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})]
+      const benches = matchBenches(names, testbench)
+      const { files } = ws
+      let same = true
+      setRunning(true)
+      try {
+        if (desktop) await ready()
+        const sources = await verilogSources()
+        for (const bench of benches) {
+          io.print('Checking ' + bench)
+          const result = await checkBuilt(ws, sources, bench, io.print, io.signal)
+          io.print(result.text)
+          if (!result.waves) continue
+          same = false
+          presentBuilt(bench, result, files, sources)
+          setPane('waves')
+        }
+      } finally {
+        setRunning(false)
+      }
+      if (!same) throw Error('The built circuit does not do the same as the Verilog.')
     },
     async prove(io, file, clocks) {
       if (running || busy) throw Error('Finish the current operation first.')
@@ -2377,7 +2443,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         {simulation && pane === 'waves' && (
           <Suspense fallback={<p className="p-6">Opening waves…</p>}>
             <Waves
-              key={wavesName + (simulation.board?.result ? ' compared' : '')}
+              key={wavesName + (simulation.check?.result?.waves ? ' compared' : '')}
               moment={moment}
               waves={simulation.waves}
               bench={wavesName}
@@ -2395,18 +2461,34 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     ? ''
                     : 'The circuit changed since.'
               }
-              board={
+              check={
                 simulation.recording && config.capture
                   ? {
-                      ...simulation.board,
+                      ...simulation.check,
+                      label: 'Compare',
+                      title: 'See whether your Verilog does the same in a simulation',
                       compare: () => void compareCapture(),
-                      cancel: () => simulation.board?.stop?.abort(canceled('Comparison')),
+                      cancel: cancelCheck,
                       show: () => {
-                        const at = difference(simulation.board!.result!, config.capture!.hz)
+                        const result = simulation.check!.result as BoardComparison
+                        const at = difference(result, config.capture!.hz)
                         if (at) moment.set({ time: at.trigger, signal: at.signal, playing: false })
                       },
                     }
-                  : undefined
+                  : simulation.bench && hasCircuit
+                    ? {
+                        ...simulation.check,
+                        label: 'Check build',
+                        title: 'See whether the circuit that the FPGA tools build does the same',
+                        compare: () => void compareBuilt(),
+                        cancel: cancelCheck,
+                        show: () => {
+                          const result = simulation.check!.result as BuiltComparison
+                          const signal = builtSignal(result)
+                          moment.set({ time: result.time, signal, playing: false })
+                        },
+                      }
+                    : undefined
               }
               save={() =>
                 download(

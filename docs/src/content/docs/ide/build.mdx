@@ -98,6 +98,30 @@ Codecov and other coverage tools read.
 Full coverage says that your testbench ran everything. It doesn't say that the testbench
 checked the result.
 
+### Check the built circuit
+
+The FPGA tools turn your Verilog into lookup tables, registers and memory blocks. A few
+habits in Verilog make that circuit do something else than the simulation. Select **Check
+build** above the waves to find out. Weirdo builds the circuit as the FPGA tools do, runs
+your testbench on it again and compares every output of the modules that it tests.
+
+- **The built circuit does the same for all 10 µs.**
+- **The built circuit differs at 200 ns**, with the output and both values. Select the
+  message to go there. The outputs of the built circuit are in the `built` group.
+- **No clear value of `ring` in the built circuit.** The testbench leaves an
+  input without a value. Set each one from the start, such as `reg go = 0;`.
+
+If they differ, look for these causes first:
+
+- `always @(a)` that also reads `b`. Write `always @*` or `always_comb`.
+- `=` in an `always @(posedge clk)` block, for a register that another block reads. Write
+  `<=`.
+- A testbench that changes an input right at the clock edge. Change it at the other edge.
+
+The check has no wire delays. The [slowest path](/hal/timing/) tells you if the circuit is
+fast enough. In the terminal, use `weirdo sim --built`. On your computer, it also writes
+the built circuit as Verilog to `target/weirdo/sim`.
+
 ## Prove a circuit
 
 **Prove** appears when your Verilog has

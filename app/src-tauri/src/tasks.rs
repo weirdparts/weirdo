@@ -131,6 +131,9 @@ pub async fn task(
         "prove" => {
             cmd.args(["prove", "--json"]).args(file);
         }
+        "built" => {
+            cmd.args(["sim", "--built", "--json"]).args(file);
+        }
         "compare" => {
             let recording = project.root.join("target/weirdo/recording.json");
             fs::create_dir_all(project.root.join("target/weirdo"))?;
@@ -170,7 +173,8 @@ pub async fn task(
         let child = Arc::new(Mutex::new(child));
         jobs.insert(
             id.clone(),
-            (build || action == "prove" || action == "compare").then(|| child.clone()),
+            (build || ["prove", "compare", "built"].contains(&action.as_str()))
+                .then(|| child.clone()),
         );
         (child, stdout, stderr)
     };

@@ -150,6 +150,15 @@ pub fn formal(sources: &mut Sources, path: &str) -> Result<Bundle> {
     Ok(code)
 }
 
+/// A file and the ones it uses, as a build reads them.
+pub fn circuit(sources: &mut Sources, path: &str) -> Bundle {
+    let mut code = Bundle::default();
+    for text in sources.circuit(&[path.to_owned()]) {
+        code.add(&text);
+    }
+    code
+}
+
 pub fn design(fabric: &Fabric) -> Result<Design> {
     let mut instances = instances(fabric)?;
     let usb = instances.iter().any(|i| i.handle == Handle::Usb);

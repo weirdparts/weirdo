@@ -5,6 +5,7 @@ mod config;
 mod packages;
 use crate::fabric::{
     blocks,
+    built::Builder,
     compare::{Comparer, Recording},
     cover::{Coverage, Values},
     format,
@@ -41,6 +42,15 @@ struct Compare {
     output: Output,
 }
 
+/// Check the circuit that the FPGA tools build with the testbenches in `files`,
+/// or go on from `state`.
+#[derive(Deserialize)]
+struct Built {
+    state: Option<Builder>,
+    #[serde(default)]
+    output: Output,
+}
+
 /// Mark the Verilog in `files`, or say what these simulations of it didn't reach.
 #[derive(Deserialize)]
 struct Cover {
@@ -71,6 +81,7 @@ struct Request {
     assertions: BTreeMap<String, String>,
     prove: Option<Prove>,
     compare: Option<Compare>,
+    built: Option<Built>,
     cover: Option<Cover>,
     explain: String,
     /// The synthesized netlist of a circuit that is too slow, whose log that is.
@@ -215,6 +226,18 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
         };
         let step = comparer.step(compare.output)?;
         return Ok(json!({"state":comparer,"step":step}));
+    }
+    if let Some(built) = req.built.take() {
+        let mut builder = match built.state {
+            Some(state) => state,
+            None => {
+                let resolved = config::resolve(&req).ok();
+                let fabric = resolved.as_ref().and_then(|(r, _)| r.fabric.as_ref());
+                Builder::new(req.files, fabric)?
+            }
+        };
+        let step = builder.step(built.output)?;
+        return Ok(json!({"state":builder,"step":step}));
     }
     if let Some(cover) = req.cover {
         let mut coverage = Coverage::default();
@@ -645,12 +668,16 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             testbench,
             waves,
             coverage,
+            built,
+            json: _,
         } => {
             ensure!(
                 target == "diretta" && target == req.target,
                 "Only Diretta has an FPGA. Open a Diretta project to simulate its circuit."
             );
-            Ok(json!({"action":"sim","testbench":testbench,"waves":waves,"coverage":coverage}))
+            Ok(
+                json!({"action":"sim","testbench":testbench,"waves":waves,"coverage":coverage,"built":built}),
+            )
         }
         Command::Flash {
             image,

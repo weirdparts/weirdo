@@ -125,6 +125,13 @@ pub enum Command {
         /// Writes target/weirdo/sim/coverage.info for tools that read LCOV.
         #[arg(long)]
         coverage: bool,
+        /// Run them on what the FPGA tools make of the circuit too, and compare
+        /// its outputs. Writes the built circuit to target/weirdo/sim as Verilog.
+        #[arg(long, conflicts_with_all = ["waves", "coverage"])]
+        built: bool,
+        /// Print each step and the result as a line of JSON.
+        #[arg(long, hide = true, requires = "built")]
+        json: bool,
     },
     /// Add a ready-made Verilog block to the project, or list them.
     Block {

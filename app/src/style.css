@@ -432,7 +432,7 @@ aside {
 .waves-tools .stale {
   color: var(--warn);
 }
-.waves-board {
+.waves-check {
   display: flex;
   align-items: center;
   flex: none;
@@ -444,19 +444,19 @@ aside {
   color: var(--muted);
   font-size: 12px;
 }
-.waves-board button {
+.waves-check button {
   margin: 0 -6px;
   padding: 2px 6px;
   text-align: left;
   color: var(--ink);
 }
-.waves-board .same {
+.waves-check .same {
   color: var(--green);
 }
-.waves-board :is(.differs, .simulation, .bad) {
+.waves-check :is(.differs, .simulation, .bad) {
   color: var(--danger);
 }
-.waves-board .unknown {
+.waves-check .unknown {
   color: var(--warn);
 }
 .waves-body {

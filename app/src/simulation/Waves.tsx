@@ -11,7 +11,6 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
-import type { BoardComparison } from '../capture/compare'
 import { useColorMode } from '../ColorMode'
 import { radixOf, useMoment, valueOf, type Moment } from '../moment/store'
 import {
@@ -45,6 +44,15 @@ type Read = { id: string; decoder: Decoder; index: number; lane: Lane }
 type Row = { depth: number; scope?: Scope; signal?: Signal; read?: Read }
 type Saved = { radix: Record<string, Radix>; closed: string[]; decoders: Decoder[] }
 
+/** What a comparison says about the waves. */
+export type Verdict = {
+  outcome: string
+  text: string
+  signals: { name: string }[]
+  /** Inputs that a capture doesn't have. */
+  unknown?: string[]
+}
+
 const nothing: Saved = { radix: {}, closed: [], decoders: [] }
 
 /** The next power of ten, or two or five times one, for ruler labels. */
@@ -59,7 +67,7 @@ export default function WaveView({
   bench,
   trigger,
   stale,
-  board,
+  check,
   save,
 }: {
   /** Holds the cursor and the selected signal, which the code and schematic share. */
@@ -70,12 +78,14 @@ export default function WaveView({
   trigger?: number
   /** Why the waves are out of date. */
   stale?: string
-  /** For a capture, to see whether a simulation does the same. */
-  board?: {
+  /** Compare a capture with a simulation, or a simulation with the built circuit. */
+  check?: {
+    label: string
+    title: string
     compare: () => void
     cancel: () => void
     progress?: string
-    result?: BoardComparison
+    result?: Verdict
     /** Open the moment where they differ. */
     show: () => void
     error?: string
@@ -235,12 +245,20 @@ export default function WaveView({
     const next = signals[Math.max(0, Math.min(signals.length - 1, at + direction))]
     if (next.read) setReading(next.read.id)
     else setSelected(next.signal!.path)
-    const top = next.index * height
+    reach(next.index)
+  }
+  function reach(row: number) {
+    const top = row * height
     const view = pane.current!
     if (top < view.scrollTop) view.scrollTop = top
     else if (top + height > view.scrollTop + size.height - ruler)
       view.scrollTop = top + height - size.height + ruler
   }
+  // The code, the schematic and a comparison also select signals.
+  useEffect(() => {
+    const row = rows.findIndex((row) => row.signal?.path === selected)
+    if (size.height && row >= 0) reach(row)
+  }, [selected, !size.height])
   const timeAt = (e: { clientX: number }) => {
     const x = e.clientX - canvas.current!.getBoundingClientRect().left
     return Math.round(Math.max(0, Math.min(end, from + x / scale)))
@@ -393,47 +411,43 @@ export default function WaveView({
             ` · Δ ${formatTime(span, waves.unit)} · ${(1e9 / (span * waves.unit)).toLocaleString('en-US', { maximumSignificantDigits: 4 })} MHz`}
         </span>
         {stale && <span className="stale">{stale}</span>}
-        {board && !board.result && !board.progress && !stale && (
-          <button
-            className="waves-decode"
-            title="See whether your Verilog does the same in a simulation"
-            onClick={board.compare}
-          >
-            <GitCompareArrows size={15} /> Compare
+        {check && !check.result && !check.progress && !stale && (
+          <button className="waves-decode" title={check.title} onClick={check.compare}>
+            <GitCompareArrows size={15} /> {check.label}
           </button>
         )}
         <button className="ml-auto" title="Download the waves as VCD" onClick={save}>
           <Download size={15} />
         </button>
       </div>
-      {board && (board.progress || board.result || board.error) && (
-        <div className="waves-board" role="status" aria-label="Comparison">
-          {board.progress ? (
+      {check && (check.progress || check.result || check.error) && (
+        <div className="waves-check" role="status" aria-label="Comparison">
+          {check.progress ? (
             <>
-              <span>{board.progress}…</span>
-              <button onClick={board.cancel}>Cancel</button>
+              <span>{check.progress}…</span>
+              <button onClick={check.cancel}>Cancel</button>
             </>
-          ) : board.result ? (
+          ) : check.result ? (
             <>
-              {board.result.signals.length ? (
+              {check.result.signals.length ? (
                 <button
-                  className={board.result.outcome}
+                  className={check.result.outcome}
                   title="Go to the difference"
-                  onClick={board.show}
+                  onClick={check.show}
                 >
-                  {board.result.text}
+                  {check.result.text}
                 </button>
               ) : (
-                <span className={board.result.outcome}>{board.result.text}</span>
+                <span className={check.result.outcome}>{check.result.text}</span>
               )}
-              {board.result.unknown.length > 0 && (
+              {!!check.result.unknown?.length && (
                 <small title="Weirdo looked for values that fit. Capture them too for a stricter check.">
-                  Not captured: {board.result.unknown.join(', ')}
+                  Not captured: {check.result.unknown.join(', ')}
                 </small>
               )}
             </>
           ) : (
-            <span className="bad">{board.error}</span>
+            <span className="bad">{check.error}</span>
           )}
         </div>
       )}

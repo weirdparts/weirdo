@@ -3266,6 +3266,65 @@ endmodule
   assert.equal(await value.innerText(), '00')
 })
 
+test('the waves say whether the built circuit does the same', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('alarm.v')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('alarm.v', { exact: true }).waitFor()
+  const design = (list) => `module alarm (input door, input muted, output reg ring);
+  always @(${list}) ring = door & !muted;
+endmodule
+`
+  await source(p, design('door'), { paste: true })
+  await button(p, 'Simulate').click()
+  await p
+    .locator('.output')
+    .getByText(/✓ Simulated /)
+    .waitFor()
+  await p.locator('.tree').getByText('alarm_tb.v', { exact: true }).click()
+  const bench = `\`timescale 1ns / 1ns
+module alarm_tb;
+  reg door = 0, muted = 0;
+  wire ring;
+  alarm dut (.door(door), .muted(muted), .ring(ring));
+  initial begin
+    #100 door = 1;
+    #100 muted = 1;
+    #100 $finish;
+  end
+endmodule
+`
+  await source(p, bench, { paste: true })
+  await button(p, 'Simulate').click()
+  const signal = (path) => p.getByTitle(path, { exact: true })
+  await signal('alarm_tb.dut.ring').waitFor()
+
+  await p.context().setOffline(false)
+  await button(p, 'Check build').click()
+  const compared = p.getByRole('status', { name: 'Comparison' })
+  const differs = 'The built circuit differs at 200 ns: ring is 0, and 1 in the simulation'
+  await compared.getByRole('button', { name: differs }).waitFor({ timeout: 180000 })
+  assert.equal(await signal('built.ring').getAttribute('aria-selected'), 'true')
+  assert.equal(await signal('built.ring').locator('code').innerText(), '0')
+  assert.equal(await signal('alarm_tb.dut.ring').locator('code').innerText(), '1')
+
+  // With the fix, both are the same.
+  await p.locator('.tree').getByText('alarm.v', { exact: true }).click()
+  await source(p, design('*'), { paste: true })
+  await button(p, 'Simulate').click()
+  await button(p, 'Check build').click()
+  await compared
+    .getByText('The built circuit does the same for all 300 ns')
+    .waitFor({ timeout: 120000 })
+  assert.equal(await signal('built.ring').count(), 0)
+
+  await terminal(p)
+  await enter(p, 'weirdo sim --built alarm')
+  await terminalOutput(p, 'The built circuit does the same for all 300 ns')
+})
+
 test('a testbench runs offline and shows its waves', async (t) => {
   const p = await start(t)
   await circuit(p)

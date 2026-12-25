@@ -7,7 +7,7 @@ import { isBench, isVerilog } from '../verilog/files'
 import type { Bench, Run } from './icarus'
 import type { Waves } from './vcd'
 
-export type Simulation = { stopped?: Run['stopped']; waves?: Waves; covered?: Covered }
+export type Simulation = Pick<Run, 'stopped' | 'compiled'> & { waves?: Waves; covered?: Covered }
 
 async function start() {
   const response = await fetch(pack)

@@ -38,7 +38,8 @@ export async function compareBoard(
   signal: AbortSignal,
 ): Promise<BoardComparison> {
   progress('Reading the circuit')
-  if (desktop) return compareNative(ws, recording, progress, signal)
+  if (desktop)
+    return nativeResult<BoardComparison>(ws, 'compare', JSON.stringify(recording), progress, signal)
   await loadCli()
   const board = resolveBoard(ws)
   let { state, step } = comparisonStep(board, { recording }, ws.files)
@@ -67,27 +68,27 @@ export async function compareBoard(
   }
 }
 
-/** Run the desktop's `weirdo compare --json`, which prints a line for each step. */
-async function compareNative(
+/** Run a task of the desktop's `weirdo`, which prints a line of JSON for each step. */
+export async function nativeResult<T>(
   ws: Workspace,
-  recording: BoardRecording,
+  action: 'compare' | 'built',
+  file: string,
   progress: (title: string) => void,
   signal: AbortSignal,
 ) {
-  let result: BoardComparison | undefined
+  let result: T | undefined
   const problems: string[] = []
   const log = new Channel<string>()
   log.onmessage = (line) => {
     if (!line.startsWith('{')) return line && problems.push(line)
-    const event = JSON.parse(line) as { title: string } | { result: BoardComparison }
+    const event = JSON.parse(line) as { title: string } | { result: T }
     if ('title' in event) progress(event.title)
     else result = event.result
   }
   const cancel = () => void command('cancel', { id: ws.id })
   signal.addEventListener('abort', cancel)
   try {
-    const file = JSON.stringify(recording)
-    await command('task', { id: ws.id, action: 'compare', log, port: null, file })
+    await command('task', { id: ws.id, action, log, port: null, file })
   } catch (error) {
     if (signal.aborted) throw signal.reason
     throw problems.length ? Error(problems.at(-1)!.replace(/^Error: /, '')) : error

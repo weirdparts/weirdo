@@ -273,20 +273,36 @@ impl<'a> Sources<'a> {
         Ok(texts)
     }
 
+    /// The files that `roots` use, as a build reads them.
+    pub(super) fn circuit(&mut self, roots: &[String]) -> Vec<Text> {
+        let mut texts = self.uses(roots);
+        packages::rewrite(&mut texts);
+        for text in &mut texts {
+            assertions(&text.path, &mut text.text, Assertions::Build);
+            self.fill_memories(text);
+        }
+        texts
+    }
+
     /// The files that a testbench needs, in the order that they compile.
     pub fn order(&mut self, bench: &str) -> Vec<String> {
         let texts = self.uses(&[bench.to_owned()]);
         texts.into_iter().map(|text| text.path).collect()
     }
 
-    /// The module that a file is named after, or its last one.
-    pub fn top(&self, path: &str) -> Option<String> {
-        let list = tokens(self.files.get(path)?);
-        let names: Vec<&str> = list
+    /// The modules in a text, with the place of each name.
+    pub fn modules(text: &str) -> Vec<(usize, &str)> {
+        tokens(text)
             .windows(2)
             .filter(|pair| matches!(pair[0].1, "module" | "macromodule"))
-            .map(|pair| pair[1].1)
-            .collect();
+            .map(|pair| pair[1])
+            .collect()
+    }
+
+    /// The module that a file is named after, or its last one.
+    pub fn top(&self, path: &str) -> Option<String> {
+        let modules = Self::modules(self.files.get(path)?);
+        let names: Vec<&str> = modules.into_iter().map(|(_, name)| name).collect();
         let file = path.rsplit('/').next()?.split('.').next()?;
         let own = names.iter().find(|name| name.eq_ignore_ascii_case(file));
         own.or(names.last()).map(|name| name.to_string())
@@ -456,14 +472,7 @@ impl Fabric {
                 roots.push(path);
             }
         }
-        let mut sources = Sources::new(files, &|_| None);
-        let mut texts = sources.uses(&roots);
-        packages::rewrite(&mut texts);
-        for text in &mut texts {
-            assertions(&text.path, &mut text.text, Assertions::Build);
-            sources.fill_memories(text);
-        }
-        texts
+        Sources::new(files, &|_| None).circuit(&roots)
     }
 
     /// Read every project source, and the files that it uses, so the

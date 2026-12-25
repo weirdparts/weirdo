@@ -1,5 +1,5 @@
 import { File, OpenFile, WASI, type Fd, type Inode } from '@bjorn3/browser_wasi_shim'
-import { encoder, decoder, Folder, folder, mount } from '../fabric/wasi.ts'
+import { encoder, decoder, Folder, folder, mount, read } from '../fabric/wasi.ts'
 import { isBench } from '../verilog/files.ts'
 import { parseFile } from '../verilog/parse.ts'
 
@@ -13,12 +13,15 @@ export type Bench = {
   top: string
   /** The project's circuits with marks for coverage. */
   marked?: Record<string, string>
+  /** Whether to return what it compiles to. */
+  compiled?: boolean
 }
 export type Run = {
   /** The value change dump, if the simulation got to write one. */
   waves?: Uint8Array
   /** The marks that it reached. */
   marks?: string[]
+  compiled?: string
   /** Why it did not run to its own end. */
   stopped?: 'compile' | 'failed' | 'full'
 }
@@ -205,7 +208,7 @@ export function check(tools: Tools, job: Job, library = '') {
 /** Compile a testbench with Icarus Verilog and run it. */
 export function simulate(
   tools: Tools,
-  { files, sources, top, marked }: Bench,
+  { files, sources, top, marked, compiled: wanted }: Bench,
   print: (line: string) => void,
   library = '',
 ): Run {
@@ -243,7 +246,8 @@ export function simulate(
     stopped = 'full'
   }
   const waves = dump(compiled.root, '', before)
-  return { stopped, waves, ...(measured && { marks }) }
+  const design = wanted && decoder.decode(read(compiled.root, '.icarus/design.vvp'))
+  return { stopped, waves, ...(measured && { marks }), ...(design && { compiled: design }) }
 }
 
 function dump(at: Folder, prefix: string, skip: Set<string>): Uint8Array | undefined {

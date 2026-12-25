@@ -61,11 +61,14 @@ async function stored(tools: Record<string, string>, design: Design) {
 
 let last: Promise<unknown> = Promise.resolve()
 /** Ask the FPGA tools for one thing at a time. */
-function ask<T>(request: object, log: (line: string) => void): Promise<T> {
+function ask<T>(request: object, log: (line: string) => void, signal?: AbortSignal): Promise<T> {
   const answer = last.then(async () => {
+    signal?.throwIfAborted()
     if (!worker) log('Loading the FPGA tools. The first use downloads about 45 MB.')
     clearTimeout(idle)
     const running = (worker ??= new FabricWorker())
+    const cancel = () => stop?.(signal!.reason)
+    signal?.addEventListener('abort', cancel)
     try {
       return await new Promise<T>((resolve, reject) => {
         const fail = (error: Error) => {
@@ -84,6 +87,7 @@ function ask<T>(request: object, log: (line: string) => void): Promise<T> {
       })
     } finally {
       stop = undefined
+      signal?.removeEventListener('abort', cancel)
       // The tools keep about 1 GB for the next build. Return it when nobody builds.
       idle = setTimeout(() => {
         running.terminate()
@@ -93,6 +97,18 @@ function ask<T>(request: object, log: (line: string) => void): Promise<T> {
   })
   last = answer.catch(() => {})
   return answer
+}
+
+/** The netlist that the build makes of a module, with Yosys' own text as `source`. */
+export async function synthesize(
+  source: string,
+  synthesis: Record<string, string>,
+  log: (line: string) => void,
+  signal: AbortSignal,
+) {
+  const inspect: Inspection = { files: { 'part.il': source }, synthesis }
+  const request = { inspect, manifest: await manifest() }
+  return (await ask<{ result: string }>(request, log, signal)).result
 }
 
 const tooSlow = ({ log, mapped }: Placed): CircuitError => Object.assign(Error(log), { mapped })

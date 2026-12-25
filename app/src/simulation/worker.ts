@@ -41,7 +41,8 @@ self.onmessage = async ({ data }: MessageEvent<Request>) => {
     send()
     const waves = run.waves && parse(run.waves)
     const covered = run.marks && { marks: run.marks, values: waves ? changed(waves) : [] }
-    self.postMessage({ done: { stopped: run.stopped, waves, covered } })
+    const { stopped, compiled } = run
+    self.postMessage({ done: { stopped, waves, covered, compiled } })
   } catch (error) {
     self.postMessage({ error: error instanceof Error ? error.message : String(error) })
   }

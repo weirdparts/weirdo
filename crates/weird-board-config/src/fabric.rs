@@ -58,7 +58,7 @@ use timing::{PWM_MULTICYCLE, timing};
 pub use timing::{TimingRule, timing_rules};
 
 mod verilog;
-pub use verilog::{Bundle, Design, Part, design, formal};
+pub use verilog::{Bundle, Design, Part, circuit, design, formal};
 
 mod rust;
 pub(crate) use rust::board_source_for_boot;

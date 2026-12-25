@@ -449,7 +449,10 @@ type. `weirdo sim` runs the same `icarus.pack` in `wasmi`, see
 [`src/verilog/uses.ts`](src/verilog/uses.ts) finds and the build takes files that
 `crates/weird-board-config/src/fabric/sources.rs` finds, by the same rules.
 `properties.rs` beside it turns concurrent assertions into plain ones for the
-simulator. **Circuit** shows the result of `weirdo circuit`: pins, space, the slowest
+simulator. **Check build** in the waves runs the testbench on the synthesized netlist too.
+`crates/weirdo-core/src/fabric/built.rs` plans the steps and compares the outputs, for
+[`src/simulation/built.ts`](src/simulation/built.ts) and `weirdo sim --built`.
+**Circuit** shows the result of `weirdo circuit`: pins, space, the slowest
 path and the netlist, which [`src/circuit/`](src/circuit/) draws with elkjs. Its
 Rust side is `crates/weirdo-core/src/fabric/report.rs`. **Chip** draws `layout.json`,
 which `crates/weird-agrv2k/src/layout.rs` writes for each build and

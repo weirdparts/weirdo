@@ -1,7 +1,7 @@
 //! `weirdo compare`: run what `weirdo_core::fabric::compare` plans.
 use crate::{
     prove::execute,
-    sim::{self, Simulator},
+    sim::{self, Keep, Simulator},
     toolchain::Tools,
 };
 use anyhow::{Context, Result};
@@ -40,8 +40,12 @@ pub fn run(root: &Path, tools: &Tools, r: &Resolved, recording: &Path, json: boo
             project.insert(BENCH.into(), bench.into_bytes());
             let mut log = String::new();
             let mut print = |line: &str| log += &format!("{line}\n");
+            let keep = Keep {
+                waves: true,
+                ..Keep::default()
+            };
             let (_, files) =
-                sim::run_bench(&simulator, root, &project, BENCH, true, None, &mut print)?;
+                sim::run_bench(&simulator, root, &project, BENCH, keep, None, &mut print)?;
             let mut output = Output::default();
             output.files.insert(LOG.into(), log);
             if let Some(vcd) = files.into_values().next() {

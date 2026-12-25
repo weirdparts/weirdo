@@ -9,6 +9,7 @@ import type { Report as CircuitReport } from './circuit/report'
 import type { Recorder } from './capture/record'
 import type { Check } from './prove/run'
 import type { BoardComparison, BoardRecording } from './capture/compare'
+import type { BuiltComparison } from './simulation/built'
 import { isCircuit } from './verilog/files'
 
 type Api = {
@@ -26,7 +27,7 @@ export type Plan =
   | { text: string }
   | { action: 'boards' | 'ports' | 'prune' | 'build' | 'flash' | 'run' | 'sync' }
   | { action: 'circuit'; json: boolean }
-  | { action: 'sim'; testbench?: string; waves: boolean; coverage: boolean }
+  | { action: 'sim'; testbench?: string; waves: boolean; coverage: boolean; built: boolean }
   | { action: 'prove'; file?: string | null; clocks: number }
   | { action: 'init'; target: Target; name: string; runtime: Runtime }
   | {
@@ -221,6 +222,30 @@ export function comparisonStep(
 ) {
   return invoke<ComparisonStep>({
     compare,
+    base: board.project,
+    target: board.id,
+    files: configurationFiles(files),
+  })
+}
+
+type BuiltStep = {
+  state: unknown
+  step: {
+    run: ProofRun | null
+    synthesis: { title: string; source: string; settings: Record<string, string> } | null
+    /** Files to simulate in place of the project's. */
+    simulate: Files | null
+    result: BuiltComparison | null
+  }
+}
+/** Start to check the built circuit, or go on with what the last step left. */
+export function builtStep(
+  board: Pack,
+  built: { state?: unknown; output?: ProofOutput },
+  files: Files = {},
+) {
+  return invoke<BuiltStep>({
+    built,
     base: board.project,
     target: board.id,
     files: configurationFiles(files),

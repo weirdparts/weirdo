@@ -21,7 +21,15 @@ const TASKS: [&str; 4] = ["system", "v2005_math", "va_math", "v2009"];
 /// Bytes that a simulation may write.
 const ROOM: usize = 1 << 30;
 /// Where a simulation's files go in the project.
-const OUTPUT: &str = "target/weirdo/sim";
+pub const OUTPUT: &str = "target/weirdo/sim";
+
+/// What to keep of a simulation.
+#[derive(Clone, Copy, Default)]
+pub struct Keep {
+    pub waves: bool,
+    /// What the testbench compiles to, as `design.vvp`.
+    pub design: bool,
+}
 
 pub struct Simulator {
     engine: Engine,
@@ -116,7 +124,7 @@ pub fn verilog(files: &Files) -> BTreeMap<String, String> {
 }
 
 /// The testbenches to run: all, or the one that is or belongs to `file`.
-fn choose(files: &Files, file: Option<&str>) -> Result<Vec<String>> {
+pub fn choose(files: &Files, file: Option<&str>) -> Result<Vec<String>> {
     let benches = || {
         files
             .keys()
@@ -247,7 +255,11 @@ fn simulate(
 ) -> Result<bool> {
     // The reader may have closed the pipe.
     let mut print = |line: &str| drop(writeln!(std::io::stdout(), "{line}"));
-    let (passed, files) = run_bench(tools, root, project, bench, waves, coverage, &mut print)?;
+    let keep = Keep {
+        waves,
+        ..Keep::default()
+    };
+    let (passed, files) = run_bench(tools, root, project, bench, keep, coverage, &mut print)?;
     let output = root.join(OUTPUT);
     for (path, bytes) in &files {
         let path = output.join(path);
@@ -267,7 +279,7 @@ pub fn run_bench(
     root: &Path,
     project: &Files,
     bench: &str,
-    waves: bool,
+    keep: Keep,
     coverage: Option<&mut Coverage>,
     output: &mut dyn FnMut(&str),
 ) -> Result<(bool, Files)> {
@@ -300,17 +312,25 @@ pub fn run_bench(
         coverage.mark(&mut marked);
         let marked = texts.clone().into_iter().chain(marked).collect();
         let mut marks = Vec::new();
-        if let Some((passed, mut files)) = job.run(&marked, true, Some(&mut marks), output)? {
+        if let Some((passed, mut files)) = job.run(
+            &marked,
+            Keep {
+                waves: true,
+                ..keep
+            },
+            Some(&mut marks),
+            output,
+        )? {
             for dump in files.values().filter(|bytes| bytes.starts_with(b"$date")) {
                 coverage.add(marks.iter().map(String::as_str), &cover::values(dump));
             }
-            if !waves {
+            if !keep.waves {
                 files.remove(&job.dump());
             }
             return Ok((passed, files));
         }
     }
-    let (passed, files) = job.run(&texts, waves, None, output)?.unwrap_or_default();
+    let (passed, files) = job.run(&texts, keep, None, output)?.unwrap_or_default();
     if measured && passed {
         output(&format!("Weirdo can't measure the coverage of {bench}"));
     }
@@ -338,7 +358,7 @@ impl Job<'_> {
     fn run(
         &self,
         texts: &BTreeMap<String, String>,
-        waves: bool,
+        keep: Keep,
         mut marks: Option<&mut Vec<String>>,
         output: &mut dyn FnMut(&str),
     ) -> Result<Option<(bool, Files)>> {
@@ -368,7 +388,7 @@ impl Job<'_> {
         if !library.is_empty() {
             list.push(".icarus/library.v");
         }
-        let record = waves && !order.iter().any(|path| texts[path].contains("$dumpvars"));
+        let record = keep.waves && !order.iter().any(|path| texts[path].contains("$dumpvars"));
         if record {
             list.push(".icarus/waves.v");
         }
@@ -479,8 +499,12 @@ impl Job<'_> {
             }
         }
         print("", &mut None, &mut None);
+        let design = files.remove(".icarus/design.vvp");
         files
             .retain(|path, bytes| !path.starts_with(".icarus/") && before.get(path) != Some(bytes));
+        if let Some(design) = design.filter(|_| keep.design) {
+            files.insert("design.vvp".into(), design);
+        }
         Ok(Some((ended && !failed, files)))
     }
 }
@@ -584,11 +608,29 @@ mod tests {
             let mut print = |line: &str| with.push(line.to_owned());
             let root = Path::new("/nowhere");
             let cover = Some(&mut coverage);
-            let run = run_bench(&tools, root, &project, path, false, cover, &mut print).unwrap();
+            let run = run_bench(
+                &tools,
+                root,
+                &project,
+                path,
+                Keep::default(),
+                cover,
+                &mut print,
+            )
+            .unwrap();
             assert_eq!(run, (true, Files::new()));
             let mut without = Vec::new();
             let mut print = |line: &str| without.push(line.to_owned());
-            run_bench(&tools, root, &project, path, false, None, &mut print).unwrap();
+            run_bench(
+                &tools,
+                root,
+                &project,
+                path,
+                Keep::default(),
+                None,
+                &mut print,
+            )
+            .unwrap();
             assert_eq!(with, without);
             assert_eq!(with[0], said);
         }

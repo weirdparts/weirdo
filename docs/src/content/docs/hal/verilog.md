@@ -94,7 +94,9 @@ In a terminal, `weirdo sim edges` runs the same testbench. `weirdo sim` runs
 every testbench in the project and exits with an error if one fails, so you can
 use it in CI. It needs no board and no other tools. Add `--waves` to save each
 signal to a VCD file in `target/weirdo/sim`, or `--coverage` to list the branches and
-signals that [no testbench tries](/ide/build/#see-what-the-testbench-misses).
+signals that [no testbench tries](/ide/build/#see-what-the-testbench-misses). Add
+`--built` to run the testbench on
+[the circuit that the FPGA tools make](/ide/build/#check-the-built-circuit) too.
 
 [More about simulation](/ide/build/#simulate-a-circuit).
 

@@ -1,4 +1,5 @@
 mod backends;
+mod built;
 mod compare;
 mod deploy;
 mod device_lock;
@@ -211,6 +212,8 @@ fn run() -> Result<()> {
             testbench,
             waves,
             coverage,
+            built: false,
+            ..
         } => {
             ensure!(
                 cli.environment.is_none() && cli.board.is_none() && cli.port.is_none(),
@@ -499,6 +502,18 @@ fn run() -> Result<()> {
                 *json,
             )?;
         }
+        Command::Sim {
+            testbench, json, ..
+        } => {
+            let tools = toolchain::Tools::ensure(
+                &project.root,
+                &project.config.toolchain,
+                project.config.framework,
+                false,
+            )?;
+            let fabric = project.resolved.fabric.as_ref();
+            built::run(&project.root, &tools, fabric, testbench.as_deref(), *json)?;
+        }
         Command::Compare { recording, json } => {
             let tools = toolchain::Tools::ensure(
                 &project.root,
@@ -712,7 +727,6 @@ fn run() -> Result<()> {
         | Command::Provision(_)
         | Command::Chipdb { .. }
         | Command::Pioc { .. }
-        | Command::Sim { .. }
         | Command::Block { .. }
         | Command::Fmt { .. }
         | Command::Cache { .. }
