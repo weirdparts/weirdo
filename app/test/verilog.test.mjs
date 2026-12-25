@@ -6,6 +6,8 @@ import { read, unpack } from '../src/fabric/wasi.ts'
 import { checkFiles } from '../src/verilog/check.ts'
 import { parse } from '../src/verilog/parse.ts'
 import { definition, suggestions } from '../src/verilog/language.ts'
+import { addCircuit } from '../src/circuits.ts'
+import { testbench } from '../src/simulation/testbench.ts'
 
 const part = `// module fake;
 module part #(parameter WIDTH = 4, parameter [3:0] START = $clog2(8)) (
@@ -202,4 +204,24 @@ test('headers are followed, checked and open at their name', () => {
   assert.deepEqual(checkFiles(tools, files, last), [])
   const [problem] = checkFiles(tools, { ...files, 'fabric/sizes.vh': '`define WIDTH )\n' }, last)
   assert.equal(problem.path, 'fabric/a.v')
+})
+
+test('new files have the style of the formatter', async () => {
+  const cli = new WebAssembly.Instance(new WebAssembly.Module(await readFile('weirdo-core.wasm')))
+    .exports
+  const format = (text) => {
+    const bytes = Buffer.from(JSON.stringify({ format: text }))
+    const at = cli.input(bytes.length)
+    new Uint8Array(cli.memory.buffer, at, bytes.length).set(bytes)
+    const size = cli.execute()
+    return JSON.parse(Buffer.from(cli.memory.buffer, cli.output(), size).toString()).text
+  }
+  for (const path of ['fabric/a.v', 'fabric/a.vh', 'fabric/a_pkg.sv', 'fabric/parts/a.sv']) {
+    const text = addCircuit({ 'weird.toml': '' }, 'main', path)[path]
+    assert.equal(format(text), text, path)
+  }
+  const part =
+    'module part(input clk, input [7:0] data, input rst_n, output [3:0] out);\nendmodule\n'
+  const bench = testbench('fabric/part.sv', part)
+  assert.equal(format(bench), bench)
 })

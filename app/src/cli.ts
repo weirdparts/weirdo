@@ -6,7 +6,7 @@ import type { Design } from './fabric/engine'
 import type { Report as CircuitReport } from './circuit/report'
 import type { Recorder } from './capture/record'
 import type { Check } from './prove/run'
-import type { BoardComparison } from './capture/compare'
+import type { BoardComparison, BoardRecording } from './capture/compare'
 import { isCircuit } from './verilog/files'
 
 type Api = {
@@ -120,6 +120,12 @@ export function validateConfig(board: Pack, files: Files): Report {
   }
 }
 
+/** Verilog with the space where it belongs. Throws if the code isn't complete. */
+export async function formatVerilog(text: string) {
+  await loadCli()
+  return invoke<{ text: string }>({ format: text }).text
+}
+
 /** Rewrite the assertions that Icarus Verilog does not know, line for line. */
 export async function plainAssertions(files: Files): Promise<{
   files: Files
@@ -172,7 +178,7 @@ type ComparisonStep = {
 /** Start to compare a recording, or go on with what the last script or simulation left. */
 export function comparisonStep(
   board: Pack,
-  compare: { samples: number[] } | { state: unknown; output: ProofOutput },
+  compare: { recording: BoardRecording } | { state: unknown; output: ProofOutput },
   files: Files = {},
 ) {
   return invoke<ComparisonStep>({

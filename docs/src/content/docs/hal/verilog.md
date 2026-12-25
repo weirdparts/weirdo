@@ -268,10 +268,10 @@ buffer has a bug. It forgets to check that it isn't empty:
 
 ```systemverilog
 module fifo (
-    input  logic       clk, push, pop,
-    input  logic [7:0] din,
-    output logic [7:0] dout,
-    output logic       empty, full
+  input  logic       clk, push, pop,
+  input  logic [7:0] din,
+  output logic [7:0] dout,
+  output logic       empty, full
 );
   logic [7:0] mem [0:3];
   logic [2:0] wr = 0, rd = 0;
@@ -485,10 +485,14 @@ more than one bit needs its range. For a library core you can record its pins,
 such as `lights.p0`.
 
 - A capture holds 512 samples of up to 18 bits.
+- You can list up to 32 signals, and choose in the IDE which ones to record. If
+  they have more than 18 bits together, each signal takes up to 18 LUTs and a few
+  registers.
 - It uses the one memory block that works at USB clock speeds. If your circuit
   or a `scope` core uses a memory block too, the build stops.
 - The circuit needs a `usb0` core. `external_clock` doesn't work with it.
-- Signals pass through three registers first, so they all show up three clocks late.
+- Signals pass through a few registers first, so they all show up a few clocks
+  late, by the same amount.
 - The modules need a port list in parentheses, and connections by name.
 - Your program keeps its serial port. The USB driver answers the IDE.
 

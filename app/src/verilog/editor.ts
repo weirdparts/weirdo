@@ -1,4 +1,6 @@
 import * as m from 'monaco-editor/editor'
+import { formatVerilog } from '../cli'
+import { notifyError } from '../toasts'
 import type { Files } from '../workspace'
 import { synchronize, type Block } from './blocks'
 import { definition, suggestions, type Suggestion } from './language'
@@ -42,6 +44,12 @@ export function verilogTools(
   const command = m.editor.registerCommand(addBlock, (_, path: string, text: string) => {
     if (!Object.hasOwn(files(), path)) add(path, text)
   })
+  // Monaco has another shortcut on Linux.
+  const shortcut = m.editor.addKeybindingRule({
+    keybinding: m.KeyMod.Shift | m.KeyMod.Alt | m.KeyCode.KeyF,
+    command: 'editor.action.formatDocument',
+    when: 'editorTextFocus',
+  })
   const handles = ['verilog', 'systemverilog'].flatMap((language) => [
     m.languages.registerCodeActionProvider(language, {
       provideCodeActions(model, range, { markers }) {
@@ -70,6 +78,16 @@ export function verilogTools(
           }
         })
         return { actions, dispose() {} }
+      },
+    }),
+    m.languages.registerDocumentFormattingEditProvider(language, {
+      async provideDocumentFormattingEdits(model) {
+        try {
+          const text = await formatVerilog(model.getValue(m.editor.EndOfLinePreference.LF))
+          return [{ range: model.getFullModelRange(), text }]
+        } catch (error) {
+          notifyError(Error("Can't format this file: " + (error as Error).message))
+        }
       },
     }),
     m.languages.registerDefinitionProvider(language, {
@@ -131,5 +149,5 @@ export function verilogTools(
       },
     }),
   ])
-  return [command, ...handles]
+  return [command, shortcut, ...handles]
 }

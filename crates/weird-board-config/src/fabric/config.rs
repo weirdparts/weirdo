@@ -70,7 +70,7 @@ pub struct Fabric {
     pub capture: Option<Capture>,
 }
 
-/// `[fabric.capture]`: up to 18 bits of the cores' signals, 512 samples each.
+/// `[fabric.capture]`: 512 samples of the cores' signals, up to 18 bits at a time.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Capture {

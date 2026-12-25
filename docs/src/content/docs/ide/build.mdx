@@ -184,7 +184,7 @@ them in the same viewer as a simulation.
 1. Open the **Circuit** tab. Under **Capture**, use **Add a signal** to choose what
    to record. Weirdo writes the list to `weird.toml`.
 2. Build the project and upload it. The recorder is part of the circuit, so
-   do this again whenever you change the signals.
+   do this again whenever you add or remove a signal.
 3. Choose when to start: right away, or when a signal gets a value.
 4. Select **Capture**. In the browser, choose Diretta if it asks for a port.
 
@@ -192,9 +192,15 @@ The waves open with the cursor at the trigger. If the trigger never comes,
 select **Stop** to see the latest samples.
 
 A capture has 512 samples of up to 18 bits. For a wide signal, edit the range
-next to its name to choose its bits. Raise **Clocks per sample** to cover more time.
-Changes between two samples don't show. To read a UART at 115,200 baud with
-**Decode**, use 40 clocks per sample, which covers about 10 characters. The
+next to its name to choose its bits.
+
+You can add more signals than fit. Each one then gets a checkbox. Check the ones
+you want in the next capture, and check others for the one after. You don't have
+to build or upload again.
+
+Raise **Clocks per sample** to cover more time. Changes between two samples
+don't show. To read a UART at 115,200 baud with **Decode**, use 40 clocks per
+sample, which covers about 10 characters. The
 [Verilog guide](/hal/verilog/#capture-signals-on-the-board) lists what your
 circuit needs.
 

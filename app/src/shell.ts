@@ -1,6 +1,6 @@
 import { boards, resolveBoard, type Target, type Runtime, available, runtimes } from './boards'
 import { chooseInput, download, type Files, type Workspace } from './workspace'
-import { isBench } from './verilog/files'
+import { isBench, isVerilog } from './verilog/files'
 import { provable } from './prove/store'
 import { library } from './verilog/library'
 import { plan, inspectProject, completions, type DeviceCommand, type ImageRequest } from './cli'
@@ -134,6 +134,8 @@ export class BrowserShell {
       if (tokens.at(-1) === 'prove')
         for (const [path, text] of Object.entries(this.actions().workspace.files))
           if (provable(path, text)) choices.push(path)
+      if (tokens[1] === 'fmt')
+        choices.push(...Object.keys(this.actions().workspace.files).filter(isVerilog))
       if (tokens.at(-1) === 'block') choices.push(...library.map(({ name }) => name))
       if (tokens.at(-1) === '--format') choices = ['c', 'rust', 'bin', 'list']
     }

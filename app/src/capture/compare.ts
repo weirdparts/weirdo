@@ -7,6 +7,12 @@ import { runSimulation } from '../simulation/run'
 import { gather } from '../simulation/testbench'
 import type { Files, Workspace } from '../workspace'
 
+/** What the board did, one sample for each clock. */
+export type BoardRecording = {
+  samples: number[]
+  /** The signals in the samples, from the lowest bit. */
+  signals: string[]
+}
 /** What `crates/weirdo-core/src/fabric/compare.rs` finds. */
 export type BoardComparison = {
   outcome: 'same' | 'differs' | 'simulation' | 'unknown'
@@ -27,15 +33,15 @@ const bench = 'fabric/weirdo_board_tb.sv'
 export async function compareBoard(
   ws: Workspace,
   sources: Files,
-  samples: number[],
+  recording: BoardRecording,
   progress: (title: string) => void,
   signal: AbortSignal,
 ): Promise<BoardComparison> {
   progress('Reading the circuit')
-  if (desktop) return compareNative(ws, samples, progress, signal)
+  if (desktop) return compareNative(ws, recording, progress, signal)
   await loadCli()
   const board = resolveBoard(ws)
-  let { state, step } = comparisonStep(board, { samples }, ws.files)
+  let { state, step } = comparisonStep(board, { recording }, ws.files)
   const yosys = new Yosys(signal)
   try {
     while (!step.result) {
@@ -64,7 +70,7 @@ export async function compareBoard(
 /** Run the desktop's `weirdo compare --json`, which prints a line for each step. */
 async function compareNative(
   ws: Workspace,
-  samples: number[],
+  recording: BoardRecording,
   progress: (title: string) => void,
   signal: AbortSignal,
 ) {
@@ -80,7 +86,7 @@ async function compareNative(
   const cancel = () => void command('cancel', { id: ws.id })
   signal.addEventListener('abort', cancel)
   try {
-    const file = JSON.stringify({ samples })
+    const file = JSON.stringify(recording)
     await command('task', { id: ws.id, action: 'compare', log, port: null, file })
   } catch (error) {
     if (signal.aborted) throw signal.reason

@@ -39,7 +39,7 @@ function run(files, bench) {
 function compare(files, toml, samples) {
   const project = { 'boards/diretta.toml': board, 'weird.toml': base + toml, ...files }
   const settings = { base, target: 'diretta', files: project }
-  let { state, step } = call({ ...settings, compare: { samples } })
+  let { state, step } = call({ ...settings, compare: { recording: { samples } } })
   let folder = { 'prims.v': prims }
   const titles = []
   while (!step.result) {

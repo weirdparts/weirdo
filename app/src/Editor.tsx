@@ -38,7 +38,7 @@ type Props = {
   wrap: boolean
   minimap: boolean
   dark: boolean
-  ref?: Ref<{ focus: () => void }>
+  ref?: Ref<{ focus: () => void; format: () => void }>
   onCursor: (pos: string) => void
 }
 export default function Editor({
@@ -65,7 +65,14 @@ export default function Editor({
 }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const view = useRef<monaco.editor.IStandaloneCodeEditor | null>(null)
-  useImperativeHandle(ref, () => ({ focus: () => view.current?.focus() }), [])
+  useImperativeHandle(
+    ref,
+    () => ({
+      focus: () => view.current?.focus(),
+      format: () => void view.current?.getAction('editor.action.formatDocument')?.run(),
+    }),
+    [],
+  )
   const models = useRef(new Map<string, monaco.editor.ITextModel>())
   const states = useRef(new Map<string, monaco.editor.ICodeEditorViewState>())
   const syncing = useRef(false)

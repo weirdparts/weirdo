@@ -15,16 +15,11 @@ use weirdo_core::fabric::{
 /// Where the signals go in the project.
 const WAVES: &str = "target/weirdo/compare.vcd";
 
-#[derive(serde::Deserialize)]
-struct Recording {
-    samples: Vec<u32>,
-}
-
 pub fn run(root: &Path, tools: &Tools, r: &Resolved, recording: &Path, json: bool) -> Result<()> {
-    let recording: Recording =
+    let recording =
         serde_json::from_slice(&fs::read(recording)?).context("reading the recording")?;
     let cores = r.fabric.as_ref().context("the project has no circuit")?;
-    let mut comparer = Comparer::new(cores, &fabric::design(cores)?, recording.samples)?;
+    let mut comparer = Comparer::new(cores, &fabric::design(cores)?, recording)?;
     let output = root.join("target/weirdo");
     fs::create_dir_all(&output)?;
     let work = tempfile::tempdir_in(&output)?;

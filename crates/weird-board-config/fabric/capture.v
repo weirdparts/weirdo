@@ -11,12 +11,15 @@
 //            4 write: read address; read: the sample there
 //            5 read: bits 8:0 the next sample's address, bits 24:16 the
 //            trigger's, bit 31 set once the buffer has wrapped
+//            6 write: the signals to record, one bit each, if the circuit has
+//            more of them than fit
 module weird_capture #(parameter WIDTH = 18, parameter KEY = 0) (
   input wire clk,
   input wire bus_we,
   input wire [2:0] bus_addr,
   input wire [31:0] bus_wdata,
   output wire [31:0] bus_rdata,
+  output reg [31:0] chosen,
   input wire [WIDTH-1:0] probes
 );
   (* ram_style = "block" *) reg [WIDTH-1:0] mem [0:511];
@@ -26,6 +29,7 @@ module weird_capture #(parameter WIDTH = 18, parameter KEY = 0) (
   reg armed = 1'b0, triggered = 1'b0, done = 1'b0, wrapped = 1'b0;
   reg hit = 1'b0, before = 1'b1, any = 1'b1;
   wire recording = armed && !done;
+  initial chosen = 32'd0;
   // One address port: the write address while recording, else the reader's.
   wire [8:0] addr = recording ? waddr : raddr;
   wire store = recording && !bus_we && tick == 16'd0;
@@ -57,6 +61,7 @@ module weird_capture #(parameter WIDTH = 18, parameter KEY = 0) (
           post <= bus_wdata[24:16];
         end
         3'd4: raddr <= bus_wdata[8:0];
+        3'd6: chosen <= bus_wdata;
         default: ;
       endcase
     end else if (recording) begin

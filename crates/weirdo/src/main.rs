@@ -21,11 +21,11 @@ use anyhow::{Context, Result, ensure};
 use backends::{Loader, d121::D121};
 use clap::Parser;
 use project::Project;
-use std::{fs, io::Write};
+use std::{collections::BTreeMap, fs, io::Write, path::PathBuf};
 
 use weirdo_core::{
     BoardCommand, CacheCommand, Cli, Command, FlashConnection, InfoCommand, PiocCommand,
-    fabric::blocks,
+    fabric::{blocks, format},
 };
 
 fn port(cli: &Cli, project: &Project, board: &project::Board) -> Result<String> {
@@ -213,6 +213,34 @@ fn run() -> Result<()> {
                 "sim needs no board; it does not use --env, --board or --port"
             );
             return sim::run(testbench.as_deref(), *waves);
+        }
+        Command::Fmt { files, check } => {
+            let read =
+                |path: &str| fs::read_to_string(path).with_context(|| format!("reading {path}"));
+            let mut texts = BTreeMap::new();
+            for path in files {
+                texts.insert(path.clone(), read(path)?);
+            }
+            let mut root = PathBuf::new();
+            if files.is_empty() {
+                let project = Project::discover(cli.environment.as_deref(), cli.board.as_deref())?;
+                root = project.root;
+                for (path, bytes) in sim::project_files(&root) {
+                    if format::is_formatted(&path) {
+                        let text = String::from_utf8(bytes);
+                        texts.insert(
+                            path.clone(),
+                            text.with_context(|| format!("{path} is no text"))?,
+                        );
+                    }
+                }
+            }
+            let (changes, message) = format::files(&texts, *check)?;
+            for (path, text) in changes {
+                fs::write(root.join(path), text)?;
+            }
+            println!("{message}");
+            return Ok(());
         }
         Command::Block { name } => {
             let Some(name) = name else {
@@ -674,6 +702,7 @@ fn run() -> Result<()> {
         | Command::Pioc { .. }
         | Command::Sim { .. }
         | Command::Block { .. }
+        | Command::Fmt { .. }
         | Command::Cache { .. }
         | Command::Libraries(_)
         | Command::Init(_)
@@ -1048,6 +1077,7 @@ fn ag32_command(cli: &Cli, project: &Project) -> Result<bool> {
         | Command::Pioc { .. }
         | Command::Sim { .. }
         | Command::Block { .. }
+        | Command::Fmt { .. }
         | Command::Cache { .. }
         | Command::Libraries(_)
         | Command::Init(_) => return Ok(false),

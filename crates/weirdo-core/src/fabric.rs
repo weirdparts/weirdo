@@ -6,6 +6,7 @@ pub mod blocks;
 pub mod chip;
 pub mod compare;
 pub mod crossing;
+pub mod format;
 pub mod prove;
 pub mod report;
 

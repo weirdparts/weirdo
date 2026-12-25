@@ -72,6 +72,12 @@ Press <kbd>F12</kbd> on a name in Verilog to go to where it's declared, in
 this file or another. Point at the name to see its type. Weirdo suggests
 names as you type, and ports after a `.` in a list of connections.
 
+Press <kbd>⇧⌥F</kbd> or <kbd>Shift+Alt+F</kbd> to format a Verilog file. Your
+lines stay as they are. Weirdo indents them, puts one space around operators and
+lines up columns where you made some. To keep a part as you wrote it, put it
+between `// verilog_format: off` and `// verilog_format: on`. `weirdo fmt` does the same for
+the whole project in the terminal.
+
 Hold <kbd>Ctrl</kbd> or <kbd>⌘</kbd> and click a name to see where it's
 defined. To look at two files at once, right-click one in **Explorer** and
 choose **Open to the side**.

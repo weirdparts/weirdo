@@ -127,6 +127,14 @@ pub enum Command {
         /// A block such as sync. Omit to list all.
         name: Option<String>,
     },
+    /// Format the project's Verilog. Lines stay; only the space in them changes.
+    Fmt {
+        /// Files such as fabric/fifo.sv. Omit to format all in fabric/ and src/.
+        files: Vec<String>,
+        /// Change nothing, and fail if a file isn't formatted.
+        #[arg(long)]
+        check: bool,
+    },
     /// Prove the assertions in the project's Verilog for every possible input.
     Prove {
         /// A file such as fabric/fifo.sv. Omit to prove all.

@@ -11,6 +11,8 @@ export type Recorder = {
   signals: { name: string; width: number }[]
 }
 export type CaptureSettings = {
+  /** The names of the signals to record. */
+  signals: string[]
   /** Record around the moment when a signal gets this value, or right away. */
   trigger?: { signal: string; value: number }
   /** Clocks from one sample to the next. */
@@ -26,17 +28,30 @@ const mask = 1
 const value = 2
 const timing = 3
 const positions = 5
+const chosen = 6
+/** The bits of a sample. */
+export const sampleBits = 18
 const hex = (number: number, digits = 8) => (number >>> 0).toString(16).padStart(digits, '0')
 /** Samples in one answer. */
 const most = 6
 
+/** Whether a circuit leads more signals to the recorder than fit in a sample. */
+export const choosable = (signals: { width: number }[]) =>
+  signals.reduce((sum, { width }) => sum + width, 0) > sampleBits
+
+/** What a sample has when only these signals are recorded. */
+export function recorded({ signals }: Recorder, names: string[]) {
+  return choosable(signals) ? signals.filter(({ name }) => names.includes(name)) : signals
+}
+
 export async function record(
   ask: Ask,
-  { key, samples: size, signals }: Recorder,
-  { trigger, every, before }: CaptureSettings,
+  recorder: Recorder,
+  { signals, trigger, every, before }: CaptureSettings,
   stop: AbortSignal,
   progress: (phase: Phase) => void,
 ): Promise<Recording> {
+  const { key, samples: size } = recorder
   const request = async (text: string) => {
     const answer = await ask(text)
     if (answer === 'n')
@@ -55,10 +70,16 @@ export async function record(
   if ((await read(mask)) !== key)
     throw Error('The board runs another circuit. Build and upload this project, then try again.')
   await write(status, 0)
+  const taken = recorded(recorder, signals)
+  if (choosable(recorder.signals))
+    await write(
+      chosen,
+      recorder.signals.reduce((bits, s, n) => bits + (taken.includes(s) ? 2 ** n : 0), 0),
+    )
   let shift = 0
   let bits = 0
   let wanted = 0
-  for (const { name, width } of signals) {
+  for (const { name, width } of taken) {
     if (name === trigger?.signal) {
       bits = (2 ** width - 1) << shift
       wanted = trigger.value << shift
@@ -99,7 +120,12 @@ export async function record(
 }
 
 /** The recording as a value change dump, the format of the waveform viewer. */
-export function waves({ hz, signals }: Recorder, samples: number[], every: number): Waves {
+export function waves(
+  hz: number,
+  signals: Recorder['signals'],
+  samples: number[],
+  every: number,
+): Waves {
   type Scope = { scopes: Map<string, Scope>; vars: string[] }
   const scope = (): Scope => ({ scopes: new Map(), vars: [] })
   const top = scope()

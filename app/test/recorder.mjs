@@ -18,7 +18,7 @@ export function recorder(board) {
   function run(count) {
     const [, mask, value, timing] = registers
     for (; count && armed && !done; count--) {
-      const sample = board.probes(clock)
+      const sample = board.probes(clock, registers[6])
       clock += (timing & 0xffff) + 1
       memory[place] = sample
       const hit = ((sample ^ value) & mask) === 0

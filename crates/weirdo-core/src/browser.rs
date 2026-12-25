@@ -5,7 +5,8 @@ mod config;
 mod packages;
 use crate::fabric::{
     blocks,
-    compare::Comparer,
+    compare::{Comparer, Recording},
+    format,
     prove::{CLOCKS, Output, Prover},
 };
 use crate::{BoardCommand, Cli, Command, PiocCommand, init::Runtime, pioc};
@@ -29,11 +30,10 @@ struct Prove {
     output: Output,
 }
 
-/// Compare a recording of `samples`, or go on from `state`.
+/// Compare `recording`, or go on from `state`.
 #[derive(Deserialize)]
 struct Compare {
-    #[serde(default)]
-    samples: Vec<u32>,
+    recording: Option<Recording>,
     state: Option<Comparer>,
     #[serde(default)]
     output: Output,
@@ -58,6 +58,8 @@ struct Request {
     prove: Option<Prove>,
     compare: Option<Compare>,
     explain: String,
+    /// Verilog to format.
+    format: Option<String>,
     report: Option<circuit::Results>,
     erase_response: Option<Vec<u8>>,
     binary: BTreeMap<String, Vec<u8>>,
@@ -181,11 +183,15 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
                 let (resolved, _) = config::resolve(&req)?;
                 let fabric = resolved.fabric.context("The project has no circuit.")?;
                 let design = weird_board_config::fabric::design(&fabric)?;
-                Comparer::new(&fabric, &design, compare.samples)?
+                let recording = compare.recording.context("No recording to compare.")?;
+                Comparer::new(&fabric, &design, recording)?
             }
         };
         let step = comparer.step(compare.output)?;
         return Ok(json!({"state":comparer,"step":step}));
+    }
+    if let Some(text) = &req.format {
+        return Ok(json!({"text":format::format(text)?}));
     }
     if req.inspect {
         return config::inspect(&req);
@@ -566,6 +572,29 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
                 "binary": false,
                 "note": block.example().trim_end(),
             }))
+        }
+        Command::Fmt { files, check } => {
+            let named = files.iter().map(|path| req.path(Path::new(path)));
+            let named = named.collect::<Result<Vec<_>>>()?;
+            let all = req.files.iter().filter(|(path, _)| {
+                format::is_formatted(path)
+                    && (path.starts_with("fabric/") || path.starts_with("src/"))
+            });
+            let files = match named.is_empty() {
+                true => all
+                    .map(|(path, text)| (path.clone(), text.clone()))
+                    .collect(),
+                false => named
+                    .into_iter()
+                    .map(|path| {
+                        let text = req.files.get(&path);
+                        let text = text.with_context(|| format!("{path}: no such file"))?;
+                        Ok((path, text.clone()))
+                    })
+                    .collect::<Result<BTreeMap<_, _>>>()?,
+            };
+            let (changes, message) = format::files(&files, check)?;
+            Ok(json!({"action":"packages","changes":changes,"message":message,"sync":false}))
         }
         Command::Sim { testbench, waves } => {
             ensure!(

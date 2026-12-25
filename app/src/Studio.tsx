@@ -72,11 +72,12 @@ import { captureSignals, capturedSignals } from './capture/manifest'
 import {
   record,
   time,
+  recorded,
   waves as captureWaves,
   type Phase,
   type CaptureSettings,
 } from './capture/record'
-import { compareBoard, type BoardComparison } from './capture/compare'
+import { compareBoard, type BoardComparison, type BoardRecording } from './capture/compare'
 import { draw, loadReport, sameCircuit, type Report } from './circuit/report'
 import { Spare } from './circuit/spare'
 import MomentBar, { type Live } from './moment/MomentBar'
@@ -155,8 +156,8 @@ type Recorded = {
   step?: number
   /** Whether a capture has every clock. */
   exact: boolean
-  /** The samples of a capture that a simulation can be compared with. */
-  samples?: number[]
+  /** The capture, if a simulation can be compared with it. */
+  recording?: BoardRecording
   board?: { progress?: string; result?: BoardComparison; error?: string; stop?: AbortController }
 }
 
@@ -238,7 +239,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [setupPanel, setSetupPanel] = useState(false)
   const panelOpen = settingUp ? setupPanel : normalPanel
   const setPanelOpen = settingUp ? setSetupPanel : setNormalPanel
-  const editor = useRef<{ focus: () => void }>(null)
+  const editor = useRef<{ focus: () => void; format: () => void }>(null)
   const [focus, setFocus] = useState<
     'editor' | 'project' | 'search' | 'explorer' | 'view' | 'restore'
   >()
@@ -569,13 +570,16 @@ export default function Studio({ initial }: { initial: Workspace }) {
       const { samples, trigger } = await device.current.talk('recorder', (ask) =>
         record(ask, recorder, settings, stop.signal, progress),
       )
+      const signals = recorded(recorder, settings.signals)
       present({
-        waves: captureWaves(recorder, samples, settings.every),
+        waves: captureWaves(recorder.hz, signals, samples, settings.every),
         files,
         trigger: trigger === undefined ? trigger : time(recorder.hz, settings.every, trigger),
         step: 1e12 / (recorder.hz / settings.every),
         exact: settings.every === 1,
-        ...(settings.every === 1 && { samples }),
+        ...(settings.every === 1 && {
+          recording: { samples, signals: signals.map(({ name }) => name) },
+        }),
       })
       setPane('waves')
       setSettingUp(false)
@@ -588,12 +592,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
   /** Look for a simulation that does what the board did. */
   async function compareCapture() {
     const recorder = config.capture
-    const { samples, files } = simulation ?? {}
-    if (!recorder || !samples || !files || simulation!.board?.progress) return
+    const { recording, files } = simulation ?? {}
+    if (!recorder || !recording || !files || simulation!.board?.progress) return
     const stop = new AbortController()
     // Another capture can take the place of this one.
     const set = (next: Partial<Recorded>) =>
-      setSimulation((old) => (old?.samples === samples ? { ...old, ...next } : old))
+      setSimulation((old) => (old?.recording === recording ? { ...old, ...next } : old))
     const progress = (progress: string) => set({ board: { progress, stop } })
     try {
       if (desktop) await ready()
@@ -601,17 +605,17 @@ export default function Studio({ initial }: { initial: Workspace }) {
       const result = await compareBoard(
         { ...current.current, files },
         sources,
-        samples,
+        recording,
         progress,
         stop.signal,
       )
-      if (shownWaves.current?.samples !== samples) return
+      if (shownWaves.current?.recording !== recording) return
       const next = {
         waves: parse(new TextEncoder().encode(result.waves)),
         files,
         step: 1e12 / recorder.hz,
         exact: true,
-        samples,
+        recording,
         trigger: simulation!.trigger,
         board: { result },
       }
@@ -1495,6 +1499,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
         open(path)
       },
     })),
+    {
+      label: 'FPGA: Format Verilog',
+      keys: shortcut('Shift+Alt+F'),
+      disabled: !activeFile || !isVerilog(activeFile),
+      run: () => editor.current?.format(),
+    },
     { label: 'FPGA: New Testbench', disabled: !hasCircuit, run: () => void newBench() },
     {
       label: 'FPGA: Simulate',
@@ -2288,7 +2298,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     : 'The circuit changed since.'
               }
               board={
-                simulation.samples && config.capture
+                simulation.recording && config.capture
                   ? {
                       ...simulation.board,
                       compare: () => void compareCapture(),

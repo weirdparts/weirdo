@@ -2126,6 +2126,51 @@ endmodule
   )
 })
 
+test('Verilog is formatted by the shortcut, the palette and the terminal', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('part.sv')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('part.sv', { exact: true }).waitFor()
+  const show = async () => {
+    await terminal(p)
+    await enter(p, 'clear')
+    await enter(p, 'cat fabric/part.sv')
+  }
+  const messy = `module part(input wire clk,output reg out);
+always@(posedge clk)begin
+out<=~out;//toggle
+end
+endmodule
+`
+  const lines = [
+    'module part(input wire clk, output reg out);',
+    '  always @(posedge clk) begin',
+    '    out <= ~out; //toggle',
+    '  end',
+  ]
+  await source(p, messy, { paste: true })
+  await p.keyboard.press('Shift+Alt+f')
+  const editor = p.locator('.view-lines').first()
+  await editor.getByText(lines[1].trim()).waitFor()
+  await show()
+  const text = await terminalOutput(p, 'endmodule')
+  for (const line of lines) assert.ok(text.includes(line), text)
+  await enter(p, 'weirdo fmt --check')
+  await terminalOutput(p, 'All Verilog is formatted already.')
+
+  // Once more from the palette. What is missing is named, and nothing changes.
+  await p.locator('.tree').getByText('part.sv', { exact: true }).click()
+  await source(p, messy.replace('\nend\n', '\n'), { paste: true })
+  await command(p, 'FPGA: Format Verilog')
+  await p.getByText("Can't format this file: line 2: this has no `end`").waitFor()
+  await editor.getByText('always@(posedge clk)begin').waitFor()
+  await button(p, 'Terminal').click()
+  await enter(p, 'weirdo fmt')
+  await terminalOutput(p, 'fabric/part.sv: line 2: this has no `end`')
+})
+
 /** A port whose board runs the project's circuit and prints a line with each answer. */
 async function mockRecorder(p, board) {
   await p.exposeFunction('boardAnswer', (packet) => board.answer(packet))
@@ -2176,11 +2221,15 @@ test('signals captured on the board open as waves', async (t) => {
   const add = (label) => capture.getByLabel('Add a signal').selectOption({ label })
   await add('count[23:0]')
   assert.equal(await capture.getByLabel('Bits of part.count[17:0]').inputValue(), '[17:0]')
-  assert.ok(await capture.getByLabel('Add a signal').isDisabled())
+  // Both don't fit in a capture, so there is a choice.
+  await add('out')
+  const chosen = (name) => capture.getByRole('checkbox', { name, exact: true })
+  assert.ok(await chosen('part.count').isChecked())
+  assert.ok(await chosen('part.out').isDisabled())
   await capture.getByLabel('Bits of part.count[17:0]').fill('[7:0]')
   await capture.getByLabel('Bits of part.count[17:0]').press('Enter')
   await capture.getByLabel('Bits of part.count[7:0]').waitFor()
-  await add('out')
+  await chosen('part.out').waitFor({ state: 'detached' })
   await capture.getByText('512 samples, 25.6 µs').waitFor()
   await terminal(p)
   await enter(p, 'cat weird.toml')
@@ -2225,6 +2274,27 @@ test('signals captured on the board open as waves', async (t) => {
   await button(p, 'Compare').click()
   await compared.getByText('Same as the simulation for all 512 clocks').waitFor({ timeout: 120000 })
   board.probes = probes
+
+  // Record another signal without a new build.
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await capture.getByLabel('Bits of part.count[7:0]').fill('[17:0]')
+  await capture.getByLabel('Bits of part.count[7:0]').press('Enter')
+  await chosen('part.count').uncheck()
+  await chosen('part.out').check()
+  await capture.getByText('512 samples, 25.6 µs').waitFor()
+  board.key = await p.evaluate(() => window.recorderKey)
+  let taken
+  board.probes = (_, signals) => +((taken = signals) === 2)
+  await button(p, 'Capture').click()
+  await p.getByTitle('part.count', { exact: true }).waitFor({ state: 'detached' })
+  assert.equal(await value('part.out'), '1')
+  assert.equal(taken, 2)
+  board.probes = probes
+  await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()
+  await capture.getByLabel('Bits of part.count[17:0]').fill('[7:0]')
+  await capture.getByLabel('Bits of part.count[17:0]').press('Enter')
+  await capture.getByText('512 samples, 25.6 µs').waitFor()
+  board.key = await p.evaluate(() => window.recorderKey)
 
   // Stop a capture whose trigger never comes.
   await p.locator('.tabs').getByRole('button', { name: 'Circuit', exact: true }).click()

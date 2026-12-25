@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import type { Report } from '../circuit/report'
 import { formatTime } from '../simulation/vcd'
-import type { CaptureSettings, Phase, Recorder } from './record'
+import { choosable, sampleBits, type CaptureSettings, type Phase, type Recorder } from './record'
 import { choices, lowest, widthOf } from './signals'
 
 export type CaptureProps = {
@@ -19,9 +19,17 @@ export type CaptureProps = {
   start: (settings: CaptureSettings) => void
   stop: () => void
 }
-type Saved = { signal: string; value: string; every: number; before: number }
+type Saved = {
+  signal: string
+  value: string
+  every: number
+  before: number
+  /** The signals to record, if there are more than fit. */
+  chosen?: string[]
+}
 
-const bits = 18
+/** As many as the recorder in the circuit takes. */
+const most = 32
 const size = 512
 const phases: Record<Phase, string> = {
   waiting: 'Waiting for the trigger…',
@@ -54,9 +62,18 @@ export default function Capture({
   useEffect(() => localStorage.setItem(key, JSON.stringify(saved)), [key, saved])
   const change = (next: Partial<Saved>) => setSaved({ ...saved, ...next })
 
-  const left = bits - signals.reduce((sum, name) => sum + widthOf(name), 0)
+  /** The first of these signals that fit in a sample together. */
+  const fitting = (names: string[]) => {
+    let left = sampleBits
+    return names.filter((name) => widthOf(name) <= left && ((left -= widthOf(name)), true))
+  }
+  const choosing = choosable(signals.map((name) => ({ width: widthOf(name) })))
+  const chosen = choosing
+    ? fitting(signals.filter((name) => saved.chosen?.includes(name) ?? true))
+    : signals
+  const left = sampleBits - chosen.reduce((sum, name) => sum + widthOf(name), 0)
   const groups = choices(report)
-  const trigger = signals.includes(saved.signal) ? saved.signal : ''
+  const trigger = chosen.includes(saved.signal) ? saved.signal : ''
   const width = widthOf(trigger)
   const value = saved.value.trim() ? Number(saved.value) : NaN
   const valid = !trigger || (Number.isInteger(value) && value >= 0 && value < 2 ** width)
@@ -65,7 +82,8 @@ export default function Capture({
   function setRange(index: number, range: string) {
     const name = signals[index].replace(/\[.*/, '') + range
     if (name === signals[index] || !/^\[\d+(:\d+)?\]$/.test(range)) return
-    if (trigger === signals[index]) change({ signal: name })
+    const renamed = (old: string) => (old === signals[index] ? name : old)
+    change({ signal: renamed(saved.signal), chosen: saved.chosen?.map(renamed) })
     setSignals(signals.with(index, name))
   }
   return (
@@ -78,7 +96,31 @@ export default function Capture({
           return (
             <li key={name}>
               <div>
-                <span>{name.replace(/\[.*/, '')}</span>
+                {choosing ? (
+                  <label
+                    title={
+                      chosen.includes(name) || widthOf(name) <= left
+                        ? undefined
+                        : `A capture has ${sampleBits} bits. Uncheck another signal first.`
+                    }
+                  >
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(name)}
+                      disabled={!!phase || (!chosen.includes(name) && widthOf(name) > left)}
+                      onChange={(e) =>
+                        change({
+                          chosen: e.target.checked
+                            ? [...chosen, name]
+                            : chosen.filter((other) => other !== name),
+                        })
+                      }
+                    />
+                    {name.replace(/\[.*/, '')}
+                  </label>
+                ) : (
+                  <span>{name.replace(/\[.*/, '')}</span>
+                )}
                 {range && (
                   <input
                     key={range}
@@ -107,13 +149,15 @@ export default function Capture({
       <select
         aria-label="Add a signal"
         value=""
-        disabled={left < 1 || !!phase}
+        disabled={signals.length >= most || !!phase}
         onChange={(e) => {
           const [group, signal] = e.target.value.split(' ').map(Number)
-          setSignals([...signals, lowest(groups[group].signals[signal], left)])
+          const name = lowest(groups[group].signals[signal], sampleBits)
+          if (saved.chosen) change({ chosen: [...saved.chosen, name] })
+          setSignals([...signals, name])
         }}
       >
-        <option value="">{left < 1 ? `All ${bits} bits are in use` : 'Add a signal…'}</option>
+        <option value="">Add a signal…</option>
         {groups.map((group, g) => (
           <optgroup key={group.name} label={group.name}>
             {group.signals.map(({ name, range }, s) =>
@@ -137,7 +181,7 @@ export default function Capture({
               onChange={(e) => change({ signal: e.target.value, value: '1' })}
             >
               <option value="">right away</option>
-              {signals.map((name) => (
+              {chosen.map((name) => (
                 <option key={name} value={name}>
                   when {name.slice(name.lastIndexOf('.') + 1)}
                 </option>
@@ -204,9 +248,10 @@ export default function Capture({
             ) : (
               <button
                 className="primary tool"
-                disabled={!recorder || !valid}
+                disabled={!recorder || !valid || !chosen.length}
                 onClick={() =>
                   start({
+                    signals: chosen,
                     trigger: trigger ? { signal: trigger, value } : undefined,
                     every,
                     before: saved.before,
@@ -228,7 +273,11 @@ export default function Capture({
           ) : !valid ? (
             <p className="bad">Use a number from 0 to {2 ** width - 1}.</p>
           ) : (
-            <p>Build and upload the project after you change its signals.</p>
+            <p>
+              {choosing
+                ? `A capture has ${sampleBits} bits. Check other signals whenever you like. Build and upload only after you add or remove some.`
+                : 'Build and upload the project after you change its signals.'}
+            </p>
           )}
         </>
       )}

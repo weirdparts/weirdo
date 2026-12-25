@@ -202,8 +202,7 @@ test('a capture from the board is decoded too', () => {
     [40, text],
   ]) {
     const samples = Array.from({ length: 512 }, (_, n) => level((n * every) / 20))
-    const recorder = { key: 1, hz: 20e6, samples: 512, signals: [{ name: 'uart.tx', width: 1 }] }
-    const { lanes, rate } = bus(recorded(recorder, samples, every))
+    const { lanes, rate } = bus(recorded(20e6, [{ name: 'uart.tx', width: 1 }], samples, every))
     assert.equal(texts(lanes[0], 'ASCII').join('').replaceAll('␣', ' '), whole)
     assert.ok(Math.abs(rate / 115200 - 1) < 0.02, String(rate))
   }

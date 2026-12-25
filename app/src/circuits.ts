@@ -1,4 +1,4 @@
-import { stem } from './verilog/files'
+import { stem } from './verilog/files.ts'
 import type { Files } from './workspace'
 
 const template = (module: string) => `module ${module} (

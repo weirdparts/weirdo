@@ -16,6 +16,7 @@ anything to use them in the app's **Terminal**.
 | `weirdo circuit` | Shows a Diretta circuit's pins, space, slowest path and time to spare. Build first to measure its speed |
 | `weirdo sim` | Runs a circuit's Verilog testbenches on your computer. Name one to run only that one. `--waves` saves the signals |
 | `weirdo prove` | Checks a circuit's [assertions](/hal/verilog/#prove-your-assertions) for every possible input. Name a file to check only that one |
+| `weirdo fmt` | Formats a Diretta project's Verilog in `fabric` and `src`. Name files to format only those. `--check` changes nothing and fails if a file isn't formatted |
 | `weirdo block sync` | Adds a [ready-made Verilog block](/hal/verilog/#start-from-a-ready-made-block) to a Diretta project. Without a name, it lists them |
 | `weirdo flash` | Builds, then replaces the program saved on the board |
 | `weirdo flash --debug` | Uploads a program that you can [debug in the app](/ide/debug/). Diretta only |

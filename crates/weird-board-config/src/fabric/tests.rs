@@ -814,8 +814,34 @@ fn captured_signals_come_out_of_their_modules() {
         [8, 1, 1]
     );
     assert!(v.contains(&format!(".KEY({})", recorder.key)));
+    assert!(!v.contains("weird_chosen"));
     let other = capturing("[\"edges.count[8:1]\"]").unwrap();
     assert_ne!(super::recorder(&other).unwrap().unwrap().key, recorder.key);
+}
+
+/// Six signals of 5, 1, 6, 1, 8 and 1 bits.
+const MANY: &str = "[\"edges.count[4:0]\", \"edges.count[5]\", \"edges.count[11:6]\", \"lights.p0\", \"edges.count[7:0]\", \"edges.inner.slow[3]\"]";
+
+#[test]
+fn a_recorder_with_more_signals_than_fit_packs_the_chosen_ones() {
+    let fabric = capturing(MANY).unwrap();
+    let v = design(&fabric).unwrap().verilog.clone();
+    for line in [
+        "  always @(posedge clk) weird_late_5 <= weird_tap_5;",
+        "  wire [17:0] weird_with_5 = weird_chosen[5] ? (18'd0 << 1) | weird_late_5[0:0] : 18'd0;",
+        "  wire [17:0] weird_with_4 = weird_chosen[4] ? (weird_with_5 << 8) | weird_late_4[7:0] : weird_with_5;",
+        "  always @(posedge clk) weird_late_3 <= in_lights_p0;",
+        "  always @(posedge clk) weird_sample_0 <= weird_with_2;",
+        // The other two wait for as long.
+        "  reg [9:0] weird_late_0 = 0;",
+        "  always @(posedge clk) weird_late_0 <= {weird_late_0[4:0], weird_tap_0};",
+        "  wire [17:0] weird_with_1 = weird_chosen[1] ? (weird_sample_0 << 1) | weird_late_1[1:1] : weird_sample_0;",
+        "  wire [17:0] weird_with_0 = weird_chosen[0] ? (weird_with_1 << 5) | weird_late_0[9:5] : weird_with_1;",
+        ".chosen(weird_chosen), .probes(weird_sample_1)",
+        "weird_capture #(.WIDTH(18), .KEY(",
+    ] {
+        assert!(v.contains(line), "{line}\n{v}");
+    }
 }
 
 #[test]
@@ -829,8 +855,8 @@ fn a_capture_that_cannot_work_says_why() {
         ("[\"edges.gone.x\"]", "module edges has no part gone"),
         ("[\"lights.enable\"]", "only shows its pins"),
         (
-            "[\"edges.count[15:0]\", \"edges.count[16:0]\"]",
-            "up to 18 bits, and its signals have 33",
+            "[\"edges.out\", \"edges.count[18:0]\"]",
+            "up to 18 bits, and edges.count[18:0] has 19",
         ),
     ] {
         let error = capturing(signals)

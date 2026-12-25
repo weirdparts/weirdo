@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Link } from '../src/link.ts'
 import { capturedSignals, captureSignals } from '../src/capture/manifest.ts'
-import { record, waves } from '../src/capture/record.ts'
+import { record, recorded, waves } from '../src/capture/record.ts'
 import { choices, lowest, widthOf } from '../src/capture/signals.ts'
 import { bits, changeAt } from '../src/simulation/vcd.ts'
 import { recorder } from './recorder.mjs'
@@ -69,7 +69,12 @@ test('a capture starts at the trigger and keeps what led to it', async () => {
   const board = recorder({ key: circuit.key, probes })
   const { ask, output } = connect(board, () => 'tick\n')
   const phases = []
-  const settings = { trigger: { signal: 'edges.lane.busy', value: 1 }, every: 2, before: 256 }
+  const settings = {
+    signals: [],
+    trigger: { signal: 'edges.lane.busy', value: 1 },
+    every: 2,
+    before: 256,
+  }
   const { samples, trigger } = await record(ask, circuit, settings, never, (p) => phases.push(p))
   assert.equal(samples.length, 512)
   assert.equal(trigger, 256)
@@ -80,7 +85,7 @@ test('a capture starts at the trigger and keeps what led to it', async () => {
   assert.equal(new Set(phases).size, 3)
   assert.match(output(), /^(tick\n)+$/)
 
-  const all = waves(circuit, samples, 2)
+  const all = waves(circuit.hz, circuit.signals, samples, 2)
   const [edges] = all.scopes
   assert.deepEqual([edges.name, edges.signals[0].name], ['edges', 'count [7:0]'])
   const busy = edges.scopes[0].signals[0]
@@ -100,7 +105,7 @@ test('a capture without a trigger fills the memory once', async () => {
   const { samples, trigger } = await record(
     connect(board).ask,
     circuit,
-    { every: 1, before: 256 },
+    { signals: [], every: 1, before: 256 },
     never,
     () => {},
   )
@@ -111,10 +116,56 @@ test('a capture without a trigger fills the memory once', async () => {
   )
 })
 
+test('a circuit with more signals than fit records the chosen ones', async () => {
+  const many = {
+    ...circuit,
+    signals: [
+      { name: 'a.low[7:0]', width: 8 },
+      { name: 'a.wide[15:0]', width: 16 },
+      { name: 'a.flag', width: 1 },
+      { name: 'a.high[8:0]', width: 9 },
+    ],
+  }
+  // As the circuit packs them, the first in the lowest bits.
+  const board = recorder({
+    key: circuit.key,
+    probes(clock, chosen) {
+      const values = [clock, 0xbeef, clock >> 5, 0x155]
+      return many.signals.reduceRight((sample, { width }, n) => {
+        return (chosen >> n) & 1 ? (sample << width) | (values[n] & (2 ** width - 1)) : sample
+      }, 0)
+    },
+  })
+  const run = async (signals) => {
+    const start = { signal: 'a.flag', value: 1 }
+    const settings = { signals, trigger: start, every: 1, before: 256 }
+    const { samples, trigger } = await record(connect(board).ask, many, settings, never, () => {})
+    const all = waves(many.hz, recorded(many, signals), samples, 1)
+    return all.scopes[0].signals.map((signal) => [
+      signal.name,
+      parseInt(bits(all, signal, changeAt(signal, trigger * 50_000)), 2),
+    ])
+  }
+  assert.deepEqual(await run(['a.high[8:0]', 'a.flag', 'a.low[7:0]']), [
+    ['low [7:0]', 32],
+    ['flag', 1],
+    ['high [8:0]', 0x155],
+  ])
+  assert.deepEqual(await run(['a.flag', 'a.wide[15:0]']), [
+    ['wide [15:0]', 0xbeef],
+    ['flag', 1],
+  ])
+})
+
 test('stopping keeps the samples so far', async () => {
   const stop = new AbortController()
   const board = recorder({ key: circuit.key, probes: () => 7 })
-  const settings = { trigger: { signal: 'edges.count[7:0]', value: 9 }, every: 1, before: 32 }
+  const settings = {
+    signals: [],
+    trigger: { signal: 'edges.count[7:0]', value: 9 },
+    every: 1,
+    before: 32,
+  }
   let polls = 0
   const { samples, trigger } = await record(
     connect(board).ask,
@@ -130,7 +181,7 @@ test('stopping keeps the samples so far', async () => {
 
 test('another circuit, or none, is refused', async () => {
   const run = (board) =>
-    record(connect(board).ask, circuit, { every: 1, before: 0 }, never, () => {})
+    record(connect(board).ask, circuit, { signals: [], every: 1, before: 0 }, never, () => {})
   await assert.rejects(run(recorder({ key: 1, probes })), /another circuit/)
   await assert.rejects(run({ answer: () => '\x1b_Wn\x1b\\' }), /records no signals/)
   await assert.rejects(run({ answer: () => undefined }), /No answer from Diretta/)

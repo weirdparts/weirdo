@@ -7,9 +7,12 @@ use super::{
 };
 use sha2::{Digest, Sha256};
 
-/// Bits of the signals together: the width of one memory block. The toolchain
-/// supports one at the clock that USB needs.
+/// Bits of a sample: the width of one memory block. The toolchain supports one
+/// at the clock that USB needs. A circuit with more bits than this to record
+/// leaves the choice to the IDE.
 pub const CAPTURE_BITS: u32 = 18;
+/// The bits of the register that chooses.
+const CAPTURE_SIGNALS: usize = 32;
 pub const CAPTURE_SAMPLES: u32 = 512;
 /// The instance that records, and the prefix of the ports it adds.
 pub(super) const CAPTURE: &str = "weird_capture";
@@ -24,7 +27,7 @@ pub struct Recorder {
     /// Clocks per second.
     pub hz: u32,
     pub samples: u32,
-    /// From the lowest bit of a sample.
+    /// From the lowest bit of a sample, without those that aren't chosen.
     pub signals: Vec<Recorded>,
 }
 
@@ -118,14 +121,23 @@ pub(super) fn signals(fabric: &Fabric) -> Result<Vec<Signal<'_>>> {
                 "[fabric.capture] {text}: a library core only shows its pins"
             );
         }
+        ensure!(
+            signal.width <= CAPTURE_BITS,
+            "[fabric.capture] records up to {CAPTURE_BITS} bits, and {text} has {}",
+            signal.width
+        );
         out.push(signal);
     }
-    let bits: u32 = out.iter().map(|signal| signal.width).sum();
     ensure!(
-        bits <= CAPTURE_BITS,
-        "[fabric.capture] records up to {CAPTURE_BITS} bits, and its signals have {bits}"
+        out.len() <= CAPTURE_SIGNALS,
+        "[fabric.capture] takes up to {CAPTURE_SIGNALS} signals"
     );
     Ok(out)
+}
+
+/// The bits of all signals.
+fn width(signals: &[Signal]) -> u32 {
+    signals.iter().map(|signal| signal.width).sum()
 }
 
 /// What the IDE needs to know about the circuit's recorder, if it has one.
@@ -180,10 +192,10 @@ pub(super) fn instance<'a>(
         irq: None,
         master: false,
         params: vec![
-            ("WIDTH".into(), signals.iter().map(|s| s.width).sum()),
+            ("WIDTH".into(), width(signals).min(CAPTURE_BITS)),
             ("KEY".into(), key(fabric)?),
         ],
-        registers: 6,
+        registers: 7,
         handle: Handle::Capture,
     })
 }
@@ -213,12 +225,53 @@ pub(super) fn wires(
             .push(format!(".{TAP}{n}({TAP}{n})"));
         probes.push(format!("{TAP}{n}"));
     }
-    probes.reverse();
-    connections.insert(
-        CAPTURE.to_owned(),
-        vec![format!(".probes({{{}}})", probes.join(", "))],
-    );
+    let mut recorder = Vec::new();
+    if width(signals) > CAPTURE_BITS {
+        recorder.push(".chosen(weird_chosen)".to_owned());
+        recorder.push(format!(".probes({})", choose(&mut text, signals, &probes)));
+    } else {
+        probes.reverse();
+        recorder.push(format!(".probes({{{}}})", probes.join(", ")));
+    }
+    connections.insert(CAPTURE.to_owned(), recorder);
     (text, connections)
+}
+
+/// Pack the chosen signals into one sample, the first in its lowest bits. Every
+/// signal shifts those behind it up if it is chosen. They go through registers
+/// first, not to slow the circuit down. More registers after every few signals
+/// keep the clock fast, and the signals that come later wait as long.
+fn choose(text: &mut String, signals: &[Signal], probes: &[String]) -> String {
+    let top = CAPTURE_BITS - 1;
+    text.push_str("  wire [31:0] weird_chosen;\n");
+    let mut sample = format!("{CAPTURE_BITS}'d0");
+    let last_first: Vec<_> = signals.iter().zip(probes).enumerate().rev().collect();
+    for (stage, some) in last_first.chunks(4).enumerate() {
+        for (n, (signal, probe)) in some {
+            let width = signal.width;
+            let bits = width * (stage as u32 + 1);
+            let next = match stage {
+                0 => (*probe).clone(),
+                _ => format!("{{weird_late_{n}[{}:0], {probe}}}", bits - width - 1),
+            };
+            writeln!(
+                text,
+                "  reg [{}:0] weird_late_{n} = 0;\n  always @(posedge clk) weird_late_{n} <= {next};\n  wire [{top}:0] weird_with_{n} = weird_chosen[{n}] ? ({sample} << {width}) | weird_late_{n}[{}:{}] : {sample};",
+                bits - 1,
+                bits - 1,
+                bits - width
+            )
+            .unwrap();
+            sample = format!("weird_with_{n}");
+        }
+        writeln!(
+            text,
+            "  reg [{top}:0] weird_sample_{stage} = 0;\n  always @(posedge clk) weird_sample_{stage} <= {sample};"
+        )
+        .unwrap();
+        sample = format!("weird_sample_{stage}");
+    }
+    sample
 }
 
 /// Skip `#(...)` at `at`.

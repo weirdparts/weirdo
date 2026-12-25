@@ -29,6 +29,14 @@ const TOP: &str = "weirdo_board_tb";
 /// Samples to explain at first.
 const FIRST: usize = 16;
 
+/// What the board did, one sample for each clock.
+#[derive(Deserialize)]
+pub struct Recording {
+    samples: Vec<u32>,
+    /// The signals in the samples, from the lowest bit. All if missing.
+    signals: Option<Vec<String>>,
+}
+
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Outcome {
@@ -151,7 +159,8 @@ pub struct Comparer {
 }
 
 impl Comparer {
-    pub fn new(fabric: &Fabric, design: &Design, samples: Vec<u32>) -> Result<Self> {
+    pub fn new(fabric: &Fabric, design: &Design, recording: Recording) -> Result<Self> {
+        let Recording { samples, signals } = recording;
         let recorder = recorder(fabric)?.context("the project records no signals")?;
         ensure!(
             !samples.is_empty() && samples.len() <= CAPTURE_SAMPLES as usize,
@@ -161,6 +170,9 @@ impl Comparer {
         let mut taps = Vec::new();
         let mut shift = 0;
         for (number, signal) in recorder.signals.into_iter().enumerate() {
+            if signals.as_ref().is_some_and(|s| !s.contains(&signal.name)) {
+                continue;
+            }
             let core = signal.name.split('.').next().unwrap_or_default();
             if fabric.cores[core].source.is_some() {
                 taps.push(Tap {
