@@ -114,6 +114,7 @@ pub enum Command {
     ///
     /// Runs Icarus Verilog 13, which has the GNU General Public License. Its source
     /// is at https://github.com/weirdparts/weirdo/tree/main/toolchains/icarus
+    #[allow(rustdoc::bare_urls)]
     Sim {
         /// A testbench such as fabric/edges_tb.v, or the file it tests. Omit to run all.
         testbench: Option<String>,
