@@ -3,7 +3,10 @@
 mod circuit;
 mod config;
 mod packages;
-use crate::fabric::prove::{CLOCKS, Output, Prover};
+use crate::fabric::{
+    blocks,
+    prove::{CLOCKS, Output, Prover},
+};
 use crate::{BoardCommand, Cli, Command, PiocCommand, init::Runtime, pioc};
 use anyhow::{Context, Result, bail, ensure};
 use clap::{CommandFactory, Parser};
@@ -521,6 +524,23 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
                 "Only Diretta has an FPGA. Open a Diretta project to prove its circuit."
             );
             Ok(json!({"action":"prove","file":file,"clocks":clocks}))
+        }
+        Command::Block { name } => {
+            let Some(name) = name else {
+                return Ok(print(blocks::list().trim_end()));
+            };
+            ensure!(
+                target == "diretta" && target == req.target,
+                "Only Diretta has an FPGA. Open a Diretta project to add a block."
+            );
+            let block = blocks::find(&name)?;
+            Ok(json!({
+                "action": "write",
+                "path": block.path(),
+                "bytes": block.text.as_bytes(),
+                "binary": false,
+                "note": block.example().trim_end(),
+            }))
         }
         Command::Sim { testbench, waves } => {
             ensure!(

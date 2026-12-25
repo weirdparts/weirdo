@@ -131,6 +131,9 @@ that shows what the FPGA tools make of your Verilog.
 - **Time to spare** lists the signals that have the least time left in each clock.
 - **Space** shows how many LUTs, registers and memory blocks it uses.
 - **Pins** shows which signal is on each board pin.
+- **Check these signals** appears when a register can catch a signal while it
+  changes. The [Verilog guide](/hal/verilog/#signals-that-cross-clocks) shows how
+  to fix it.
 
 Select a pin or a step of the slowest path to go to its line in your Verilog.
 

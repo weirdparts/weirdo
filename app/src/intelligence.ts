@@ -49,6 +49,7 @@ export function intelligence(
   files: () => Files,
   go: (loc: Location) => void,
   modelFor: (path: string) => m.editor.ITextModel,
+  add: (path: string, text: string) => void,
 ) {
   const current = (model: m.editor.ITextModel) => model === editor.getModel()
   function available(model: m.editor.ITextModel) {
@@ -74,7 +75,7 @@ export function intelligence(
         return true
       },
     }),
-    ...verilogTools(editor, files, modelFor),
+    ...verilogTools(editor, files, modelFor, add),
   ]
   for (const lang of Object.keys(sdk)) {
     handles.push(

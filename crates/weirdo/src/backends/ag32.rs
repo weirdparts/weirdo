@@ -117,7 +117,8 @@ pub fn report(tools: &Tools, output: &Path, r: &Resolved) -> Result<shared::repo
     let read = |name: &str| -> Result<serde_json::Value> {
         Ok(serde_json::from_slice(&fs::read(work.join(name))?)?)
     };
-    run(&["-p".as_ref(), shared::report::schematic(&design).as_ref()])?;
+    let schematic = shared::report::schematic(&design);
+    run(&["-p".as_ref(), schematic.as_ref()])?;
     let script = engine.data.join("synth/synth_pads.tcl");
     let mut args = vec!["-c".as_ref(), script.as_os_str()];
     let from = built.as_deref().unwrap_or(work);
@@ -133,6 +134,39 @@ pub fn report(tools: &Tools, output: &Path, r: &Resolved) -> Result<shared::repo
         &log,
         &serde_json::from_str(&layout).unwrap_or_default(),
     ))
+}
+
+/// Say which signals a register can catch while they change. The netlist of the
+/// circuit as written stays with its image, so that the next build has it.
+fn warn(
+    tools: &Tools,
+    engine: &crate::toolchain::ag32::Fabric,
+    cores: &fabric::Fabric,
+    design: &fabric::Design,
+    dir: &Path,
+) -> Result<()> {
+    let kept = dir.join("written.json");
+    if !kept.is_file() {
+        let work = tempfile::tempdir_in(dir)?;
+        for (name, text) in design.files() {
+            fs::write(work.path().join(name), text)?;
+        }
+        fs::copy(
+            engine.data.join("synth/prims.v"),
+            work.path().join("prims.v"),
+        )?;
+        let result = yosys(tools)?
+            .args(["-p", &shared::report::schematic(design)])
+            .current_dir(work.path())
+            .output()?;
+        ensure!(result.status.success(), "Yosys did not read the circuit");
+        fs::rename(work.path().join("schematic.json"), &kept)?;
+    }
+    let netlist = serde_json::from_slice(&fs::read(kept)?)?;
+    for warning in shared::crossing::warnings(cores, design, &netlist) {
+        eprintln!("{warning}");
+    }
+    Ok(())
 }
 
 /// Build the project's fabric image, or reuse the one built from the same
@@ -258,6 +292,10 @@ pub fn fabric(tools: &Tools, output: &Path, r: &Resolved) -> Result<Option<cache
         },
     )
     .inspect(|image| {
+        // The image is good without them.
+        if let Some(dir) = image.path.parent() {
+            let _ = warn(tools, &engine, cores, &design, dir);
+        }
         if std::env::var("WEIRDO_OUTPUT").as_deref() == Ok("json-v1") {
             println!(
                 "{}",

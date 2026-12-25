@@ -2,6 +2,7 @@ import { boards, resolveBoard, type Target, type Runtime, available, runtimes } 
 import { chooseInput, download, type Files, type Workspace } from './workspace'
 import { isBench } from './verilog/files'
 import { provable } from './prove/store'
+import { library } from './verilog/library'
 import { plan, inspectProject, completions, type DeviceCommand, type ImageRequest } from './cli'
 export type { MonitorOptions } from './cli'
 
@@ -133,6 +134,7 @@ export class BrowserShell {
       if (tokens.at(-1) === 'prove')
         for (const [path, text] of Object.entries(this.actions().workspace.files))
           if (provable(path, text)) choices.push(path)
+      if (tokens.at(-1) === 'block') choices.push(...library.map(({ name }) => name))
       if (tokens.at(-1) === '--format') choices = ['c', 'rust', 'bin', 'list']
     }
     if (
@@ -277,7 +279,7 @@ export class BrowserShell {
       case 'monitor':
         return actions.device(io, reply)
       case 'write': {
-        const { path, bytes, binary } = reply
+        const { path, bytes, binary, note } = reply
         if (Object.hasOwn(files, path) || Object.hasOwn(this.binaries, path))
           throw Error(path + ' already exists.')
         if (binary) {
@@ -287,9 +289,9 @@ export class BrowserShell {
           download(path.split('/').at(-1)!, new Uint8Array(bytes))
           io.print('Downloaded ' + path + '. Available to pioc disasm until this terminal closes.')
         } else {
-          if (!path.startsWith('src/')) throw Error('Save generated source files in src/.')
+          if (!/^(src|fabric)\//.test(path)) throw Error('Save generated source files in src/.')
           actions.update({ [path]: new TextDecoder().decode(new Uint8Array(bytes)) })
-          io.print('Wrote ' + path)
+          io.print('Wrote ' + path + (note ? '\n\n' + note : ''))
         }
         return
       }

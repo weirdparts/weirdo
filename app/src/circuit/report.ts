@@ -29,6 +29,15 @@ export type Module = {
   nets: Net[]
 }
 export type Step = { signal: string | null; at: Place | null; levels: number; ns: number }
+export type Warning = {
+  at: Place
+  name: string
+  module: string
+  clock: string
+  message: string
+  /** The ready-made block that fixes it. */
+  block: string
+}
 export type Report = {
   pins: { pin: string; direction: string; signal: string; at: Place | null }[]
   space: { name: string; used: number; total: number }[]
@@ -41,6 +50,8 @@ export type Report = {
     to: string | null
     to_at: Place | null
   } | null
+  /** Signals that a register can catch while they change. */
+  warnings: Warning[]
   modules: Module[]
   /** Where it sits on the FPGA, once it is built. */
   chip?: Chip | null
@@ -85,13 +96,13 @@ export async function inspect(
   })
 }
 
-/** Only the pins and modules of the project's circuit, which the browser reads in a moment. */
+/** What the browser reads from the project's circuit in a moment. */
 export async function draw(ws: Workspace) {
   return withDesign(ws, async (design, report) => {
-    const { pins, modules } = report(
+    const { pins, modules, warnings } = report(
       drawing(await drawDesign(design, design.schematic, () => {})),
     ).report
-    return { pins, modules }
+    return { pins, modules, warnings }
   })
 }
 const drawing = (netlist: string) => ({ netlist, mapped: 'null', log: '', layout: '' })

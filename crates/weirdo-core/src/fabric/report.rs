@@ -1,5 +1,5 @@
 //! What a circuit uses and how fast it is, in terms of the project's files.
-use super::{chip::Chip, *};
+use super::{chip::Chip, crossing::Warning, *};
 use serde::Serialize;
 use std::{collections::BTreeMap, fmt::Write};
 use weird_board_config::fabric::{TAP, clock_hz};
@@ -62,6 +62,8 @@ pub struct Report {
     /// Empty until the circuit is built.
     pub clocks: Vec<Clock>,
     pub path: Option<Path>,
+    /// Signals that a register can catch while they change.
+    pub warnings: Vec<Warning>,
     pub modules: Vec<Module>,
     /// Where it sits on the FPGA, once it is built.
     pub chip: Option<Chip>,
@@ -219,7 +221,7 @@ pub(super) fn signal(name: &str) -> Option<String> {
 }
 
 /// `$paramod\part\WIDTH=s32'...` is `part`.
-fn module_name(id: &str) -> &str {
+pub(super) fn module_name(id: &str) -> &str {
     match id.strip_prefix("$paramod") {
         Some(rest) => rest.split('\\').nth(1).unwrap_or(id),
         None => id,
@@ -574,6 +576,7 @@ pub fn report(
         space: space(fabric, mapped),
         clocks,
         path,
+        warnings: crossing::warnings(fabric, design, netlist),
         modules,
         packaged: false,
     }
@@ -644,6 +647,12 @@ impl Report {
             }
             if let Some(to) = &path.to {
                 row(&mut out, ["to register", "", to], &place(&path.to_at));
+            }
+        }
+        if !self.warnings.is_empty() {
+            out.push_str("\nCheck these signals\n");
+            for warning in &self.warnings {
+                let _ = writeln!(out, "  {warning}");
             }
         }
         if let Some(chip) = &self.chip

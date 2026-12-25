@@ -5,11 +5,12 @@ import {
   explainCircuit,
   loadCli,
   plan,
+  reportCircuit,
   validateConfig,
   type Circuit,
   type ImageRequest,
 } from './cli'
-import { buildCircuit, cancelCircuit } from './fabric/build'
+import { buildCircuit, cancelCircuit, drawBuilt } from './fabric/build'
 import { boards, resolveBoard, runtimes, type Target } from './boards'
 import CompilerWorker from '../../web/compiler/worker.js?worker'
 import { checkRustSdk, chooseInput, sources, type Workspace, type Files } from './workspace'
@@ -171,9 +172,26 @@ export class Compiler {
       else for (const line of report.trim().split('\n').slice(-12)) log(line)
       throw Error(reason ? 'Check the Verilog.' : 'The circuit did not fit or route.')
     }
+    await this.warn(ws, circuit!, log)
     if (generation !== this.generation) throw Error('Build canceled')
     log('Built the circuit · SHA-256 ' + (await sha256(fabric)).slice(0, 12))
     return fabric
+  }
+  /** Say which signals a register can catch while they change. */
+  private async warn(
+    ws: Workspace,
+    circuit: NonNullable<Circuit['circuit']>,
+    log: (s: string) => void,
+  ) {
+    try {
+      const netlist = await drawBuilt(circuit, circuit.schematic, log)
+      const results = { netlist, mapped: 'null', log: '', layout: '' }
+      const { warnings } = reportCircuit(resolveBoard(ws), ws.files, results).report
+      for (const { at, message } of warnings)
+        log(`${at.path}:${at.line}:${at.column}: warning: ${message}.`)
+    } catch {
+      // The image is good without them.
+    }
   }
   private async request(
     ws: Workspace,

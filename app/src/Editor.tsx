@@ -118,6 +118,7 @@ export default function Editor({
       () => sources.current,
       (loc) => tools.current.go(loc),
       (path) => modelFor(path),
+      (path, text) => edit.current(path, text),
     )
     const cursor = editor.onDidChangeCursorPosition(({ position: p }) =>
       onCursor('Ln ' + p.lineNumber + ', Col ' + p.column),

@@ -2,9 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Braces, CornerDownLeft, SquareTerminal } from 'lucide-react'
 import { FileIcon, nameOf } from './Explorer'
 import type { SymbolInfo } from './symbols'
-export type Command = { label: string; keys?: string; run: () => void; disabled?: boolean }
+export type Command = {
+  label: string
+  detail?: string
+  keys?: string
+  run: () => void
+  disabled?: boolean
+  /** Only listed once the search asks for it. */
+  extra?: boolean
+}
 export type Location = { path: string; line: number; column: number; length?: number }
-type Row = Command & { id: string; path?: string; detail?: string; recent?: boolean }
+type Row = Command & { id: string; path?: string; recent?: boolean }
 
 const recentKey = 'weirdo:recent-commands'
 function recentCommands(): string[] {
@@ -108,7 +116,7 @@ export default function QuickOpen({
           : open(path),
     }))
   const matches = rows
-    .filter((c) => !c.disabled)
+    .filter((c) => !c.disabled && (query || !c.extra))
     .map((c) => ({ c, ...(address && !query ? { score: 0, hits: [] } : rank(c.label, query)) }))
     .filter((m) => isFinite(m.score))
     .sort((a, b) => a.score - b.score)

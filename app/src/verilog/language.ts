@@ -1,4 +1,5 @@
 import { isVerilog } from './files.ts'
+import type { Block } from './blocks.ts'
 import { included } from './uses.ts'
 import { keywords, parseFile, type Item, type Module, type Source, type Token } from './parse.ts'
 
@@ -16,6 +17,8 @@ export type Suggestion = {
   kind: 'keyword' | 'module' | 'port' | 'constant' | 'function' | 'signal'
   /** A snippet to insert in place of the name. */
   snippet?: string
+  /** A ready-made module that the project does not have yet. */
+  block?: Block
 }
 
 const isPort = ({ kind }: Item) => /put$|^inout$/.test(kind)
@@ -146,7 +149,12 @@ const suggestion = (item: Item): Suggestion => ({
 })
 
 /** What can be typed at `at`, where a word may have been started. */
-export function suggestions(files: Files, path: string, at: number): Suggestion[] {
+export function suggestions(
+  files: Files,
+  path: string,
+  at: number,
+  library: Block[] = [],
+): Suggestion[] {
   if (!Object.hasOwn(files, path)) return []
   const { tokens } = parseFile(path, files[path])
   let index = tokens.findIndex((t) => t.at + t.text.length >= at)
@@ -187,6 +195,16 @@ export function suggestions(files: Files, path: string, at: number): Suggestion[
         ...(start && other.kind === 'module' && { snippet: instantiate(other) }),
       })
   }
+  if (start && module)
+    for (const block of library)
+      if (!moduleNamed(files, path, block.name))
+        out.push({
+          name: block.name,
+          detail: block.summary,
+          kind: 'module',
+          snippet: instantiate(parseFile(block.path, block.text).modules[0]),
+          block,
+        })
   return [
     ...out,
     ...keywords.map((name) => ({ name, detail: 'Keyword', kind: 'keyword' as const })),

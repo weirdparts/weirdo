@@ -13,6 +13,7 @@ import 'monaco-editor/editor/contrib/bracketMatching/browser/bracketMatching'
 import 'monaco-editor/editor/contrib/clipboard/browser/clipboard'
 import 'monaco-editor/editor/contrib/suggest/browser/suggestController'
 import 'monaco-editor/editor/contrib/comment/browser/comment'
+import 'monaco-editor/editor/contrib/codeAction/browser/codeActionContributions'
 import 'monaco-editor/editor/contrib/hover/browser/hoverContribution'
 import 'monaco-editor/editor/contrib/contextmenu/browser/contextmenu'
 import 'monaco-editor/editor/contrib/wordOperations/browser/wordOperations'
@@ -56,6 +57,8 @@ monaco.editor.defineTheme('weirdo-light', {
     'editorSuggestWidget.highlightForeground': '#176746',
     'editorSuggestWidget.focusHighlightForeground': '#176746',
     'editorLink.activeForeground': '#176746',
+    'editorLightBulb.foreground': '#176746',
+    'editorLightBulbAutoFix.foreground': '#176746',
     'diffEditor.insertedTextBackground': '#17674626',
     'diffEditor.insertedLineBackground': '#17674614',
     'diffEditor.removedTextBackground': '#B1332626',
@@ -90,6 +93,8 @@ monaco.editor.defineTheme('weirdo-dark', {
     'editorSuggestWidget.highlightForeground': '#74D3A4',
     'editorSuggestWidget.focusHighlightForeground': '#74D3A4',
     'editorLink.activeForeground': '#74D3A4',
+    'editorLightBulb.foreground': '#74D3A4',
+    'editorLightBulbAutoFix.foreground': '#74D3A4',
     'diffEditor.insertedTextBackground': '#74D3A433',
     'diffEditor.insertedLineBackground': '#74D3A41A',
     'diffEditor.removedTextBackground': '#FF9D9738',

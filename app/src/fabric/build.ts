@@ -45,13 +45,15 @@ async function stored(tools: Record<string, string>, design: Design) {
         layout: await layout.text(),
       }
     },
+    written: async () => (await store.match(key + '/written'))?.text(),
+    write: (netlist: string) => store.put(key + '/written', new Response(netlist)),
     async save({ image, log, mapped, layout }: Placed) {
       await store.put(key + '/log', new Response(log))
       await store.put(key + '/mapped', new Response(mapped))
       await store.put(key + '/layout', new Response(layout))
       await store.put(key, new Response(image.slice()))
       const keys = await store.keys()
-      for (const old of keys.slice(0, -80)) await store.delete(old)
+      for (const old of keys.slice(0, -100)) await store.delete(old)
     },
   }
 }
@@ -129,4 +131,14 @@ export async function inspectCircuit(
 export async function drawDesign({ files }: Design, script: string, log: (line: string) => void) {
   const inspect: Inspection = { files, script }
   return (await ask<{ result: string }>({ inspect, manifest: await manifest() }, log)).result
+}
+
+/** The same for a design that is built, which keeps it for the next build. */
+export async function drawBuilt(design: Design, script: string, log: (line: string) => void) {
+  const results = await stored(await manifest(), design)
+  const saved = await results.written()
+  if (saved) return saved
+  const netlist = await drawDesign(design, script, log)
+  await results.write(netlist)
+  return netlist
 }

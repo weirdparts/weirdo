@@ -94,6 +94,7 @@ import { lineValues } from './moment/values'
 import { runSimulation, type Simulation } from './simulation/run'
 import { benchFor, chooseBench, gather, matchBenches, testbench } from './simulation/testbench'
 import { formatTime, parse } from './simulation/vcd'
+import { library } from './verilog/library'
 import { isBench, isCircuit, isUnit, isVerilog, stem } from './verilog/files'
 import { useProblems as useVerilogProblems } from './verilog/useProblems'
 import { starterBoards, available, resolveBoard, runtimes, type Target } from './boards'
@@ -309,15 +310,19 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [jump, setJump] = useState<Location>()
   const [compilerErrors, setCompilerErrors] = useState<Diagnostic[]>([])
   const verilogErrors = useVerilogProblems(ws.files, hasCircuit, verilogSources)
+  const crossings = circuit?.drawn === ws.files ? circuit.report?.warnings : undefined
   const problems = useMemo(
     () => [
       ...(desktop ? [] : config.diagnostics),
       ...compilerErrors,
-      ...verilogErrors.filter(
-        (v) => !compilerErrors.some((c) => c.path === v.path && c.line === v.line),
-      ),
+      ...[
+        ...verilogErrors,
+        ...(crossings ?? []).map(({ at, message }): Diagnostic => {
+          return { ...at, message: message + '.', severity: 'warning' }
+        }),
+      ].filter((v) => !compilerErrors.some((c) => c.path === v.path && c.line === v.line)),
     ],
-    [config, compilerErrors, verilogErrors],
+    [config, compilerErrors, verilogErrors, crossings],
   )
   const [menu, setMenu] = useState(false)
   const [compiler] = useState(() => new Compiler())
@@ -532,10 +537,14 @@ export default function Studio({ initial }: { initial: Workspace }) {
       const report = await loadReport(
         snapshot,
         (progress) => set({ progress }),
-        ({ pins, modules, ...rest }) =>
+        ({ pins, modules, warnings, ...rest }) =>
           setCircuit(
             (old) =>
-              old && { ...old, report: { ...(old.report ?? rest), pins, modules }, drawn: files },
+              old && {
+                ...old,
+                report: { ...(old.report ?? rest), pins, modules, warnings },
+                drawn: files,
+              },
           ),
       )
       set({ report, files, drawn: files, loading: false })
@@ -1426,6 +1435,21 @@ export default function Studio({ initial }: { initial: Workspace }) {
       disabled: !canAddCircuit,
       run: () => editName({ dir: 'fabric' }),
     },
+    {
+      label: 'FPGA: Add a Block…',
+      disabled: !canAddCircuit,
+      run: () => picker('>FPGA: Add Block '),
+    },
+    ...library.map(({ name, path, summary, text }) => ({
+      label: 'FPGA: Add Block ' + name,
+      detail: summary,
+      disabled: !canAddCircuit,
+      extra: true,
+      run() {
+        if (!taken(path)) edit(path, text)
+        open(path)
+      },
+    })),
     { label: 'FPGA: New Testbench', disabled: !hasCircuit, run: () => void newBench() },
     {
       label: 'FPGA: Simulate',

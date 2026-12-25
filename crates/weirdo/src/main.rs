@@ -24,6 +24,7 @@ use std::{fs, io::Write};
 
 use weirdo_core::{
     BoardCommand, CacheCommand, Cli, Command, FlashConnection, InfoCommand, PiocCommand,
+    fabric::blocks,
 };
 
 fn port(cli: &Cli, project: &Project, board: &project::Board) -> Result<String> {
@@ -211,6 +212,24 @@ fn run() -> Result<()> {
                 "sim needs no board; it does not use --env, --board or --port"
             );
             return sim::run(testbench.as_deref(), *waves);
+        }
+        Command::Block { name } => {
+            let Some(name) = name else {
+                print!("{}", blocks::list());
+                return Ok(());
+            };
+            let block = blocks::find(name)?;
+            let project = Project::discover(cli.environment.as_deref(), cli.board.as_deref())?;
+            ensure!(
+                project.resolved.board.chip == "ag32vf303kcu6",
+                "only Diretta has an FPGA for this block"
+            );
+            let path = project.root.join(block.path());
+            ensure!(!path.exists(), "{} already exists", block.path());
+            fs::create_dir_all(project.root.join("fabric"))?;
+            fs::write(&path, block.text)?;
+            println!("Wrote {}\n\n{}", block.path(), block.example().trim_end());
+            return Ok(());
         }
         Command::Pioc { command } => {
             ensure!(
@@ -644,6 +663,7 @@ fn run() -> Result<()> {
         | Command::Chipdb { .. }
         | Command::Pioc { .. }
         | Command::Sim { .. }
+        | Command::Block { .. }
         | Command::Cache { .. }
         | Command::Libraries(_)
         | Command::Init(_)
@@ -1016,6 +1036,7 @@ fn ag32_command(cli: &Cli, project: &Project) -> Result<bool> {
         | Command::Chipdb { .. }
         | Command::Pioc { .. }
         | Command::Sim { .. }
+        | Command::Block { .. }
         | Command::Cache { .. }
         | Command::Libraries(_)
         | Command::Init(_) => return Ok(false),

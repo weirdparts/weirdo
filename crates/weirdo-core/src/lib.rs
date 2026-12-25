@@ -122,6 +122,11 @@ pub enum Command {
         #[arg(long)]
         waves: bool,
     },
+    /// Add a ready-made Verilog block to the project, or list them.
+    Block {
+        /// A block such as sync. Omit to list all.
+        name: Option<String>,
+    },
     /// Prove the assertions in the project's Verilog for every possible input.
     Prove {
         /// A file such as fabric/fifo.sv. Omit to prove all.

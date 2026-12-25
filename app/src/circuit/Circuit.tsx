@@ -86,7 +86,7 @@ export default function Circuit({
         )}
       </div>
     )
-  const { pins, space, clocks, path, modules, chip, packaged } = report
+  const { pins, space, clocks, path, warnings, modules, chip, packaged } = report
   // Edits can take away the module in view.
   const view = shown?.every(({ id }) => modules.some((m) => m.id === id))
     ? shown
@@ -111,6 +111,28 @@ export default function Circuit({
               {loading ? 'Reading…' : 'Refresh'}
             </button>
           </div>
+        )}
+        {warnings.length > 0 && (
+          <section aria-label="Check these signals">
+            <h3>Check these signals</h3>
+            <ol>
+              {warnings.map(({ at, name, message }) => (
+                <li key={at.path + at.line + name}>
+                  <button title={message + '.'} onClick={() => jump(at)}>
+                    <span>{name}</span>
+                    <small className="tight">
+                      {at.path.split('/').at(-1)}:{at.line}
+                    </small>
+                  </button>
+                </li>
+              ))}
+            </ol>
+            <p>
+              {warnings.length > 1
+                ? 'A register can catch them while they change. Select one to go to its line. The warning there names the block that fixes it.'
+                : 'A register can catch it while it changes. Select it to go to its line. The warning there names the block that fixes it.'}
+            </p>
+          </section>
         )}
         <Capture {...capture} report={report} />
         <section aria-label="Speed">

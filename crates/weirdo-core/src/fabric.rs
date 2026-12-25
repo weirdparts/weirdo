@@ -2,7 +2,9 @@
 use serde_json::{Value, json};
 use weird_board_config::fabric::{Bundle, Design, EnableMode, ExternalClock, Fabric};
 
+pub mod blocks;
 pub mod chip;
+pub mod crossing;
 pub mod prove;
 pub mod report;
 

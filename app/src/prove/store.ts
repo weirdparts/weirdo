@@ -20,7 +20,7 @@ export class Proof {
     this.tell()
   }
   add({ module, modules }: ProofCircuit) {
-    const nothing = { pins: [], space: [], clocks: [], path: null, packaged: false }
+    const nothing = { pins: [], space: [], clocks: [], path: null, packaged: false, warnings: [] }
     this.circuits.set(module, { ...nothing, modules })
   }
   show(check: Check) {

@@ -1,6 +1,8 @@
 import * as m from 'monaco-editor/editor'
 import type { Files } from '../workspace'
+import { synchronize, type Block } from './blocks'
 import { definition, suggestions, type Suggestion } from './language'
+import { library } from './library'
 
 const kinds: Record<Suggestion['kind'], keyof typeof m.languages.CompletionItemKind> = {
   keyword: 'Keyword',
@@ -16,7 +18,16 @@ export function verilogTools(
   editor: m.editor.IStandaloneCodeEditor,
   files: () => Files,
   modelFor: (path: string) => m.editor.ITextModel,
+  /** Add a file to the project. */
+  add: (path: string, text: string) => void,
 ) {
+  // Both editors of a split have their own.
+  const addBlock = 'weirdo.addBlock.' + editor.getId()
+  const adding = ({ name, path, text }: Block): m.languages.Command => ({
+    id: addBlock,
+    title: 'Add ' + name,
+    arguments: [path, text],
+  })
   // The model has the newest text. React may not have seen it yet.
   function at(model: m.editor.ITextModel, position: m.IPosition) {
     if (model !== editor.getModel()) return
@@ -28,7 +39,39 @@ export function verilogTools(
     )
     return [{ ...files(), [path]: text }, path, before.length] as const
   }
-  return ['verilog', 'systemverilog'].flatMap((language) => [
+  const command = m.editor.registerCommand(addBlock, (_, path: string, text: string) => {
+    if (!Object.hasOwn(files(), path)) add(path, text)
+  })
+  const handles = ['verilog', 'systemverilog'].flatMap((language) => [
+    m.languages.registerCodeActionProvider(language, {
+      provideCodeActions(model, range, { markers }) {
+        const query = at(model, range.getStartPosition())
+        const actions = (query ? markers : []).flatMap((marker) => {
+          const name = marker.message.match(/^`([\w$]+)`.* through a `sync` block/)?.[1]
+          const [all, path] = query!
+          const changes = name && synchronize(path, all[path], marker.startLineNumber, name)
+          if (!changes) return []
+          return {
+            title: 'Add a sync block',
+            kind: 'quickfix',
+            isPreferred: true,
+            diagnostics: [marker],
+            command: adding(library.find((block) => block.name === 'sync')!),
+            edit: {
+              edits: changes.map(({ from, to, text }) => ({
+                resource: model.uri,
+                versionId: model.getVersionId(),
+                textEdit: {
+                  range: m.Range.fromPositions(model.getPositionAt(from), model.getPositionAt(to)),
+                  text,
+                },
+              })),
+            },
+          }
+        })
+        return { actions, dispose() {} }
+      },
+    }),
     m.languages.registerDefinitionProvider(language, {
       provideDefinition(model, position) {
         const query = at(model, position)
@@ -70,11 +113,12 @@ export function verilogTools(
         )
         const seen = new Set<string>()
         return {
-          suggestions: suggestions(...query)
+          suggestions: suggestions(...query, library)
             .filter(({ name }) => !seen.has(name) && seen.add(name))
-            .map(({ name, detail, kind, snippet }) => ({
+            .map(({ name, detail, kind, snippet, block }) => ({
               label: name,
-              detail: kind === 'module' ? 'module' : detail,
+              detail: block ? 'ready-made module' : kind === 'module' ? 'module' : detail,
+              ...(block && { command: adding(block) }),
               ...(kind === 'module' && { documentation: detail }),
               kind: m.languages.CompletionItemKind[kinds[kind]],
               insertText: snippet ?? name,
@@ -87,4 +131,5 @@ export function verilogTools(
       },
     }),
   ])
+  return [command, ...handles]
 }

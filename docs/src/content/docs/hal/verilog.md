@@ -181,6 +181,63 @@ fabric/
   project folder. The values become part of the circuit. Use the ending `.hex` or `.mem`.
 - Weirdo compiles only the files that a core uses. Give each module its own name.
 
+### Start from a ready-made block
+
+Weirdo has blocks for the parts that most circuits need. `weirdo block sync` puts
+one in `fabric/sync.sv` and prints how to use it. In the app, type the block's name
+in a module, or open the command palette and choose **FPGA: Add a Block…**. The file
+is yours to change.
+
+| Block | What it does |
+| --- | --- |
+| `sync` | Brings one signal from a pin or another clock to your clock |
+| `pulse_sync` | Brings a pulse to another clock |
+| `reset_sync` | Lets go of a reset at one clock for every register |
+| `handshake` | Brings a word to another clock, with all of its bits together |
+| `async_fifo` | A queue of words from one clock to another |
+| `fifo` | A queue of words on one clock |
+| `edge_detect` | Finds when a signal changes |
+| `debounce` | Reads a button without its bounces |
+| `tick` | Makes a pulse at a steady rate |
+| `uart_tx`, `uart_rx` | Send and receive bytes over a UART |
+| `spi_master` | Talks to an SPI device |
+
+Each file has [assertions](#check-your-work-with-assertions) that Weirdo can prove.
+
+### Signals that cross clocks
+
+A pin can change at any time. So can a signal that another clock sets. A register
+that reads it at the wrong moment can take a while to settle, and two registers
+that read it can disagree. This only happens once in a while on the board, and
+never in a simulation.
+
+Every build looks for these signals and names the line:
+
+```console
+$ weirdo build
+fabric/presses.v:8:9: warning: `button` comes from a pin and can change at any time. 4 register bits read it and may not agree. Pass it through a `sync` block first.
+```
+
+In the app, the warning is also in **Problems** and in the **Circuit** tab. Put the
+cursor on it and press <kbd>Ctrl</kbd>+<kbd>.</kbd> or <kbd>⌘</kbd>+<kbd>.</kbd>,
+then choose **Add a sync block**. This adds the block and changes your registers
+to read what comes out:
+
+```verilog
+  wire button_synced;
+  sync sync_button (.clk(clk), .in(button), .out(button_synced));
+  always @(posedge clk)
+    if (button_synced) count <= count + 1;
+```
+
+Several bits that belong together can't each go through a `sync`, because they
+could arrive at different clocks. Use `handshake` or `async_fifo`. Weirdo stays
+quiet about a counter in Gray code, and about data that holds still until a signal
+that crossed says it is ready.
+
+If you know that a crossing is safe, put `(* async_reg = "true" *)` before the
+register that reads it.
+
 ### Check your work with assertions
 
 An assertion says what must always be true. Put it in a `.sv` file, next to the

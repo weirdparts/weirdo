@@ -1745,6 +1745,60 @@ test('a Verilog circuit builds in the browser, online first and then offline', a
   )
 })
 
+test('a signal that crosses clocks is found, and its fix adds the block', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await p.context().setOffline(false)
+  await command(p, 'FPGA: New Verilog Circuit')
+  await p.getByLabel('Filename').fill('presses.v')
+  await p.getByLabel('Filename').press('Enter')
+  const tree = p.locator('.tree')
+  await tree.getByText('presses.v', { exact: true }).waitFor()
+  await source(
+    p,
+    `module presses (
+  input wire clk,
+  input wire button,
+  output wire out
+);
+  reg [3:0] count = 0;
+  always @(posedge clk)
+    if (button) count <= count + 1;
+  assign out = count[3];
+endmodule
+`,
+    { paste: true },
+  )
+  await tree.getByText('weird.toml', { exact: true }).click()
+  await p.locator('.monaco-editor [role=textbox]').first().focus()
+  await p.keyboard.press('ControlOrMeta+a')
+  await p.keyboard.press('ArrowRight')
+  await p.keyboard.insertText("\ninputs = { button = 'IO1' }\n")
+  await tree.getByText('presses.v', { exact: true }).click()
+  await button(p, 'Circuit').click()
+  const check = p.getByRole('region', { name: 'Check these signals' })
+  await check.getByRole('button', { name: /button.*presses\.v:8/ }).click()
+  await p.getByRole('button', { name: /^Problems/ }).click()
+  const problem = p.locator('.problems').getByText(/`button` comes from a pin/)
+  await problem.click()
+  await p.keyboard.press('ControlOrMeta+.')
+  await p.getByText('Add a sync block').click()
+  await tree.getByText('sync.sv', { exact: true }).waitFor()
+  await problem.waitFor({ state: 'detached' })
+  await p.locator('.view-line').filter({ hasText: 'sync_button' }).waitFor()
+  const code = (await p.locator('.view-lines').innerText()).replaceAll('\u00a0', ' ')
+  assert.match(code, /sync sync_button \(\.clk\(clk\), \.in\(button\)/)
+
+  await command(p, 'FPGA: Add Block fifo')
+  await p.locator('.tabs').getByRole('button', { name: 'fifo.sv', exact: true }).waitFor()
+  await terminal(p)
+  await enter(p, 'weirdo block tick')
+  assert.match(await terminalOutput(p, 'Wrote fabric/tick.sv'), /tick/)
+  await tree.getByText('tick.sv', { exact: true }).waitFor()
+  await enter(p, 'weirdo block tick')
+  await terminalOutput(p, 'fabric/tick.sv already exists')
+})
+
 test('Verilog problems, the outline and definitions follow what is typed', async (t) => {
   const p = await start(t)
   await circuit(p)

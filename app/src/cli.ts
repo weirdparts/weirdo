@@ -36,7 +36,7 @@ export type Plan =
   | { action: 'erase'; target: 'diretta'; packet: number[]; initiate?: false }
   | { action: 'erase'; target: 'chiare'; sectors: number; initiate?: boolean }
   | ({ action: 'monitor'; target: Target } & MonitorOptions)
-  | { action: 'write'; path: string; bytes: number[]; binary: boolean }
+  | { action: 'write'; path: string; bytes: number[]; binary: boolean; note?: string }
   | { action: 'packages'; changes: Files; message: string; sync: boolean }
   | { action: 'inputs'; roots: string[] }
   | {
