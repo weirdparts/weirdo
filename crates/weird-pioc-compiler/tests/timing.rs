@@ -109,6 +109,7 @@ fn marks_time_a_sample() {
             static mut GOT: u8 = 0;
             fn main() {{
                 loop {{
+                    IO0.set_low();
                     IO0.set_output();
                     delay_us(2);
                     IO0.set_input();

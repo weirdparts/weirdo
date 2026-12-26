@@ -36,6 +36,35 @@ pub(super) fn sys_cfg() -> u8 {
 fn pad(pin: &Peri<'static, AnyPin>) -> u8 {
     pin.port() * 32 + pin.pin()
 }
+/// Turn on the pull-ups of these pins, two bits. Their pads become inputs, which
+/// the PIOC can still read. The others go back to the PIOC.
+pub(super) fn pull_up(pins: u8) {
+    let remapped = pac::AFIO.pcfr1().read().pioc_rm();
+    let io0 = if remapped { super::PC7 } else { super::PC18 };
+    for (n, pad, enable) in [
+        (0, io0, sfr::sys::MST_IO_EN0),
+        (1, super::PC19, sfr::sys::MST_IO_EN1),
+    ] {
+        if sys_cfg() & 1 << enable == 0 {
+            continue;
+        }
+        if pins & 1 << n != 0 {
+            crate::pad::pull_up(pad, true);
+            crate::pad::configure(pad, crate::pad::INPUT_PULL);
+        } else {
+            crate::pad::configure(pad, crate::pad::AF_PUSH_PULL);
+        }
+    }
+}
+/// Wait about 10 us while the program starts, then turn on the pull-ups that it
+/// asks for. The PIOC has no pull-ups of its own on this chip.
+pub(super) fn started() {
+    for _ in 0..100 {
+        sys_cfg();
+    }
+    let dir = regs().port_dir().read().0;
+    pull_up(dir >> sfr::dir::PU0 & !dir & 3);
+}
 pub(super) fn sram() -> *mut u16 {
     SRAM_ADDRESS as *mut u16
 }
@@ -172,6 +201,7 @@ impl Pioc {
     /// Hold the PIOC in reset with its clock stopped; the SRAM belongs to the host.
     pub fn reset(&mut self) {
         self.write_cfg(SYS_CFG_RESET);
+        pull_up(0);
         self.called = false;
     }
 
@@ -181,9 +211,12 @@ impl Pioc {
     }
 
     /// Run (from address 1 after [`reset`](Self::reset) or [`load`](Self::load),
-    /// otherwise from where [`stop`](Self::stop) paused it).
+    /// otherwise from where [`stop`](Self::stop) paused it). Waits about 10 us
+    /// while a `#[program]` writes the initial value of its statics, then turns
+    /// on the pull-up of each input whose `SB_PORT_PU*` bit is set.
     pub fn start(&mut self) {
         self.write_cfg(SYS_CFG_CLOCK);
+        started();
     }
 
     /// The clock is running.
@@ -206,14 +239,10 @@ impl Pioc {
         Ok(())
     }
 
-    /// [`load`](Self::load) then [`start`](Self::start), then wait about
-    /// 10 us while a `#[program]` writes the initial value of its statics.
+    /// [`load`](Self::load) then [`start`](Self::start).
     pub fn run(&mut self, program: &Program<'_>) -> Result<(), Error> {
         self.load(program)?;
         self.start();
-        for _ in 0..100 {
-            sys_cfg();
-        }
         Ok(())
     }
 
@@ -298,9 +327,7 @@ impl Pioc {
         self.read_data(var.index(), &mut bytes[..T::BYTES]);
         T::from_bytes(&bytes[..T::BYTES])
     }
-    /// Write a `#[program]` variable. The PIOC must be running. After
-    /// [`start`](Self::start), unlike [`run`](Self::run), a write can come
-    /// before the program sets the variable's initial value and be lost.
+    /// Write a `#[program]` variable. The PIOC must be running.
     pub fn set<T: SharedValue>(&mut self, var: Shared<T>, value: T) {
         let mut bytes = [0u8; sfr::DATA_REGS];
         value.to_bytes(&mut bytes);

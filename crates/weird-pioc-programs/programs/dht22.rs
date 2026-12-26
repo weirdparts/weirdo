@@ -1,4 +1,5 @@
-//! Reads a DHT22 (AM2302) temperature and humidity sensor on IO0.
+//! Reads a DHT22 (AM2302) temperature and humidity sensor on IO0. Its data pin
+//! needs a resistor of 4.7k to 3.3 V. Most modules have one.
 //!
 //!     #include "dht22.pioc.h"
 //!     weird::Pioc pioc;
@@ -76,7 +77,6 @@ fn wait_for(high: bool) -> bool {
 }
 
 fn main() {
-    IO0.set_pull_up(true);
     loop {
         host::serve();
     }

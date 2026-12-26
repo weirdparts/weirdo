@@ -18,7 +18,7 @@ DLY_IN          EQU   SFR_DATA_REG21
 TICK_US         EQU   39
 
                 BC    SFR_PORT_DIR, SB_PORT_DIR0
-                BS    SFR_PORT_DIR, SB_PORT_PU0
+                BS    SFR_PORT_DIR, SB_PORT_PU0     ; the host turns it on after 10 us
 IDLE:           BTSS  SFR_SYS_CFG, SB_DATA_SW_MR
                 BC    SFR_SYS_CFG, SB_INT_REQ
                 BTSC  SFR_PORT_IO, SB_PORT_IN0

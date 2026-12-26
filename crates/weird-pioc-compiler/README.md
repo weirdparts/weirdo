@@ -406,7 +406,7 @@ board's `[pioc]` section.
 | Call | Effect | Clocks |
 | --- | --- | --- |
 | `IO0.set_output()`, `IO0.set_input()` | Pin direction | 1 |
-| `IO0.set_pull_up(on)` | Pull-up on or off | 1, or 4 for a variable |
+| `IO0.set_pull_up(true)` | Pull-up on, for a pin that is always an input | 1 |
 | `IO0.set_high()`, `IO0.set_low()` | Output level | 1 |
 | `IO0.set(value)` | Output level from a `bool`, in a single write (`BP1F`), so the pin changes on the same clock for either value | 1 for a constant; 3 for a `bool` variable or bit test, 4 if inverted |
 | `IO0.toggle()` | Invert the output | 2 |
@@ -415,6 +415,15 @@ board's `[pioc]` section.
 | `IO0.wait_rise()`, `IO0.wait_fall()` | `WAITB` on IO0's rising or falling edge record. IO0 only. An edge from before the call satisfies it | |
 
 `IO0.set(v)` uses `SFR_INDIR_ADDR` as scratch.
+
+The PIOC has no pull-ups of its own. When the program starts, the main processor waits
+10 µs, sees what `set_pull_up` asked for and turns on the pull-up of the pin. So call it at
+the start of `main`, and wait 50 µs before you read the pin. A pin that is also an output
+can't have one, and the compiler says so. Put a resistor of 4.7k from that pin to 3.3 V.
+
+When IO0 is an input and goes high, the chip changes its output level to high too. To pull
+a shared line low, call `IO0.set_low()` right before `IO0.set_output()` each time. IO1
+keeps its output level.
 
 ### Host mailbox
 

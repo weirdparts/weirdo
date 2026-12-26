@@ -2775,6 +2775,19 @@ impl Gen<'_> {
         }
     }
 
+    fn input_with_pull_up(&self, p: u8, m: &syn::ExprMethodCall) -> R<()> {
+        let pin = usize::from(p);
+        if self.cx.pulled[pin] && self.cx.outputs[pin] {
+            return err(
+                m,
+                format!(
+                    "IO{p} can't be an output and have a pull-up, because only an input has one on this chip; leave out set_pull_up and put a resistor of 4.7k from the pin to 3.3 V"
+                ),
+            );
+        }
+        Ok(())
+    }
+
     fn pin_method(&mut self, p: u8, method: &str, m: &syn::ExprMethodCall, dst: &Dst) -> R<()> {
         let want = |n: usize| -> R<()> {
             if m.args.len() != n {
@@ -2786,6 +2799,10 @@ impl Gen<'_> {
         match method {
             "set_output" | "set_input" => {
                 want(0)?;
+                if method == "set_output" {
+                    self.cx.outputs[usize::from(p)] = true;
+                    self.input_with_pull_up(p, m)?;
+                }
                 let op = if method == "set_output" { "BS" } else { "BC" };
                 self.op(format!("{op:<5} SFR_PORT_DIR, SB_PORT_DIR{p}"));
             }
@@ -2805,7 +2822,15 @@ impl Gen<'_> {
             }
             "set_pull_up" => {
                 want(1)?;
-                self.copy_bit(&m.args[0], "SFR_PORT_DIR", &format!("SB_PORT_PU{p}"))?;
+                if self.konst(&m.args[0], 8)? != Some(1) {
+                    return err(
+                        &m.args[0],
+                        "write `true`; the main processor turns the pull-up on when the program starts, and it stays on",
+                    );
+                }
+                self.cx.pulled[usize::from(p)] = true;
+                self.input_with_pull_up(p, m)?;
+                self.op(format!("BS    SFR_PORT_DIR, SB_PORT_PU{p}"));
             }
             "is_high" | "is_low" => {
                 want(0)?;
@@ -2875,30 +2900,6 @@ impl Gen<'_> {
         };
         self.op("MOVA  SFR_INDIR_ADDR");
         self.op(format!("BP1F  BO_PORT_OUT{p}, {bit}"));
-        Ok(())
-    }
-
-    /// `reg.bit = value` in four clocks when `value` is a bit test.
-    fn copy_bit(&mut self, v: &Expr, reg: &str, bit: &str) -> R<()> {
-        self.expect(v, Ty::Bool)?;
-        if let Some(k) = self.konst(v, 8)? {
-            let op = if k != 0 { "BS" } else { "BC" };
-            self.op(format!("{op:<5} {reg}, {bit}"));
-            return Ok(());
-        }
-        let (src, sbit, pol, tmp) = match self.bit_test(v)? {
-            Some((r, b, p)) => (r, b, p, None),
-            None => {
-                let (t, tmp) = self.in_reg(v)?;
-                (t, 0, true, tmp)
-            }
-        };
-        let (when_set, when_clear) = if pol { ("BS", "BC") } else { ("BC", "BS") };
-        self.op(format!("BTSC  {src}, {sbit}"));
-        self.op(format!("{when_set:<5} {reg}, {bit}"));
-        self.op(format!("BTSS  {src}, {sbit}"));
-        self.op(format!("{when_clear:<5} {reg}, {bit}"));
-        self.release(tmp, 1);
         Ok(())
     }
 

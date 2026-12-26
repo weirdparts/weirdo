@@ -66,15 +66,11 @@ public:
         return weird_pioc_load(handle, code, static_cast<uint32_t>(words));
     }
     template <size_t N> uint32_t load(const uint16_t (&code)[N]) { return load(code, N); }
-    // Load and start, then wait while the program writes the initial values of
-    // its shared variables, so that set() right after run() is kept.
+    // Load and start. start() waits while the program writes the initial values
+    // of its shared variables, so that set() right after run() is kept.
     template <size_t N> uint32_t run(const uint16_t (&code)[N]) {
         auto status = load(code);
-        if (status == WEIRD_OK) status = start();
-        if (status != WEIRD_OK) return status;
-        uint64_t end = weird_time_now().micros + 10;
-        while (weird_time_now().micros <= end) {}
-        return WEIRD_OK;
+        return status == WEIRD_OK ? start() : status;
     }
     // Shared variables, while the program runs.
     template <class T> T get(Shared<T> variable) {

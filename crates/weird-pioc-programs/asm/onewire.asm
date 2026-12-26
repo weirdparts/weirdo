@@ -1,5 +1,6 @@
 ; 1-Wire bus master on IO0, standard speed. IO0 is open drain in software:
 ; driven low or released; fit a pull-up (4.7 kOhm to 3.3 V).
+; The chip sets OUT0 when the released line goes high, so each slot clears it.
 ;
 ; Commands (SFR_CTRL_WR) and replies (SFR_CTRL_RD, raising SB_INT_REQ):
 ;   1  reset and presence      0: presence, 2: no device, 3: bus held low
@@ -23,11 +24,9 @@ STRONG          EQU   SFR_DATA_REG28
 DLY_US          EQU   SFR_DATA_REG30
 DLY_IN          EQU   SFR_DATA_REG31
 
-                BC    SFR_PORT_IO, SB_PORT_OUT0     ; low whenever driven
                 BC    SFR_PORT_DIR, SB_PORT_DIR0    ; released
 IDLE:           WAITB WB_DATA_MW_SR_1
                 BC    SFR_PORT_DIR, SB_PORT_DIR0    ; end a strong pull-up
-                BC    SFR_PORT_IO, SB_PORT_OUT0
                 CLR   STRONG
                 MOV   SFR_CTRL_WR, A
                 CMPZ  1, RESET
@@ -43,6 +42,7 @@ BAD:            MOVL  1
 RESET:          MOVL  3
                 BTSS  SFR_PORT_IO, SB_PORT_IN0
                 JMP   REPLY                         ; held low
+                BC    SFR_PORT_IO, SB_PORT_OUT0
                 BS    SFR_PORT_DIR, SB_PORT_DIR0    ; 480 us low
                 MOVL  240
                 CALL  DELAY_US
@@ -140,7 +140,8 @@ LOAD_COUNT:     MOV   ARG, A
 
 ; Write the bit in C: 1 is 6 us low then 64 us released, 0 is 60 us low
 ; then 10 us released.
-SLOT_WRITE:     BS    SFR_PORT_DIR, SB_PORT_DIR0
+SLOT_WRITE:     BC    SFR_PORT_IO, SB_PORT_OUT0
+                BS    SFR_PORT_DIR, SB_PORT_DIR0
                 BTSS  SFR_STATUS_REG, SB_FLAG_C
                 JMP   SLOT_ZERO
                 MOVL  6
@@ -155,7 +156,8 @@ SLOT_ZERO:      MOVL  60
                 JMP   DELAY_US
 
 ; Read a bit into C: 3 us low, sample 9 us after release, 55 us recovery.
-SLOT_READ:      BS    SFR_PORT_DIR, SB_PORT_DIR0
+SLOT_READ:      BC    SFR_PORT_IO, SB_PORT_OUT0
+                BS    SFR_PORT_DIR, SB_PORT_DIR0
                 MOVL  3
                 CALL  DELAY_US
                 BC    SFR_PORT_DIR, SB_PORT_DIR0

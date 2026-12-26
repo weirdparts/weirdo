@@ -6,8 +6,8 @@
 //!
 //! - Inputs, the mailbox and the registers that the host changes are unknown.
 //! - A write through a pointer stays in the data registers.
-//! - A released pin is high, as with a pull-up. The first use of a pin after
-//!   reset is no event.
+//! - A released pin is high, as with a pull-up. The chip then sets the output
+//!   bit of IO0. The first use of a pin after reset is no event.
 pub mod rules;
 
 use crate::{
@@ -370,6 +370,7 @@ impl State {
             sfr::STATUS_REG => *reg = reg.mix(value, 0x2f),
             sfr::PORT_IO => *reg = reg.mix(value, 1 << io::OUT0 | 1 << io::OUT1),
             sfr::PORT_DIR => {
+                let was = reg.bit(0);
                 *reg = value;
                 // A pin that is an output once is in use from then on.
                 let used = &mut self.regs[usize::from(sfr::PORT_IO)];
@@ -381,6 +382,11 @@ impl State {
                         _ => None,
                     };
                     *used = used.with(USED + pin, now);
+                }
+                let high = Some(true);
+                if was != Some(false) && value.bit(0) != high && used.bit(io::OUT0) != high {
+                    let released = was.is_some() && value.bit(0).is_some();
+                    *used = used.with(io::OUT0, released.then_some(true));
                 }
             }
             sfr::BIT_CONFIG => *reg = reg.mix(value, 0xe0),
@@ -1525,12 +1531,22 @@ mod tests {
         assert_eq!(times(toggle, &LOW, &HIGH), [(4, 4)]);
         // As on a bus with a pull-up.
         let release = "
-        LOOP: BS SFR_PORT_DIR, SB_PORT_DIR0
+        LOOP: BC SFR_PORT_IO, SB_PORT_OUT0
+            BS SFR_PORT_DIR, SB_PORT_DIR0
             NOP
             BC SFR_PORT_DIR, SB_PORT_DIR0
             JMP LOOP";
         assert_eq!(times(release, &LOW, &HIGH), [(2, 2)]);
-        assert_eq!(times(release, &HIGH, &LOW), [(3, 3)]);
+        assert_eq!(times(release, &HIGH, &LOW), [(4, 4)]);
+        // The chip sets OUT0 of a released pin, so this is low only once.
+        let forgets = "
+            BC SFR_PORT_IO, SB_PORT_OUT0
+        LOOP: BS SFR_PORT_DIR, SB_PORT_DIR0
+            NOP
+            BC SFR_PORT_DIR, SB_PORT_DIR0
+            JMP LOOP";
+        assert_eq!(times(forgets, &LOW, &HIGH), [(2, 2)]);
+        assert_eq!(times(forgets, &HIGH, &LOW), [(FOREVER, FOREVER)]);
     }
 
     #[test]

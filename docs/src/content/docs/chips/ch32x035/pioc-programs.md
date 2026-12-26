@@ -612,6 +612,7 @@ The simulator models:
 - the PWM bit codec
 - sleep and wake-up
 - pins with pull-ups and external drivers
+- the output bit of IO0, which the chip sets when the input goes high
 - the host handshake
 
 A stack overflow or an undefined word stops the simulator with a `Fault`.

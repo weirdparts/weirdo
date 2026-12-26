@@ -35,6 +35,8 @@ fn main() {
     IO0.set_high();
     IO0.set_output();
     IO1.set_pull_up(true);
+    // The pin needs a moment to go up.
+    delay_us(50);
     sfr::write(sfr::TMR0_INIT, (256 - TICK as u16) as u8);
     sfr::write(sfr::TIMER_CTRL, TIMER);
 

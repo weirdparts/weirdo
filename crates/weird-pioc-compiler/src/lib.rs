@@ -412,6 +412,9 @@ pub(crate) struct Ctx {
     pub(crate) loops: Vec<(String, String, usize)>,
     pub(crate) equals: Vec<Equal>,
     pub(crate) pads: Vec<[u64; 2]>,
+    /// The pins with a pull-up, and the ones that are outputs.
+    pub(crate) pulled: [bool; 2],
+    pub(crate) outputs: [bool; 2],
 }
 
 impl Ctx {
@@ -434,6 +437,8 @@ impl Ctx {
             loops: Vec::new(),
             equals: Vec::new(),
             pads: Vec::new(),
+            pulled: [false; 2],
+            outputs: [false; 2],
         }
     }
 

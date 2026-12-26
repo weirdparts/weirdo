@@ -58,7 +58,7 @@ pub enum Fault {
 /// What drives a pin from outside the PIOC.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum External {
-    /// Nothing; the pin floats (reads low) unless `SB_PORT_PU*` is set.
+    /// Nothing; the pin floats (reads low) unless the host turned its pull-up on.
     #[default]
     Float,
     /// A resistor to VDD; any driver overrides it.
@@ -100,6 +100,11 @@ pub struct Sim {
     mw_sr: bool,
     external: [External; 2],
     // IO0 edge records.
+    /// Pins whose pull-up the host turned on, and when it looks for them.
+    pulls: u8,
+    pulls_at: Option<u64>,
+    /// Clocks until the chip sets the output bit of IO0.
+    latch: u8,
     last_in0: bool,
     rise: bool,
     fall: bool,
@@ -121,6 +126,11 @@ impl Default for Sim {
         Self::new()
     }
 }
+
+/// Clocks from the start until the host's driver turns on pull-ups.
+const PULLS_AFTER: u64 = 480;
+/// Clocks from a rise of IO0 until its output bit is set.
+const LATCH: u8 = 3;
 
 const fn bit(value: u8, n: u8) -> bool {
     value >> n & 1 != 0
@@ -163,6 +173,9 @@ impl Sim {
             sw_mr: false,
             mw_sr: false,
             external: [External::Float; 2],
+            pulls: 0,
+            pulls_at: None,
+            latch: 0,
             last_in0: false,
             rise: false,
             fall: false,
@@ -215,6 +228,8 @@ impl Sim {
         self.tx_bit = false;
         self.rx_bit = false;
         self.tail = true;
+        self.pulls = 0;
+        self.latch = 0;
         self.last_in0 = self.level(0);
     }
 
@@ -259,6 +274,7 @@ impl Sim {
                 self.reset_core();
             } else if !bit(was, sys::MST_CLK_GATE) && self.clock_enabled() {
                 self.sleeping = false;
+                self.pulls_at = Some(self.clocks + PULLS_AFTER);
             }
             return;
         }
@@ -419,7 +435,7 @@ impl Sim {
             },
         );
         let dir = self.regs[sfr::PORT_DIR as usize];
-        if !enabled || !bit(dir, pin as u8) {
+        if !enabled || !bit(dir, pin as u8) || bit(self.pulls, pin as u8) {
             return None;
         }
         let out = self.regs[sfr::PORT_IO as usize];
@@ -431,6 +447,9 @@ impl Sim {
     }
 
     /// Pad level: PIOC driver, else external driver, else pull-up, else low.
+    ///
+    /// The chip ignores `SB_PORT_PU*`. The host's driver looks at them once, 10 us
+    /// after the start, and turns on the pad's own pull-up for an input.
     pub fn level(&self, pin: usize) -> bool {
         let pin = pin & 1;
         if let Some(level) = self.driven(pin) {
@@ -440,15 +459,16 @@ impl Sim {
             External::High => true,
             External::Low => false,
             External::PullUp => true,
-            External::Float => bit(self.regs[sfr::PORT_DIR as usize], 2 + pin as u8),
+            External::Float => bit(self.pulls, pin as u8),
         }
     }
 
     /// Nothing drives a pin or pulls it up.
     pub fn floating(&self, pin: usize) -> bool {
         let pin = pin & 1;
-        let pulled = bit(self.regs[sfr::PORT_DIR as usize], 2 + pin as u8);
-        self.driven(pin).is_none() && self.external[pin] == External::Float && !pulled
+        self.driven(pin).is_none()
+            && self.external[pin] == External::Float
+            && !bit(self.pulls, pin as u8)
     }
 
     fn port_io(&self) -> u8 {
@@ -547,6 +567,11 @@ impl Sim {
     /// Advance one system clock.
     pub fn clock(&mut self) {
         self.clocks += 1;
+        if self.pulls_at.is_some_and(|at| at <= self.clocks) {
+            self.pulls_at = None;
+            let dir = self.regs[sfr::PORT_DIR as usize];
+            self.pulls = dir >> 2 & !dir & 3;
+        }
         if !self.clock_enabled() || self.in_reset() || self.fault.is_some() {
             return;
         }
@@ -1087,10 +1112,20 @@ impl Sim {
             self.bit_count = 0;
             self.tail = true;
         }
+        // The chip sets the output bit of IO0 when it goes high as an input.
+        if self.latch > 0 {
+            self.latch -= 1;
+            if self.latch == 0 {
+                self.regs[sfr::PORT_IO as usize] |= 1 << io::OUT0;
+            }
+        }
         // IO0 edge records, from the level at the end of this clock.
         let in0 = self.level(0);
         if in0 && !self.last_in0 {
             self.rise = true;
+            if !bit(self.regs[sfr::PORT_DIR as usize], 0) {
+                self.latch = LATCH;
+            }
         }
         if !in0 && self.last_in0 {
             self.fall = true;
@@ -1180,7 +1215,7 @@ mod tests {
     #[test]
     fn pins_edges_and_level_wake() {
         let mut s = sim(
-            " BS SFR_PORT_DIR, SB_PORT_DIR1\n WAITB WB_PORT_I0_RISE\n BS SFR_PORT_IO, SB_PORT_OUT1\n WAITB WB_PORT_I0_FALL\n BC SFR_PORT_IO, SB_PORT_OUT1\n BS SFR_TIMER_CTRL, SB_EN_LEVEL0\n SLEEP\n BS SFR_PORT_IO, SB_PORT_OUT1\n SLEEP\n",
+            " BS SFR_PORT_DIR, SB_PORT_DIR1\n WAITB WB_PORT_I0_RISE\n BS SFR_PORT_IO, SB_PORT_OUT1\n WAITB WB_PORT_I0_FALL\n BC SFR_PORT_IO, SB_PORT_OUT1\n BC SFR_PORT_IO, SB_PORT_OUT0\n BS SFR_TIMER_CTRL, SB_EN_LEVEL0\n SLEEP\n BS SFR_PORT_IO, SB_PORT_OUT1\n SLEEP\n",
         );
         s.run(20).unwrap();
         assert_eq!(s.driven(1), Some(false));
@@ -1196,6 +1231,39 @@ mod tests {
         // The host owns the pin while IO_EN is clear.
         s.host_write(sfr::SYS_CFG, 1);
         assert_eq!(s.driven(1), None);
+    }
+
+    /// As a CH32X035 did it on 2026-12-26.
+    #[test]
+    fn a_rise_of_an_input_sets_out0() {
+        let mut s = sim("STAY: JMP STAY");
+        let port = |s: &mut Sim| s.host_read(sfr::PORT_IO);
+        s.run(10).unwrap();
+        assert_eq!(port(&mut s), 0);
+        s.set_external(0, External::High);
+        s.set_external(1, External::High);
+        s.run(10).unwrap();
+        assert_eq!(port(&mut s), 0x39);
+        s.set_external(0, External::Low);
+        s.set_external(1, External::Low);
+        s.run(10).unwrap();
+        assert_eq!(port(&mut s), 0x05);
+    }
+
+    #[test]
+    fn the_host_turns_on_the_pull_up_of_an_input() {
+        let level = |source| {
+            let mut s = sim(source);
+            s.run(400).unwrap();
+            let before = s.level(1);
+            s.run(200).unwrap();
+            (before, s.level(1))
+        };
+        let up = " BS SFR_PORT_DIR, SB_PORT_PU1\nSTAY: JMP STAY";
+        assert_eq!(level(up), (false, true));
+        let output =
+            " BS SFR_PORT_DIR, SB_PORT_PU1\n BS SFR_PORT_DIR, SB_PORT_DIR1\nSTAY: JMP STAY";
+        assert_eq!(level(output), (false, false));
     }
 
     #[test]

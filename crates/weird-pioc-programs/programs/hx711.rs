@@ -48,6 +48,8 @@ fn main() {
     IO0.set_low();
     IO0.set_output();
     IO1.set_pull_up(true);
+    // The pin needs a moment to go up.
+    delay_us(50);
     loop {
         // The data is low when there is a value.
         if IO1.is_low() {

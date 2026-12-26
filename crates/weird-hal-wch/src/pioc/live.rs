@@ -28,6 +28,8 @@ trait Machine {
     fn send(&mut self, byte: u8);
     /// Reading the reply lets the program go on.
     fn receive(&mut self) -> u8;
+    /// The program is in reset, or it started: set up the pull-ups.
+    fn pull_ups(&mut self, started: bool);
 }
 
 const CLOCK: u8 = 1 << sfr::sys::MST_CLK_GATE;
@@ -89,6 +91,7 @@ impl Live {
                 // The IDE asks again if an answer gets lost.
                 self.resume |= config & CLOCK != 0;
                 pioc.set_config(config & KEEP | RESET);
+                pioc.pull_ups(false);
             }
             b'w' => {
                 out.bytes(digits.get(..3)?);
@@ -111,6 +114,7 @@ impl Live {
             b'g' => {
                 if core::mem::take(&mut self.resume) {
                     pioc.set_config(config & KEEP | CLOCK);
+                    pioc.pull_ups(true);
                 }
             }
             b'd' => {
@@ -158,7 +162,7 @@ impl Live {
 #[cfg(all(target_arch = "riscv32", feature = "x035", feature = "usb"))]
 mod hardware {
     use super::{
-        super::hardware::{is_taken, regs, sram, sys_cfg},
+        super::hardware::{is_taken, pull_up, regs, sram, started, sys_cfg},
         *,
     };
     use crate::{pac, tools};
@@ -199,6 +203,9 @@ mod hardware {
         }
         fn receive(&mut self) -> u8 {
             regs().ctrl_rd().read()
+        }
+        fn pull_ups(&mut self, after: bool) {
+            if after { started() } else { pull_up(0) }
         }
     }
 
@@ -274,6 +281,9 @@ mod tests {
         fn receive(&mut self) -> u8 {
             self.config &= !(1 << sfr::sys::DATA_SW_MR);
             7
+        }
+        fn pull_ups(&mut self, started: bool) {
+            assert_eq!(started, self.config & CLOCK != 0);
         }
     }
 

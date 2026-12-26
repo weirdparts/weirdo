@@ -46,7 +46,8 @@ fn place() -> u8 {
 fn main() {
     IO0.set_pull_up(true);
     IO1.set_pull_up(true);
-    delay_us(10);
+    // The pins need a moment to go up.
+    delay_us(50);
     let mut before = place();
     loop {
         mark!(look);
@@ -67,7 +68,7 @@ fn main() {
 // What the encoder and the sketch do in the simulation:
 // sim: IO0 low
 // sim: IO1 low
-// sim: wait 20us
+// sim: wait 100us
 // sim: turn 12 20us
 // sim: call position = 12
 // sim: turn -20 5us

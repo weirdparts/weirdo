@@ -288,6 +288,15 @@ fn errors_point_at_the_problem() {
         ("fn main() { f(); } fn f() { f(); }", "recursion"),
         ("fn main() { let x = 1; x = 2; }", "let mut"),
         ("static X: u8 = 0; fn main() { X = 1; }", "static mut"),
+        (
+            "fn main() { IO0.set_pull_up(true); IO0.set_output(); }",
+            "IO0 can't be an output and have a pull-up",
+        ),
+        (
+            "fn main() { IO1.set_output(); IO1.set_pull_up(true); }",
+            "IO1 can't be an output and have a pull-up",
+        ),
+        ("fn main() { IO1.set_pull_up(false); }", "write `true`"),
         ("fn main() { let x: u8 = 300; }", "does not fit in u8"),
         (
             "fn main() { let x: u8 = 1; let y: u16 = x; }",

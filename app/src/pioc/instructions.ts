@@ -119,8 +119,8 @@ export const names: Record<string, string> = {
   SB_TMR0_MODE: '1 is PWM, 0 starts the timer again when it runs out.',
   SB_PORT_DIR0: 'IO0 is an output.',
   SB_PORT_DIR1: 'IO1 is an output.',
-  SB_PORT_PU0: 'IO0 has a pull-up.',
-  SB_PORT_PU1: 'IO1 has a pull-up.',
+  SB_PORT_PU0: 'The host turns on the pull-up of IO0.',
+  SB_PORT_PU1: 'The host turns on the pull-up of IO1.',
   SB_PORT_OUT0: 'The level that IO0 drives.',
   SB_PORT_OUT1: 'The level that IO1 drives.',
   SB_PORT_IN0: 'The level at IO0.',
@@ -264,5 +264,5 @@ export const builtins = [
   ),
   ...['wait_high', 'wait_low', 'wait_rise', 'wait_fall'].map((name) => `IO0.${name}()`),
   'IO0.set(level)',
-  'IO0.set_pull_up(on)',
+  'IO0.set_pull_up(true)',
 ]
