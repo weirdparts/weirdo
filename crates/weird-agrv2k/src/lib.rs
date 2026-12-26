@@ -18,7 +18,7 @@
 )]
 
 /// The release of this toolchain and its data, a date.
-pub const VERSION: &str = "2026.12.10-r2";
+pub const VERSION: &str = "2026.12.25";
 
 pub mod agrv2k;
 pub mod bram_multisite;
