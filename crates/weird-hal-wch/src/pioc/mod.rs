@@ -11,12 +11,17 @@
 //! The host and the PIOC share 33 data registers and a one-byte mailbox in
 //! each direction with handshake flags. The PIOC raises `SB_INT_REQ` (the
 //! PIOC interrupt) to signal the host; async waits use that interrupt.
+//! In Rust programs, [`Pioc::call`] calls a `#[command]` function and
+//! [`Pioc::push`] and [`Pioc::pop`] use a `Queue`.
 //!
 //! Write programs in a Rust subset with [`#[program]`](program), or in
 //! assembly with [`pioc!`](crate::pioc::pioc); both compile with your
 //! firmware. Test them on the host with `weird_pioc::sim`, or use the
 //! ready-made drivers: [`Ws2812`], [`OneWire`], [`NecTx`] and [`NecRx`].
-pub use weird_pioc::{Label, PROGRAM_WORDS, Program, Shared, SharedValue, isa, sfr};
+pub use weird_pioc::{
+    Command, Label, PROGRAM_WORDS, Program, Registers, Reply, Shared, SharedValue, ToHost, ToPioc,
+    isa, sfr,
+};
 
 /// Compile an inline module written in a Rust subset into a PIOC program.
 ///
@@ -158,6 +163,8 @@ pub use hardware::*;
 mod drivers;
 #[cfg(all(target_arch = "riscv32", feature = "x035"))]
 pub use drivers::*;
+#[cfg(any(test, all(target_arch = "riscv32", feature = "x035", feature = "usb")))]
+mod live;
 
 #[cfg(test)]
 mod tests {

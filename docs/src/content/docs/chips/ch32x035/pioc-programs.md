@@ -81,6 +81,8 @@ to PIOC code and replaces it with the module the host uses:
 | `ASM` | The generated WASM53B source, as a `&str`. Print it to see what your code became |
 | `CLOCK_HZ` | The clock the delays assume |
 | Each `static` | A `Shared<T>` handle with the same name, type and visibility, for `Pioc::get`/`set` and `Sim::get`/`set` |
+| Each `#[command]` | A function with the same arguments, for `Pioc::call` and `Sim::call` |
+| Each `Queue<N>` | A `ToPioc<N>` or `ToHost<N>` handle, for `Pioc::push` or `Pioc::pop` |
 | Each `const` | Unchanged, so the host can use the same command codes |
 
 The macro finds the PIOC types through `weird_pioc`, `weird_hal::pioc` or
@@ -140,8 +142,8 @@ item, type, operator, statement and built-in. In brief:
   `set(bool)`, `toggle`, `is_high`, `wait_high`, `wait_rise` and a few more.
   `set(bool)` is a single write, so the pin changes on the same clock for
   either value.
-- **Host.** `host::recv`, `host::reply`, `host::send`,
-  `if let Some(c) = host::try_recv()` and the interrupt and exchange calls.
+- **Host.** `#[command]` functions with `host::poll()` or `host::serve()`, queues, and the
+  mailbox itself: `host::recv`, `host::reply`, `if let Some(c) = host::try_recv()` and more.
 - **Time.** `delay_cycles`, `delay_ns`, `delay_us` and `delay_ms`, exact to
   the clock for constants. `delay_us` also takes a variable.
 - **Hardware access.** `sfr::read`, `sfr::write`, `sfr::set_bit` and
@@ -169,10 +171,18 @@ gives the same instructions. A few costs:
 | `loop { ... }` | 2 per pass, for the jump back |
 | A call to a non-inline function | About 2 per simple argument, 2 for `CALL`, 2 for `RET` |
 
-For anything timing-critical, read `square::ASM`, or measure the program in
-the [simulator](#watch-it-run-on-your-computer), which counts clocks. Put the code
-that must be exact between `IO0.set_high()` and `IO0.set_low()` and measure
-the pulse.
+Weirdo shows the clocks of your own code beside each line. For a protocol, state the
+times that it allows and the build checks them on every path:
+
+```rust
+timing! {
+    IO0 high: 250..=550 ns, 650..=950 ns;
+    IO0 low: 300..=1000 ns, 280 us..;
+}
+```
+
+[Prove the timing](/chips/ch32x035/pioc-language/#prove-the-timing) has all the rules. It
+also shows how to make both ways of an `if` take the same time.
 
 Programs longer than 1024 words cannot use conditional jumps everywhere,
 because those stay within a 1024-word page. The compiler then uses a skip
@@ -192,13 +202,13 @@ let n: u16 = pioc.get(square::PERIODS);
 
 Two things to know:
 
-- The program initializes its statics when it starts, so a `set` right
-  after `run` may be overwritten. Writes while the PIOC is in reset are
-  ignored by the hardware. Set values after the program has answered a
-  command, or have the program wait for a command before it reads them.
+- The program writes the initial value of its statics when it starts. `run`
+  waits for that, so a `set` right after it is kept. After `load` and
+  `start`, wait 10 microseconds before you call `set`. The hardware ignores
+  writes while the PIOC is in reset.
 - A `u16` or an array is read and written one register at a time, so the
-  host can see half of an update the PIOC is making. Use the mailbox to hand
-  over values that must stay consistent.
+  host can see half of an update the PIOC is making. Use a
+  [command](#commands) to hand over values that must stay consistent.
 
 ### Errors
 
@@ -278,6 +288,19 @@ The assembler follows WCH's WASM53B syntax from the RISC8B manual:
 - Expressions evaluate right to left: `2 * 7-4` is 6. Parentheses also work.
 - All aliases work (`GOTO`, `INCF`, `BTFSS`, ...).
 
+A comment that starts with `timing:` is a rule that the assembler checks on every path
+through the program. It has one rule of
+[`timing!`](/chips/ch32x035/pioc-language/#prove-the-timing), and the places in it are labels:
+
+```asm
+; timing: IO0 high: 250..=550 ns, 650..=950 ns
+; timing: IO0 falls -> SAMPLE: 13..=15 us
+; timing: clock: 48 MHz
+```
+
+The assembler can't see which registers the host changes. It counts on those that your program
+sets, and takes the others as unknown.
+
 The assembler predefines every SFR, bit and `WAITB` name from WCH's
 `PIOC_INC.ASM`, so `INCLUDE PIOC_INC.ASM` needs no file. WCH's example
 programs assemble unchanged.
@@ -293,13 +316,116 @@ The assembler checks more than WASM53B does:
 - The assembler refuses `WRCODE` and `EXEC`, because that encoding is `BCTC`
   on the PIOC.
 
-## Talking to the host
+## Commands and queues
+
+Your main program needs a way to tell the PIOC what to do and to get data back. In Rust,
+you don't have to agree on bytes and registers for that. Write a function, and the main
+program calls it.
+
+### Commands
+
+Put `#[command]` before each function that the main program may call:
+
+```rust
+#[program]
+mod lamp {
+    static mut RED: u8 = 0;
+    static mut GREEN: u8 = 0;
+    static mut BLUE: u8 = 0;
+    static mut SHOWN: u16 = 0;
+
+    /// Shine in this color.
+    #[command]
+    fn color(red: u8, green: u8, blue: u8) {
+        RED = red;
+        GREEN = green;
+        BLUE = blue;
+    }
+
+    /// How often the lamp has shown a color.
+    #[command]
+    fn shown() -> u16 {
+        SHOWN
+    }
+
+    fn main() {
+        loop {
+            // send the color, then
+            SHOWN += 1;
+            host::poll();
+        }
+    }
+}
+```
+
+`host::poll()` runs a command if one waits. Call it at a point in your loop where the pins
+can spare the time. `host::serve()` waits for a command, for a program with nothing else to do.
+
+The macro makes a function with the same name and arguments for the other side:
+
+```rust
+pioc.run(&lamp::PROGRAM)?;
+pioc.call(lamp::color(255, 80, 0)).await;
+let shown: u16 = pioc.call(lamp::shown()).await;
+```
+
+In an Arduino sketch:
+
+```cpp
+pioc.call(lamp::color(255, 80, 0));
+uint16_t shown = pioc.call(lamp::shown());
+```
+
+`call` returns after the function is done. All arguments arrive together, and a `u16` result
+is never half old and half new. `blocking_call(command, clocks)` does the same without
+async, and restarts the program if it takes too long.
+
+A program with commands can't also use `host::recv` or `host::reply`. They share the mailbox.
+[Commands](/chips/ch32x035/pioc-language/#commands) has the types that you can use.
+
+### Queues
+
+A command makes the main program wait. For a stream of bytes, use a queue. One side puts
+bytes in and the other takes them out, each at its own time:
+
+```rust
+#[program]
+mod port {
+    pub static TX: Queue<8> = Queue::new();
+    pub static RX: Queue<8> = Queue::new();
+
+    fn main() {
+        loop {
+            if let Some(byte) = TX.pop() {
+                // send it, then answer
+                RX.push(byte);
+            }
+        }
+    }
+}
+```
+
+| | Rust | Arduino |
+| --- | --- | --- |
+| Put in one byte, if there is room | `pioc.try_push(port::TX, byte)` | `pioc.push(port::TX, byte)` |
+| Put in many, and wait for room | `pioc.push(port::TX, b"Hello").await` | `pioc.push(port::TX, bytes, length)` |
+| Take one out, if there is one | `pioc.try_pop(port::RX)` | `pioc.pop(port::RX, byte)` |
+| Wait for one | `pioc.pop(port::RX).await` | |
+| How many | | `pioc.available(port::RX)`, `pioc.availableForWrite(port::TX)` |
+
+A queue takes its size and two more of the 32 registers. If `RX` is full, `RX.push(byte)`
+returns `false` and drops the byte. Count those, as the ready-made `uart.rs` does, to see
+whether the main program is fast enough.
+
+## The mailbox
+
+You need this for assembly, or for a protocol of your own.
 
 The mailbox is one byte each way. The host writes a command to `SFR_CTRL_WR`,
 which sets `SB_DATA_MW_SR`. The program reads the command, which clears the
 flag. The program writes its answer to `SFR_CTRL_RD`, which sets
-`SB_DATA_SW_MR`, and raises `SB_INT_REQ` to interrupt the host. In Rust, the
-typical command loop is
+`SB_DATA_SW_MR`, and raises `SB_INT_REQ` to interrupt the host. In Rust without
+`#[command]`, the typical loop is
 
 ```rust
 loop {
@@ -335,10 +461,17 @@ The driver's side of the protocol:
 - The PIOC raises no interrupt when it reads a command, so `send` polls
   cooperatively.
 
-For more than a byte, use the shared registers: Rust statics, or in assembly
+For more than a byte, use the shared registers: Rust statics or a queue, or in assembly
 `SFR_DATA_REG0` to `31` through `Pioc::write_data` and `read_data`. For bulk
 data such as a frame buffer, stop the PIOC and write it into the SRAM after
 the program with `Pioc::write_sram`.
+
+## Change it while it runs
+
+With `live = true` in `weird.toml`, Weirdo replaces the program on the board as you type,
+while the main program keeps running. It also shows the shared variables and lets you set
+them. [Change a PIOC program while it runs](/ide/build/#change-a-pioc-program-while-it-runs)
+has the steps.
 
 ## Watch it run on your computer
 
@@ -371,16 +504,69 @@ your program.
 | `send 41` | Sends a command, after the program took the one before |
 | `expect 42` | Waits for the reply and compares it. `expect` alone takes any reply |
 | `expect HALF_US 10` | Compares a shared variable |
+| `call color(255, 80, 0)` | Calls a command and waits until it returns. `call shown = 3` also compares the result |
+| `push TX 0x41 "Hello"` | Puts bytes or a text in a queue, as soon as there is room |
+| `expect RX 6 "OK"` | Waits for bytes or a text from a queue and compares them |
 | `wait 1.5ms` | Waits. Times are in `ns`, `us`, `ms`, `s` or `clocks` |
 | `IO0 low 5us high` | Drives a pin from outside. Use `low`, `high`, `up` for a pull-up or `open`, each with a time if you like |
-| `load 0x00 0xff` | Puts bytes in the SRAM after the program, before it starts. `data.low` and `data.high` are the two halves of their address, for `set` |
+| `load 0x00 0xff` | Puts bytes in the SRAM after the program, before it starts. A color such as `#ff8000` is three bytes, green first. `data.low` and `data.high` are the two halves of their address, for `set` |
 
 The simulation lasts at least 1 ms and at most 1 s.
 
 Press <kbd>F10</kbd> and <kbd>F9</kbd> to go forward and back. In the code, Weirdo marks
 the line that runs and shows the value of each variable and pin. It simulates again as
-you type, until you turn off **Live**. **Decode** reads UART, SPI or I2C from the pins, so
-you can check a protocol before you connect anything.
+you type, until you turn off **Live**. **Decode** reads
+[a protocol](/ide/build/#read-protocols) from the pins, so you can check it before you
+connect anything.
+
+The signals in `host` are the sketch's side. `waiting` is 1 while the program hasn't read the
+last command, and `set` is the line of the last step that set a variable.
+
+When the program runs on your board, you can
+[compare it with the simulation](/ide/build/#compare-a-pioc-program-with-its-simulation).
+
+### Connect a device
+
+One `sim:` line connects a device to a pin. It answers your program, and the waves show
+what the two say to each other.
+
+| Step | What it does |
+| --- | --- |
+| `IO0 leds 8` | Connects addressable LEDs. Add `ws2812b`, `ws2812b-v5` or `sk6812` to check the timing of that chip |
+| `expect IO0 #ff0000 #00ff00` | Waits for the next colors and compares them |
+| `IO0 ds18b20 21.5` | Connects a DS18B20 thermometer that measures 21.5 °C |
+| `IO0 nec 4 0x45` | Presses a button on a NEC remote control. `IO0 nec repeat` holds it |
+| `IO0 uart 9600` | Reads what your program sends at 9600 baud |
+| `expect IO0 "OK\r\n"` | Waits for a text and compares it |
+| `IO0 uart 9600 "Hello"` | Sends a text to your program |
+| `turn 20 100us` | Turns a rotary encoder on both pins by 20 steps, one every 100 µs. `turn -20 100us` turns it back |
+| `IO0 dht22 21.5 40` | Connects a DHT22 that measures 21.5 °C and 40 % humidity |
+| `IO1 hx711 -1234` | Connects the data pin of an HX711 with this reading. Its clock is on the other pin |
+| `IO0 dshot600` | Connects a motor controller. DShot 150, 300, 600 and 1200 work |
+| `expect IO0 1046` | Waits for the next throttle that the motor controller gets, and compares it |
+
+This sends two colors with the [ready-made](/chips/ch32x035/pioc/#ready-made-drivers) WS2812 program:
+
+```asm
+; sim: IO0 leds 2
+; sim: load #ff0000 #0a141e
+; sim: set R0 6
+; sim: set R2 56
+; sim: set R5 5
+; sim: set R3 data.high
+; sim: set R4 data.low
+; sim: send 1
+; sim: expect IO0 #ff0000 #0a141e
+```
+
+The devices check your pulses against their datasheets. A pulse that is too
+short or too long is a problem on the line of the device, with its length and the limit:
+
+```text
+ws2812.asm:1: error: on IO0 at 19.02 µs, a 1 is high for 1.25 us, the LEDs need 650 ns to 950 ns
+```
+
+Without a chip name, `leds` takes any pulse that common LEDs can tell apart.
 
 In the terminal, `weirdo pioc sim src/main.rs` runs the same steps, tells how long the
 pulses are and fails if a step does. Add `--waves` for the VCD file, and `--program square`
@@ -411,7 +597,9 @@ assert_eq!(high, 480 + 22);
 `level(pin)` is the pad level, and `set_external()` drives a pin from
 outside. Assembly programs work the same way with `PROGRAM.code` from
 `pioc!`. Put `weird-pioc` in `[dev-dependencies]` and write ordinary
-`cargo test` tests.
+`cargo test` tests. `sim.call(lamp::color(255, 80, 0), 50_000)` calls a command and
+returns `None` if it takes more clocks than that. `weird_pioc::devices` has the devices that
+`sim:` steps connect. Call `clock` on a device before each `sim.clock()`.
 
 The simulator models:
 
@@ -449,7 +637,10 @@ up to the requested length, up to the 8 s limit.
 
 ## C and Arduino
 
-`weirdo pioc asm` turns either kind of source into a header:
+An Arduino sketch includes `square.rs` or `proto.asm` directly, as `square.pioc.h` or
+`proto.pioc.h`. See [In an Arduino sketch](/chips/ch32x035/pioc/#in-an-arduino-sketch).
+
+For other build systems, `weirdo pioc asm` turns either kind of source into a header:
 
 ```sh
 weirdo pioc asm proto.asm -o proto.h

@@ -1,11 +1,26 @@
-// Stands in for Diretta with a debug build: a RISC-V processor (RV32IMAC) that
-// runs the program, and the requests of crates/weird-hal-agm/src/debug.rs.
-// Peripherals read as 0 and ignore writes, except for these.
-const flash = 0x80000000
+// Stands in for a board with a debug build: a RISC-V processor (RV32IMAC) that
+// runs the program, and the requests of crates/weird-link/src/debug.rs.
+// Peripherals read as 0 and ignore writes, except for `fixed` and `clock`.
+const boards = {
+  diretta: {
+    flash: 0x80000000,
+    clock: 0x0200bff8,
+    /** The oscillator and PLL run, and the circuit is loaded. */
+    fixed: { 0x0300000c: 0x50, 0x40010010: 0x000f0002 },
+    /** There is nothing below the processor's own registers. */
+    missing: (at) => at < 0x02000000,
+    breakpoints: 6,
+  },
+  chiare: {
+    flash: 0,
+    clock: 0xe000f008,
+    /** The oscillator runs, and the flash is idle. */
+    fixed: { 0x40021000: 0x3 },
+    missing: (at) => at >= 0x30000000 && at < 0x40000000,
+    breakpoints: 3,
+  },
+}
 const ram = 0x20000000
-const clock = 0x0200bff8
-/** The oscillator and PLL run, and the circuit is loaded. */
-const fixed = { 0x0300000c: 0x50, 0x40010010: 0x000f0002 }
 const hex = (n, digits = 8) => (n >>> 0).toString(16).padStart(digits, '0')
 const signed = (n, bits) => (n << (32 - bits)) >> (32 - bits)
 
@@ -140,6 +155,8 @@ function expand(i) {
 }
 
 export function processor(elf) {
+  const entry = new DataView(elf.buffer, elf.byteOffset).getUint32(24, true)
+  const { flash, clock, fixed, missing, ...board } = boards[entry ? 'diretta' : 'chiare']
   const memory = new Map([
     [flash >>> 16, Buffer.alloc(1 << 18)],
     [ram >>> 16, Buffer.alloc(1 << 17)],
@@ -156,12 +173,10 @@ export function processor(elf) {
   }
   const x = new Int32Array(32)
   const csr = {}
-  let pc = new DataView(elf.buffer, elf.byteOffset).getUint32(24, true)
+  let pc = entry
   let time = 0
   const ready = symbol(elf, 'weird_debug_ready')
 
-  // There is nothing below the processor's own registers.
-  const missing = (at) => at >>> 0 < 0x02000000
   function load(at, size, unsigned) {
     const [bytes, offset] = area(at)
     if (!bytes) {
@@ -174,7 +189,7 @@ export function processor(elf) {
   }
   function save(at, size, value) {
     const [bytes, offset] = area(at)
-    if (!bytes || at >>> 0 >= flash) return
+    if (!bytes || bytes === memory.get(flash >>> 16)) return
     if (size === 4) bytes.writeInt32LE(value | 0, offset)
     else if (size === 2) bytes.writeUInt16LE(value & 0xffff, offset)
     else bytes[offset] = value
@@ -246,11 +261,11 @@ export function processor(elf) {
         break
       }
       case 0x03:
-        if (missing(a + imm)) return [5, a + imm]
+        if (missing((a + imm) >>> 0)) return [5, a + imm]
         out = load(a + imm, [1, 2, 4][f3 & 3], f3 > 3)
         break
       case 0x23:
-        if (missing(a + (((i >> 25) << 5) | rd))) return [7, a + (((i >> 25) << 5) | rd)]
+        if (missing((a + (((i >> 25) << 5) | rd)) >>> 0)) return [7, a + (((i >> 25) << 5) | rd)]
         save(a + (((i >> 25) << 5) | rd), [1, 2, 4][f3], b)
         break
       case 0x13:
@@ -298,7 +313,9 @@ export function processor(elf) {
       case 0x73: {
         if (!f3) {
           if (imm === 0x105) break // wfi
-          return [imm === 1 ? 3 : 11, 0]
+          if (imm !== 0x302) return [imm === 1 ? 3 : 11, 0]
+          next = csr[0x341] // mret
+          break
         }
         const name = i >>> 20
         out = name === 0xb00 ? (time += 1000003) : (csr[name] ?? 0)
@@ -321,7 +338,7 @@ export function processor(elf) {
   }
 
   // The debugger.
-  const breakpoints = Array(6).fill(undefined)
+  const breakpoints = Array(board.breakpoints).fill(undefined)
   let halted = false
   let stops = 0
   let reason = 'e'

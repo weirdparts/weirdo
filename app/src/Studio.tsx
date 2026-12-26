@@ -40,6 +40,7 @@ import {
   FolderPlus,
   CircleX,
   Play,
+  Radio,
   ShieldCheck,
   Square,
   SquareTerminal,
@@ -52,6 +53,7 @@ import {
   coverageReport,
   editRule,
   loadCli,
+  listPrograms,
   runPioc,
   validateConfig,
   type ImageRequest,
@@ -61,7 +63,14 @@ import {
 } from './cli'
 import { Compiler, diagnose, type Build, type Diagnostic } from './build'
 import { diagnosticReader } from './diagnostics'
-import { hasProgram, samePrograms, type Program as PiocProgram } from './pioc/program'
+import piocSection from '../../board-definitions/chiare-pioc.toml?raw'
+import { programs as readyPrograms } from './pioc/library'
+import LivePanel, { useLive } from './pioc/LivePanel'
+import { rememberBuild } from './pioc/live'
+import { programProblems, usePrograms } from './pioc/usePrograms'
+import type { Settings as Decoding } from './simulation/decode'
+import { closest, comparePins, type PinComparison, type PinRecording } from './pioc/compare'
+import { hasProgram, samePrograms, wireDecoders, type Program as PiocProgram } from './pioc/program'
 import { pendingChanges } from './changes'
 import {
   changed,
@@ -82,7 +91,7 @@ import {
 import { addCircuit } from './circuits'
 import { captureSignals, capturedSignals } from './capture/manifest'
 import PinCapture from './capture/PinCapture'
-import { pinName, pinWaves, recordPins, setRecorder, type PinSettings } from './capture/pins'
+import { pinName, pinWaves, recordPins, setTool, type PinSettings } from './capture/pins'
 import {
   record,
   time,
@@ -100,9 +109,9 @@ import MomentBar, { type Live } from './moment/MomentBar'
 import { Breakpoints, isCode } from './debug/breakpoints'
 import DebugBar from './debug/DebugBar'
 import DebugView from './debug/DebugView'
-import { Debugger, type Watch } from './debug/debugger'
+import { Debugger, limits, type Watch } from './debug/debugger'
 import { Program } from './debug/program'
-import type { Ask } from './link'
+import type { Ask, Link } from './link'
 import { instances, ticks } from './moment/scopes'
 import { firstSignal, Moment, signalAt } from './moment/store'
 import { useFollow } from './moment/useFollow'
@@ -161,6 +170,7 @@ type View =
   | 'search'
   | 'git'
   | 'capture'
+  | 'live'
   | 'debug'
   | 'assistant'
   | 'settings'
@@ -182,6 +192,8 @@ type Recorded = {
   opened?: string
   /** The PIOC program that ran, if it wasn't a circuit. */
   program?: PiocProgram
+  /** What the simulation says about its signals. */
+  wires?: Decoding[]
   /** What a proof says about the signals. */
   proof?: Check
   /** The netlist that explains the signals, if not the project's circuit. */
@@ -197,11 +209,13 @@ type Recorded = {
   exact: boolean
   /** The capture, if a simulation can be compared with it. */
   recording?: BoardRecording
+  /** The recording of the PIOC's pins, if a simulation can be compared with it. */
+  pins?: PinRecording
   /** How it compares with the simulation, or with the built circuit. */
   check?: {
     progress?: string
     stop?: AbortController
-    result?: BoardComparison | BuiltComparison
+    result?: BoardComparison | BuiltComparison | PinComparison
     error?: string
   }
 }
@@ -252,13 +266,15 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [spare] = useState(() => new Spare())
   const [proving, setProving] = useState<string>()
   const [follow, setFollow] = usePreference<boolean>('live', true)
+  const [clocks, setClocks] = usePreference<boolean>('clocks', true)
   const [breakpoints] = useState(() => new Breakpoints(initial.id))
   const [watches, setWatches] = useState<Watch[]>([])
   const [debug, setDebug] = useState<{ session: Debugger; files: ProjectFiles }>()
   const canDebug =
-    board.id === 'diretta' &&
-    board.runtime !== 'micropython' &&
-    /core\s*=\s*"usb0"/.test(ws.files['weird.toml'] ?? '')
+    board.id === 'chiare' ||
+    (board.id === 'diretta' &&
+      board.runtime !== 'micropython' &&
+      /core\s*=\s*"usb0"/.test(ws.files['weird.toml'] ?? ''))
   const [rerun, setRerun] = useState<{ status: Live['status']; ms?: number; output: string[] }>()
   // The tab for the circuit is open when this is set.
   const [circuit, setCircuit] = useState<{
@@ -329,6 +345,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const current = useRef(initial)
   const editors = useEditors(ws, main)
   const { path, tabs, preview } = editors
+  const programs = usePrograms(ws.files, board.id === 'chiare')
+  const [serial, setSerial] = useState<Link>()
+  const askLive = useMemo(
+    () => (config.live && serial ? (request: string) => serial.ask('live', request) : undefined),
+    [config.live, serial],
+  )
+  const livePioc = useLive(ws.id, programs, askLive)
   const wavesName = simulation?.proof
     ? proofName(simulation.proof)
     : (simulation?.bench ?? simulation?.opened ?? simulation?.program?.name ?? '')
@@ -387,12 +410,13 @@ export default function Studio({ initial }: { initial: Workspace }) {
       ...compilerErrors,
       ...[
         ...verilogErrors,
+        ...programProblems(programs),
         ...(crossings ?? []).map(({ at, message }): Diagnostic => {
           return { ...at, message: message + '.', severity: 'warning' }
         }),
       ].filter((v) => !compilerErrors.some((c) => c.path === v.path && c.line === v.line)),
     ],
-    [config, compilerErrors, verilogErrors, crossings],
+    [config, compilerErrors, verilogErrors, crossings, programs],
   )
   const [menu, setMenu] = useState(false)
   const [compiler] = useState(() => new Compiler())
@@ -705,6 +729,9 @@ export default function Studio({ initial }: { initial: Workspace }) {
         signal: settings.trigger && pinName(config.pins, settings.trigger.pin),
         step: (1e12 * every) / hz,
         exact: true,
+        ...(config.pins.pioc.some((pin) => pin && settings.pins.includes(pin)) && {
+          pins: { pins: settings.pins, samples: taken.samples, hz, every },
+        }),
       })
       setPane('waves')
       setSettingUp(false)
@@ -721,6 +748,41 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const aboutControls =
     !capturedSignals(ws.files, config.environment).length ||
     controlled.some((name) => captureProblem?.includes(name))
+  /** Look for a program of the PIOC that does in the simulator what the board did. */
+  async function compareProgram(files: ProjectFiles) {
+    const { pins } = simulation!
+    const start = performance.now()
+    try {
+      await loadCli()
+      const { programs, broken } = listPrograms(files)
+      const [problem] = Object.values(broken)
+      if (!programs.length) throw Error(problem ?? 'The project has no program for the PIOC.')
+      const found = closest(
+        programs.map(({ path, name }) => {
+          const run = runPioc(files, path, 1, name)
+          const waves = parse(new TextEncoder().encode(run.waves))
+          return { run, ...comparePins(pins!, config.pins!.pioc, { program: run.program, waves }) }
+        }),
+      )!
+      const { run, ...result } = found
+      const program = { name: run.program, path: run.path, lines: run.lines }
+      const waves = parse(new TextEncoder().encode(result.waves))
+      const at = { trigger: result.time, signal: result.signals[0]?.name ?? 'board.IO0' }
+      // The recorder is too slow for the pulses of LEDs.
+      const seen = run.wires.filter(({ kind, pin }) => {
+        const own = config.pins!.pioc[+pin.slice(2)]
+        return kind !== 'leds' && own && pins!.pins.includes(own)
+      })
+      const wires = [...wireDecoders(seen, 'board'), ...wireDecoders(run.wires, run.program)]
+      present({ program, waves, files, exact: true, pins, wires, check: { result }, ...at })
+      const status = result.outcome === 'same' ? 'passed' : 'failed'
+      setRerun({ status, ms: Math.round(performance.now() - start), output: [result.text] })
+    } catch (e) {
+      const check = { error: (e as Error).message }
+      // While you type, the last result stays.
+      setSimulation((old) => (old?.pins === pins && !old?.check?.result ? { ...old!, check } : old))
+    }
+  }
   /** Look for a simulation that does what the board did. */
   async function compareCapture() {
     const recorder = config.capture
@@ -827,7 +889,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     try {
       const program = await Program.load(image.elf)
       program.ask({ files: Object.keys(files).filter(isCode) })
-      const session = new Debugger(ask, program)
+      const session = new Debugger(ask, program, limits[image.target]!)
       setDebug({ session, files })
       let seen = ''
       session.subscribe(() => {
@@ -942,6 +1004,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
         }
       }
       compiled.current = accepted
+      if (config.live) {
+        await loadCli()
+        rememberBuild(ws.id, listPrograms(accepted))
+      }
       setResult(artifact)
       setCompilerErrors(reader.found)
       report(
@@ -1071,7 +1137,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
   function presentProgram(files: ProjectFiles, done: PiocRun) {
     const { path, lines, program: name } = done
     const waves = parse(new TextEncoder().encode(done.waves))
-    present({ program: { name, path, lines }, waves, files, exact: true })
+    const wires = wireDecoders(done.wires, name)
+    present({ program: { name, path, lines }, waves, files, exact: true, wires })
   }
   function runProgram(path: string, name?: string) {
     const start = performance.now()
@@ -1115,7 +1182,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
     if (samePrograms(tried.current ?? simulation!.files, ws.files)) return
     const timer = setTimeout(() => {
       tried.current = current.current.files
-      runProgram(program.path, program.name)
+      if (simulation!.pins) void compareProgram(current.current.files)
+      else runProgram(program.path, program.name)
     }, 200)
     return () => clearTimeout(timer)
   }, [ws.files, program, follow, running, busy])
@@ -1367,6 +1435,23 @@ export default function Studio({ initial }: { initial: Workspace }) {
     [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})].some(
       (k) => k.toLowerCase() === file.toLowerCase(),
     )
+  /** Add a PIOC program, and what the project needs to run it. */
+  function newProgram({ path, text, sketch }: (typeof readyPrograms)[number]) {
+    if (!taken(path)) {
+      const changes: ProjectFiles = { [path]: text }
+      const definition = ws.files[board.path]
+      if (config.pioc === false && definition !== undefined)
+        changes[board.path] = definition.trimEnd() + '\n\n' + piocSection
+      // Your own sketch stays as it is. The program says what to add.
+      if (ws.files[main] === board.sketch) {
+        changes[main] = sketch
+        if (config.environment)
+          Object.assign(changes, setTool(ws.files, config.environment, 'live', true))
+      }
+      update(changes)
+    }
+    open(path)
+  }
   function moveFile(file: string, to: string) {
     if (file === to) return
     if (file === main) throw Error('Keep the project entry point.')
@@ -1417,6 +1502,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     setEditing(state)
   }
+  const canAddProgram = board.id === 'chiare' && board.runtime === 'arduino'
   const canAddCircuit = board.id === 'diretta' && !custom
   const inSimulation =
     !!activeFile && (isHdl(activeFile) || isPython(activeFile) || activeFile === program?.path)
@@ -1827,9 +1913,37 @@ export default function Studio({ initial }: { initial: Workspace }) {
       run: () => void simulate(),
     },
     {
+      label: 'PIOC: New Program…',
+      detail: 'Add a program for the second processor',
+      disabled: !canAddProgram,
+      run: () => picker('>PIOC: New Program '),
+    },
+    ...readyPrograms.map((program) => ({
+      label: 'PIOC: New Program ' + program.name,
+      detail: program.summary,
+      disabled: !canAddProgram,
+      extra: true,
+      run: () => newProgram(program),
+    })),
+    {
       label: 'PIOC: Simulate Program',
       disabled: !programFile || running || busy || settingUp,
       run: () => void simulate(),
+    },
+    {
+      label: 'PIOC: Change Program on the Board',
+      disabled: !config.pioc,
+      run: () => reveal('live'),
+    },
+    {
+      label: clocks ? 'PIOC: Hide Clocks Beside Lines' : 'PIOC: Show Clocks Beside Lines',
+      disabled: board.id !== 'chiare',
+      run: () => setClocks(!clocks),
+    },
+    {
+      label: 'PIOC: Show Assembly',
+      disabled: !config.pioc,
+      run: () => reveal('live'),
     },
     {
       label: 'FPGA: Prove Assertions',
@@ -2122,6 +2236,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           visible={panelOpen && panel === 'Serial'}
           onBusy={setBusy}
           onDebug={(image, ask) => void attach(image, ask)}
+          onSerial={setSerial}
           show={() => show('Serial')}
         />
         {canDebug && (
@@ -2190,6 +2305,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             ['search', 'Search', SearchIcon, 'Mod+Shift+F'],
             ['git', 'Source Control', GitBranch, 'Ctrl+Shift+G'],
             ...(config.pins ? ([['capture', 'Capture', Activity, '']] as const) : []),
+            ...(config.pioc ? ([['live', 'PIOC', Radio, '']] as const) : []),
             ...(canDebug ? ([['debug', 'Debug', Bug, '']] as const) : []),
             ['assistant', 'Assistant (MCP)', Bot, ''],
           ] as const
@@ -2207,6 +2323,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 {pending > 99 ? '99+' : pending}
               </span>
             )}
+            {key === 'live' && livePioc.session && <span className="badge dot" title="Connected" />}
             {key === 'debug' && debug && <span className="badge dot" title="Debugging" />}
             {key === 'assistant' && paired && <span className="badge dot" title="Connected" />}
           </button>
@@ -2317,7 +2434,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 setOn={(on) =>
                   attempt(async () => {
                     setCapturing({})
-                    update(setRecorder(ws.files, config.environment!, on))
+                    update(setTool(ws.files, config.environment!, 'capture', on))
                   })
                 }
                 {...capturing}
@@ -2325,9 +2442,29 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 stop={() => capturing.stop?.abort()}
               />
             </>
-          ) : view === 'debug' ? (
+          ) : view === 'live' && config.pioc ? (
+            <>
+              <div className="row">
+                <h3>PIOC</h3>
+              </div>
+              <LivePanel
+                on={!!config.live}
+                setOn={(on) =>
+                  attempt(async () => update(setTool(ws.files, config.environment!, 'live', on)))
+                }
+                serial={!!serial}
+                connect={() => attempt(async () => device.current?.talk('live', async () => {}))}
+                live={livePioc}
+                programs={programs.programs}
+                path={path}
+                line={cursorLine()}
+                go={jumpTo}
+              />
+            </>
+          ) : view === 'debug' && canDebug ? (
             <DebugView
               session={debug?.session}
+              limits={limits[board.id]!}
               breakpoints={breakpoints}
               watches={watches}
               watch={toggleWatch}
@@ -2664,6 +2801,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
               waves={simulation.waves}
               bench={wavesName}
               trigger={simulation.trigger}
+              wires={simulation.wires}
               stale={
                 simulation.bench || program
                   ? sameCircuit(simulation.files, ws.files, true) &&
@@ -2692,20 +2830,33 @@ export default function Studio({ initial }: { initial: Workspace }) {
                         if (at) moment.set({ time: at.trigger, signal: at.signal, playing: false })
                       },
                     }
-                  : simulation.bench && hasCircuit
+                  : simulation.pins
                     ? {
                         ...simulation.check,
-                        label: 'Check build',
-                        title: 'See whether the circuit that the FPGA tools build does the same',
-                        compare: () => void compareBuilt(),
+                        label: 'Compare',
+                        title: 'See whether the PIOC program does the same in a simulation',
+                        compare: () => void compareProgram(ws.files),
                         cancel: cancelCheck,
                         show: () => {
-                          const result = simulation.check!.result as BuiltComparison
-                          const signal = builtSignal(result)
+                          const result = simulation.check!.result as PinComparison
+                          const signal = result.signals[0]?.name
                           moment.set({ time: result.time, signal, playing: false })
                         },
                       }
-                    : undefined
+                    : simulation.bench && hasCircuit
+                      ? {
+                          ...simulation.check,
+                          label: 'Check build',
+                          title: 'See whether the circuit that the FPGA tools build does the same',
+                          compare: () => void compareBuilt(),
+                          cancel: cancelCheck,
+                          show: () => {
+                            const result = simulation.check!.result as BuiltComparison
+                            const signal = builtSignal(result)
+                            moment.set({ time: result.time, signal, playing: false })
+                          },
+                        }
+                      : undefined
               }
               save={() =>
                 download(
@@ -2787,6 +2938,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 openProof={openProof}
                 breakpoints={canDebug ? breakpoints : undefined}
                 session={debug?.session}
+                clocks={clocks ? programs : undefined}
                 onCursor={setCursor}
               />
             </Suspense>
@@ -2821,6 +2973,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                     openProof={openProof}
                     breakpoints={canDebug ? breakpoints : undefined}
                     session={debug?.session}
+                    clocks={clocks ? programs : undefined}
                     onCursor={setCursor}
                   />
                 </Suspense>

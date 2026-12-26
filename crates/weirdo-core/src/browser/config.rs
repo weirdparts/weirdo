@@ -54,6 +54,10 @@ struct Report {
     pins: Option<Pins>,
     /// The rules of `[fabric.timing]`.
     rules: Vec<Listed>,
+    /// Whether the board definition has `[pioc]`, on a CH32.
+    pioc: Option<bool>,
+    /// `live = true` lets the IDE change the PIOC's program on the board.
+    live: bool,
 }
 
 #[derive(Serialize)]
@@ -62,21 +66,31 @@ struct Pins {
     on: bool,
     /// Every pin except those of USB, with its name on the board.
     names: Vec<(&'static str, Option<String>)>,
+    /// The pins that IO0 and IO1 of the PIOC are on.
+    pioc: [Option<String>; 2],
 }
 
 fn pins(env: &Environment, board: &Board) -> Option<Pins> {
     // A recording goes out over the USB console.
     board.usb.as_ref()?;
     let package = ch32::Package::of(&board.chip)?;
-    let named = |pin: &str| board.pins.iter().find(|(_, p)| p.pin == pin);
+    let pioc = board.pioc.as_ref();
+    let pioc = pioc.map_or_else(Default::default, |p| [p.io0.clone(), p.io1.clone()]);
+    let named = |pin: &str| {
+        let own = board.pins.iter().find(|(_, p)| p.pin == pin);
+        let io = pioc.iter().position(|io| io.as_deref() == Some(pin));
+        own.map(|(name, _)| name.clone())
+            .or_else(|| io.map(|n| format!("PIOC IO{n}")))
+    };
     Some(Pins {
         on: env.capture,
         names: package
             .pins()
             .iter()
             .filter(|pin| !matches!(**pin, "PC16" | "PC17"))
-            .map(|pin| (*pin, named(pin).map(|(name, _)| name.clone())))
+            .map(|pin| (*pin, named(pin)))
             .collect(),
+        pioc,
     })
 }
 
@@ -189,10 +203,18 @@ fn packaged(req: &Request, env: &Environment) -> Result<(Environment, bool)> {
     Ok((base, rust_flash))
 }
 
-fn definition(req: &Request) -> Result<&'static str> {
+/// The board that the browser pack was built for. A sketch on Chiare can have
+/// the PIOC.
+fn definition(req: &Request, env: &Environment, board: &str) -> Result<String> {
     match req.target.as_str() {
-        "chiare" => Ok(weird_board_config::CHIARE),
-        "diretta" => Ok(weird_board_config::DIRETTA),
+        "chiare"
+            if env.framework == Framework::Arduino
+                && toml::from_str::<Board>(board).is_ok_and(|board| board.pioc.is_some()) =>
+        {
+            Ok([weird_board_config::CHIARE, weird_board_config::CHIARE_PIOC].concat())
+        }
+        "chiare" => Ok(weird_board_config::CHIARE.into()),
+        "diretta" => Ok(weird_board_config::DIRETTA.into()),
         _ => bail!("Unsupported browser board"),
     }
 }
@@ -204,7 +226,7 @@ pub(super) fn resolve(req: &Request) -> Result<(Resolved, Resolved)> {
     let text = req.files.get(&env.board).context("Missing board file")?;
     Ok((
         resolve_files(&env, text, &req.files)?,
-        resolve_snapshot(&base, definition(req)?)?,
+        resolve_snapshot(&base, &definition(req, &env, text)?)?,
     ))
 }
 
@@ -236,7 +258,7 @@ fn check(req: &Request) -> Result<Report> {
             });
         }
     };
-    let expected = resolve_snapshot(&base, definition(req)?)?;
+    let expected = resolve_snapshot(&base, &definition(req, &env, text)?)?;
     let mut actual = resolve_files(&env, text, &req.files);
     let mut diagnostics = vec![];
     let mut capture = None;
@@ -273,6 +295,7 @@ fn check(req: &Request) -> Result<Report> {
             "fabric",
             "executor",
             "capture",
+            "live",
         ] {
             map.remove(field);
         }
@@ -413,6 +436,8 @@ fn check(req: &Request) -> Result<Report> {
         rust_flash,
         capture,
         pins: pins(&env, &board),
+        pioc: ch32::Package::of(&board.chip).map(|_| board.pioc.is_some()),
+        live: env.live,
         rules,
         wrong_board: board.id != expected.board.id || board.chip != expected.board.chip,
     })

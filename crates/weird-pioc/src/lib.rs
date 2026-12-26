@@ -5,12 +5,14 @@
 //! - [`asm`] (feature `alloc`): a WASM53B-compatible two-pass assembler.
 //! - [`sim`]: a cycle-counting simulator of the core, SFRs, timer, bit
 //!   codec, pins and host handshake, for host-side tests of PIOC programs.
+//! - [`timing`] (feature `alloc`): how long each path between two events takes.
 //! - [`Program`]: assembled code plus its labels, as produced by the
 //!   `pioc!` and `#[program]` macros and consumed by `weird_hal::pioc`.
 //! - [`Shared`]: a typed handle to a variable a `#[program]` module keeps in
 //!   the shared data registers.
+//! - [`host`]: the commands and queues of a `#[program]` module.
 //!
-//! The crate is `no_std`; only the assembler needs `alloc`.
+//! The crate is `no_std`; only the assembler and [`timing`] need `alloc`.
 #![no_std]
 #![forbid(unsafe_code)]
 
@@ -21,9 +23,16 @@ extern crate std;
 
 #[cfg(feature = "alloc")]
 pub mod asm;
+#[cfg(feature = "alloc")]
+pub mod devices;
+pub mod host;
 pub mod isa;
 pub mod sfr;
 pub mod sim;
+#[cfg(feature = "alloc")]
+pub mod timing;
+
+pub use host::{Command, Registers, Reply, ToHost, ToPioc};
 
 /// Program words the PIOC can address: its 4 KiB SRAM as 16-bit words.
 pub const PROGRAM_WORDS: usize = 2048;

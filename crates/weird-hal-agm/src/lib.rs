@@ -21,6 +21,7 @@ pub mod can;
 mod capture;
 pub mod countdown;
 pub mod crc;
+#[cfg(target_arch = "riscv32")]
 mod debug;
 pub mod dma;
 pub mod fabric;

@@ -16,6 +16,8 @@ pub mod fabric;
 pub mod generate;
 pub const Q343: &str = include_str!("../../../board-definitions/guition-jc4827q343.toml");
 pub const CH32_PICO: &str = include_str!("../../../board-definitions/ch32-pico.toml");
+/// The PIOC on Chiare's only pins for it. The browser's runtime is built for these.
+pub const CHIARE_PIOC: &str = include_str!("../../../board-definitions/chiare-pioc.toml");
 pub const CHIARE: &str = include_str!("../../../board-definitions/chiare.toml");
 pub const DIRETTA: &str = include_str!("../../../board-definitions/diretta.toml");
 /// A built-in board profile, shared by configuration loading and project setup.
@@ -835,6 +837,9 @@ pub struct Environment {
     /// Put the pin recorder in the program, for Capture in the IDE; CH32 only.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub capture: bool,
+    /// Let the IDE change the PIOC's program while the board runs; CH32 only.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub live: bool,
     pub bin: Option<String>,
     pub example: Option<String>,
     #[serde(default)]
@@ -951,6 +956,7 @@ impl ProjectFile {
                     linker_script: None,
                     fabric: None,
                     capture: false,
+                    live: false,
                     bin: None,
                     example: None,
                     features: vec![],
@@ -1129,17 +1135,27 @@ fn resolve_with(
             "capture = true needs the USB console, which sends the recording"
         );
     }
+    if environment.live {
+        ensure!(
+            ch32::is_chip(&r.board.chip) && r.board.pioc.is_some(),
+            "live = true needs a CH32X035 board with [pioc]"
+        );
+        ensure!(
+            r.board.usb.is_some(),
+            "live = true needs the USB console, which brings the program"
+        );
+    }
     Ok(r)
 }
 
 /// Linker arguments that put the IDE's tools in a program for `chip`.
-pub fn tool_symbols(environment: &Environment, chip: &str) -> &'static [&'static str] {
-    if ch32::is_chip(chip) && environment.capture {
-        &ch32::CAPTURE_SYMBOLS
+pub fn tool_symbols(environment: &Environment, chip: &str) -> Vec<String> {
+    if ch32::is_chip(chip) {
+        ch32::tool_symbols(environment)
     } else if ag32::is_chip(chip) && environment.debug {
-        &ag32::DEBUG_SYMBOLS
+        ag32::DEBUG_SYMBOLS.map(str::to_owned).to_vec()
     } else {
-        &[]
+        Vec::new()
     }
 }
 

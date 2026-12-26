@@ -13,6 +13,7 @@ for (const asset of [
   'fabric-engine.pack',
   'fabric-data.pack',
   'chiare.json',
+  'chiare-pioc.json',
   'diretta.json',
   'micropython.json',
   'check.wasm',

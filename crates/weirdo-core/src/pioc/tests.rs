@@ -1,5 +1,6 @@
 use super::*;
 use std::path::Path;
+use steps::Wire;
 
 fn run(path: &str, text: &str, pick: Pick) -> Result<Simulation> {
     simulate(Path::new(path), pick, &mut |file| {
@@ -59,7 +60,7 @@ fn steps_drive_a_program_and_check_it() {
         // The line that toggles the pin, in the second copy of the clock that it takes.
         "b10001 #",
         "b100101101 %",
-        "1*",
+        "1+",
     ] {
         assert!(
             done.waves.lines().any(|l| l == line),
@@ -96,7 +97,7 @@ fn wrong_steps_and_results_name_their_line() {
     assert!(wrong("set SPEED 1").ends_with("no variable SPEED. The program has COUNT, LAST"));
     assert!(wrong("set LAST 1").ends_with("LAST takes 2 bytes"));
     assert!(wrong("wait 5").ends_with("expected a time such as `10us`, `1.5 ms` or `48 clocks`"));
-    assert!(wrong("IO0 off").ends_with("IO0 is `low`, `high`, `up` or `open`, not `off`"));
+    assert!(wrong("IO0 off").ends_with("`uart` or `nec`, not `off`"));
     assert!(wrong("").contains("expected `set NAME 1`"));
 
     let text = ECHO.replace("send 7, set COUNT = 300", "send 0b1000");
@@ -190,4 +191,200 @@ fn faults_stop_at_their_line() {
             .to_string()
             .starts_with("a.asm:2: error: unknown instruction `MOVLW`")
     );
+}
+
+fn asm(name: &str, text: &str, steps: &str) -> Simulation {
+    let steps = steps
+        .lines()
+        .map(|step| format!("; sim: {}\n", step.trim()));
+    let text = steps.collect::<String>() + text;
+    run(name, &text, Pick::Only).unwrap()
+}
+const WS2812: &str = include_str!("../../../weird-pioc-programs/asm/ws2812.asm");
+const ONE_WIRE: &str = include_str!("../../../weird-pioc-programs/asm/onewire.asm");
+const NEC: &str = include_str!("../../../weird-pioc-programs/asm/nec_rx.asm");
+
+#[test]
+fn leds_show_their_colors() {
+    let steps = "IO0 leds 3
+        load #ff0000 #010203
+        set R0 6, set R1 0, set R2 56, set R5 5
+        set R3 data.high, set R4 data.low
+        send 1
+        expect IO0 #ff0000 #010203";
+    let steps = steps.replace(", ", "\n");
+    let done = asm("ws2812.asm", WS2812, &steps);
+    assert_eq!(done.errors, [] as [&str; 0]);
+    assert!(
+        done.report
+            .contains(&"The LEDs on IO0 changed once and show #ff0000 #010203 #000000".into()),
+        "{:?}",
+        done.report
+    );
+    let [wire] = &done.wires[..] else { panic!() };
+    assert_eq!((&wire.pin[..], wire.wire), ("IO0", Wire::Leds));
+
+    let strict = steps
+        .replace("leds 3", "leds 3 ws2812b-v5")
+        .replace("expect IO0 #ff", "expect IO0 #fe");
+    let done = asm("ws2812.asm", WS2812, &strict);
+    let [color, low] = &done.errors[..] else {
+        panic!("{:?}", done.errors)
+    };
+    assert!(
+        color.ends_with(":10: error: the LEDs show #ff0000 #010203, expected #fe0000 #010203"),
+        "{color}"
+    );
+    assert!(
+        low.contains(":1: error: on IO0 at ")
+            && low.ends_with("a 1 is low for 291 ns, the LEDs need 580 ns to 1 us"),
+        "{low}"
+    );
+}
+
+#[test]
+fn a_thermometer_measures() {
+    let steps = "IO0 ds18b20 -10.5
+        send 1
+        expect 0
+        set R0 5
+        set R1 0xcc
+        set R2 0x4e
+        set R5 0x1f
+        send 2
+        expect 0
+        send 1
+        expect 0
+        set R0 2
+        set R2 0x44
+        send 2
+        expect 0
+        wait 94ms
+        send 1
+        expect 0
+        set R0 2
+        set R1 0xcc
+        set R2 0xbe
+        send 2
+        expect 0
+        set R0 9
+        send 3
+        expect 0
+        expect R1 0x58
+        expect R2 0xff";
+    let done = asm("onewire.asm", ONE_WIRE, steps);
+    assert_eq!(done.errors, [] as [&str; 0]);
+    let told = "IO0 was reset 3 times, and the DS18B20 measured once";
+    assert!(done.report.iter().any(|r| r == told), "{:?}", done.report);
+}
+
+#[test]
+fn a_remote_control_and_a_serial_port_send() {
+    let steps = "IO0 nec 4 8\nexpect 0\nexpect R0 4\nexpect R1 0xfb\nexpect R2 8\nexpect R3 0xf7";
+    let done = asm("nec_rx.asm", NEC, steps);
+    assert_eq!(done.errors, [] as [&str; 0]);
+
+    let text = "\
+// sim: IO0 uart 115200
+// sim: IO1 uart 9600 \"A, b\"
+// sim: expect IO0 \"Hi\\n\"
+// sim: expect IO0 \"x\"
+// sim: expect IO1 #ffffff
+const BIT: u32 = 417;
+fn send(byte: u8) {
+    let mut rest = byte;
+    IO0.set_low();
+    delay_cycles(BIT - 7);
+    for _ in 0..8 {
+        IO0.set(rest & 1 == 1);
+        rest >>= 1;
+        delay_cycles(BIT - 7);
+    }
+    IO0.set_high();
+    delay_cycles(2 * BIT);
+}
+fn main() {
+    IO0.set_high();
+    IO0.set_output();
+    delay_us(100);
+    send(b'H');
+    send(b'i');
+    send(b'\\n');
+    loop {}
+}
+";
+    let done = run("a.rs", text, Pick::Only).unwrap();
+    assert_eq!(
+        done.errors,
+        [
+            "a.rs:4: error: the text is nothing, expected \"x\"",
+            "a.rs:5: error: IO1 has no LEDs. Write `IO1 leds 8`",
+        ]
+    );
+    assert!(done.report.contains(&r#"IO0 sent "Hi\n""#.into()));
+    let wires = serde_json::to_string(&done.wires).unwrap();
+    assert_eq!(
+        wires,
+        r#"[{"pin":"IO0","kind":"uart","baud":115200},{"pin":"IO1","kind":"uart","baud":9600}]"#
+    );
+    for (step, problem) in [
+        ("IO0 leds 8 ws2811", "`ws2811` is not one of"),
+        ("IO0 ds18b20 200", "-55 to 125"),
+        ("IO0 uart 9600 Hello", "put the text in quotes"),
+        ("IO0 uart 9600 \"\\q\"", "use `\\n`"),
+        ("IO0 nec 4", "write an address and a command"),
+        ("IO0 lamp", "or has `leds`"),
+        ("expect IO0 red", "is not a color such as"),
+    ] {
+        let text = format!("// sim: {step}\nfn main() {{ loop {{}} }}\n");
+        let error = run("a.rs", &text, Pick::Only).unwrap_err().to_string();
+        assert!(error.contains(problem), "{step}: {error}");
+    }
+}
+
+/// The programs that the IDE offers.
+const READY: [(&str, &str); 7] = [
+    (
+        "wave.rs",
+        include_str!("../../../weird-pioc-programs/programs/wave.rs"),
+    ),
+    (
+        "uart.rs",
+        include_str!("../../../weird-pioc-programs/programs/uart.rs"),
+    ),
+    (
+        "encoder.rs",
+        include_str!("../../../weird-pioc-programs/programs/encoder.rs"),
+    ),
+    (
+        "dht22.rs",
+        include_str!("../../../weird-pioc-programs/programs/dht22.rs"),
+    ),
+    (
+        "hx711.rs",
+        include_str!("../../../weird-pioc-programs/programs/hx711.rs"),
+    ),
+    (
+        "dshot.rs",
+        include_str!("../../../weird-pioc-programs/programs/dshot.rs"),
+    ),
+    (
+        "leds.rs",
+        include_str!("../../../weird-pioc-programs/programs/leds.rs"),
+    ),
+];
+
+#[test]
+fn ready_programs_do_what_their_steps_say() {
+    let mut wrong = Vec::new();
+    for (name, text) in READY {
+        match run(name, text, Pick::Only) {
+            Ok(done) => {
+                eprintln!("{name}: {:#?}", done.report);
+                wrong.extend(done.errors);
+            }
+            Err(e) => wrong.push(e.to_string()),
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }

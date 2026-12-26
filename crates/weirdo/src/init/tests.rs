@@ -410,6 +410,17 @@ fn chiare_projects_include_the_led_usb_and_boot_button() {
                 chiare_project().unwrap().resolved.identity().unwrap()
             );
         }
+        // The debugger answers over the USB console.
+        let mut debugged = crate::project::Project {
+            root: dest,
+            name: "prototype".into(),
+            resolved: resolved.clone(),
+            config: env,
+        };
+        debugged.debug().unwrap();
+        assert!(debugged.config.debug);
+        debugged.resolved.board.usb = None;
+        assert!(debugged.debug().is_err());
         let board = resolved.board;
         assert_eq!(board, Board::parse(weird_board_config::CHIARE).unwrap());
         assert_eq!(board.id, "chiare");

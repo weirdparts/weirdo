@@ -585,6 +585,13 @@ aside {
   border-color: var(--green);
   background: var(--selection);
 }
+.decode-items .led {
+  border-radius: 50%;
+}
+.decode-items .led[aria-current] {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
 .decode > small {
   align-self: end;
   padding: 0 10px 8px;
@@ -1535,6 +1542,188 @@ aside {
 }
 .debug-view p.crash {
   color: var(--danger);
+}
+.live-program {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  justify-content: flex-start;
+  padding: 4px 16px;
+  border-radius: 0;
+  font: 13px var(--font-mono);
+}
+.live-program i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+.live-program i.on {
+  background: var(--green);
+}
+.live-program strong {
+  font-weight: 500;
+}
+.live-program small {
+  margin-left: auto;
+  color: var(--muted);
+}
+.pioc-panel {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.pioc-panel > * {
+  height: auto;
+  overflow: visible;
+}
+.pioc-words {
+  padding-bottom: 10px;
+}
+.pioc-words button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  min-height: 20px;
+  padding: 0 16px 0 0;
+  border-radius: 0;
+  justify-content: flex-start;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.pioc-words button.on {
+  background: var(--soft);
+}
+.pioc-words small {
+  flex: none;
+  width: 34px;
+  color: var(--muted);
+  font: 11px var(--font-mono);
+  text-align: right;
+}
+.pioc-words code {
+  overflow: hidden;
+  font: 12px var(--font-mono);
+  text-overflow: ellipsis;
+}
+.pioc-words .pioc-label {
+  display: block;
+  padding: 2px 16px 0 44px;
+  color: var(--muted);
+}
+.clock-note {
+  /* A margin would move the cursor away from the code. */
+  padding-left: 24px;
+  color: var(--muted) !important;
+  font-size: 0.86em;
+  opacity: 0.8;
+}
+.clock-note.rule {
+  color: var(--green) !important;
+  opacity: 1;
+}
+.live p .link {
+  display: inline;
+  padding: 0;
+  color: var(--green);
+  text-decoration: underline;
+}
+.live-load {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 26px;
+  padding: 0 16px 10px;
+}
+.live-load label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.live-value {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 26px;
+  padding: 0 16px 0 28px;
+  font: 12px var(--font-mono);
+}
+.live-value span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.live-value code {
+  padding: 0 7px;
+  color: var(--green);
+}
+:is(.live-value, .live-command) input {
+  width: 96px;
+  height: 22px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: none;
+  color: var(--green);
+  font: inherit;
+  text-align: right;
+}
+.live-value:hover input,
+.live-value input:focus,
+.live-command input {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+.live-value input[aria-invalid] {
+  border-color: var(--danger);
+}
+.live-value.changed input {
+  background: var(--mark);
+}
+.live-command {
+  display: flex;
+  gap: 8px;
+  padding: 0 16px 8px 28px;
+  font: 12px var(--font-mono);
+}
+.live-call {
+  padding-bottom: 6px;
+}
+.live-call .live-value code {
+  padding: 0;
+  color: var(--ink);
+}
+.live-call label {
+  padding-left: 40px;
+  color: var(--muted);
+}
+.live-call .live-value input {
+  border-color: var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+.live-call .live-value input[aria-invalid] {
+  border-color: var(--danger);
+}
+.live-command input {
+  flex: 1;
+  min-width: 0;
+  height: 26px;
+  text-align: left;
+}
+.debug-view p.live-reply {
+  display: flex;
+  gap: 10px;
+  padding: 2px 16px 2px 28px;
+}
+.live > p .remove {
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
 }
 .debug-start {
   display: flex;

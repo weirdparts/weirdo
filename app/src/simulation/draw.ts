@@ -81,7 +81,12 @@ export function drawItems(
     const start = Math.max(left, 0)
     const room = Math.min(right, width) - start - 8
     const fits = Math.floor(room / 6.7)
-    if (fits < text.length && (fits < 2 || item.value === undefined)) continue
+    if (item.color) {
+      draw.fillStyle = item.color
+      if (fits < text.length) draw.fill()
+      else draw.fillRect(left + slope, bottom - 4, Math.max(1, right - left - 2 * slope), 4)
+    }
+    if (fits < text.length && (fits < 2 || item.value === undefined || item.color)) continue
     const label = text.length > fits ? text.slice(0, fits - 1) + '…' : text
     draw.fillStyle = item.bad ? color.danger : color.ink
     draw.fillText(label, start + 4 + (room - label.length * 6.7) / 2, middle + 0.5)

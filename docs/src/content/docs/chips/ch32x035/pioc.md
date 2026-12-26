@@ -25,8 +25,10 @@ weird-hal gives you:
 - `weird_hal::pioc`, the driver, which loads, starts, stops and resets
   programs and handles the mailbox, shared registers and interrupt-driven
   async waits
-- ready-made programs for WS2812/NeoPixel LEDs, a 1-Wire master, and NEC
+- ready-made drivers for WS2812/NeoPixel LEDs, a 1-Wire master, and NEC
   infrared transmit and receive
+- [programs to start from](#start-from-a-ready-made-program) for a second serial
+  port, a rotary encoder, DHT22 and HX711 sensors, DShot motors and more
 - C ABI and Arduino bindings, including a NeoPixel class
 
 :::caution
@@ -167,17 +169,20 @@ mod echo {
     pub static mut COUNT: u8 = 0;
     fn main() -> ! {
         loop {
-            let command = host::recv();
-            COUNT += 1;
-            host::reply(command + 1);
+            host::serve();
         }
+    }
+    #[command]
+    fn next(number: u8) -> u8 {
+        COUNT += 1;
+        number + 1
     }
 }
 
 let mut pioc = board::pioc!(p).ok().unwrap();
 pioc.run(&echo::PROGRAM)?;
-let reply = pioc.transact(41).await;  // 42
-let count = pioc.get(echo::COUNT);    // 1
+let reply = pioc.call(echo::next(41)).await;  // 42
+let count = pioc.get(echo::COUNT);            // 1
 ```
 
 ## Driver API
@@ -189,13 +194,90 @@ let count = pioc.get(echo::COUNT);    // 1
 | `write_sram`, `write_sram_bytes`, `read_sram` | Data the program reads with `RDCODE`, such as frame buffers; only while stopped |
 | `write_data`, `read_data`, `exchange` | The 32 shared registers `SFR_DATA_REG0..31` and `SFR_DATA_EXCH` |
 | `get`, `set` | A `#[pioc::program]` static by its `Shared` handle |
+| `call`, `blocking_call(command, clocks)` | A `#[command]` of the program, with its arguments and result. The first is async, the second restarts the program after a timeout |
+| `push`, `pop`, `try_push`, `try_pop` | A `Queue` of the program. The first two are async |
 | `try_send`, `try_receive` | Nonblocking mailbox (`SFR_CTRL_WR`, `SFR_CTRL_RD`) |
 | `send`, `receive`, `transact`, `wait_interrupt` | Async; `receive` sleeps until the PIOC interrupt |
 | `blocking_send`, `blocking_receive`, `blocking_transact(cmd, clocks)` | Spinning; the transact timeout restarts the program |
 
+## In an Arduino sketch
+
+Put the program in `src/` next to the sketch and include it with `.pioc.h` at the end of
+its name. `src/wave.rs` and `src/wave.asm` both become `wave.pioc.h`. Every build
+compiles the program again, and shows mistakes in the program's own file.
+
+```cpp
+#include <Arduino.h>
+#include "wave.pioc.h"
+
+weird::Pioc pioc;
+
+void setup() {
+    pioc.begin();                    // WEIRD_NOT_SUPPORTED without [pioc]
+    pioc.run(wave::code);
+    pioc.set(wave::HALF_US, 100);
+}
+
+void loop() {
+    uint16_t periods = pioc.get(wave::PERIODS);
+}
+```
+
+The header has a namespace with the name of the file. It holds `code`, a handle for each
+shared variable to use with `get` and `set`, and the program's public constants. In an
+`.asm` program, each label becomes `label_NAME`.
+
+It also has a function for each [command](/chips/ch32x035/pioc-programs/#commands) and a
+handle for each [queue](/chips/ch32x035/pioc-programs/#queues):
+
+```cpp
+pioc.call(leds::color(255, 80, 0));
+
+int16_t steps = pioc.call(encoder::position());
+
+pioc.push(uart::TX, 'A');
+uint8_t byte;
+while (pioc.pop(uart::RX, byte)) {
+    Serial.write(byte);
+}
+```
+
+`call` waits at most a second. If the program doesn't answer, the result is 0. To tell that
+apart from a real 0, pass a variable for the result and check the status:
+
+```cpp
+uint16_t steps;
+if (pioc.call(encoder::position(), steps) != WEIRD_OK) {
+    Serial.println("The PIOC doesn't answer");
+}
+```
+
+## Start from a ready-made program
+
+In Weirdo on Chiare, run **PIOC: New Program…** from the command palette and choose one:
+
+| Program | What it does | Pins |
+| --- | --- | --- |
+| Square Wave | Makes a square wave, with a period that the sketch sets | IO0, IO1 |
+| LED Strip | Runs a light along WS2812 LEDs, in a color from the sketch | IO0 |
+| Serial Port | Sends and receives at 8000 to 115200 baud at the same time, with a queue each way | IO0 sends, IO1 receives |
+| Rotary Encoder | Counts every step, also while the sketch is busy | IO0 is A, IO1 is B |
+| DHT22 | Reads temperature and humidity | IO0 |
+| HX711 | Reads the amplifier of a load cell | IO0 is the clock, IO1 the data |
+| DShot | Drives a brushless motor controller with DShot600, and stops the motor if the sketch hangs | IO0 |
+
+This adds the program to `src/`, and the PIOC to the board file. If you haven't changed the
+starter sketch, it also becomes one that uses the program. The program is yours to change.
+Select **Simulate** to see it work with its device before you connect anything, and
+**Build** to check its timing.
+
+They run in the simulator with every build of Weirdo. None has been tested with a real
+device yet.
+
 ## C and Arduino
 
-Assemble a program, or compile a Rust one, into a header:
+To get a header you can commit or use in another build system, assemble a program, or
+compile a Rust one:
 
 ```sh
 weirdo pioc asm proto.asm -o proto.h

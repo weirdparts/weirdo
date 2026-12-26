@@ -95,8 +95,13 @@ pub(super) fn build(b: Build<'_>) -> Result<()> {
     // assertion trap at its own site, as newlib's __assert_func would, without
     // its file and expression strings.
     let flags = if ch32 {
+        let debug = if b.project.config.debug {
+            " -g -fstandalone-debug"
+        } else {
+            ""
+        };
         format!(
-            "{base_flags} -march=rv32imc -Oz \"-DLFS2_ASSERT(test)=((test)?(void)0:__builtin_trap())\""
+            "{base_flags} -march=rv32imc -Oz{debug} \"-DLFS2_ASSERT(test)=((test)?(void)0:__builtin_trap())\""
         )
     } else if b.project.config.debug {
         format!("{base_flags} -Og -g -fstandalone-debug")

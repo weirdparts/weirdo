@@ -101,6 +101,8 @@ struct Request {
     cover: Option<Cover>,
     vhdl: Option<Vhdl>,
     pioc: Option<Pioc>,
+    /// List the PIOC programs in `files`.
+    programs: bool,
     explain: String,
     /// The synthesized netlist of a circuit that is too slow, whose log that is.
     mapped: Option<String>,
@@ -221,6 +223,9 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             None => run(pioc::Pick::Line(line))?,
         }));
     }
+    if req.programs {
+        return Ok(json!(pioc::list(&req.files)));
+    }
     if let Some(vhdl) = req.vhdl.take() {
         return vhdl::translate(req.files, vhdl.bench.as_deref());
     }
@@ -312,7 +317,10 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
         if req.rust_project()? {
             return Ok(json!({"action":"inputs", "roots":[]}));
         }
-        return packages::plan(&req, None);
+        let mut inputs = packages::plan(&req, None)?;
+        // MicroPython has no C++ to include them.
+        inputs["headers"] = json!(pioc::headers(&req.files)?);
+        return Ok(inputs);
     }
     if req.catalog {
         let mut cmd = Cli::command();

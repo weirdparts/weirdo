@@ -93,6 +93,7 @@ pub(crate) fn function(cx: &mut Ctx, name: &str) -> R<Output> {
         rets: Vec::new(),
         calls: BTreeSet::new(),
         inline_depth: 0,
+        inline_of: None,
         cx,
     };
     let ret_label = if is_main {
@@ -109,11 +110,14 @@ pub(crate) fn function(cx: &mut Ctx, name: &str) -> R<Output> {
     };
     // Parameters and the u16 return pair occupy the start of the frame.
     let (param_syms, ret_sym) = g.cx.abi(name);
+    let command = g.cx.fns[name].command;
     for (((pname, ty, _), sym), m) in params.iter().zip(&param_syms).zip(&mut_params) {
-        g.reserve(ty.bytes());
+        if !command {
+            g.reserve(ty.bytes());
+        }
         g.bind(pname, *ty, sym.clone(), *m);
     }
-    if ret_sym.is_some() {
+    if ret_sym.is_some() && !command {
         g.reserve(2);
     }
     let dst = match ret {
@@ -159,14 +163,19 @@ impl Ctx {
         }
         let f = &self.fns[name];
         let (params, ret) = (f.params.clone(), f.ret);
+        let area = self.commands.iter().find(|c| c.name == name);
+        let area = area.map(|c| c.index);
         let mut offset = 0;
         let mut syms = Vec::new();
+        let mut place = |base: &str, offset: u8| match area {
+            Some(area) => self.symbols.shared(base, area + offset),
+            None => self.symbols.frame(name, base, offset),
+        };
         for (p, ty, _) in &params {
-            syms.push(self.symbols.frame(name, &format!("{name}_{p}"), offset));
+            syms.push(place(&format!("{name}_{p}"), offset));
             offset += ty.bytes();
         }
-        let ret =
-            (ret == Ty::U16).then(|| self.symbols.frame(name, &format!("{name}_ret"), offset));
+        let ret = (ret == Ty::U16).then(|| place(&format!("{name}_ret"), offset));
         let a = (syms, ret);
         self.abi.insert(name.into(), a.clone());
         a
@@ -187,6 +196,8 @@ struct Gen<'c> {
     rets: Vec<Ret>,
     calls: BTreeSet<String>,
     inline_depth: usize,
+    /// The function whose body this is, if it is `#[inline]`.
+    inline_of: Option<String>,
 }
 
 fn segs(path: &syn::Path) -> Vec<String> {
@@ -294,6 +305,13 @@ impl Gen<'_> {
     fn label(&mut self, base: &str) -> String {
         let owner = self.owner.clone();
         self.cx.symbols.fresh(&format!("{owner}_{base}"))
+    }
+    /// Start a loop at `top`.
+    fn enter(&mut self, top: &str, inner: Loop) {
+        self.cx
+            .loops
+            .push((top.into(), inner.brk.clone(), self.row));
+        self.loops.push(inner);
     }
     fn place(&mut self, l: &str) {
         self.push(Line::Label(l.into()));
@@ -1118,14 +1136,19 @@ impl Gen<'_> {
                     (_, Some(k)) => (&*m.right, k),
                     _ => return Ok(None),
                 };
-                if k <= 0 || k > 0x80 || k & (k - 1) != 0 || (cmp != 0 && cmp != k) {
+                if k <= 0 || k > 0x8000 || k & (k - 1) != 0 || (cmp != 0 && cmp != k) {
                     return Ok(None);
                 }
-                let Some(reg) = self.byte_place(x)? else {
-                    return Ok(None);
+                let bit = k.trailing_zeros() as u8;
+                let reg = match self.var_of(x) {
+                    Some(v) if v.ty == Ty::U16 => byte(&v.sym, bit / 8),
+                    _ => match self.byte_place(x)? {
+                        Some(reg) if bit < 8 => reg,
+                        _ => return Ok(None),
+                    },
                 };
                 // `x & K != 0` and `x & K == K` test set; `== 0` and `!= K` test clear.
-                Some((reg, k.trailing_zeros() as u8, ne == (cmp == 0)))
+                Some((reg, bit % 8, ne == (cmp == 0)))
             }
             Expr::Path(_) => match self.var_of(e) {
                 Some(v) if v.ty == Ty::Bool => Some((v.sym, 0, true)),
@@ -1698,11 +1721,14 @@ impl Gen<'_> {
             Expr::While(w) => self.while_loop(w),
             Expr::Loop(l) => {
                 let (top, brk) = (self.label("loop"), self.label("end"));
-                self.loops.push(Loop {
-                    label: l.label.as_ref().map(|l| l.name.ident.to_string()),
-                    brk: brk.clone(),
-                    cont: top.clone(),
-                });
+                self.enter(
+                    &top,
+                    Loop {
+                        label: l.label.as_ref().map(|l| l.name.ident.to_string()),
+                        brk: brk.clone(),
+                        cont: top.clone(),
+                    },
+                );
                 self.place(&top);
                 self.block(&l.body, Ty::Unit, &Dst::None)?;
                 self.jmp(&top);
@@ -1950,6 +1976,8 @@ impl Gen<'_> {
             return err(i, "`if` without `else` has no value");
         }
         let (other, end) = (self.label("else"), self.label("fi"));
+        let equal = i.attrs.iter().find(|a| a.path().is_ident("equal_time"));
+        let pads = equal.map(|attr| self.equal(attr, i.else_branch.is_some(), &other, &end));
         let mut owned = Vec::new();
         self.push_scope();
         if let Expr::Let(l) = &*i.cond {
@@ -1957,8 +1985,22 @@ impl Gen<'_> {
         } else {
             self.cond(&i.cond, &other, false)?;
         }
+        if let Some((_, side)) = &pads {
+            self.place(side);
+        }
         self.block(&i.then_branch, ty, dst)?;
         self.pop_scope(&owned);
+        if let Some((pads, _)) = pads {
+            self.pad(pads[0], dst, &i.cond)?;
+            self.jmp(&end);
+            self.place(&other);
+            if let Some((_, e)) = &i.else_branch {
+                self.on(e.span(), |g| g.flow(e, ty, dst))?;
+            }
+            self.pad(pads[1], dst, &i.cond)?;
+            self.place(&end);
+            return Ok(());
+        }
         if let Some((_, e)) = &i.else_branch {
             if !i
                 .then_branch
@@ -1974,6 +2016,53 @@ impl Gen<'_> {
             self.place(&other);
         }
         self.place(&end);
+        Ok(())
+    }
+
+    /// Start an `if` whose sides take the same time. Returns what to add to
+    /// each side, and the label of the first one.
+    fn equal(
+        &mut self,
+        attr: &syn::Attribute,
+        both: bool,
+        other: &str,
+        end: &str,
+    ) -> ([u64; 2], String) {
+        let (start, side) = (self.label("if"), self.label("then"));
+        self.place(&start);
+        let n = self.cx.equals.len();
+        self.cx.equals.push(crate::Equal {
+            at: attr.span(),
+            start,
+            sides: [side.clone(), other.into()],
+            end: end.into(),
+        });
+        // A side without code has a clock of its own, to tell it from the end.
+        let first = [0, u64::from(!both)];
+        if n == self.cx.pads.len() {
+            self.cx.pads.push(first);
+        }
+        (self.cx.pads[n], side)
+    }
+    /// Wait without a change to a result in `A`.
+    fn pad(&mut self, clocks: u64, dst: &Dst, at: &Expr) -> R<()> {
+        if *dst == Dst::None {
+            return self.delay(clocks, at);
+        }
+        if clocks > 32 {
+            return err(
+                at,
+                "the sides differ by more than 32 clocks. Set a variable in each side instead of using the value of the `if`",
+            );
+        }
+        for _ in 0..clocks / 2 {
+            let l = self.label("d");
+            self.raw(format!("JMP   {l}"));
+            self.place(&l);
+        }
+        if clocks % 2 == 1 {
+            self.raw("NOP");
+        }
         Ok(())
     }
 
@@ -2016,11 +2105,14 @@ impl Gen<'_> {
 
     fn while_loop(&mut self, w: &syn::ExprWhile) -> R<()> {
         let (top, brk) = (self.label("while"), self.label("wend"));
-        self.loops.push(Loop {
-            label: w.label.as_ref().map(|l| l.name.ident.to_string()),
-            brk: brk.clone(),
-            cont: top.clone(),
-        });
+        self.enter(
+            &top,
+            Loop {
+                label: w.label.as_ref().map(|l| l.name.ident.to_string()),
+                brk: brk.clone(),
+                cont: top.clone(),
+            },
+        );
         self.place(&top);
         let mut owned = Vec::new();
         self.push_scope();
@@ -2069,11 +2161,14 @@ impl Gen<'_> {
                 if count == 256 {
                     // CLR leaves 0: DECSZ counts 256 passes.
                 }
-                self.loops.push(Loop {
-                    label,
-                    brk: brk.clone(),
-                    cont: cont.clone(),
-                });
+                self.enter(
+                    &top,
+                    Loop {
+                        label,
+                        brk: brk.clone(),
+                        cont: cont.clone(),
+                    },
+                );
                 self.place(&top);
                 self.block(&f.body, Ty::Unit, &Dst::None)?;
                 self.place(&cont);
@@ -2092,11 +2187,14 @@ impl Gen<'_> {
             self.op(format!("MOVA  {t}"));
             self.op(format!("MOV   {t}, F"));
             self.jflag("Z", true, &brk);
-            self.loops.push(Loop {
-                label,
-                brk: brk.clone(),
-                cont: cont.clone(),
-            });
+            self.enter(
+                &top,
+                Loop {
+                    label,
+                    brk: brk.clone(),
+                    cont: cont.clone(),
+                },
+            );
             self.place(&top);
             self.block(&f.body, Ty::Unit, &Dst::None)?;
             self.place(&cont);
@@ -2141,11 +2239,14 @@ impl Gen<'_> {
         if inclusive {
             self.cond(&mk("<="), &brk, false)?;
         }
-        self.loops.push(Loop {
-            label,
-            brk: brk.clone(),
-            cont: cont.clone(),
-        });
+        self.enter(
+            &top,
+            Loop {
+                label,
+                brk: brk.clone(),
+                cont: cont.clone(),
+            },
+        );
         self.place(&top);
         if !inclusive {
             self.cond(&mk("<"), &brk, false)?;
@@ -2479,6 +2580,9 @@ impl Gen<'_> {
     fn call_user(&mut self, name: &str, c: &syn::ExprCall, dst: &Dst) -> R<()> {
         let f = &self.cx.fns[name];
         let (params, ret, inline) = (f.params.clone(), f.ret, f.inline);
+        if f.command {
+            return self.call_command(name, c, inline);
+        }
         if c.args.len() != params.len() {
             return err(
                 c,
@@ -2541,12 +2645,39 @@ impl Gen<'_> {
         Ok(())
     }
 
+    /// Only `host::poll` and `host::serve` do. The host wrote the arguments.
+    fn call_command(&mut self, name: &str, c: &syn::ExprCall, inline: bool) -> R<()> {
+        if self.owner != crate::host::SERVE && self.inline_of.as_deref() != Some(crate::host::SERVE)
+        {
+            return err(
+                c,
+                format!(
+                    "only the host calls the command `{name}`. Put what both need in another function"
+                ),
+            );
+        }
+        if inline {
+            let f = &self.cx.fns[name];
+            let params = f.params.clone();
+            let mut_params = f.mut_params.clone();
+            let (syms, ret) = self.cx.abi(name);
+            let bound = params.into_iter().zip(syms).zip(mut_params);
+            let bound = bound.map(|(((p, ty, _), sym), m)| (p, ty, sym, m));
+            let dst = ret.map_or(Dst::None, Dst::Pair);
+            return self.inlined(name, bound.collect(), Vec::new(), &dst);
+        }
+        let label = self.cx.fn_label(name);
+        self.op(format!("CALL  {label}"));
+        self.calls.insert(name.into());
+        Ok(())
+    }
+
     fn call_inline(&mut self, name: &str, c: &syn::ExprCall, dst: &Dst) -> R<()> {
         if self.inline_depth > 16 {
             return err(c, "#[inline] functions nest too deeply");
         }
         let f = &self.cx.fns[name];
-        let (params, ret, block) = (f.params.clone(), f.ret, f.item.block.clone());
+        let params = f.params.clone();
         let mut_params = f.mut_params.clone();
         let mut owned = Vec::new();
         let mut bound = Vec::new();
@@ -2556,6 +2687,19 @@ impl Gen<'_> {
             owned.push((sym.clone(), ty.bytes()));
             bound.push((p.clone(), *ty, sym, *m));
         }
+        self.inlined(name, bound, owned, dst)
+    }
+
+    /// The body of `name`, with its parameters `bound` to registers.
+    fn inlined(
+        &mut self,
+        name: &str,
+        bound: Vec<(String, Ty, String, bool)>,
+        mut owned: Vec<(String, u8)>,
+        dst: &Dst,
+    ) -> R<()> {
+        let f = &self.cx.fns[name];
+        let (ret, block) = (f.ret, f.item.block.clone());
         // The body sees only its parameters and the statics.
         let saved_scopes = std::mem::replace(&mut self.scopes, vec![Vec::new()]);
         let saved_loops = std::mem::take(&mut self.loops);
@@ -2579,7 +2723,9 @@ impl Gen<'_> {
             main: false,
         });
         self.inline_depth += 1;
+        let outer = self.inline_of.replace(name.to_owned());
         let r = self.block(&block, ret, &inner);
+        self.inline_of = outer;
         self.inline_depth -= 1;
         self.rets.pop();
         self.scopes = saved_scopes;
@@ -2854,8 +3000,19 @@ impl Gen<'_> {
     }
 
     fn mac(&mut self, m: &syn::Macro) -> R<()> {
+        if m.path.is_ident("mark") {
+            let name: syn::Ident = m.parse_body()?;
+            let label = self.label(&name.to_string());
+            self.place(&label);
+            let labels = self.cx.marks.entry(name.to_string()).or_default();
+            labels.push(label);
+            return Ok(());
+        }
         if m.path.segments.last().is_none_or(|s| s.ident != "asm") {
-            return err(&m.path, "the only macro in PIOC programs is `asm!`");
+            return err(
+                &m.path,
+                "the macros in PIOC programs are `asm!` and `mark!`, and `timing!` outside functions",
+            );
         }
         let lits = m.parse_body_with(
             syn::punctuated::Punctuated::<syn::LitStr, syn::Token![,]>::parse_terminated,

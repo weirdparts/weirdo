@@ -11,7 +11,7 @@ publish.workspace = true
 [dependencies]
 proc-macro2 = { version = "1", features = ["span-locations"] }
 quote = "1"
-syn = { version = "2", features = ["full", "visit"] }
+syn = { version = "2", features = ["full", "visit", "visit-mut"] }
 weird-pioc = { path = "../weird-pioc", features = ["std"] }
 
 [lints]

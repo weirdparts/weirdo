@@ -1,5 +1,8 @@
 //! Register-level PIOC ownership, loading, mailbox and interrupt waits.
-use super::{Error, Program, Route, SRAM_ADDRESS, Shared, SharedValue, budget, route, sfr};
+use super::{
+    Command, Error, Program, Registers, Reply, Route, SRAM_ADDRESS, Shared, SharedValue, ToHost,
+    ToPioc, budget, route, sfr,
+};
 use crate::pac;
 use ch32_hal::{
     Peri,
@@ -24,17 +27,23 @@ const INT_REQ: u8 = 1 << sfr::sys::INT_REQ;
 const SW_MR: u8 = 1 << sfr::sys::DATA_SW_MR;
 const MW_SR: u8 = 1 << sfr::sys::DATA_MW_SR;
 
-fn regs() -> pac::pioc::Pioc {
+pub(super) fn regs() -> pac::pioc::Pioc {
     pac::PIOC
 }
-fn sys_cfg() -> u8 {
+pub(super) fn sys_cfg() -> u8 {
     regs().sys_cfg().read().0
 }
 fn pad(pin: &Peri<'static, AnyPin>) -> u8 {
     pin.port() * 32 + pin.pin()
 }
-fn sram() -> *mut u16 {
+pub(super) fn sram() -> *mut u16 {
     SRAM_ADDRESS as *mut u16
+}
+
+/// Whether a [`Pioc`] exists.
+#[cfg(feature = "usb")]
+pub(super) fn is_taken() -> bool {
+    critical_section::with(|cs| TAKEN.borrow(cs).get())
 }
 
 /// Whether the linked image leaves the PIOC SRAM alone.
@@ -56,6 +65,17 @@ pub struct Pioc {
     route: Route,
     swd: u32,
     running: bool,
+    /// The program has not answered the last call.
+    called: bool,
+}
+
+impl Registers for Pioc {
+    fn read_register(&mut self, index: usize) -> u8 {
+        regs().data_reg(index).read()
+    }
+    fn write_register(&mut self, index: usize, value: u8) {
+        regs().data_reg(index).write_value(value);
+    }
 }
 
 impl Pioc {
@@ -123,6 +143,7 @@ impl Pioc {
             route,
             swd,
             running: false,
+            called: false,
         })
     }
 
@@ -151,6 +172,7 @@ impl Pioc {
     /// Hold the PIOC in reset with its clock stopped; the SRAM belongs to the host.
     pub fn reset(&mut self) {
         self.write_cfg(SYS_CFG_RESET);
+        self.called = false;
     }
 
     /// Stop the clock; the program pauses where it is and the SRAM belongs to the host.
@@ -184,10 +206,14 @@ impl Pioc {
         Ok(())
     }
 
-    /// [`load`](Self::load) then [`start`](Self::start).
+    /// [`load`](Self::load) then [`start`](Self::start), then wait about
+    /// 10 us while a `#[program]` writes the initial value of its statics.
     pub fn run(&mut self, program: &Program<'_>) -> Result<(), Error> {
         self.load(program)?;
         self.start();
+        for _ in 0..100 {
+            sys_cfg();
+        }
         Ok(())
     }
 
@@ -272,8 +298,9 @@ impl Pioc {
         self.read_data(var.index(), &mut bytes[..T::BYTES]);
         T::from_bytes(&bytes[..T::BYTES])
     }
-    /// Write a `#[program]` variable. The PIOC must be running, and writes
-    /// before its startup code has initialized the statics are overwritten.
+    /// Write a `#[program]` variable. The PIOC must be running. After
+    /// [`start`](Self::start), unlike [`run`](Self::run), a write can come
+    /// before the program sets the variable's initial value and be lost.
     pub fn set<T: SharedValue>(&mut self, var: Shared<T>, value: T) {
         let mut bytes = [0u8; sfr::DATA_REGS];
         value.to_bytes(&mut bytes);
@@ -377,6 +404,24 @@ impl Pioc {
             spins = spins.checked_sub(1).ok_or_else(|| self.timed_out())?;
         }
     }
+    /// Call a `#[command]` of the program and wait at most about `clocks`
+    /// PIOC clocks for it. On timeout the loaded program restarts from
+    /// address 1.
+    pub fn blocking_call<R: Reply>(
+        &mut self,
+        command: Command<R>,
+        clocks: u64,
+    ) -> Result<R, Error> {
+        let mut spins = budget(clocks);
+        // An async call that was dropped may still use its arguments.
+        while self.called && self.try_receive().is_none() {
+            spins = spins.checked_sub(1).ok_or_else(|| self.timed_out())?;
+        }
+        self.called = false;
+        command.write_arguments(self);
+        let byte = self.blocking_transact(command.number(), clocks)?;
+        Ok(command.read_reply(byte, self))
+    }
     fn timed_out(&mut self) -> Error {
         self.reset();
         self.start();
@@ -412,6 +457,61 @@ impl Pioc {
         self.drain();
         self.send(command).await;
         self.receive().await
+    }
+    /// Call a `#[command]` of the program, and wait until it returns. If the
+    /// future is dropped, the program still finishes the command, and the
+    /// next call waits for that.
+    pub async fn call<R: Reply>(&mut self, command: Command<R>) -> R {
+        if self.called {
+            self.receive().await;
+            self.called = false;
+        }
+        self.drain();
+        command.write_arguments(self);
+        self.send(command.number()).await;
+        self.called = true;
+        let byte = self.receive().await;
+        self.called = false;
+        command.read_reply(byte, self)
+    }
+
+    // ----- queues --------------------------------------------------------
+
+    /// Give the program a byte, unless the queue is full.
+    pub fn try_push<const N: usize>(&mut self, queue: ToPioc<N>, byte: u8) -> bool {
+        queue.push(self, byte)
+    }
+    /// Give the program bytes, and yield while the queue is full. The PIOC
+    /// raises no interrupt when it takes one, so this polls cooperatively.
+    pub async fn push<const N: usize>(&mut self, queue: ToPioc<N>, bytes: &[u8]) {
+        let mut left = bytes.iter();
+        let mut next = left.next();
+        poll_fn(|cx| {
+            while let Some(&byte) = next {
+                if !queue.push(self, byte) {
+                    cx.waker().wake_by_ref();
+                    return Poll::Pending;
+                }
+                next = left.next();
+            }
+            Poll::Ready(())
+        })
+        .await
+    }
+    /// Take a byte from the program, if one waits.
+    pub fn try_pop<const N: usize>(&mut self, queue: ToHost<N>) -> Option<u8> {
+        queue.pop(self)
+    }
+    /// Take the next byte from the program. Polls cooperatively.
+    pub async fn pop<const N: usize>(&mut self, queue: ToHost<N>) -> u8 {
+        poll_fn(|cx| match queue.pop(self) {
+            Some(byte) => Poll::Ready(byte),
+            None => {
+                cx.waker().wake_by_ref();
+                Poll::Pending
+            }
+        })
+        .await
     }
 }
 

@@ -1,5 +1,6 @@
 //! The ready-made programs run in the simulator against modelled devices.
 use weird_pioc::{
+    devices::{Device, LedTiming, Leds, OneWire, Thermometer},
     sfr,
     sim::{External, Sim},
 };
@@ -103,6 +104,43 @@ fn ws2812_frame_bits_timing_and_latch() {
 }
 
 #[test]
+fn ws2812_shows_its_colors_on_a_strip() {
+    let colors = [[255, 0, 0], [1, 2, 3]];
+    let strip = |timing| {
+        let mut s = Sim::with_program(ws2812::PROGRAM.code);
+        let frame: Vec<u8> = colors
+            .iter()
+            .flat_map(|&[r, g, b]| ws2812::grb(r, g, b))
+            .collect();
+        let mut words = [0u16; 3];
+        ws2812::pack(&frame, &mut words);
+        s.load(usize::from(ws2812::DATA_WORD), &words).unwrap();
+        s.host_write(sfr::SYS_CFG, 1 | 1 << sfr::sys::MST_IO_EN0);
+        for (i, v) in ws2812::parameters(6, 48_000_000, 300)
+            .into_iter()
+            .enumerate()
+        {
+            s.host_write(sfr::DATA_REG0 + i as u8, v);
+        }
+        let mut leds = Leds::new(0, 3, timing, 48_000_000);
+        command(&mut s, ws2812::CMD_SEND, 200_000, |s| leds.clock(s));
+        leds
+    };
+    let leds = strip(LedTiming::ANY);
+    assert_eq!(leds.frames(), [[[255, 0, 0], [1, 2, 3], [0; 3]]]);
+    assert_eq!(leds.problems(), []);
+    // The codec of the PIOC cannot make the low time of a 1 longer.
+    let leds = strip(LedTiming::WS2812B);
+    let [problem] = leds.problems() else {
+        panic!("{:?}", leds.problems())
+    };
+    assert_eq!(
+        problem.text,
+        "a 1 is low for 291 ns, the LEDs need 300 ns to 600 ns"
+    );
+}
+
+#[test]
 fn ws2812_rejects_empty_frames_and_unknown_commands() {
     let mut s = start(ws2812::PROGRAM.code);
     assert_eq!(
@@ -151,221 +189,32 @@ fn ws2812_long_frames_use_the_whole_buffer() {
 
 // ---------------------------------------------------------------- 1-Wire
 
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum Phase {
-    Idle,
-    RomCommand,
-    ReadRom,
-    MatchRom,
-    Search(u8),
-    Function,
-    Send,
-}
-
-struct Device {
-    rom: [u8; 8],
-    data: Vec<u8>,
-    phase: Phase,
-    bits: u64,
-    count: u32,
-    converted: bool,
-}
-
-impl Device {
-    fn new(family: u8, serial: u8) -> Self {
-        let mut rom = [family, serial, 0x10, 0x20, 0, 0, 0, 0];
-        rom[7] = onewire::crc8(&rom[..7]);
-        let mut scratch = vec![0x50, 0x05, 0x4b, 0x46, 0x7f, 0xff, 0x0c, 0x10, 0];
-        scratch[8] = onewire::crc8(&scratch[..8]);
-        Self {
-            rom,
-            data: scratch,
-            phase: Phase::Idle,
-            bits: 0,
-            count: 0,
-            converted: false,
-        }
-    }
-    fn rom_bit(&self, n: u32) -> bool {
-        self.rom[n as usize / 8] >> (n % 8) & 1 != 0
-    }
-    /// What this device sends in the coming slot, or None to sample.
-    fn sends(&self) -> Option<Option<bool>> {
-        match self.phase {
-            Phase::Idle => Some(None),
-            Phase::ReadRom => Some(Some(self.rom_bit(self.count))),
-            Phase::Search(0) => Some(Some(self.rom_bit(self.count))),
-            Phase::Search(1) => Some(Some(!self.rom_bit(self.count))),
-            Phase::Send => Some(Some(
-                self.data[self.count as usize / 8] >> (self.count % 8) & 1 != 0,
-            )),
-            _ => None,
-        }
-    }
-    fn slot_done(&mut self, received: Option<bool>) {
-        let take = |d: &mut Self, bit: bool| {
-            d.bits |= u64::from(bit) << d.count;
-            d.count += 1;
-        };
-        match self.phase {
-            Phase::RomCommand | Phase::Function | Phase::MatchRom => take(self, received.unwrap()),
-            Phase::ReadRom | Phase::Send => self.count += 1,
-            Phase::Search(s) if s < 2 => self.phase = Phase::Search(s + 1),
-            Phase::Search(_) => {
-                if received.unwrap() != self.rom_bit(self.count) {
-                    self.phase = Phase::Idle;
-                    return;
-                }
-                self.count += 1;
-                self.phase = Phase::Search(0);
-                if self.count == 64 {
-                    self.to(Phase::Function);
-                }
-                return;
-            }
-            Phase::Idle => return,
-        }
-        match (self.phase, self.count) {
-            (Phase::RomCommand, 8) => match self.bits as u8 {
-                0x33 => self.to(Phase::ReadRom),
-                0x55 => self.to(Phase::MatchRom),
-                0xcc => self.to(Phase::Function),
-                0xf0 => self.to(Phase::Search(0)),
-                _ => self.to(Phase::Idle),
-            },
-            (Phase::ReadRom, 64) => self.to(Phase::Function),
-            (Phase::MatchRom, 64) => {
-                let next = if self.bits == u64::from_le_bytes(self.rom) {
-                    Phase::Function
-                } else {
-                    Phase::Idle
-                };
-                self.to(next)
-            }
-            (Phase::Function, 8) => match self.bits as u8 {
-                0xbe => self.to(Phase::Send),
-                0x44 => {
-                    self.converted = true;
-                    self.to(Phase::Idle)
-                }
-                _ => self.to(Phase::Idle),
-            },
-            (Phase::Send, n) if n as usize == self.data.len() * 8 => self.to(Phase::Idle),
-            _ => {}
-        }
-    }
-    fn to(&mut self, phase: Phase) {
-        self.phase = phase;
-        self.bits = 0;
-        self.count = 0;
-    }
-}
-
-/// Devices on IO0 with a pull-up, reacting at 1-Wire standard-speed times.
-struct Bus {
-    devices: Vec<Device>,
-    now: u64,
-    master_low: bool,
-    fell: u64,
-    pull: Vec<(u64, u64)>,
-    samples: Vec<(u64, usize)>,
-    pending: Vec<usize>,
+struct Master {
+    sim: Sim,
+    bus: OneWire,
     stuck_low: bool,
 }
 
-impl Bus {
-    fn new(devices: Vec<Device>) -> Self {
+impl Master {
+    fn new(devices: Vec<Thermometer>) -> Self {
+        let mut bus = OneWire::new(0, 48_000_000);
+        bus.devices = devices;
         Self {
-            devices,
-            now: 0,
-            master_low: false,
-            fell: 0,
-            pull: Vec::new(),
-            samples: Vec::new(),
-            pending: Vec::new(),
+            sim: start(onewire::PROGRAM.code),
+            bus,
             stuck_low: false,
         }
     }
-    fn step(&mut self, s: &mut Sim) {
-        self.now += 1;
-        let low = s.driven(0) == Some(false);
-        if low && !self.master_low {
-            self.fell = self.now;
-            // Slot start: transmitting devices pull low for a 0, others sample.
-            for (i, d) in self.devices.iter_mut().enumerate() {
-                match d.sends() {
-                    Some(Some(bit)) => {
-                        if !bit {
-                            self.pull.push((self.now, self.now + 30 * MHZ));
-                        }
-                        self.pending.push(i);
-                    }
-                    Some(None) => {}
-                    None => self.samples.push((self.now + 25 * MHZ, i)),
-                }
-            }
-        }
-        if !low && self.master_low && self.now - self.fell > 400 * MHZ {
-            // Reset: drop slot state, answer with a presence pulse.
-            self.samples.clear();
-            self.pending.clear();
-            for d in &mut self.devices {
-                d.to(Phase::RomCommand);
-            }
-            if !self.devices.is_empty() {
-                self.pull.push((self.now + 30 * MHZ, self.now + 150 * MHZ));
-            }
-        }
-        if !low && self.master_low {
-            for i in self.pending.drain(..) {
-                self.devices[i].slot_done(None);
-            }
-        }
-        self.master_low = low;
-        self.pull.retain(|&(_, end)| end > self.now);
-        let device_low = self.stuck_low
-            || self
-                .pull
-                .iter()
-                .any(|&(from, end)| from <= self.now && self.now < end);
-        s.set_external(
-            0,
-            if device_low {
-                External::Low
-            } else {
-                External::PullUp
-            },
-        );
-        let level = !low && !device_low;
-        let now = self.now;
-        let due: Vec<usize> = self
-            .samples
-            .iter()
-            .filter(|(t, _)| *t == now)
-            .map(|&(_, i)| i)
-            .collect();
-        self.samples.retain(|(t, _)| *t != now);
-        for i in due {
-            self.devices[i].slot_done(Some(level));
-        }
-    }
-}
-
-struct Master {
-    sim: Sim,
-    bus: Bus,
-}
-
-impl Master {
-    fn new(devices: Vec<Device>) -> Self {
-        Self {
-            sim: start(onewire::PROGRAM.code),
-            bus: Bus::new(devices),
-        }
-    }
     fn run(&mut self, cmd: u8) -> u8 {
-        let bus = &mut self.bus;
-        command(&mut self.sim, cmd, 10_000_000, |s| bus.step(s))
+        let (bus, stuck_low) = (&mut self.bus, self.stuck_low);
+        let reply = command(&mut self.sim, cmd, 10_000_000, |s| {
+            bus.clock(s);
+            if stuck_low {
+                s.set_external(0, External::Low);
+            }
+        });
+        assert_eq!(self.bus.problems(), []);
+        reply
     }
     fn reset(&mut self) -> u8 {
         self.run(onewire::CMD_RESET)
@@ -388,19 +237,20 @@ impl Master {
 
 #[test]
 fn onewire_reset_reports_presence_absence_and_a_held_bus() {
-    let mut m = Master::new(vec![Device::new(0x28, 1)]);
+    let mut m = Master::new(vec![Thermometer::new(1, 20.0)]);
     assert_eq!(m.reset(), onewire::REPLY_OK);
     let mut m = Master::new(vec![]);
     assert_eq!(m.reset(), onewire::REPLY_NO_DEVICE);
-    m.bus.stuck_low = true;
-    m.bus.step(&mut m.sim);
+    m.stuck_low = true;
+    m.sim.set_external(0, External::Low);
+    m.sim.run(10).unwrap();
     assert_eq!(m.reset(), onewire::REPLY_BUS_LOW);
 }
 
 #[test]
 fn onewire_reads_rom_and_scratchpad() {
-    let device = Device::new(0x28, 0x42);
-    let (rom, scratch) = (device.rom, device.data.clone());
+    let device = Thermometer::new(0x42, -10.125);
+    let rom = device.rom;
     let mut m = Master::new(vec![device]);
     assert_eq!(m.reset(), 0);
     m.write(&[onewire::READ_ROM]);
@@ -411,17 +261,17 @@ fn onewire_reads_rom_and_scratchpad() {
     select.push(0xbe);
     m.write(&select);
     let got = m.read(9);
-    assert_eq!(got, scratch);
+    assert_eq!(got[..5], [0x50, 0x05, 0x4b, 0x46, 0x7f], "85 °C at first");
     assert_eq!(onewire::crc8(&got), 0);
 }
 
 #[test]
 fn onewire_search_finds_every_device() {
     let devices = vec![
-        Device::new(0x28, 3),
-        Device::new(0x28, 5),
-        Device::new(0x10, 3),
-        Device::new(0x3b, 0x80),
+        Thermometer::new(3, 20.0),
+        Thermometer::new(5, 20.0),
+        Thermometer::new(0x13, 20.0),
+        Thermometer::new(0x80, 20.0),
     ];
     let mut want: Vec<[u8; 8]> = devices.iter().map(|d| d.rom).collect();
     let mut m = Master::new(devices);
@@ -448,13 +298,13 @@ fn onewire_search_finds_every_device() {
 
 #[test]
 fn onewire_bits_strong_pullup_and_bad_counts() {
-    let mut m = Master::new(vec![Device::new(0x28, 9)]);
+    let mut m = Master::new(vec![Thermometer::new(9, 20.0)]);
     assert_eq!(m.reset(), 0);
     m.write(&[onewire::SKIP_ROM]);
     m.sim.host_write(sfr::DATA_REG0, 1);
     m.sim.host_write(sfr::DATA_REG0 + 1, 0x44);
     assert_eq!(m.run(onewire::CMD_WRITE_STRONG), 0);
-    assert!(m.bus.devices[0].converted);
+    assert_eq!(m.bus.devices[0].measured, 1);
     assert_eq!(m.sim.driven(0), Some(true), "strong pull-up holds IO0 high");
     m.sim.host_write(sfr::DATA_REG0, 0);
     assert_eq!(m.run(onewire::CMD_READ), 1, "zero count");
@@ -462,7 +312,10 @@ fn onewire_bits_strong_pullup_and_bad_counts() {
     m.sim.host_write(sfr::DATA_REG0, 17);
     assert_eq!(m.run(onewire::CMD_WRITE), 1, "count above 16");
     assert_eq!(m.run(99), 1);
-    // A lone read slot with an idle device reads 1.
+    // The device answers 0 while it measures. Without one, the bus stays high.
+    assert_eq!(m.run(onewire::CMD_READ_BIT), 0);
+    assert_eq!(m.sim.host_read(sfr::DATA_REG0), 0);
+    m.bus.devices.clear();
     assert_eq!(m.run(onewire::CMD_READ_BIT), 0);
     assert_eq!(m.sim.host_read(sfr::DATA_REG0), 1);
     m.sim.host_write(sfr::DATA_REG0, 0);

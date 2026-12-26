@@ -1,0 +1,6 @@
+# The PIOC on Chiare's only pins for it, which are the SWD pins. Hold BOOT while
+# plugging in to replace a program that keeps them.
+[pioc]
+io0 = "PC18"
+io1 = "PC19"
+release_swd = true

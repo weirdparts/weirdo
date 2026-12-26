@@ -74,10 +74,18 @@ impl Default for Ep {
 struct State<const N: usize> {
     dma: &'static mut [Dma; N],
     ep: [Ep; N],
-    /// Slot of the console's notification endpoint. usbd-serial allocates it
-    /// first, then the one for its input and the one for its output.
+    /// See [`State::console`].
     console: usize,
     suspended: bool,
+}
+impl<const N: usize> State<N> {
+    /// Slot of the console's notification endpoint. usbd-serial allocates it
+    /// first, then the one for its input and the one for its output. The small
+    /// bus has room for nothing else.
+    #[inline(always)]
+    fn console(&self) -> usize {
+        if N == 4 { 1 } else { self.console }
+    }
 }
 /// Endpoint number of a driver slot. EP4 is skipped: it shares EP0's DMA.
 #[inline(always)]
@@ -189,7 +197,7 @@ impl<const N: usize> UsbBus for Bus<N> {
                 ep.output = true;
             }
             ep.max_packet = size;
-            if s.console == 0 && kind == EndpointType::Interrupt {
+            if N != 4 && s.console == 0 && kind == EndpointType::Interrupt {
                 s.console = index;
             }
             Ok(EndpointAddress::from_parts(endpoint(index), dir))
@@ -360,6 +368,7 @@ impl<const N: usize> UsbBus for Bus<N> {
             }
             let mut complete = 0;
             if flags.transfer() {
+                let console = s.console();
                 let status = regs().int_st().read();
                 let n = if status.mask_token() == UsbToken::SETUP {
                     0
@@ -389,7 +398,7 @@ impl<const N: usize> UsbBus for Bus<N> {
                             });
                             if len <= ep.max_packet as usize && ep.pending.is_none() {
                                 s.dma[i].read(&mut ep.packet[..len]);
-                                if i == s.console + 1 && tools::request(&ep.packet[..len]) {
+                                if i == console + 1 && tools::request(&ep.packet[..len]) {
                                     ep_ctrl(n).modify(|w| w.set_r_res(Rx::ACK));
                                 } else {
                                     ep.pending = Some(len);
@@ -410,7 +419,7 @@ impl<const N: usize> UsbBus for Bus<N> {
                     }
                 }
                 regs().int_fg().write(|w| w.set_transfer(true));
-                let i = (s.console + 2).min(N - 1);
+                let i = (console + 2).min(N - 1);
                 if !s.ep[i].busy {
                     let length = tools::reply(&s.dma[i]);
                     if length != 0 {
@@ -454,53 +463,31 @@ impl<const N: usize> UsbBus for Bus<N> {
 
 /// The IDE's tools in the program. They answer its requests on the console, and
 /// the program does not see those. The linker sets the two functions in a build
-/// with tools, see `weird_board_config::ch32::CAPTURE_SYMBOLS`.
+/// with tools, see `weird_board_config::ch32::tool_symbols`.
 #[cfg(target_arch = "riscv32")]
 mod tools {
     use super::Dma;
 
-    macro_rules! linked {
-        ($name:literal) => {{
-            let address: usize;
-            // SAFETY: loads an address, which is 0 if the linker has none.
-            unsafe {
-                core::arch::asm!(
-                    concat!(".weak ", $name),
-                    concat!("lui {0}, %hi(", $name, ")"),
-                    concat!("addi {0}, {0}, %lo(", $name, ")"),
-                    out(reg) address,
-                    options(pure, nomem, nostack),
-                )
-            };
-            address
-        }};
-    }
-
     /// Whether `packet` was for the tools.
     #[inline(always)]
     pub fn request(packet: &[u8]) -> bool {
-        let address = linked!("__usb_request");
-        // SAFETY: the linker sets it to a function with this signature.
-        address != 0
-            && unsafe {
-                let ask: unsafe extern "C" fn(*const u8, usize) -> bool =
-                    core::mem::transmute(address);
-                ask(packet.as_ptr(), packet.len())
-            }
+        let ask = crate::linked!(
+            "__usb_request",
+            unsafe extern "C" fn(*const u8, usize) -> bool
+        );
+        // SAFETY: a packet with interrupts off.
+        ask.is_some_and(|ask| unsafe { ask(packet.as_ptr(), packet.len()) })
     }
 
     /// Move a waiting answer to `buffer` and return its length, or 0.
     #[inline(always)]
     pub fn reply(buffer: &Dma) -> usize {
-        let address = linked!("__usb_reply");
-        if address == 0 {
+        let Some(take) = crate::linked!("__usb_reply", unsafe extern "C" fn(*mut u8) -> usize)
+        else {
             return 0;
-        }
-        // SAFETY: as above. The endpoint is idle.
-        let length = unsafe {
-            let take: unsafe extern "C" fn(*mut u8) -> usize = core::mem::transmute(address);
-            take(buffer.0.get().cast())
         };
+        // SAFETY: as above. The endpoint is idle.
+        let length = unsafe { take(buffer.0.get().cast()) };
         qingke::riscv::asm::fence();
         length
     }

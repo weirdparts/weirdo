@@ -9,6 +9,8 @@ export type Pins = {
   on: boolean
   /** Each pin and its name in the board file. */
   names: [string, string | null][]
+  /** The pins that IO0 and IO1 of the PIOC are on. */
+  pioc: [string | null, string | null]
 }
 export type PinSettings = {
   pins: string[]
@@ -148,19 +150,26 @@ export function pinWaves(
   return waves(hz, signals, samples, every)
 }
 
-/** `weird.toml` with or without the recorder in the program. */
-export function setRecorder(files: Files, environment: string, on: boolean): Files {
+/** `weird.toml` with or without a tool of the IDE in the program. */
+export function setTool(
+  files: Files,
+  environment: string,
+  tool: 'capture' | 'live',
+  on: boolean,
+): Files {
   const text = files['weird.toml']
   const name = environment.replace(/[^\w-]/g, '\\$&')
   const header = text.match(new RegExp(String.raw`^[ \t]*\[env\.${name}\].*\n?`, 'm'))
-  if (!header) throw Error(`Add capture = true to the settings of ${environment} in weird.toml.`)
+  if (!header) throw Error(`Add ${tool} = true to the settings of ${environment} in weird.toml.`)
   const start = header.index! + header[0].length
   const next = text.slice(start).search(/^[ \t]*\[/m)
   const end = next < 0 ? text.length : start + next
-  const old = text.slice(start, end).replace(/^[ \t]*capture[ \t]*=.*\n?/m, '')
+  const old = text
+    .slice(start, end)
+    .replace(new RegExp(String.raw`^[ \t]*${tool}[ \t]*=.*\n?`, 'm'), '')
   // The comments above the next table stay with it.
   const own = old.match(/^(?:[ \t]*[\w"'-].*\n?)*/)![0]
-  const line = on ? (own && !own.endsWith('\n') ? '\n' : '') + 'capture = true\n' : ''
+  const line = on ? (own && !own.endsWith('\n') ? '\n' : '') + `${tool} = true\n` : ''
   return {
     'weird.toml': text.slice(0, start) + own + line + old.slice(own.length) + text.slice(end),
   }

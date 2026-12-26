@@ -323,11 +323,14 @@ including `weird.lock` and `libraries/`, to continue on desktop.
 `weirdo cache prune` clears cached library downloads and keeps project files
 and the offline compiler.
 
-## Assemble a Chiare PIOC program
+## Run a Chiare PIOC program
 
-Create `src/led.asm` and enter your assembly. Run
-`weirdo pioc asm src/led.asm -o src/led.h` to generate a header. A
-`#[pioc::program]` Rust subset file can also be used as input.
+Run **PIOC: New Program** from the command palette in an Arduino project. It adds
+`src/wave.rs`, and the sketch includes it as `wave.pioc.h`. Assembly works the same way:
+`src/led.asm` becomes `led.pioc.h`. Rust and Embassy projects on Chiare can't use the PIOC
+in the browser yet.
+
+To write a header yourself, run `weirdo pioc asm src/led.asm -o src/led.h`.
 `weirdo pioc asm src/led.asm --format bin -o led.bin` downloads a binary.
 `weirdo pioc disasm led.bin` can read it during the same terminal session.
 
@@ -502,9 +505,9 @@ On CH32X035 boards, **Capture** in the activity bar records pins instead. `captu
 in `weird.toml` links `crates/weird-hal-wch/src/capture.rs` into the program, and
 [`src/capture/pins.ts`](src/capture/pins.ts) talks to it. `test/pins.mjs` emulates it.
 
-**Debug** builds a Diretta program with the debugger of
-`crates/weird-hal-agm/src/debug.rs` in it, which stops and steps the program with the
-processor's own triggers. It answers over the program's serial port, like the
+**Debug** builds a program with the debugger of `crates/weird-link/src/debug.rs` in it,
+which stops and steps the program with the processor's own triggers. `debug.rs` in
+`crates/weird-hal-wch` and `crates/weird-hal-agm` connects it to each chip. It answers over the program's serial port, like the
 recorder. [`crates/weirdo-debug`](../crates/weirdo-debug/) reads the ELF's debug
 information as WebAssembly: lines, variables, the stack and how to step.
 [`src/debug/`](src/debug/) connects the two. `test/processor.mjs` emulates the board

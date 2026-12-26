@@ -260,6 +260,9 @@ impl Console {
                 USBFS::enable();
             }
         });
+        if let Some(ready) = crate::linked!("__usb_ready", extern "C" fn()) {
+            ready();
+        }
         Self { _private: () }
     }
     /// Whether a host terminal has asserted DTR.
@@ -369,8 +372,46 @@ impl embedded_io_async::Write for Console {
     }
 }
 
+/// Whether [`serve`] works now. Not while something uses the port.
+pub(crate) fn ready() -> bool {
+    critical_section::with(|cs| {
+        STATE
+            .borrow(cs)
+            .try_borrow()
+            .is_ok_and(|state| state.is_some())
+    })
+}
+
+/// Serve the bus for a stopped program. Returns whether the port is open.
+pub(crate) fn serve() -> bool {
+    USBFS::unpend();
+    handle();
+    critical_section::with(|cs| {
+        let state = STATE.borrow(cs).borrow();
+        state.as_ref().is_some_and(|s| s.serial_ref().dtr())
+    })
+}
+
+/// Whether a host has set the device up.
+pub(crate) fn configured() -> bool {
+    critical_section::with(|cs| {
+        STATE.borrow(cs).borrow().as_ref().is_some_and(|s| {
+            #[cfg(not(any(feature = "usb-hid", feature = "usb-midi")))]
+            return s.device.state() == usb_device::device::UsbDeviceState::Configured;
+            #[cfg(any(feature = "usb-hid", feature = "usb-midi"))]
+            return s.dev.configured();
+        })
+    })
+}
+
 #[ch32_hal::interrupt]
 fn USBFS() {
+    handle()
+}
+
+/// One copy for the interrupt and [`serve`], or every program gets larger.
+#[inline(never)]
+fn handle() {
     let reboot = critical_section::with(|cs| {
         let mut state = STATE.borrow(cs).borrow_mut();
         let Some(s) = state.as_mut() else {

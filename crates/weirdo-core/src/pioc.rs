@@ -1,8 +1,13 @@
+mod header;
+mod list;
 mod simulate;
 mod steps;
 #[cfg(test)]
 mod tests;
+mod timing;
 use anyhow::{Result, bail};
+pub use header::headers;
+pub use list::list;
 pub use simulate::{Pick, Simulation, simulate};
 use std::{fmt::Write, path::Path};
 use weird_pioc::isa::Instruction;

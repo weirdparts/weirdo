@@ -7,6 +7,8 @@ import type { Files } from './workspace'
 import type { Design } from './fabric/engine'
 import type { Report as CircuitReport } from './circuit/report'
 import type { Pins } from './capture/pins'
+import type { Wire } from './pioc/program'
+import { programFiles, type Programs } from './pioc/live'
 import type { Recorder } from './capture/record'
 import type { Check } from './prove/run'
 import type { BoardComparison, BoardRecording } from './capture/compare'
@@ -44,7 +46,12 @@ export type Plan =
   | ({ action: 'monitor'; target: Target } & MonitorOptions)
   | { action: 'write'; path: string; bytes: number[]; binary: boolean; note?: string }
   | { action: 'packages'; changes: Files; message: string; sync: boolean }
-  | { action: 'inputs'; roots: string[] }
+  | {
+      action: 'inputs'
+      roots: string[]
+      /** Headers of the PIOC programs that a sketch includes. */
+      headers?: Files
+    }
   | {
       action: 'fetch'
       name: string
@@ -123,6 +130,10 @@ type Report = {
   pins?: Pins | null
   /** What `[fabric.timing]` allows. */
   rules?: TimingRule[]
+  /** Whether the board file has `[pioc]`, on a CH32. */
+  pioc?: boolean | null
+  /** `live = true` lets the IDE change the PIOC's program on the board. */
+  live?: boolean
 }
 export function validateConfig(board: Pack, files: Files): Report {
   try {
@@ -251,10 +262,16 @@ export type PiocRun = {
   waves: string
   report: string[]
   errors: string[]
+  /** What talks on the pins, from the `sim:` lines. */
+  wires: Wire[]
 }
 /** Run the PIOC program with a name, or else the one at a line of the file. */
 export const runPioc = (files: Files, path: string, line: number, program?: string) =>
   invoke<PiocRun>({ pioc: { path, line, program }, files })
+
+/** Compile every PIOC program of a project. */
+export const listPrograms = (files: Files) =>
+  invoke<Programs>({ programs: true, files: programFiles(files) })
 
 export function comparisonStep(
   board: Pack,
@@ -365,7 +382,9 @@ export function plan(
         isCircuit(path) ||
         path === 'weird.lock' ||
         path.endsWith('/library.properties') ||
-        args.includes('pioc'),
+        args.includes('pioc') ||
+        // A build compiles the PIOC programs that the sketch includes.
+        (inputs && board.id === 'chiare' && path.startsWith('src/')),
     ),
   )
   return invoke<Plan>({

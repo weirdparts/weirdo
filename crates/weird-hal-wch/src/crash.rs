@@ -243,6 +243,9 @@ mod hardware {
 
     /// Record a panic location, then reset or enter ROM.
     pub fn panic(info: &core::panic::PanicInfo<'_>) -> ! {
+        if let Some(stop) = crate::linked!("__debug_panic", extern "C" fn()) {
+            stop();
+        }
         qingke::riscv::interrupt::disable();
         let (file, line) = info.location().map_or(("?", 0), |l| (l.file(), l.line()));
         recover(Record::panic(stored(), file, line))

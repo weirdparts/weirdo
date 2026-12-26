@@ -37,6 +37,8 @@ export type DeviceProps = {
   onBusy: (busy: boolean) => void
   /** The board runs a debug build, and serial is open. */
   onDebug: (build: Build, ask: Ask) => void
+  /** Serial opened, or closed without a link. */
+  onSerial: (link?: Link) => void
   show: () => void
 }
 export default function Device({
@@ -49,6 +51,7 @@ export default function Device({
   settingUp,
   onBusy,
   onDebug,
+  onSerial,
   show,
 }: DeviceProps) {
   const { name } = boards[target]
@@ -225,6 +228,7 @@ export default function Device({
     const encoder = new TextEncoder()
     const board = new Link((request) => link.write(encoder.encode(request)))
     answers.current = board
+    onSerial(board)
     if (debugging.current && !io)
       onDebug(debugging.current, (request) => board.ask('debugger', request))
     const timer = options.seconds ? setTimeout(close, options.seconds * 1000) : undefined
@@ -264,7 +268,10 @@ export default function Device({
     } finally {
       clearTimeout(timer)
       board.close(Error('Serial closed.'))
-      if (answers.current === board) answers.current = undefined
+      if (answers.current === board) {
+        answers.current = undefined
+        onSerial()
+      }
       if (io) {
         delete io.input
         io.signal.removeEventListener('abort', close)
@@ -294,10 +301,11 @@ export default function Device({
     show()
     void perform(async () => {
       if (monitor) await stop()
-      if (!port || !debugging.current) {
+      // Chiare's loader is another device, which the browser asks for.
+      if (!diretta || !port || !debugging.current) {
         setMessage(
           'Built with the debugger. ' +
-            (port ? 'Prepare the upload' : 'Connect Diretta') +
+            (!port ? 'Connect ' + name : diretta ? 'Prepare the upload' : 'Start the loader') +
             ' to replace the saved program and debug it.',
         )
         return
@@ -399,7 +407,7 @@ export default function Device({
     }
     setMessage(
       build.debug
-        ? 'Verified. Select Open serial and choose Diretta to start debugging.'
+        ? 'Verified. Select Open serial and choose ' + name + ' to start debugging.'
         : diretta
           ? 'Verified. Click Open serial and choose Diretta to see its output.'
           : 'Verified. Reconnect Chiare to open serial.',

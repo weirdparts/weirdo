@@ -115,7 +115,7 @@ export class Compiler {
       log,
       false,
       design,
-      sketch(sources(files, board.runtime, inputs.roots)),
+      sketch({ ...sources(files, board.runtime, inputs.roots), ...inputs.headers }),
       undefined,
       debug,
       image,
@@ -220,8 +220,9 @@ export class Compiler {
     const runtime = imported && board.runtime === 'micropython' ? 'arduino' : board.runtime
     const python = runtime === 'micropython'
     const bare = target === 'diretta' && runtime === 'rust'
+    const config = validateConfig(board, ws.files)
     // The debugger does not fit in the 8 KiB of a program in RAM.
-    const flash = bare && (debug || !!validateConfig(board, ws.files).rustFlash)
+    const flash = bare && (debug || !!config.rustFlash)
     const ram = imported ? imported.ram : bare && !flash
     if (runtimes[runtime].cargo) {
       if (ram !== (bare && !flash))
@@ -270,7 +271,9 @@ export class Compiler {
             elf: imported?.elf,
             ram,
             debug,
-            capture: !!validateConfig(board, ws.files).pins?.on,
+            capture: !!config.pins?.on,
+            pioc: !!config.pioc,
+            live: !!config.live,
           })
       }
       worker.onmessage = ({ data }) => {

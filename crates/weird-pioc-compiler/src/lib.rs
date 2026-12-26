@@ -9,14 +9,26 @@
 //! The language, its built-ins and their costs are documented in this
 //! crate's README and the [PIOC Rust reference](https://docs.weirdware.net/chips/ch32x035/pioc-language/).
 use proc_macro2::Span;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::{
+    collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    ops::Range,
+};
 use syn::{Expr, Item, spanned::Spanned};
-use weird_pioc::asm::Assembly;
+use weird_pioc::{
+    asm::Assembly,
+    timing::{
+        Event, Flow,
+        rules::{self, Limits, Rule},
+    },
+};
 
 mod delay;
 mod find;
 mod generate;
+mod host;
+mod timing;
 pub use find::{Found, Source, programs};
+pub use host::{Direction, HostCommand, MOST_ARGUMENTS, QUEUE_COUNTS, Queue};
 
 /// Compiler options, from the attribute's arguments.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -98,6 +110,12 @@ pub struct SharedVar {
     pub index: u8,
     /// Declared `static mut`.
     pub mutable: bool,
+    /// The bytes that the program writes there when it starts.
+    pub init: Vec<u8>,
+    /// Whether the program may change it later. Otherwise only the host does.
+    pub written: bool,
+    /// A queue, which `ty` has as its counts and bytes.
+    pub queue: Option<Queue>,
     /// The original item, for attributes and visibility.
     pub item: syn::ItemStatic,
 }
@@ -111,8 +129,12 @@ pub struct Compiled {
     pub assembly: Assembly,
     /// Statics and their registers.
     pub vars: Vec<SharedVar>,
+    /// The functions that the host calls.
+    pub commands: Vec<HostCommand>,
     /// `const` items, for the host side.
     pub consts: Vec<syn::ItemConst>,
+    /// The name, type and value of each `const`.
+    pub values: Vec<(String, Ty, i64)>,
     /// Deepest call nesting from `main` (the PIOC stack holds 6).
     pub stack_depth: usize,
     /// Data registers used by statics and the deepest frame chain.
@@ -121,6 +143,34 @@ pub struct Compiled {
     pub places: Vec<Option<(String, usize)>>,
     /// System clock the program's delays assume, in Hz.
     pub clock_hz: u32,
+    /// The rules of `timing!`, all of which hold.
+    pub timing: Vec<Timed>,
+    /// The first address and the one after the last of each loop, and its line.
+    pub loops: Vec<(Range<u16>, usize)>,
+    /// What the program says about how long it waits.
+    pub limits: Limits,
+}
+
+/// A rule of `timing!`, and the times that it is about.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Timed {
+    /// The line of the rule.
+    pub line: usize,
+    /// Each time that can pass, in clocks.
+    pub times: Vec<weird_pioc::timing::Span>,
+}
+
+impl Compiled {
+    /// The registers that the host can change, one bit for each.
+    pub fn host(&self) -> u32 {
+        host(&self.vars, &self.commands)
+    }
+}
+fn host(vars: &[SharedVar], commands: &[HostCommand]) -> u32 {
+    let vars = vars.iter().map(|v| v.index..v.index + v.ty.bytes());
+    let arguments = commands.iter().map(|c| c.index..c.index + c.bytes());
+    let registers = vars.chain(arguments).flatten();
+    registers.fold(0, |mask, at| mask | 1 << at)
 }
 
 /// Parse `#[program(...)]` arguments: `clock_hz = N` and `crate = path`.
@@ -148,9 +198,36 @@ pub fn parse_args(args: proc_macro2::TokenStream) -> syn::Result<(Options, Optio
 
 /// Compile the items of a program module.
 pub fn compile(items: &[Item], options: &Options) -> syn::Result<Compiled> {
-    let mut cx = Ctx::new(options.clone());
-    cx.collect(items)?;
-    cx.build()
+    let mut pads = Vec::new();
+    // Padding one side can move the other one, so go on until all are equal.
+    for _ in 0..16 {
+        let mut cx = Ctx::new(options.clone());
+        cx.pads = pads;
+        cx.collect(items)?;
+        match cx.build()? {
+            Built::Done(compiled) => return Ok(*compiled),
+            Built::Pads(more) => pads = more,
+        }
+    }
+    Err(syn::Error::new(
+        Span::call_site(),
+        "can't make both sides of every `#[equal_time]` take the same time",
+    ))
+}
+
+enum Built {
+    Done(Box<Compiled>),
+    /// The clocks to add to each side of every `#[equal_time]`.
+    Pads(Vec<[u64; 2]>),
+}
+
+/// An `if` whose sides have to take the same time. Its labels are where it
+/// starts, where each side does and where they meet.
+pub(crate) struct Equal {
+    pub(crate) at: Span,
+    pub(crate) start: String,
+    pub(crate) sides: [String; 2],
+    pub(crate) end: String,
 }
 
 /// Compile a source file: either the items of a program, or a file holding
@@ -269,6 +346,10 @@ impl Symbols {
         self.defs.push((name.clone(), loc));
         name
     }
+    /// Data register `index`, which the host uses too.
+    pub(crate) fn shared(&mut self, base: &str, index: u8) -> String {
+        self.define(base, SymLoc::Abs(weird_pioc::sfr::DATA_REG0 + index))
+    }
     pub(crate) fn frame(&mut self, function: &str, base: &str, offset: u8) -> String {
         self.define(base, SymLoc::Frame(function.into(), offset))
     }
@@ -289,6 +370,8 @@ pub(crate) struct Func {
     /// Parameters declared `mut`.
     pub(crate) mut_params: Vec<bool>,
     pub(crate) ret: Ty,
+    /// The host calls it: its parameters and `u16` result are in `Ctx::area`.
+    pub(crate) command: bool,
 }
 
 /// One line of generated assembly.
@@ -318,7 +401,17 @@ pub(crate) struct Ctx {
     pub(crate) abi: HashMap<String, (Vec<String>, Option<String>)>,
     static_order: Vec<String>,
     vars: Vec<SharedVar>,
+    commands: Vec<HostCommand>,
+    /// The registers that all commands share.
+    area: Range<u8>,
     const_items: Vec<syn::ItemConst>,
+    rules: Vec<(Rule, Span)>,
+    /// The labels of each `mark!`.
+    pub(crate) marks: HashMap<String, Vec<String>>,
+    /// The label before and after each loop, and its line.
+    pub(crate) loops: Vec<(String, String, usize)>,
+    pub(crate) equals: Vec<Equal>,
+    pub(crate) pads: Vec<[u64; 2]>,
 }
 
 impl Ctx {
@@ -333,7 +426,14 @@ impl Ctx {
             abi: HashMap::new(),
             static_order: Vec::new(),
             vars: Vec::new(),
+            commands: Vec::new(),
+            area: 0..0,
             const_items: Vec::new(),
+            rules: Vec::new(),
+            marks: HashMap::new(),
+            loops: Vec::new(),
+            equals: Vec::new(),
+            pads: Vec::new(),
         }
     }
 
@@ -356,6 +456,9 @@ impl Ctx {
                     self.const_items.push(c.clone());
                 }
                 Item::Static(_) | Item::Fn(_) => {}
+                Item::Macro(m) if m.mac.path.is_ident("timing") => {
+                    self.rules.extend(timing::read(&m.mac)?);
+                }
                 Item::Use(u) => {
                     return err(
                         u,
@@ -365,12 +468,17 @@ impl Ctx {
                 other => {
                     return err(
                         other,
-                        "a PIOC program holds only `static`, `const` and `fn` items",
+                        "a PIOC program holds only `static`, `const` and `fn` items and `timing!` rules",
                     );
                 }
             }
         }
-        for item in items {
+        let host::Lowered {
+            items: lowered,
+            commands,
+            queues,
+        } = host::lower(self, items)?;
+        for item in &lowered {
             match item {
                 Item::Static(s) => {
                     let name = s.ident.to_string();
@@ -404,6 +512,7 @@ impl Ctx {
                 _ => {}
             }
         }
+        let written = written(&lowered);
         for (name, ty, reg, init, mutable, item) in pending {
             let index = match reg {
                 Some(n) => n,
@@ -429,18 +538,22 @@ impl Ctx {
                     symbol,
                     address,
                     mutable,
-                    init,
+                    init: init.clone(),
                 },
             );
             self.static_order.push(name.clone());
             self.vars.push(SharedVar {
+                written: written.contains(&name),
+                queue: queues.get(&name).copied(),
                 name,
                 ty,
                 index,
                 mutable,
+                init,
                 item,
             });
         }
+        self.place_commands(commands, &used)?;
         if !self.fns.contains_key("main") {
             return Err(syn::Error::new(
                 Span::call_site(),
@@ -450,8 +563,53 @@ impl Ctx {
         Ok(())
     }
 
+    /// Give the commands their registers. They end at the last one, so that
+    /// neither a new variable nor another command moves them.
+    fn place_commands(&mut self, commands: Vec<syn::ItemFn>, used: &[bool; 32]) -> R<()> {
+        let mut most = 0;
+        for (number, item) in (1..).zip(commands) {
+            let f = &self.fns[&item.sig.ident.to_string()];
+            let command = HostCommand {
+                name: item.sig.ident.to_string(),
+                number,
+                index: 0,
+                arguments: f.params.iter().map(|(n, t, _)| (n.clone(), *t)).collect(),
+                returns: f.ret,
+                item,
+            };
+            let bytes = command.bytes();
+            if bytes > MOST_ARGUMENTS {
+                return err(
+                    &command.item.sig.inputs,
+                    format!(
+                        "the arguments take {bytes} bytes, but a command has at most {MOST_ARGUMENTS}"
+                    ),
+                );
+            }
+            most = most.max(command.registers());
+            self.commands.push(command);
+        }
+        let free = |end: u8| {
+            used[usize::from(end - most)..usize::from(end)]
+                .iter()
+                .all(|u| !u)
+        };
+        let Some(end) = (most..=32).rev().find(|&end| free(end)) else {
+            return err(
+                &self.commands[0].item.sig.ident,
+                format!("out of data registers: the commands need {most} for their arguments"),
+            );
+        };
+        self.area = end - most..end;
+        for command in &mut self.commands {
+            command.index = end - command.registers();
+        }
+        Ok(())
+    }
+
     fn function(&mut self, f: &syn::ItemFn) -> R<()> {
         let name = f.sig.ident.to_string();
+        let command = host::is_command(f);
         if let Some(c) = &f.sig.constness {
             return err(c, "`const fn` is not supported");
         }
@@ -472,8 +630,20 @@ impl Ctx {
                 return err(&t.pat, "parameters are plain names");
             };
             let ty = parse_ty(&t.ty)?;
-            if !matches!(ty, Ty::U8 | Ty::Bool | Ty::U16) {
-                return err(&t.ty, "parameters are u8, u16 or bool");
+            let good = match ty {
+                Ty::U8 | Ty::Bool | Ty::U16 => true,
+                Ty::Array(_) => command,
+                _ => false,
+            };
+            if !good {
+                return err(
+                    &t.ty,
+                    if command {
+                        "parameters are u8, u16, bool or [u8; N]"
+                    } else {
+                        "parameters are u8, u16 or bool"
+                    },
+                );
             }
             params.push((p.ident.to_string(), ty, p.ident.span()));
             mut_params.push(p.mutability.is_some());
@@ -484,6 +654,9 @@ impl Ctx {
         };
         if matches!(ret, Ty::Array(_) | Ty::U32) {
             return err(&f.sig.output, "functions return u8, u16, bool, () or !");
+        }
+        if command && (name == "main" || ret == Ty::Never) {
+            return err(&f.sig, "a command is a function that returns");
         }
         if name == "main" && (!params.is_empty() || !matches!(ret, Ty::Unit | Ty::Never)) {
             return err(&f.sig, "`main` takes no parameters and returns `()` or `!`");
@@ -499,6 +672,7 @@ impl Ctx {
                 params,
                 mut_params,
                 ret,
+                command,
             },
         );
         Ok(())
@@ -661,7 +835,7 @@ impl Ctx {
         sfr_const(&segs).map(i64::from)
     }
 
-    fn build(mut self) -> R<Compiled> {
+    fn build(mut self) -> R<Built> {
         self.check_recursion()?;
         // Generate main and every function it reaches.
         let mut outputs: BTreeMap<String, generate::Output> = BTreeMap::new();
@@ -692,7 +866,9 @@ impl Ctx {
         }
         let topo = topological(&outputs, "main");
         let mut base: HashMap<String, u8> = HashMap::new();
-        base.insert("main".into(), 0x40);
+        // Locals go below the arguments of commands.
+        let top = weird_pioc::sfr::DATA_REG0 + self.area.start;
+        base.insert("main".into(), top);
         for f in &topo {
             let b = base[f];
             let size = outputs[f].frame;
@@ -706,23 +882,22 @@ impl Ctx {
             }
         }
         let mut static_regs = [false; 64];
+        for a in self.area.clone() {
+            static_regs[usize::from(weird_pioc::sfr::DATA_REG0 + a)] = true;
+        }
         for s in self.statics.values() {
             for a in s.address..s.address + s.ty.bytes() {
                 static_regs[usize::from(a)] = true;
             }
         }
-        let mut lowest = 0x40u8;
+        let mut lowest = top;
         for f in &topo {
             let (b, size) = (base[f], outputs[f].frame);
             let start = i32::from(b) - i32::from(size);
             let clash = start < 0x20 || (start as u8..b).any(|a| static_regs[usize::from(a)]);
             if clash {
-                let statics: usize = self
-                    .statics
-                    .values()
-                    .map(|s| usize::from(s.ty.bytes()))
-                    .sum();
-                let frames = 0x40 - start;
+                let statics = self.static_bytes();
+                let frames = i32::from(top) - start;
                 return Err(syn::Error::new(
                     self.fns[f].item.sig.ident.span(),
                     format!(
@@ -759,7 +934,8 @@ impl Ctx {
             for (f, lines) in &bodies {
                 for (line, row) in lines {
                     let line = render(line, far);
-                    places.extend(line.lines().map(|_| Some((f.to_string(), *row))));
+                    let name = f.strip_prefix("__").unwrap_or(f);
+                    places.extend(line.lines().map(|_| Some((name.to_owned(), *row))));
                     text.push_str(&line);
                 }
             }
@@ -781,26 +957,57 @@ impl Ctx {
                 format!("generated PIOC assembly failed to assemble:\n{e}"),
             )
         })?;
-        let statics_used: usize = self
-            .statics
-            .values()
-            .map(|s| usize::from(s.ty.bytes()))
-            .sum();
+        if let Some(pads) = self.uneven(&assembly)? {
+            return Ok(Built::Pads(pads));
+        }
+        let statics_used = self.static_bytes();
         let places = assembly
             .locations
             .iter()
             .map(|at| places[at.as_ref()?.line - 1].clone())
+            .collect::<Vec<Option<(String, usize)>>>();
+        let limits = rules::limits(
+            self.rules.iter().map(|(rule, _)| rule),
+            self.options.clock_hz,
+        );
+        let timing = self.timing(&assembly, &places, &limits)?;
+        let loops = self
+            .loops
+            .iter()
+            .filter_map(|(top, end, line)| {
+                Some((assembly.symbol(top)?..assembly.symbol(end)?, *line))
+            })
             .collect();
-        Ok(Compiled {
+        let values = self
+            .const_items
+            .iter()
+            .map(|c| {
+                let name = c.ident.to_string();
+                let (ty, value) = self.consts[&name];
+                (name, ty, value)
+            })
+            .collect();
+        Ok(Built::Done(Box::new(Compiled {
+            timing,
+            loops,
+            limits,
             asm: text,
             places,
             clock_hz: self.options.clock_hz,
             assembly,
             vars: self.vars,
+            commands: self.commands,
+            values,
             consts: self.const_items,
             stack_depth: depth,
-            registers_used: statics_used + usize::from(0x40 - lowest),
-        })
+            registers_used: statics_used + usize::from(top - lowest),
+        })))
+    }
+
+    /// The registers of statics and of the arguments of commands.
+    fn static_bytes(&self) -> usize {
+        let statics = self.statics.values().map(|s| usize::from(s.ty.bytes()));
+        statics.sum::<usize>() + self.area.len()
     }
 
     fn check_recursion(&self) -> R<()> {
@@ -1043,6 +1250,82 @@ pub(crate) fn sfr_const(segs: &[String]) -> Option<u8> {
         ["wait", "PORT_XOR0_1"] => wait::PORT_XOR0_1,
         _ => return None,
     })
+}
+
+/// Every name that the program assigns to, or uses in assembly.
+fn written(items: &[Item]) -> HashSet<String> {
+    struct Names(HashSet<String>);
+    impl Names {
+        fn target(&mut self, mut place: &Expr) {
+            loop {
+                place = match place {
+                    Expr::Index(e) => &e.expr,
+                    Expr::Paren(e) => &e.expr,
+                    Expr::Group(e) => &e.expr,
+                    Expr::Unsafe(syn::ExprUnsafe { block, .. })
+                    | Expr::Block(syn::ExprBlock { block, .. }) => match &block.stmts[..] {
+                        [syn::Stmt::Expr(e, None)] => e,
+                        _ => return,
+                    },
+                    Expr::Path(p) => {
+                        self.0.extend(p.path.get_ident().map(ToString::to_string));
+                        return;
+                    }
+                    _ => return,
+                }
+            }
+        }
+        fn words(&mut self, tokens: proc_macro2::TokenStream) {
+            use proc_macro2::TokenTree;
+            for token in tokens {
+                match token {
+                    TokenTree::Group(g) => self.words(g.stream()),
+                    TokenTree::Ident(i) => {
+                        self.0.insert(i.to_string());
+                    }
+                    TokenTree::Literal(l) => {
+                        let text = l.to_string();
+                        let words = text.split(|c: char| !c.is_alphanumeric() && c != '_');
+                        self.0.extend(words.map(str::to_owned));
+                    }
+                    TokenTree::Punct(_) => {}
+                }
+            }
+        }
+    }
+    impl<'ast> syn::visit::Visit<'ast> for Names {
+        fn visit_expr_assign(&mut self, e: &'ast syn::ExprAssign) {
+            self.target(&e.left);
+            syn::visit::visit_expr_assign(self, e);
+        }
+        fn visit_expr_binary(&mut self, e: &'ast syn::ExprBinary) {
+            use syn::BinOp::*;
+            if matches!(
+                e.op,
+                AddAssign(_)
+                    | SubAssign(_)
+                    | MulAssign(_)
+                    | DivAssign(_)
+                    | RemAssign(_)
+                    | BitXorAssign(_)
+                    | BitAndAssign(_)
+                    | BitOrAssign(_)
+                    | ShlAssign(_)
+                    | ShrAssign(_)
+            ) {
+                self.target(&e.left);
+            }
+            syn::visit::visit_expr_binary(self, e);
+        }
+        fn visit_macro(&mut self, m: &'ast syn::Macro) {
+            self.words(m.tokens.clone());
+        }
+    }
+    let mut names = Names(HashSet::new());
+    for item in items {
+        syn::visit::Visit::visit_item(&mut names, item);
+    }
+    names.0
 }
 
 /// Static initializers, emitted at the start of `main`: (operand, value).

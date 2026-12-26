@@ -19,7 +19,7 @@ anything to use them in the app's **Terminal**.
 | `weirdo fmt` | Formats a Diretta project's Verilog in `fabric` and `src`. Name files to format only those. `--check` changes nothing and fails if a file isn't formatted |
 | `weirdo block sync` | Adds a [ready-made Verilog block](/hal/verilog/#start-from-a-ready-made-block) to a Diretta project. Without a name, it lists them |
 | `weirdo flash` | Builds, then replaces the program saved on the board |
-| `weirdo flash --debug` | Uploads a program that you can [debug in the app](/ide/debug/). Diretta only |
+| `weirdo flash --debug` | Uploads a program that you can [debug in the app](/ide/debug/). Chiare and Diretta only |
 | `weirdo run` | Builds, then runs a regular Rust project on Diretta until the next reset |
 | `weirdo monitor` | Shows what the board prints and sends what you type. **Ctrl+]** closes it |
 

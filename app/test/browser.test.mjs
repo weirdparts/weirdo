@@ -1,7 +1,9 @@
 import { testbench } from '../src/simulation/testbench.ts'
 import { recorder } from './recorder.mjs'
 import { pinRecorder } from './pins.mjs'
+import { levelsAt, simulate } from './program.mjs'
 import { processor } from './processor.mjs'
+import { liveBoard } from './live.mjs'
 import { crc32 } from 'node:zlib'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -1745,7 +1747,7 @@ test('Arduino tabs generate simple prototypes and report the original filename',
 
 async function command(p, label) {
   await p.keyboard.press('F1')
-  await p.getByRole('combobox').fill('>' + label)
+  await p.getByPlaceholder('Find a file by name').fill('>' + label)
   await p.keyboard.press('Enter')
 }
 async function circuit(p, runtime) {
@@ -1940,7 +1942,7 @@ test('Verilog problems, the outline and definitions follow what is typed', async
   await problems.click()
   const list = p.locator('.problems')
   await list.getByText(/syntax error/).waitFor()
-  await p.keyboard.press('ControlOrMeta+Home')
+  await p.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home')
   await source(
     p,
     'module part (\n  input wire clk,\n  output logic out\n);\n  always_ff @(posedge clk) out <= !out;\nendmodule\n',
@@ -2713,6 +2715,383 @@ void loop() {
   Serial.println(total);
 }
 `
+
+test('a sketch on Chiare runs a PIOC program', async (t) => {
+  const p = await start(t)
+  await command(p, 'PIOC: New Program Square Wave')
+  await p.locator('.view-line').filter({ hasText: 'HALF_US: u16 = 500' }).waitFor()
+  const log = await build(p)
+  assert.match(log, /Verified /)
+  const elf = await artifact(p, 'ELF')
+  assert.ok(elf.includes('weird_pioc_load'))
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/pioc.png' })
+  await button(p, 'Simulate').click()
+  await p.getByRole('listbox', { name: 'Signals' }).waitFor()
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/pioc2.png' })
+
+  // A mistake in the program is a problem at its line.
+  await p.getByRole('button', { name: 'wave.rs', exact: true }).last().click()
+  await source(p, 'fn main() {\n    IO2.toggle();\n}\n')
+  await button(p, 'Build').click()
+  await p
+    .getByRole('button', { name: /Problems/ })
+    .first()
+    .click()
+  await p.getByText(/IO2/).first().waitFor()
+})
+
+test('an LED strip on a PIOC program shows its colors', async (t) => {
+  const p = await start(t)
+  await p.getByTitle('New source file').click()
+  await p.getByLabel('Filename').fill('strip.asm')
+  await p.getByLabel('Filename').press('Enter')
+  const bundled = (name) => readFile('../crates/weird-pioc-programs/asm/' + name, 'utf8')
+  const delay = await bundled('delay.asm')
+  const code = (await bundled('ws2812.asm')).replace(/^\s*INCLUDE delay.asm$/m, () => delay)
+  const steps = (chip) => `; sim: IO0 leds 3 ${chip}
+; sim: load #ff0000 #00a040 #2040ff
+; sim: set R0 9
+; sim: set R2 60
+; sim: set R5 5
+; sim: set R3 data.high
+; sim: set R4 data.low
+; sim: send 1
+; sim: expect IO0 #ff0000 #00a040 #2040ff
+`
+  await source(p, steps('ws2812b') + code, { paste: true })
+  await button(p, 'Simulate').click()
+  const output = p.locator('.output')
+  await output.getByText('The LEDs on IO0 changed once and show #ff0000 #00a040 #2040ff').waitFor()
+  const panel = p.getByRole('region', { name: 'Decoded bus' })
+  await p.getByTitle('LEDs on IO0').click()
+  await panel.getByTitle('#00a040').click()
+  assert.equal(await panel.getByTitle('#00a040').getAttribute('aria-current'), 'true')
+  await panel.getByText('3 colors').waitFor()
+  if (process.env.S) await p.waitForTimeout(300)
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/leds.png' })
+  await p.getByRole('button', { name: 'strip.asm', exact: true }).last().click()
+  await source(p, (steps('ws2812b') + code).replace('R2 60', 'R2 80'), { paste: true })
+  await button(p, /^Failed in \d+ ms$/).waitFor()
+  await p.getByRole('button', { name: /^Problems/ }).click()
+  await p.getByText(/the LEDs need 650 ns to 950 ns/).waitFor()
+})
+
+test('ready PIOC programs have commands and queues that their sketch uses', async (t) => {
+  const p = await start(t)
+  await command(p, 'PIOC: New Program Serial Port')
+  await p.locator('.view-line').filter({ hasText: 'static TX' }).waitFor()
+  await button(p, 'Simulate').click()
+  await p.locator('.output').getByText('IO0 sent "Hello from the PIOC\\r\\n"').waitFor()
+  await p.getByTitle('UART on IO0').click()
+  const panel = p.getByRole('region', { name: 'Decoded bus' })
+  await panel.getByText('21 words').waitFor()
+  if (process.env.S) await p.waitForTimeout(300)
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/uart.png' })
+  assert.match(await build(p), /Verified /)
+  await command(p, 'PIOC: New Program Rotary Encoder')
+  await p.locator('.view-line').filter({ hasText: 'Follows a rotary encoder' }).first().waitFor()
+  await button(p, 'Simulate').click()
+  await p.locator('.output').getByText('encoder ran for').waitFor()
+  await p.locator('.output').getByText('Simulated in').waitFor()
+})
+
+test('a recording of a PIOC program is compared with its simulation', async (t) => {
+  const p = await start(t)
+  await command(p, 'PIOC: New Program Square Wave')
+  await p.locator('.view-line').filter({ hasText: 'HALF_US: u16 = 500' }).waitFor()
+  const text = await readFile('../crates/weird-pioc-programs/programs/wave.rs', 'utf8')
+  const run = (half) =>
+    simulate(text.replace(/^\/\/ sim: .*\n/gm, ''), 'set HALF_US ' + half, 'wait 9ms')
+  const board = pinRecorder({
+    program: run(250),
+    levels: (half, clock) => (half === 5 ? levelsAt(board.program, clock + 9000) << 2 : 0),
+  })
+  await mockRecorder(p, board)
+  const signal = (path) => p.getByRole('option').and(p.getByTitle(path, { exact: true }))
+  await button(p, 'Capture').click()
+  const panel = p.locator('.pin-capture')
+  await panel.getByRole('button', { name: 'Add the recorder' }).click()
+  await panel.getByRole('checkbox', { name: 'PC18' }).check()
+  await panel.getByRole('checkbox', { name: 'PC19' }).check()
+  await panel.getByLabel('Record for').selectOption({ label: '5 ms' })
+  const capture = panel.getByRole('button', { name: 'Capture', exact: true })
+  await capture.click()
+  await signal('pins.PC18_PIOC_IO0').waitFor()
+  await p.getByRole('button', { name: 'Compare', exact: true }).click()
+  const result = p.getByRole('status', { name: 'Comparison' })
+  await result
+    .getByText(/^The board does the same as the simulation. All \d+ changes fit/)
+    .waitFor()
+  await signal('board.IO0').waitFor()
+  await signal('wave.IO0').waitFor()
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/compare.png' })
+
+  // The board runs another program. The comparison follows the code until it fits.
+  board.program = run(400)
+  await capture.click()
+  await signal('pins.PC18_PIOC_IO0').waitFor()
+  await p.getByRole('button', { name: 'Compare', exact: true }).click()
+  await result.getByText(/stays (high|low) for about 40\d.* µs, and for \d+.* µs/).waitFor()
+  await signal('board.differs').waitFor()
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/compare2.png' })
+  await p.getByRole('button', { name: 'wave.rs', exact: true }).last().click()
+  await source(p, text.replace('sim: set HALF_US 500', 'sim: set HALF_US 400'), { paste: true })
+  await p.locator('.tabs').getByRole('button', { name: 'wave waves' }).click()
+  await result.getByText(/^The board does the same/).waitFor()
+})
+
+test('a PIOC program changes on the board while the sketch runs', async (t) => {
+  const p = await start(t)
+  await command(p, 'PIOC: New Program Square Wave')
+  await p.locator('.view-line').filter({ hasText: 'HALF_US: u16 = 500' }).waitFor()
+  assert.match(await build(p), /Verified /)
+  assert.ok((await artifact(p, 'ELF')).includes('weird_live_request'))
+
+  // The sketch has set HALF_US to 250.
+  const [built] = await p.evaluate(() => {
+    const key = Object.keys(localStorage).find((key) => key.startsWith('weirdo:live:'))
+    return JSON.parse(localStorage[key])
+  })
+  const board = liveBoard({
+    memory: [...built.code, ...Array(2048 - built.code.length).fill(0xffff)],
+    registers: [250, 0, 7, ...Array(29).fill(0)],
+    run: (_, registers) => registers.splice(0, 4, 244, 1, 0, 0),
+  })
+  await mockChiare(p, board)
+  const live = p.getByRole('button', { name: 'PIOC', exact: true })
+  await live.click()
+  const view = p.locator('aside')
+  await view.getByRole('button', { name: 'Connect', exact: true }).click()
+  await view.getByText('Your latest changes run on the board.').waitFor()
+  const half = view.getByLabel('HALF_US')
+  assert.equal(await half.inputValue(), '250')
+  assert.equal(await view.getByLabel('PERIODS').inputValue(), '7')
+
+  // The new program keeps what the sketch set.
+  const text = await readFile('../crates/weird-pioc-programs/programs/wave.rs', 'utf8')
+  await source(p, text.replace('IO1.toggle();\n', ''), { paste: true })
+  for (let wait = 0; !board.loads && wait < 50; wait++) await p.waitForTimeout(100)
+  assert.equal(board.loads, 1)
+  await view.getByText('Your latest changes run on the board.').waitFor()
+  assert.deepEqual(board.registers.slice(0, 3), [250, 0, 0])
+  assert.ok(board.running)
+
+  await half.click()
+  await half.press('ArrowUp')
+  await p.waitForTimeout(100)
+  assert.equal(board.registers[0], 251)
+  await half.fill('70000')
+  assert.equal(await half.getAttribute('aria-invalid'), 'true')
+  await half.fill('300')
+  await half.press('Enter')
+  await p.waitForTimeout(200)
+  assert.deepEqual(board.registers.slice(0, 2), [44, 1])
+  await view.getByLabel('Command').fill('41')
+  await view.getByRole('button', { name: 'Send' }).click()
+  await view.locator('.live-reply', { hasText: '42' }).waitFor()
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/live.png' })
+
+  // Mistakes and other variables stay off the board.
+  await source(p, text.replace('PERIODS: u16', 'PERIODS: u8'), { paste: true })
+  await view.getByText(/The sketch knows PERIODS as u16, and it's u8 now/).waitFor()
+  await source(p, text.replace('IO0.toggle()', 'IO0.togle()'), { paste: true })
+  await view.getByRole('button', { name: 'Show the mistake' }).click()
+  await p.locator('.monaco-editor .squiggly-error').first().waitFor()
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/live2.png' })
+  assert.equal(board.loads, 1)
+})
+
+test('the commands of a PIOC program can be called on the board', async (t) => {
+  const p = await start(t)
+  await command(p, 'PIOC: New Program LED Strip')
+  await p.locator('.view-line').filter({ hasText: 'A light that runs along' }).waitFor()
+  assert.match(await build(p), /Verified /)
+  const [built] = await p.evaluate(() => {
+    const key = Object.keys(localStorage).find((key) => key.startsWith('weirdo:live:'))
+    return JSON.parse(localStorage[key])
+  })
+  const board = liveBoard({
+    memory: [...built.code, ...Array(2048 - built.code.length).fill(0xffff)],
+  })
+  await mockChiare(p, board)
+  await p.getByRole('button', { name: 'PIOC', exact: true }).click()
+  const view = p.locator('aside')
+  await view.getByRole('button', { name: 'Connect', exact: true }).click()
+  await view.getByText('Your latest changes run on the board.').waitFor()
+  const call = view.getByRole('button', { name: 'Call color' })
+  await view.getByLabel('color red').fill('255')
+  await view.getByLabel('color green').fill('800')
+  await view.getByLabel('color blue').fill('0')
+  assert.ok(await call.isDisabled())
+  await view.getByLabel('color green').fill('80')
+  await call.click()
+  await view.locator('.live-reply', { hasText: 'color(255, 80, 0)' }).waitFor()
+  assert.deepEqual(board.commands, [1])
+  assert.deepEqual(board.registers.slice(29), [255, 80, 0])
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/call.png' })
+
+  // Other variables and commands can follow. The sketch still finds its own.
+  const text = await readFile('../crates/weird-pioc-programs/programs/leds.rs', 'utf8')
+  const off = '#[command]\nfn off() {\n    RED = 0;\n}\n\n'
+  const more = text
+    .replace('BLUE: u8 = 255;', 'BLUE: u8 = 255;\nstatic mut TURNS: u8 = 0;')
+    .replace('fn send(byte', off + 'fn send(byte')
+  await source(p, more, { paste: true })
+  await view.getByRole('button', { name: 'Call off' }).waitFor()
+  assert.equal(board.loads, 1)
+  await source(p, text.replace('/// Shine in', off + '/// Shine in'), { paste: true })
+  await view.getByText(/color has another place. Add new commands after the others/).waitFor()
+  assert.equal(board.loads, 1)
+})
+
+const strip = `timing! {
+    IO0 high: 250..=550 ns, 650..=950 ns;
+    IO0 low: 300..=1000 ns, 280 us..;
+}
+static mut COLOR: [u8; 3] = [16, 0, 32];
+
+#[inline]
+fn bit(one: bool) {
+    IO0.set_high();
+    #[equal_time]
+    if one {
+        delay_ns(700);
+        IO0.set_low();
+        delay_ns(100);
+    } else {
+        delay_ns(300);
+        IO0.set_low();
+    }
+}
+
+fn main() -> ! {
+    IO0.set_low();
+    IO0.set_output();
+    loop {
+        for n in 0..3 {
+            let mut byte = COLOR[n];
+            for _ in 0..8 {
+                bit(byte & 0x80 != 0);
+                byte <<= 1;
+            }
+        }
+        delay_us(300);
+    }
+}
+`
+
+test('a PIOC program shows and keeps its timing', async (t) => {
+  const p = await start(t)
+  await command(p, 'PIOC: New Program Square Wave')
+  await p.locator('.view-line').filter({ hasText: 'HALF_US: u16 = 500' }).waitFor()
+  await source(p, strip, { paste: true })
+  const note = (text) => p.locator('.clock-note').filter({ hasText: text }).first()
+  await note(/each\sturn/).waitFor()
+  const rule = p.locator('.clock-note.rule')
+  await p.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home')
+  await rule.nth(1).waitFor()
+  assert.match(await rule.first().innerText(), /^✓\s\d+\sns\sor\s\d+\sns$/)
+
+  await p.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowDown' : 'Control+End')
+
+  // The panel has the instructions of the line at the cursor.
+  await p.getByRole('button', { name: 'PIOC', exact: true }).click()
+  const view = p.locator('aside')
+  await view.getByText(/of 2048/).waitFor()
+  await p.locator('.view-line').filter({ hasText: 'IO0.set_output();' }).first().click()
+  await view.locator('.pioc-words button.on', { hasText: 'BS SFR_PORT_DIR' }).waitFor()
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/timing.png' })
+
+  // A path that is too long is a problem while typing, with its lines.
+  await source(p, strip.replace('delay_ns(700)', 'delay_ns(1200)'), { paste: true })
+  await p.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home')
+  await p.locator('.monaco-editor .squiggly-error').first().waitFor()
+  await p
+    .getByRole('button', { name: /Problems/ })
+    .first()
+    .click()
+  await p
+    .getByText(/IO0 can stay high for 1\.\d+ us .* See lines 9, /)
+    .first()
+    .waitFor()
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/timing2.png' })
+  assert.equal(await rule.count(), 0)
+
+  await command(p, 'PIOC: Hide Clocks')
+  await source(p, strip, { paste: true })
+  await p.keyboard.press(process.platform === 'darwin' ? 'Meta+ArrowUp' : 'Control+Home')
+  await p.locator('.monaco-editor .squiggly-error').first().waitFor({ state: 'detached' })
+  assert.equal(await p.locator('.clock-note').count(), 0)
+})
+
+/** Chiare after its loader, which starts the program in an emulated processor. */
+async function mockChiare(p, board = {}) {
+  board.answer ??= (packet) => (board.processor ??= processor(board.elf)).answer(packet)
+  await p.exposeFunction('boardAnswer', (packet) => board.answer(packet))
+  await p.evaluate(() => {
+    const port = Object.assign(new EventTarget(), {
+      getInfo: () => ({ usbVendorId: 0x16d0, usbProductId: 0x1600 }),
+      async open() {
+        port.readable = new ReadableStream({
+          start(output) {
+            port.writable = new WritableStream({
+              async write(bytes) {
+                const answer = await window.boardAnswer(new TextDecoder().decode(bytes))
+                if (answer) output.enqueue(new TextEncoder().encode('hello\n' + answer))
+              },
+            })
+          },
+        })
+      },
+      async setSignals() {},
+      async close() {},
+    })
+    const serial = new EventTarget()
+    serial.getPorts = async () => [port]
+    serial.requestPort = async () => port
+    Object.defineProperty(navigator, 'serial', { value: serial })
+  })
+  return board
+}
+
+test('the debugger stops and steps the program on Chiare', async (t) => {
+  const p = await start(t)
+  await source(p, robot.replace('0x20)', '0x30000000)'), { paste: true })
+  const line = (n) => p.locator('.margin-view-overlays .line-numbers', { hasText: String(n) })
+  for (const n of [20, 21, 22, 23]) await line(n).first().click()
+  const board = await mockChiare(p)
+  await button(p, 'Debug').first().click()
+  await p.getByText(/Built with the debugger/).waitFor({ timeout: 60000 })
+  await button(p, 'Output').click()
+  board.elf = await artifact(p, 'ELF')
+  await button(p, 'Serial').click()
+  await button(p, 'Connect Chiare').click()
+  await button(p, 'Start loader').click()
+  await button(p, 'Replace the saved program and debug').click()
+
+  const bar = p.getByRole('group', { name: 'Debugger' })
+  const at = (place) => bar.getByRole('button', { name: place, exact: true }).waitFor()
+  await bar.getByText('Stopped at a breakpoint').waitFor({ timeout: 30000 })
+  await at('loop · main.cpp:20')
+  // The chip has room for three. The fourth says so.
+  const view = p.locator('.debug-view')
+  await view.getByTitle('Chiare can hold 3 breakpoints at a time.').waitFor()
+  await view.getByText('total', { exact: true }).waitFor()
+  assert.equal(await view.getByTitle('Stop when it changes').count(), 0)
+
+  await p.keyboard.press('F5')
+  await at('loop · main.cpp:21')
+  await p.keyboard.press('F11')
+  await at('measure · main.cpp:10')
+  await p.keyboard.press('Shift+F11')
+  await at('loop · main.cpp:21')
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/debug-chiare.png' })
+  for (const n of [20, 21, 22, 23]) await line(n).first().click()
+  await p.waitForFunction(() => !document.querySelector('.breakpoint:not(.hint)'))
+  await p.keyboard.press('F5')
+  await bar.getByText('The program wrote to 0x30000000, which it cannot change.').waitFor()
+  await at('loop · main.cpp:23')
+})
 
 test('the debugger stops and steps the program on the board', async (t) => {
   const p = await start(t)

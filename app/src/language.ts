@@ -7,7 +7,7 @@ const languages: [RegExp, string, string][] = [
   [/\.(toml|lock|properties)$/, 'ini', 'TOML'],
   [/\.md$/, 'markdown', 'Markdown'],
   [/\.(cpp|cc|c|h|hpp|ino)$/, 'cpp', 'C++'],
-  [/\.asm$/, 'plaintext', 'Assembly'],
+  [/\.(asm|inc)$/i, 'pioc', 'PIOC assembly'],
 ]
 export function languageOf(path: string) {
   const [, id, label] = languages.find(([ext]) => ext.test(path)) ?? [

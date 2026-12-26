@@ -13,7 +13,16 @@
 //! word is a label unless it is followed by `EQU`, is a directive, or is an
 //! instruction mnemonic, so indented and unindented Rust string literals both
 //! work. Write `NAME:` to use a mnemonic as a label.
-use crate::isa::{BitMove, BitOp, ByteOp, Cond, ConstOp, Dest, Instruction};
+//!
+//! A comment `; timing: IO0 high: 250..=550 ns` is a rule that the program has
+//! to keep, see [`crate::timing::rules`]. The places in it are labels.
+use crate::{
+    isa::{BitMove, BitOp, ByteOp, Cond, ConstOp, Dest, Instruction},
+    timing::{
+        Flow, Span,
+        rules::{self, Limits, Rule},
+    },
+};
 use alloc::{
     borrow::ToOwned,
     collections::BTreeMap,
@@ -122,6 +131,20 @@ pub struct Assembly {
     pub locations: Vec<Option<Location>>,
     /// File names; index 0 is the main source.
     pub files: Vec<String>,
+    /// The program's own timing rules, all of which hold.
+    pub timing: Vec<Timed>,
+    /// The clock and the longest wait that those rules give, 48 MHz and no
+    /// limit without them.
+    pub limits: Limits,
+}
+
+/// A timing rule in a comment, and the times that it is about.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Timed {
+    /// Where the rule is.
+    pub location: Location,
+    /// Each time that can pass, in clocks.
+    pub times: Vec<Span>,
 }
 
 impl Assembly {
@@ -209,6 +232,7 @@ pub fn assemble_with(
         symbols: BTreeMap::new(),
         order: Vec::new(),
         errors: Vec::new(),
+        rules: Vec::new(),
         pc: 1,
     };
     a.read(0, source, resolve, 0);
@@ -261,6 +285,7 @@ struct Assembler {
     symbols: BTreeMap<String, Entry>,
     order: Vec<String>,
     errors: Vec<Diagnostic>,
+    rules: Vec<(Rule, Location, Range<usize>)>,
     pc: u16,
 }
 
@@ -391,10 +416,34 @@ impl Assembler {
         );
     }
 
+    /// Read a timing rule from the comment that starts at `from`.
+    fn rule(&mut self, file: usize, line: usize, raw: &str, from: usize) {
+        let comment = raw[from..].trim_start_matches([';', ' ', '\t']);
+        let Some((word, rest)) = comment.split_once(':') else {
+            return;
+        };
+        if !word.trim_end().eq_ignore_ascii_case("timing") {
+            return;
+        }
+        let rest = rest.trim();
+        let at = rest.as_ptr() as usize - raw.as_ptr() as usize;
+        match Rule::parse(rest) {
+            Ok(rule) => {
+                let place = Location { file, line };
+                self.rules.push((rule, place, at..at + rest.len()));
+            }
+            Err(unclear) => {
+                let span = at + unclear.at.start..at + unclear.at.end;
+                self.error(file, line, span, unclear.message);
+            }
+        }
+    }
+
     fn read(&mut self, file: usize, source: &str, resolve: &mut Resolver<'_>, depth: usize) {
         for (index, raw) in source.lines().enumerate() {
             let line = index + 1;
             let text = strip_comment(raw);
+            self.rule(file, line, raw, text.len());
             if text.trim().is_empty() {
                 continue;
             }
@@ -1213,6 +1262,31 @@ impl Assembler {
                 });
             }
         }
+        let mut timing = Vec::new();
+        let limits = rules::limits(self.rules.iter().map(|(rule, ..)| rule), 48_000_000);
+        if self.errors.is_empty() && self.rules.iter().any(|(rule, ..)| rule.checks()) {
+            let rules = core::mem::take(&mut self.rules);
+            let flow = Flow::new(limits.code(&code, 0));
+            let marks = |name: &str| {
+                let label = symbols
+                    .iter()
+                    .find(|s| s.kind == SymbolKind::Label && s.name.eq_ignore_ascii_case(name));
+                label.map(|s| s.value).into_iter().collect()
+            };
+            let line = |at: u16| {
+                let location = locations.get(usize::from(at)).copied().flatten()?;
+                (location.file == 0).then_some(location.line)
+            };
+            for (rule, location, span) in rules.into_iter().filter(|(rule, ..)| rule.checks()) {
+                match rule.check(&flow, &limits, &marks) {
+                    Ok(times) => timing.push(Timed { location, times }),
+                    Err(broken) => {
+                        let message = broken.with_lines(&line);
+                        self.error(location.file, location.line, span, message);
+                    }
+                }
+            }
+        }
         if !self.errors.is_empty() {
             let mut diagnostics = self.errors;
             diagnostics.sort_by_key(|d| (d.file, d.line, d.span.start));
@@ -1228,6 +1302,8 @@ impl Assembler {
             symbols,
             locations,
             files: self.files,
+            timing,
+            limits,
         })
     }
 }

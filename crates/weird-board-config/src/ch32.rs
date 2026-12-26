@@ -1,6 +1,6 @@
 //! CH32X035 configuration for the QFN28 (G8U6) and LQFP48 (C8T6) packages.
 //! These parts have internal flash and SRAM only.
-use crate::{Board, Resolved};
+use crate::{Board, Environment, Resolved};
 use anyhow::{Context, Result, bail, ensure};
 use std::{collections::BTreeSet, fmt::Write};
 
@@ -61,12 +61,35 @@ pub fn pioc_pins(b: &Board) -> Result<Vec<&str>> {
 }
 pub const BOOT: &str = "ch32-internal-flash";
 
-/// Linker arguments that put the pin recorder of `weird-hal-wch` in a program.
-/// Its USB driver calls these two functions if the linker has them.
-pub const CAPTURE_SYMBOLS: [&str; 2] = [
-    "--defsym=__usb_request=weird_capture_request",
-    "--defsym=__usb_reply=weird_capture_reply",
-];
+/// Linker arguments that put tools of `weird-hal-wch` in a program. Its USB
+/// driver calls functions if the linker has them. The first tool gets each
+/// request, and each one passes on what is not for it.
+pub fn tool_symbols(environment: &Environment) -> Vec<String> {
+    let mut names = Vec::new();
+    if environment.debug {
+        names.extend([
+            ("Exception", "debug_entry".to_owned()),
+            ("__usb_ready", "debug_ready".to_owned()),
+            ("__debug_panic", "debug_panic".to_owned()),
+        ]);
+    }
+    let mut last = "__usb_request";
+    for (on, tool, next) in [
+        (environment.debug, "debug", "__debug_request"),
+        (environment.capture, "capture", "__capture_request"),
+        (environment.live, "live", "__live_request"),
+    ] {
+        if on {
+            names.push((last, format!("{tool}_request")));
+            last = next;
+        }
+    }
+    if !names.is_empty() {
+        names.push(("__usb_reply", "tool_reply".to_owned()));
+    }
+    let symbol = |(name, to)| format!("--defsym={name}=weird_{to}");
+    names.into_iter().map(symbol).collect()
+}
 
 /// Refusal for MicroPython projects; measurements are in
 /// docs/internal/development/validation/ch32x035-micropython-feasibility-2026-11-11.md.

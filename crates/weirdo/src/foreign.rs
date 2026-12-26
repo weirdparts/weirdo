@@ -119,6 +119,20 @@ fn output(cmd: &mut Command) -> Result<String> {
     Ok(String::from_utf8(result.stdout)?)
 }
 
+/// Compile the PIOC programs that a sketch includes.
+fn pioc_headers(staged: &Path, files: &[PathBuf]) -> Result<()> {
+    let mut sources = std::collections::BTreeMap::new();
+    for file in files {
+        let path = file.strip_prefix(staged)?.to_string_lossy();
+        let path = format!("src/{}", path.replace('\\', "/"));
+        sources.insert(path, String::from_utf8_lossy(&fs::read(file)?).into_owned());
+    }
+    for (path, text) in weirdo_core::pioc::headers(&sources)? {
+        fs::write(staged.join(path.trim_start_matches("src/")), text)?;
+    }
+    Ok(())
+}
+
 pub(crate) fn copy_sources(from: &Path, to: &Path, files: &mut Vec<PathBuf>) -> Result<()> {
     fs::create_dir_all(to)?;
     let mut entries = fs::read_dir(from)?.collect::<std::io::Result<Vec<_>>>()?;
@@ -221,6 +235,8 @@ pub fn build(project: &Project) -> Result<PathBuf> {
     copy_sources(&source, &staged, &mut files)?;
     if project.config.framework == Framework::Micropython {
         crate::libraries::foreign::stage(&project.root, &project.name, &project.config, &staged)?;
+    } else {
+        pioc_headers(&staged, &files)?;
     }
     let config = work.join("resolved.toml");
     fs::write(&config, toml::to_string(&project.resolved.application())?)?;

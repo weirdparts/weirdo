@@ -2,7 +2,7 @@
 # Build-only CH32 coverage. No USB device is opened and no flash is changed.
 set -eu
 cd "$(dirname "$0")/.."
-cargo test --locked -p weird-hal-wch
+cargo test --locked -p weird-hal-wch --features pioc
 # Each X035 part with its feature sets, linted for the bare-metal target.
 ch32_target=riscv32imc-unknown-none-elf
 if ! rustup target list --installed 2>/dev/null | grep -qx "$ch32_target"; then
@@ -40,15 +40,21 @@ for runtime in rust embassy; do
         "$cli" build
         app=target/weirdo/prototype/riscv32imc-unknown-none-elf/release/app
         test -s "$app"
-        # The pin recorder is only in programs that ask for it.
-        if grep -q weird_capture_filled "$app"; then
-            echo 'ERROR: the pin recorder is in a program without capture = true' >&2
+        # The pin recorder and the debugger are only in programs that ask for them.
+        if grep -qE 'weird_capture_filled|weird_debug_entry' "$app"; then
+            echo 'ERROR: the pin recorder or the debugger is in a normal program' >&2
             exit 1
         fi
         sed -i.bak 's/^\[env.prototype\]$/&\ncapture = true/' weird.toml
         "$cli" build
         grep -q weird_capture_filled "$app"
+        sed -i.bak 's/^size = 28672$/size = 61440/' weird.toml
+        "$cli" build --debug
+        app=target/weirdo/prototype/debug/riscv32imc-unknown-none-elf/release/app
+        grep -q weird_capture_filled "$app"
+        grep -q weird_debug_entry "$app"
     )
+    rm -rf "$work/relocated $runtime"
 done
 # A UART-console custom board: manual ROM entry, generated blocking console.
 "$cli" init "$work/uart" --custom --chip ch32x035g8u6 --runtime rust
@@ -93,6 +99,11 @@ RUST
     "$cli" board check boards/custom.toml
     "$cli" sync
     "$cli" build
+    # The debugger talks over the USB console.
+    if "$cli" build --debug; then
+        echo 'ERROR: --debug was accepted without a USB console' >&2
+        exit 1
+    fi
 )
 # Experimental Arduino from the example board, in a path with spaces.
 "$cli" init "$work/arduino app" --custom --from "$PWD/examples/ch32x035/boards/splitflap-module.toml" --runtime arduino
@@ -103,6 +114,48 @@ RUST
     "$cli" build
     test -s target/weirdo/prototype/riscv32imc-unknown-none-elf/release/arduino.bin
 )
+# A sketch with a PIOC program beside it, and the tools that it can ask for.
+"$cli" init "$work/pioc" --board chiare --runtime arduino
+cat board-definitions/chiare-pioc.toml >> "$work/pioc/boards/chiare.toml"
+programs="$PWD/crates/weird-pioc-programs/programs"
+cp "$programs/wave.rs" "$work/pioc/src/wave.rs"
+cp "$programs/wave.cpp" "$work/pioc/src/main.cpp"
+(
+    cd "$work/pioc"
+    "$cli" sync
+    "$cli" build
+    app=target/weirdo/prototype/riscv32imc-unknown-none-elf/release/arduino
+    if grep -qE 'weird_live_request|weird_tool_reply' "$app"; then
+        echo 'ERROR: a tool of the IDE is in a normal sketch' >&2
+        exit 1
+    fi
+    sed -i.bak 's/^\[env.prototype\]$/&\nlive = true/' weird.toml
+    "$cli" build
+    grep -q weird_live_request "$app"
+    sed -i.bak 's/^live = true$/&\ncapture = true/' weird.toml
+    "$cli" build --debug
+    app=target/weirdo/prototype/debug/riscv32imc-unknown-none-elf/release/arduino
+    for tool in weird_live_request weird_capture_filled weird_debug_entry; do
+        grep -q "$tool" "$app"
+    done
+    # The other programs of the IDE, with commands and queues.
+    for sketch in "$programs"/*.cpp; do
+        name=$(basename "$sketch" .cpp)
+        cp "$programs/$name.rs" src/
+        cp "$sketch" src/main.cpp
+        "$cli" build
+        [ "$name" = wave ] || rm "src/$name.rs"
+    done
+    cp "$programs/wave.cpp" src/main.cpp
+    # A mistake names its place in the program.
+    sed -i.bak 's/IO0.toggle/IO0.togle/' src/wave.rs
+    if "$cli" build 2> wrong.log; then
+        echo 'ERROR: a PIOC program with a mistake was built' >&2
+        exit 1
+    fi
+    grep -q 'src/wave.rs:[0-9]*:[0-9]*: error:' wrong.log
+)
+rm -rf "$work/pioc"
 # Every Arduino binding plus LittleFS, on a whole-chip application layout.
 "$cli" init "$work/arduino full" --custom --chip ch32x035g8u6 --runtime arduino
 (

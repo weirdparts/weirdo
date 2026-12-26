@@ -1,5 +1,6 @@
 import type { Waves } from '../simulation/vcd'
 import { bits, changeAt, type Signal } from '../simulation/vcd.ts'
+import type { Settings } from '../simulation/decode'
 import type { LineValues } from '../moment/values'
 import { valueOf, type State } from '../moment/store.ts'
 import type { Files } from '../workspace'
@@ -12,11 +13,31 @@ export type Program = {
   lines: [number, number]
 }
 
+/** A device on a pin of the simulator. */
+export type Wire = { pin: string } & (
+  { kind: 'leds' | 'onewire' | 'nec' } | { kind: 'uart'; baud: number }
+)
+
+/** Decoders for what talks on the pins of a scope. */
+export const wireDecoders = (wires: Wire[], scope: string): Settings[] =>
+  wires.map((wire) => {
+    const data = scope + '.' + wire.pin
+    return wire.kind === 'uart'
+      ? { kind: wire.kind, data, baud: wire.baud, bits: 8, parity: 'none' }
+      : { kind: wire.kind, data }
+  })
+
+/** A file of nothing but a program's items, as sketches include. */
+const bare = (text: string) =>
+  /^\s*fn\s+main\b/m.test(text) &&
+  !/^\s*(?:#!?\[(?!reg\b|inline\b|equal_time\b|command\b)|use\b|(?:pub\s+)?mod\b)/m.test(text)
+
 /** Whether a file has a program for the PIOC that can run in the simulator. */
 export const hasProgram = (path: string, text = '') =>
   /\.asm$/i.test(path) ||
   (path.endsWith('.rs') &&
-    /#\[\s*(?:\w+::)*program\b|\bpioc!\s*[({[]\s*(?:r?#*"|file\b|@)/.test(text))
+    /#\[\s*(?:\w+::)*program\b|\bpioc!\s*[({[]\s*(?:r?#*"|file\b|@)/.test(text)) ||
+  (path.endsWith('.rs') && bare(text))
 
 /** Whether the files that programs are in are the same. */
 export const samePrograms = (a: Files, b: Files) => {

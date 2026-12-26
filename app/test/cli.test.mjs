@@ -268,6 +268,8 @@ test('browser validates resolved board and active environment rather than TOML s
       rules: [],
       rustFlash: false,
       wrongBoard: false,
+      live: false,
+      pioc: target === 'chiare' ? false : null,
       capture: null,
       diagnostics: [],
     })

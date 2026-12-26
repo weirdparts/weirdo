@@ -680,3 +680,106 @@ fn guide_table() {
     s.set(table::LEN, 3);
     assert_eq!(transact(&mut s, 0, 10_000), 60);
 }
+
+#[program]
+mod sample {
+    timing! {
+        IO0 low: 1..=15 us;
+        IO0 falls -> sample: 13..=15 us;
+        IO0 period: 60 us..;
+        waits: ..=100 us;
+    }
+    pub static mut BITS: u8 = 0;
+
+    fn main() -> ! {
+        loop {
+            host::recv();
+            IO0.set_low();
+            IO0.set_output();
+            delay_us(2);
+            IO0.set_input();
+            delay_us(11);
+            mark!(sample);
+            #[equal_time]
+            if IO0.is_high() {
+                BITS += 1;
+            }
+            delay_us(50);
+        }
+    }
+}
+
+#[test]
+fn rules_and_marks_add_no_code() {
+    let mut sim = Sim::with_program(sample::PROGRAM.code);
+    sim.host_write(sfr::SYS_CFG, 0b0101);
+    sim.host_write(sfr::CTRL_WR, 1);
+    sim.run_until(1000, |s| s.driven(0) == Some(false))
+        .unwrap()
+        .unwrap();
+    let start = sim.clocks();
+    sim.run_until(1000, |s| s.driven(0).is_none())
+        .unwrap()
+        .unwrap();
+    assert!((96..=100).contains(&(sim.clocks() - start)));
+}
+
+#[program]
+mod tally {
+    /// Bytes to add.
+    pub static INPUT: Queue<4> = Queue::new();
+    pub static ECHO: Queue<8> = Queue::new();
+    static mut TOTAL: u16 = 0;
+
+    /// Forget what came before.
+    #[command]
+    fn restart(from: u16, twice: bool) {
+        TOTAL = from;
+        if twice {
+            TOTAL += from;
+        }
+    }
+    #[command]
+    pub fn total() -> u16 {
+        TOTAL
+    }
+    #[command]
+    fn sum(bytes: [u8; 3]) -> u8 {
+        bytes[0] + bytes[1] + bytes[2]
+    }
+    #[command]
+    fn is_even() -> bool {
+        TOTAL & 1 == 0
+    }
+
+    fn main() {
+        loop {
+            host::poll();
+            if let Some(byte) = INPUT.pop() {
+                TOTAL += byte as u16;
+                ECHO.push(byte);
+            }
+        }
+    }
+}
+
+#[test]
+fn the_host_calls_commands_and_fills_queues() {
+    let mut sim = Sim::with_program(tally::PROGRAM.code);
+    sim.host_write(sfr::SYS_CFG, 1);
+    sim.run(200).unwrap();
+    assert_eq!(sim.call(tally::restart(300, true), 1000), Ok(Some(())));
+    assert_eq!(sim.call(tally::total(), 1000), Ok(Some(600)));
+    assert_eq!(sim.call(tally::sum([1, 2, 4]), 1000), Ok(Some(7)));
+    assert_eq!(sim.call(tally::is_even(), 1000), Ok(Some(true)));
+    assert_eq!(tally::INPUT.free(&mut sim), 4);
+    assert!((1..=4).all(|byte| tally::INPUT.push(&mut sim, byte)));
+    assert!(!tally::INPUT.push(&mut sim, 9));
+    sim.run(1000).unwrap();
+    assert_eq!(tally::ECHO.len(&mut sim), 4);
+    let echo: Vec<u8> = std::iter::from_fn(|| tally::ECHO.pop(&mut sim)).collect();
+    assert_eq!(echo, [1, 2, 3, 4]);
+    assert_eq!(sim.call(tally::total(), 1000), Ok(Some(610)));
+    // It takes longer than that.
+    assert_eq!(sim.call(tally::total(), 3), Ok(None));
+}

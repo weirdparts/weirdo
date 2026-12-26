@@ -38,14 +38,14 @@ pub enum Source {
 pub fn programs(name: &str, stem: &str, source: &str) -> Result<Vec<Found>, String> {
     let render = |e| rendered(name, source, e);
     let file = syn::parse_file(source).map_err(render)?;
+    let documented = |attrs: &[syn::Attribute]| attrs.iter().all(|a| a.path().is_ident("doc"));
     let bare =
-        file.items
-            .iter()
-            .all(|item| matches!(item, Item::Const(_) | Item::Static(_) | Item::Fn(_)))
-            && file.items.iter().any(
-                |item| matches!(item, Item::Fn(f) if f.sig.ident == "main" && f.attrs.is_empty()),
-            )
-            && file.attrs.is_empty();
+        file.items.iter().all(|item| match item {
+            Item::Macro(m) => m.mac.path.is_ident("timing"),
+            item => matches!(item, Item::Const(_) | Item::Static(_) | Item::Fn(_)),
+        }) && file.items.iter().any(
+            |item| matches!(item, Item::Fn(f) if f.sig.ident == "main" && documented(&f.attrs)),
+        ) && documented(&file.attrs);
     if bare {
         let compiled = compile(&file.items, &Options::default()).map_err(render)?;
         return Ok(vec![Found {

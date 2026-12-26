@@ -32,10 +32,18 @@ impl Project {
     /// Build with the debugger in the program. It answers the IDE over the USB
     /// port that uploads use, and needs the room of the saved program.
     pub fn debug(&mut self) -> Result<()> {
-        use weird_board_config::{Framework, ag32};
+        use weird_board_config::{Framework, ag32, ch32};
+        if ch32::is_chip(&self.resolved.board.chip) {
+            ensure!(
+                self.resolved.board.usb.is_some(),
+                "--debug needs the USB console, which connects the board to the IDE"
+            );
+            self.config.debug = true;
+            return Ok(());
+        }
         ensure!(
             ag32::is_chip(&self.resolved.board.chip),
-            "only Diretta supports --debug"
+            "only Chiare and Diretta support --debug"
         );
         ensure!(
             self.config.framework != Framework::Micropython,
@@ -268,7 +276,13 @@ pub fn build(project: &Project, example: Option<&str>) -> Result<PathBuf> {
         "the SDK in vendor/weird-hal is too old for [fabric.capture]. Create a new project and copy its vendor/weird-hal over this one"
     );
     ensure!(
-        !project.config.debug || !sdk.is_dir() || sdk.join("debug.rs").is_file(),
+        !project.config.debug
+            || !sdk.is_dir()
+            || if weird_board_config::ch32::is_chip(&r.board.chip) {
+                sdk.join("../../weird-hal-wch/src/debug.rs").is_file()
+            } else {
+                sdk.join("debug.rs").is_file()
+            },
         "the SDK in vendor/weird-hal is too old for debugging. Create a new project and copy its vendor/weird-hal over this one"
     );
     ensure!(
@@ -276,6 +290,12 @@ pub fn build(project: &Project, example: Option<&str>) -> Result<PathBuf> {
             || !sdk.is_dir()
             || sdk.join("../../weird-hal-wch/src/capture.rs").is_file(),
         "the SDK in vendor/weird-hal is too old for capture = true. Create a new project and copy its vendor/weird-hal over this one"
+    );
+    ensure!(
+        !project.config.live
+            || !sdk.is_dir()
+            || sdk.join("../../weird-hal-wch/src/pioc/live.rs").is_file(),
+        "the SDK in vendor/weird-hal is too old for live = true. Create a new project and copy its vendor/weird-hal over this one"
     );
     let binary = if let Some(p) = preset {
         p.binary

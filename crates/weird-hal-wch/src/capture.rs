@@ -5,8 +5,8 @@
 //! console, whose driver answers here before the program sees the request.
 //!
 //! Only programs built with `capture = true` in `weird.toml` contain this. The
-//! linker then sets `__usb_request` and `__usb_reply` to the functions here,
-//! see `weird_board_config::ch32::CAPTURE_SYMBOLS`.
+//! linker then connects the functions here to the USB driver, see
+//! `weird_board_config::ch32::tool_symbols`.
 
 use weird_link::{Reader, Writer};
 
@@ -259,7 +259,7 @@ const HZ: u32 = 48_000_000;
 #[cfg(all(target_arch = "riscv32", feature = "x035", feature = "usb"))]
 mod hardware {
     use super::*;
-    use crate::pac;
+    use crate::{pac, tools};
     use core::{
         ptr::{addr_of_mut, with_exposed_provenance_mut},
         sync::atomic::{Ordering, compiler_fence},
@@ -279,7 +279,6 @@ mod hardware {
     const VTFADDRR0: *mut u32 = with_exposed_provenance_mut(0xe000_e060);
 
     static mut RECORDER: Recorder = Recorder::new();
-    static mut REPLY: ([u8; weird_link::LONGEST], usize) = ([0; weird_link::LONGEST], 0);
 
     unsafe extern "C" {
         /// End of the program's variables, and of what its stack may use.
@@ -309,17 +308,10 @@ weird_capture_filled:
     .type weird_capture_request, @function
 weird_capture_request:
     tail {request}
-
-    .section .text.weird_capture_reply, "ax", @progbits
-    .globl weird_capture_reply
-    .type weird_capture_reply, @function
-weird_capture_reply:
-    tail {reply}
     .text
 "#,
         filled = sym filled,
         request = sym request,
-        reply = sym reply,
     );
 
     struct Chip {
@@ -434,32 +426,14 @@ weird_capture_reply:
         }
     }
 
-    /// The host sent `packet`. Returns whether it was for the recorder.
+    /// The host sent `packet`. Returns whether it was for a tool.
     unsafe extern "C" fn request(packet: *const u8, length: usize) -> bool {
+        let next = crate::linked!("__capture_request", tools::Request);
         // SAFETY: the USB driver's packet. It calls with interrupts off.
         unsafe {
-            let packet = core::slice::from_raw_parts(packet, length);
-            if weird_link::request(packet) != Some(b'P') {
-                return false;
-            }
-            let reply = &mut *addr_of_mut!(REPLY);
-            reply.1 = weird_link::reply(packet, &mut reply.0, |body, out| {
+            tools::answer(packet, length, b'P', next, |body, out| {
                 (*addr_of_mut!(RECORDER)).answer(&mut *addr_of_mut!(CHIP), body, out)
-            });
-        }
-        true
-    }
-
-    /// Put a waiting answer in `to` and return its length, or 0.
-    unsafe extern "C" fn reply(to: *mut u8) -> usize {
-        // SAFETY: an idle endpoint's 64-byte buffer, with interrupts off.
-        unsafe {
-            let reply = &mut *addr_of_mut!(REPLY);
-            let length = core::mem::take(&mut reply.1);
-            for (at, byte) in reply.0[..length].iter().enumerate() {
-                to.add(at).write_volatile(*byte);
-            }
-            length
+            })
         }
     }
 }

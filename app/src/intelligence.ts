@@ -1,6 +1,9 @@
 import * as m from 'monaco-editor/editor'
 import type { SymbolInfo } from './symbols'
 import type { Location } from './QuickOpen'
+import { builtins } from './pioc/instructions'
+import { assemblyTools } from './pioc/editor'
+import { hasProgram } from './pioc/program'
 import { verilogTools } from './verilog/editor'
 import { isPython } from './verilog/files'
 import type { Files } from './workspace'
@@ -72,14 +75,18 @@ export function intelligence(
 ) {
   const current = (model: m.editor.ITextModel) => model === editor.getModel()
   function available(model: m.editor.ITextModel) {
+    const path = pathOf(model)
+    const own = isPython(path)
+      ? cocotb
+      : path.endsWith('.rs') && hasProgram(path, model.getValue())
+        ? builtins
+        : (sdk[model.getLanguageId()] ?? [])
     return [
       ...get().map((s) => ({ name: s.name, signature: s.signature })),
-      ...(isPython(pathOf(model)) ? cocotb : (sdk[model.getLanguageId()] ?? [])).map(
-        (signature) => ({
-          signature,
-          name: signature.split('(')[0].split(/\.|::/).at(-1)!,
-        }),
-      ),
+      ...own.map((signature) => ({
+        signature,
+        name: signature.split(/[({]/)[0].split(/\.|::/).at(-1)!,
+      })),
     ]
   }
   const handles = [
@@ -97,6 +104,7 @@ export function intelligence(
       },
     }),
     ...verilogTools(editor, files, modelFor, add),
+    ...assemblyTools(editor),
   ]
   for (const lang of Object.keys(sdk)) {
     handles.push(

@@ -21,6 +21,7 @@ import {
   linesOf,
   suggest,
   type Decoder,
+  type Settings,
   type Lane,
 } from './decode'
 import { DecodePanel } from './DecodePanel'
@@ -42,7 +43,13 @@ const ruler = 26
 /** What one decoder read on one of its signals. `id` is in place of a signal's path. */
 type Read = { id: string; decoder: Decoder; index: number; lane: Lane }
 type Row = { depth: number; scope?: Scope; signal?: Signal; read?: Read }
-type Saved = { radix: Record<string, Radix>; closed: string[]; decoders: Decoder[] }
+type Saved = {
+  radix: Record<string, Radix>
+  closed: string[]
+  decoders: Decoder[]
+  /** The program's own decoders that someone removed or changed. */
+  hidden: string[]
+}
 
 /** What a comparison says about the waves. */
 export type Verdict = {
@@ -53,7 +60,8 @@ export type Verdict = {
   unknown?: string[]
 }
 
-const nothing: Saved = { radix: {}, closed: [], decoders: [] }
+const nothing: Saved = { radix: {}, closed: [], decoders: [], hidden: [] }
+const none: Settings[] = []
 
 /** The next power of ten, or two or five times one, for ruler labels. */
 function tick(min: number) {
@@ -68,6 +76,7 @@ export default function WaveView({
   trigger,
   stale,
   check,
+  wires = none,
   save,
 }: {
   /** Holds the cursor and the selected signal, which the code and schematic share. */
@@ -90,6 +99,8 @@ export default function WaveView({
     show: () => void
     error?: string
   }
+  /** What the simulation says about its signals. */
+  wires?: Settings[]
   save: () => void
 }) {
   const key = 'weirdo:waves:' + bench
@@ -103,7 +114,13 @@ export default function WaveView({
   const [closed, setClosed] = useState(saved.closed)
   const { time: cursor, signal: selected, radix, names, base } = useMoment(moment)
   const setCursor = (time: number) => moment.set({ time, playing: false })
-  const [decoders, setDecoders] = useState(saved.decoders)
+  const [added, setDecoders] = useState(saved.decoders)
+  const [hidden, setHidden] = useState(saved.hidden)
+  const wireKey = (wire: Settings) => wire.kind + ' ' + ('data' in wire ? wire.data : wire.clock)
+  const decoders = useMemo(() => {
+    const own = wires.map((wire, n): Decoder => ({ ...wire, id: -1 - n }))
+    return [...own.filter((wire) => !hidden.includes(wireKey(wire))), ...added]
+  }, [wires, hidden, added])
   const [reading, setReading] = useState<string>()
   const setSelected = (signal: string) => {
     setReading(undefined)
@@ -111,8 +128,8 @@ export default function WaveView({
   }
   useEffect(() => moment.set({ radix: saved.radix }), [])
   useEffect(() => {
-    localStorage.setItem(key, JSON.stringify({ radix, closed, decoders }))
-  }, [key, radix, closed, decoders])
+    localStorage.setItem(key, JSON.stringify({ radix, closed, decoders: added, hidden }))
+  }, [key, radix, closed, added, hidden])
   const [filter, setFilter] = useState('')
   const [marker, setMarker] = useState(trigger)
   // The visible time range, or everything when it is not set.
@@ -165,14 +182,22 @@ export default function WaveView({
 
   const readRadix = ({ id, decoder }: Read) =>
     radix[id] ?? (decoder.kind === 'uart' ? 'ASCII' : 'Hex')
+  const nextId = () => Math.max(0, ...added.map((decoder) => decoder.id)) + 1
   function addDecoder() {
-    const id = Math.max(0, ...decoders.map((decoder) => decoder.id)) + 1
-    setDecoders([...decoders, { id, ...suggest(waves, lines, selected, decoders) }])
+    const id = nextId()
+    setDecoders([...added, { id, ...suggest(waves, lines, selected, decoders) }])
     setReading(id + '/0')
     pane.current!.scrollTop = 0
   }
   function changeDecoder(id: number, next: Partial<Decoder>) {
-    setDecoders(decoders.map((d) => (d.id === id ? ({ ...d, ...next } as Decoder) : d)))
+    const own = id < 0 && decoders.find((decoder) => decoder.id === id)
+    if (own) {
+      const id = nextId()
+      setHidden([...hidden, wireKey(own)])
+      setDecoders([...added, { ...own, ...next, id } as Decoder])
+      return setReading(id + '/0')
+    }
+    setDecoders(added.map((d) => (d.id === id ? ({ ...d, ...next } as Decoder) : d)))
   }
   const readAt = (own: Read) => {
     const item = own.lane.items[itemAt(own.lane.items, cursor)]
@@ -402,7 +427,7 @@ export default function WaveView({
         <button
           className="waves-decode"
           disabled={!lines.length}
-          title="Read UART, SPI or I2C in the waves"
+          title="Read UART, SPI, I2C, 1-Wire, LEDs or a remote control in the waves"
           onClick={addDecoder}
         >
           <ScanText size={15} /> Decode
@@ -554,7 +579,9 @@ export default function WaveView({
             setReading(read.decoder.id + '/0')
           }}
           remove={() => {
-            setDecoders(decoders.filter((d) => d !== read.decoder))
+            const { decoder } = read
+            if (decoder.id < 0) setHidden([...hidden, wireKey(decoder)])
+            else setDecoders(added.filter((d) => d !== decoder))
             setReading(undefined)
           }}
           close={() => setReading(undefined)}

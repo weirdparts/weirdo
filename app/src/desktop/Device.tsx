@@ -2,6 +2,7 @@ import { useEffect, useState, useRef, useImperativeHandle } from 'react'
 import { Channel } from '@tauri-apps/api/core'
 import { Cable, Zap } from 'lucide-react'
 import { command, task } from './bridge'
+import { boards } from '../boards'
 import { Link } from '../link'
 import { reconnect, validUpload, type Port } from './ports'
 import type { Build } from '../build'
@@ -19,6 +20,7 @@ export default function Device({
   visible,
   onBusy,
   onDebug,
+  onSerial,
   show,
   settingUp,
   ready,
@@ -96,11 +98,12 @@ export default function Device({
       if (!active.current)
         await exclusive(async () => {
           const rows = await refresh()
-          const boards = rows.filter((row) => row[1] === 'Diretta' && validUpload(row, target))
+          const { name } = boards[target]
+          const found = rows.filter((row) => row[1] === name && validUpload(row, target))
           if (!chosen.current || !rows.some((row) => row[0] === chosen.current![0])) {
-            if (!boards.length) throw Error('Connect Diretta over USB, then try again.')
-            if (boards.length > 1) throw Error('Choose a port in Serial first.')
-            pick(boards[0])
+            if (!found.length) throw Error('Connect ' + name + ' over USB, then try again.')
+            if (found.length > 1) throw Error('Choose a port in Serial first.')
+            pick(found[0])
           }
           await monitor(chosen.current![0])
         })
@@ -113,6 +116,7 @@ export default function Device({
     generation.current++
     answers.current?.close(Error('Serial closed.'))
     answers.current = undefined
+    onSerial()
     if (active.current) {
       active.current = false
       opened(false)
@@ -154,6 +158,7 @@ export default function Device({
     active.current = true
     answers.current = board
     opened(true)
+    onSerial(board)
     if (debugging.current) onDebug(debugging.current, (request) => board.ask('debugger', request))
   }
   async function exclusive(fn: () => Promise<void>) {

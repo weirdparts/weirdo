@@ -17,6 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 RELEASE = "https://github.com/NoNamedCat/riscv-wasm-toolchain/releases/download/v0.1.0/riscv-wasm-toolchain.tar.gz"
 SHA256 = "65c815904b29c7ac3fe942ecd1716748895f660b0087277857a21376e8acb5c7"
+PIOC = ROOT / "board-definitions/chiare-pioc.toml"
 TOOLS = ("cc1plus", "riscv-as", "riscv-ld")
 
 
@@ -30,13 +31,16 @@ def capture(args):
     work = one(Path(a) for a in args if a.endswith("/sketch.a")).parent
     out = Path(os.environ["CAPTURE"])
     python = os.environ["PROFILE"] == "micropython"
-    board = "diretta" if python else os.environ["PROFILE"]
+    pioc = os.environ["PROFILE"] == "chiare-pioc"
+    board = "diretta" if python else "chiare" if pioc else os.environ["PROFILE"]
     arch = {"chiare": "ch32", "diretta": "ag32"}[board]
     tools = one((work / "tools/rust/lib/rustlib").glob("*/bin/rust-lld")).parent
     profile = tomllib.loads((HERE / f"{board}.toml").read_text())
     if python:
         profile["boot"] = "ag32-usb-packed"
         profile["memory"]["stack_size"] = 16384
+    if pioc:
+        profile["board"].update(tomllib.loads(PIOC.read_text()))
     if tomllib.loads((work / "resolved.toml").read_text()) != profile:
         raise ValueError("Weirdo configuration changed. Review the board profile before generating the SDK.")
     hardware = work / "arduino/user/hardware/weird" / arch
@@ -58,7 +62,7 @@ def capture(args):
             name = Path(entry.name).name
             if name.endswith(".rcgu.o"):
                 name = "runtime.o"
-            elif board == "diretta" and name.startswith("libcompiler_builtins-") and name.endswith(".rlib"):
+            elif name.startswith("libcompiler_builtins-") and name.endswith(".rlib"):
                 name = "builtins.a"
             elif name == "sketch.a":
                 name = "core.a"
@@ -98,19 +102,26 @@ def capture(args):
         # The debugger finds the callers of library functions with .debug_frame.
         subprocess.run([tools / "llvm-objcopy", "--strip-debug", "--keep-section=.debug_frame",
                         "--keep-section=.rela.debug_frame", sdk / obj], check=True)
+    # Sketches use its 64-bit and floating-point math, and the AG32 timer its
+    # 64-bit divide. Retain the target objects from the native link, without
+    # Cargo/LLVM metadata.
+    builtins = sdk / "builtins.a"
+    subprocess.run([ar, "d", builtins, "lib.rmeta"], check=True)
+    subprocess.run([tools / "llvm-objcopy", "--strip-debug", "--remove-section=.llvmbc",
+                    "--remove-section=.llvmcmd", builtins], check=True)
     if board == "diretta":
-        # The AG32 timer uses compiler-rt's unsigned 64-bit divide. Retain
-        # the target objects from the native link, without Cargo/LLVM metadata.
-        builtins = sdk / "builtins.a"
-        subprocess.run([ar, "d", builtins, "lib.rmeta"], check=True)
-        subprocess.run([tools / "llvm-objcopy", "--strip-debug", "--remove-section=.llvmbc",
-                        "--remove-section=.llvmcmd", builtins], check=True)
         return
     # GNU ld processes INSERT scripts before the main script. Declare memory first.
     script = sdk / "link.x"
     if not script.read_text().startswith("INCLUDE memory.x\n"):
         raise ValueError("Review the QingKe linker script before building the SDK")
     script.write_text(script.read_text().removeprefix("INCLUDE memory.x\n"))
+    if pioc:
+        # The rest is the same as without the PIOC.
+        for f in out.rglob("*"):
+            if f.is_file() and f.relative_to(out).as_posix() not in (
+                    "core/weird_board.h", "sdk/memory.x", "sdk/runtime.o"):
+                f.unlink()
 
 
 def board_pack(temp, stage, board):
@@ -125,18 +136,22 @@ def board_pack(temp, stage, board):
             if (project / path).read_bytes() != expected.read_bytes():
                 raise ValueError(f"Refresh the browser MicroPython snapshot of {path}")
         (project / "src/main.py").write_text("pass\n")
-    elif board == "chiare":
-        subprocess.run([cli, "init", project, "--board", board, "--runtime", "arduino"], check=True)
+    elif board.startswith("chiare"):
+        subprocess.run([cli, "init", project, "--board", "chiare", "--runtime", "arduino"], check=True)
         for path in ["weird.toml", "boards/chiare.toml"]:
-            if (project / path).read_bytes() != (HERE / board / path).read_bytes():
+            if (project / path).read_bytes() != (HERE / "chiare" / path).read_bytes():
                 raise ValueError(f"Refresh the browser snapshot of {path} from weirdo init")
         shutil.copyfile(HERE.parent / "tutorial/chiare.cpp", project / "src/main.cpp")
+        if board == "chiare-pioc":
+            with (project / "boards/chiare.toml").open("a") as definition:
+                definition.write(PIOC.read_text())
+            shutil.copyfile(HERE / "pioc.cpp", project / "src/main.cpp")
     else:
         shutil.copytree(HERE / board, project)
     env = dict(os.environ, WEIRDO_SDK=str(ROOT), CAPTURE=str(inputs), PROFILE=board,
                CARGO_ENCODED_RUSTFLAGS="\x1f".join([f"-Clinker={temp / 'ld.lld'}", "--cfg=browser_board"]))
     subprocess.run([cli, "build"], cwd=project, env=env, check=True)
-    if board != "chiare":
+    if not board.startswith("chiare"):
         # Keep the exact circuit validated by the CLI with this SDK's runtime.
         fabric = one(project.glob("target/weirdo/prototype/fabric-*/fabric.bin"))
         shutil.copyfile(fabric, inputs / "fabric.bin")
@@ -198,7 +213,7 @@ def generate(temp):
         rust_pack.generate(Path(scratch), stage, pack_files)
     inputs = temp / "sysroot"
     (temp / "ld.lld").symlink_to(HERE / "prepare.py")
-    for board in ("chiare", "diretta", "micropython"):
+    for board in ("chiare", "chiare-pioc", "diretta", "micropython"):
         board_pack(temp, stage, board)
     build_checker(stage)
     build_fabric(stage)

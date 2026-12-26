@@ -1,6 +1,6 @@
 ---
 title: Debug your program
-description: Stop a program on Diretta, run it one line at a time and look at its variables, in the browser or the desktop app. All you need is the USB cable.
+description: Stop a program on Chiare or Diretta, run it one line at a time and look at its variables, in the browser or the desktop app. All you need is the USB cable.
 ---
 
 import Screenshot from '../../../components/Screenshot.astro';
@@ -9,7 +9,7 @@ When a program does something odd, you can stop it on the board and look inside.
 You see the line it's on and what each variable holds. Then you run one line and
 look again.
 
-Debugging works on **Diretta** with Arduino, Rust and Embassy, in the
+Debugging works on **Chiare** and **Diretta** with Arduino, Rust and Embassy, in the
 browser and the desktop app. You only need the USB cable, not a separate debug
 probe. In the browser, use Chrome or Edge on a computer.
 
@@ -20,7 +20,7 @@ probe. In the browser, use Chrome or Edge on a computer.
 This light should blink faster and faster. Instead, it blinks seven times and
 then stops for good. Find out why.
 
-1. Create a **Diretta** project with **Arduino** and replace `src/main.cpp`.
+1. Create a project for your board with **Arduino** and replace `src/main.cpp`.
 
    ```cpp
    #include <Arduino.h>
@@ -48,8 +48,8 @@ then stops for good. Find out why.
 
 2. Select **Debug**. Weirdo builds the program and opens **Serial**. Connect your
    board there and confirm the upload. It replaces the program saved on the board.
-   In the browser, if serial doesn't open by itself afterward, select **Open serial**
-   and choose Diretta.
+   On Chiare, select **Start loader** first. In the browser, if serial doesn't open by
+   itself afterward, select **Open serial** and choose your board.
 3. The program stops at its first line, in `setup`. Press <kbd>F5</kbd> to let
    it run, and watch the light. It blinks faster, then stops.
 4. Press <kbd>F5</kbd> again to pause. The program is on line 19, `delay(wait)`,
@@ -103,9 +103,11 @@ the line. Do it again to remove it. Breakpoints move with your code as you edit,
 and Weirdo keeps them for next time.
 
 You can add or remove them while the program runs. If a line has no code, like a
-comment, the program stops at the next line that does. Diretta can hold six at a
-time. Some lines need more than one, because the compiler can put a function's
-code in several places.
+comment, the program stops at the next line that does.
+
+Chiare can hold three at a time and Diretta six. Some lines need more than one, because
+the compiler can put a function's code in several places. The red dot of a breakpoint
+that doesn't fit is only an outline.
 
 ## Look at your variables
 
@@ -122,18 +124,18 @@ side bar has the full list.
 `not kept` means the compiler has thrown the value away because the program won't
 use it again. That's rare in your own files.
 
-### Stop when a value changes
+### Stop when a value changes on Diretta
 
 Sometimes a variable is wrong and you don't know who changed it. Point at it under
 **Global variables** and select the eye. The program stops right after any line that
 changes the value, wherever that line is. This works for global and `static`
-variables, and counts as one of the six breakpoints.
+variables, and counts as one of the six breakpoints. Chiare's processor can't do this.
 
 ## See why a program crashed
 
 If the program reads or writes memory it shouldn't, it stops with the reason, such
 as **The program wrote to 0x00000020, which it cannot change**. The red
-line is the one that did it. Look at its pointers and array indexes, and select
+line is the one that did it. On Chiare it stops at a panic in Rust too. Look at its pointers and array indexes, and select
 the functions under **Called from** to see where a wrong value came from.
 
 A crashed program can't go on. Fix the code and select **Debug** again.
@@ -153,7 +155,7 @@ your code to it.
 
 ## Debug your circuit
 
-For Verilog, [step through a circuit](/ide/build/#step-through-a-circuit) in a simulation,
+For Verilog on Diretta, [step through a circuit](/ide/build/#step-through-a-circuit) in a simulation,
 forward and back, or
 [capture its signals](/ide/build/#capture-signals-on-the-board) while it runs on the board.
 
@@ -166,12 +168,13 @@ A debug build isn't quite the program you'll ship.
   around and more values are `not kept`.
 - While it's stopped, everything in your code is stopped. Timers in the chip and
   your circuit keep going. After a stop, `millis()` jumps ahead.
-- It uses the USB cable, so it needs the `usb0` circuit that new projects have.
+- It uses the USB cable. On Diretta it needs the `usb0` circuit that new projects have.
 - Each time it starts, it waits for Weirdo, up to a minute when plugged into a
   computer and about two seconds on other power. A normal build starts right away.
 
-To see fast signals without stopping anything, use a
-[capture](/ide/build/#capture-signals-on-the-board) instead.
+To see fast signals without stopping anything,
+[record pins on Chiare](/ide/build/#record-pins-on-chiare) or
+[capture signals on Diretta](/ide/build/#capture-signals-on-the-board) instead.
 
 ## If something doesn't work
 
@@ -189,10 +192,10 @@ your edit, so lines may be off. Select **Debug** to run the new one.
 **Flash…**, to upload one with the debugger.
 
 **I can't pause it.** A program that has turned off interrupts for good can't hear
-Weirdo. Double-tap **RESET** and set a breakpoint before that line.
+Weirdo. Restart the board, or double-tap **RESET** on Diretta, and set a breakpoint before
+that line.
 
-**There's no Debug button.** It's for Diretta. Chiare, Aria and MicroPython don't
-have a debugger yet.
+**There's no Debug button.** Aria and MicroPython don't have a debugger yet.
 
 ## Use the command line
 

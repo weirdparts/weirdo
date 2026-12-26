@@ -20,7 +20,7 @@
 | Custom D121 | Yes | Yes | Yes | Yes |
 
 The IDE can [debug](https://docs.weirdware.net/ide/debug/) Rust, Embassy and Arduino on
-Diretta. Other boards and MicroPython have no debugger.
+Chiare and Diretta. Other boards and MicroPython have no debugger.
 
 The IDE can [record pins](https://docs.weirdware.net/ide/build/#record-pins-on-chiare) of
 Rust, Embassy and Arduino programs on CH32X035 boards with a USB console. On Diretta it

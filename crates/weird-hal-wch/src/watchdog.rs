@@ -134,6 +134,14 @@ mod hardware {
         }
     }
 
+    /// Feed a running watchdog while the debugger has stopped the program.
+    #[cfg_attr(not(feature = "usb"), allow(dead_code))]
+    pub(crate) fn keep() {
+        if running_timeout_ms().is_some() {
+            write(CTLR, 0xaaaa);
+        }
+    }
+
     /// Request a whole-chip reset with WCH's keyed PFIC_CFGR sequence.
     pub fn reset() -> ! {
         critical_section::with(|_| {

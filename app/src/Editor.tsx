@@ -18,6 +18,8 @@ import type { Coverage } from './coverage/store'
 import { decorate as decorateDebug } from './debug/decorate'
 import type { Breakpoints } from './debug/breakpoints'
 import type { Debugger } from './debug/debugger'
+import { decorate as decorateClocks } from './pioc/decorate'
+import type { Programs } from './pioc/live'
 
 type Props = {
   path: string
@@ -34,6 +36,8 @@ type Props = {
   /** Set when the board has a debugger. */
   breakpoints?: Breakpoints
   session?: Debugger
+  /** The PIOC programs whose clocks to show. */
+  clocks?: Programs
   symbols: SymbolInfo[]
   go: (loc: Location) => void
   pane?: string
@@ -65,6 +69,7 @@ export default function Editor({
   openProof,
   breakpoints,
   session,
+  clocks,
   onCursor,
 }: Props) {
   const host = useRef<HTMLDivElement>(null)
@@ -82,6 +87,7 @@ export default function Editor({
   const syncing = useRef(false)
   const tools = useRef({ symbols, go, openProof })
   tools.current = { symbols, go, openProof }
+  const showClocks = useRef<ReturnType<typeof decorateClocks>>(null)
   const running = useRef(session)
   running.current = session
   const edit = useRef(onEdit)
@@ -138,6 +144,7 @@ export default function Editor({
     const unprove = decorateProof(editor, proof, (check) => tools.current.openProof(check))
     const unspare = decorateSpare(editor, spare)
     const uncover = decorateCoverage(editor, coverage)
+    showClocks.current = decorateClocks(editor)
     document.fonts.ready.then(() => monaco.editor.remeasureFonts())
     return () => {
       stop()
@@ -199,6 +206,7 @@ export default function Editor({
       if (s) states.current.set(path, s)
     }
   }, [path])
+  useEffect(() => showClocks.current!(clocks, path), [clocks, path])
   useEffect(() => {
     for (const file of models.current.keys()) {
       if (!Object.hasOwn(files, file)) {

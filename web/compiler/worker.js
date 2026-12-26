@@ -103,7 +103,18 @@ async function load(root, target, python, runtime, flash) {
     const files = path.startsWith("sdk/") ? objects : headers;
     files[path] = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
   }
+  // More objects for the linker, once a project needs them.
+  const more = async (name) =>
+    Object.fromEntries(
+      Object.entries(JSON.parse(decode.decode(await read(name + ".json")))).map(
+        ([path, data]) => [
+          path,
+          Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0)),
+        ],
+      ),
+    );
   return {
+    more,
     rust: rustTools,
     compile,
     assemble,
@@ -117,7 +128,9 @@ async function load(root, target, python, runtime, flash) {
   };
 }
 
-function validate(check, elf, diretta, ram, imported, python, rust) {
+function validate(tools, elf, ram, imported, pioc) {
+  const { check, python, rust } = tools;
+  const diretta = tools.target === "diretta";
   if (elf.length > 2097152) throw Error("ELF exceeds the checker input limit");
   const api = new WebAssembly.Instance(check).exports;
   new Uint8Array(api.memory.buffer, api.ELF.value, elf.length).set(elf);
@@ -131,6 +144,7 @@ function validate(check, elf, diretta, ram, imported, python, rust) {
     if (rust?.embassy) profile = diretta ? 5 : 4;
     if (rust?.ram) profile = 6;
     if (rust?.flash) profile = 7;
+    if (pioc) profile = 8;
     const size = api.check(elf.length, profile);
     if (size > 0) return { image: output(size).slice() };
     message = decode.decode(output(size)) || "Empty image";
@@ -311,41 +325,49 @@ async function freeze(tools, files, log, settings) {
   return result;
 }
 
-// Put the debugger of weird-hal-agm in the program. Other builds drop it.
-const debugSymbols = [
-  "-u",
-  "weird_debug_entry",
-  "-u",
-  "weird_debug_ready",
-  "--defsym=__trap_entry=weird_debug_entry",
-  "--defsym=__debug_ready=weird_debug_ready",
-];
-
-// Put the pin recorder of weird-hal-wch in the program.
-const captureSymbols = [
-  "-u",
-  "weird_capture_request",
-  "-u",
-  "weird_capture_reply",
-  "--defsym=__usb_request=weird_capture_request",
-  "--defsym=__usb_reply=weird_capture_reply",
-];
+// Put functions of the HAL in the program, under the names that it calls. See
+// `tool_symbols` in weird-board-config. Other builds drop them.
+const link = (names) =>
+  Object.entries(names).flatMap(([name, to]) => [
+    "-u",
+    to,
+    `--defsym=${name}=${to}`,
+  ]);
+function toolSymbols(target, { debug, capture, live }) {
+  if (target === "diretta")
+    return debug
+      ? link({
+          __trap_entry: "weird_debug_entry",
+          __debug_ready: "weird_debug_ready",
+        })
+      : [];
+  const tools = Object.entries({ debug, capture, live }).filter(([, on]) => on);
+  if (!tools.length) return [];
+  // The first tool gets each request, and passes on what is not for it.
+  let last = "usb";
+  const names = { __usb_reply: "weird_tool_reply" };
+  for (const [tool] of tools) {
+    names[`__${last}_request`] = `weird_${tool}_request`;
+    last = tool;
+  }
+  if (debug)
+    Object.assign(names, {
+      Exception: "weird_debug_entry",
+      __usb_ready: "weird_debug_ready",
+      __debug_panic: "weird_debug_panic",
+    });
+  return link(names);
+}
 
 async function build(tools, files, log, settings) {
-  const { board, assembly, clock, debug, capture } = settings;
-  const symbols = debug
-    ? debugSymbols
-    : ["-S", ...(capture ? captureSymbols : [])];
+  const { board, assembly, clock, debug, pioc } = settings;
+  const symbols = [
+    ...(debug ? [] : ["-S"]),
+    ...toolSymbols(tools.target, settings),
+  ];
   if (tools.rust) {
     const start = performance.now();
-    const elf = await compileRust(
-      tools,
-      files,
-      log,
-      board,
-      symbols,
-      debug,
-    );
+    const elf = await compileRust(tools, files, log, board, symbols, debug);
     return checked(tools, elf, log, start, tools.rust.ram);
   }
   if (tools.python) return freeze(tools, files, log, settings);
@@ -365,7 +387,7 @@ async function build(tools, files, log, settings) {
   const libraries = new Set();
   for (const name of sources) {
     if (
-      (!/^src\/(?:[a-zA-Z0-9_-]+\/){0,8}[a-zA-Z0-9_-]+\.(cpp|h|hpp)$/.test(
+      (!/^src\/(?:[a-zA-Z0-9_-]+\/){0,8}[a-zA-Z0-9_-]+\.(cpp|h|hpp|pioc\.h)$/.test(
         name,
       ) &&
         !/^libraries\/[a-zA-Z0-9_-]+\/src\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.(cpp|h|hpp)$/.test(
@@ -380,6 +402,13 @@ async function build(tools, files, log, settings) {
   }
   const objects = {};
   let headers = tools.headers;
+  // The runtime with the PIOC's driver, which leaves the PIOC its memory.
+  let runtime = {};
+  if (pioc) {
+    runtime = await (tools.pioc ??= tools.more("chiare-pioc"));
+    const path = "core/weird_board.h";
+    headers = { ...headers, [path]: runtime[path] };
+  }
   if (diretta) {
     objects["board.o"] = await assembleBoard(tools, assembly, log);
     const path = "core/weird_board.h";
@@ -444,27 +473,27 @@ async function build(tools, files, log, settings) {
       "sdk/core.a",
       "--no-whole-archive",
       ...Object.keys(objects),
-      ...(diretta ? ["sdk/builtins.a"] : []),
+      "sdk/builtins.a",
     ],
-    { ...tools.objects, ...objects },
+    { ...tools.objects, ...runtime, ...objects },
     "app.elf",
     log,
   );
-  return checked(tools, elf, log, started, false);
+  return checked(tools, elf, log, started, false, false, pioc);
 }
 
-async function checked(tools, elf, log, started, ram, imported = false) {
+async function checked(
+  tools,
+  elf,
+  log,
+  started,
+  ram,
+  imported = false,
+  pioc = false,
+) {
   const diretta = tools.target === "diretta";
   if (ram && !diretta) throw Error("Chiare cannot run images in RAM.");
-  const { image, vm } = validate(
-    tools.check,
-    elf,
-    diretta,
-    ram,
-    imported,
-    tools.python,
-    tools.rust,
-  );
+  const { image, vm } = validate(tools, elf, ram, imported, pioc);
   // Copy the circuit for each result. Transferring a cached buffer detaches it.
   const fabric = vm ?? tools.fabric?.slice();
   if (vm) log("Checked both MicroPython slots");
@@ -497,7 +526,15 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ type: "ready" });
     } else if (data.type === "build" && tools) {
       const result = data.elf
-        ? await checked(tools, data.elf, log, performance.now(), data.ram, true)
+        ? await checked(
+            tools,
+            data.elf,
+            log,
+            performance.now(),
+            data.ram,
+            true,
+            data.pioc,
+          )
         : await build(tools, data.files, log, data);
       self.postMessage({ type: "built", ...result }, [
         result.elf.buffer,

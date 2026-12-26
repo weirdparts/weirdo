@@ -1,8 +1,18 @@
 import type { Ask } from '../link.ts'
 import type { Call, Program, Step, Value, Want } from './program.ts'
 
-/** Breakpoints that Diretta's processor can hold. */
-export const most = 6
+/** What the debugger can do on a board. */
+export type Limits = {
+  board: string
+  /** Breakpoints that its processor can hold. */
+  breakpoints: number
+  /** It can stop the program when a variable changes. */
+  watches: boolean
+}
+export const limits: Record<string, Limits | undefined> = {
+  chiare: { board: 'Chiare', breakpoints: 3, watches: false },
+  diretta: { board: 'Diretta', breakpoints: 6, watches: true },
+}
 /** Words in one answer. */
 const words = 6
 const version = '1'
@@ -86,7 +96,7 @@ export class Debugger {
   private stop: Stop = { halted: false, number: 0, reason: 'e', pc: 0, detail: [0, 0] }
   private breakpoints: Breakpoint[] = []
   private watches: Watch[] = []
-  private slots: string[] = Array(most).fill('')
+  private slots: string[]
   /** Variables at the last stop, by function. `*` has those of the whole program. */
   private before = new Map<string, Value[]>()
   private latest = new Map<string, Value[]>()
@@ -94,10 +104,13 @@ export class Debugger {
   private ended = false
   private ask: Ask
   private program: Program
+  private limits: Limits
 
-  constructor(ask: Ask, program: Program) {
+  constructor(ask: Ask, program: Program, limits: Limits) {
     this.ask = ask
     this.program = program
+    this.limits = limits
+    this.slots = Array(limits.breakpoints).fill('')
   }
   subscribe = (listener: () => void) => {
     this.listeners.add(listener)
@@ -135,7 +148,7 @@ export class Debugger {
   async detach() {
     if (this.ended) return
     try {
-      for (let slot = 0; slot < most; slot++) if (this.slots[slot]) await this.ask('b' + slot)
+      for (const [slot, at] of this.slots.entries()) if (at) await this.ask('b' + slot)
       const stop = await this.query()
       if (stop.halted) await this.ask('c' + hex(stop.number, 2))
     } catch {
@@ -181,6 +194,7 @@ export class Debugger {
   /** Give each address a place in the processor. */
   private async place() {
     this.placed.clear()
+    const { board, breakpoints: most } = this.limits
     const wanted: string[] = this.watches.map((watch) => 'd' + hex(watch.at))
     for (const { path, line } of this.breakpoints) {
       const key = path + ':' + line
@@ -192,7 +206,7 @@ export class Debugger {
         if (wanted.length + added.length > most)
           this.placed.set(key, {
             line: found.line,
-            problem: `Diretta can hold ${most} breakpoints at a time.`,
+            problem: `${board} can hold ${most} breakpoints at a time.`,
           })
         else {
           wanted.push(...added)

@@ -185,6 +185,10 @@ fn expand(input: Input) -> syn::Result<proc_macro2::TokenStream> {
 /// - `CLOCK_HZ`: the clock the delays assume;
 /// - each `static` as a [`Shared`](weird_pioc::Shared) handle with the same
 ///   name and visibility, for `Pioc::get`/`set` and `Sim::get`/`set`;
+/// - each `static NAME: Queue<N>` as a [`ToPioc`](weird_pioc::ToPioc) or
+///   [`ToHost`](weird_pioc::ToHost) handle;
+/// - each `#[command]` function as one that returns a
+///   [`Command`](weird_pioc::Command), for `Pioc::call` and `Sim::call`;
 /// - each `const` unchanged.
 ///
 /// Arguments: `clock_hz = 48_000_000` (the default) and `crate = path`, the
@@ -203,7 +207,7 @@ fn program_impl(
     args: proc_macro2::TokenStream,
     item: proc_macro2::TokenStream,
 ) -> syn::Result<proc_macro2::TokenStream> {
-    use weird_pioc_compiler::Ty;
+    use weird_pioc_compiler::{Direction, Ty};
     let (options, krate) = weird_pioc_compiler::parse_args(args)?;
     let module: syn::ItemMod = syn::parse2(item)?;
     let Some((_, items)) = &module.content else {
@@ -234,6 +238,16 @@ fn program_impl(
             }
             _ => unreachable!(),
         };
+        let ty = match v.queue {
+            Some(queue) => {
+                let n = usize::from(queue.size);
+                match queue.direction {
+                    Direction::ToPioc => quote!(ToPioc<#n>),
+                    Direction::ToHost => quote!(ToHost<#n>),
+                }
+            }
+            None => quote!(Shared<#ty>),
+        };
         let docs = v.item.attrs.iter().filter(|a| a.path().is_ident("doc"));
         let (vis, id, index) = (&v.item.vis, &v.item.ident, v.index);
         // Private items exist for the PIOC side; the host may never use them.
@@ -241,9 +255,43 @@ fn program_impl(
         vars.push(quote!(
             #(#docs)*
             #allow
-            #vis const #id: #krate::Shared<#ty> = #krate::Shared::new(#index);
+            #vis const #id: #krate::#ty = <#krate::#ty>::new(#index);
         ));
     }
+    let commands = compiled.commands.iter().map(|c| {
+        let signature = &c.item.sig;
+        let docs = c.item.attrs.iter().filter(|a| a.path().is_ident("doc"));
+        let (number, index) = (c.number, c.index);
+        let name = &signature.ident;
+        // The host has no other use for it, so it needs no `pub`.
+        let vis = match &c.item.vis {
+            syn::Visibility::Inherited => quote!(pub(super)),
+            vis => quote!(#vis),
+        };
+        let returns = match &signature.output {
+            syn::ReturnType::Default => quote!(()),
+            syn::ReturnType::Type(_, ty) => quote!(#ty),
+        };
+        let arguments: Vec<_> = signature
+            .inputs
+            .iter()
+            .filter_map(|input| match input {
+                syn::FnArg::Typed(t) => match &*t.pat {
+                    syn::Pat::Ident(p) => Some((&p.ident, &t.ty)),
+                    _ => None,
+                },
+                syn::FnArg::Receiver(_) => None,
+            })
+            .collect();
+        let names = arguments.iter().map(|a| a.0);
+        let list = arguments.iter().map(|(name, ty)| quote!(#name: #ty));
+        quote!(
+            #(#docs)*
+            #vis fn #name(#(#list),*) -> #krate::Command<#returns> {
+                #krate::Command::new(#number, #index)#(.with(#names))*
+            }
+        )
+    });
     let consts = compiled.consts.iter().map(|c| {
         let allow =
             matches!(c.vis, syn::Visibility::Inherited).then(|| quote!(#[allow(dead_code)]));
@@ -265,6 +313,7 @@ fn program_impl(
             pub const CLOCK_HZ: u32 = #hz;
             #(#consts)*
             #(#vars)*
+            #(#commands)*
         }
     ))
 }

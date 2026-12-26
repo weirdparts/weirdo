@@ -2,11 +2,11 @@ import { Bug, ChevronDown, ChevronRight, Eye, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import type { Location } from '../QuickOpen'
 import { useBreakpoints, type Breakpoints } from './breakpoints'
-import { most, type Debugger, type Watch } from './debugger'
+import type { Debugger, Limits, Watch } from './debugger'
 import { reason, useDebugger } from './DebugBar'
 import type { Value } from './program'
 
-function Section({
+export function Section({
   title,
   count,
   children,
@@ -141,7 +141,7 @@ function Stopped({
 }: {
   session: Debugger
   watches: Watch[]
-  watch: (watch: Watch) => void
+  watch?: (watch: Watch) => void
   go: (location: Location) => void
 }) {
   const state = useDebugger(session)
@@ -213,9 +213,17 @@ function Stopped({
   )
 }
 
+/** The dot of a breakpoint, outlined when the board can't use it. */
+function Placed({ session, path, line }: { session: Debugger; path: string; line: number }) {
+  useDebugger(session)
+  const problem = session.placed.get(path + ':' + line)?.problem
+  return <i className={problem ? 'unplaced' : ''} title={problem} />
+}
+
 /** The side bar's view of the program that runs on the board. */
 export default function DebugView({
   session,
+  limits,
   breakpoints,
   watches,
   watch,
@@ -223,6 +231,7 @@ export default function DebugView({
   go,
 }: {
   session?: Debugger
+  limits: Limits
   breakpoints: Breakpoints
   watches: Watch[]
   watch: (watch: Watch) => void
@@ -238,7 +247,7 @@ export default function DebugView({
         <h3>Debug</h3>
       </div>
       {session ? (
-        <Stopped key={0} {...{ session, watches, watch, go }} />
+        <Stopped key={0} {...{ session, watches, go }} watch={limits.watches ? watch : undefined} />
       ) : (
         <div className="debug-start">
           <p>
@@ -255,20 +264,17 @@ export default function DebugView({
         </div>
       )}
       <Section title="Breakpoints" count={sorted.length + watches.length}>
-        {sorted.map(({ path, line }) => {
-          const placed = session?.placed.get(path + ':' + line)
-          return (
-            <div key={path + line} className="debug-breakpoint">
-              <i className={placed?.problem ? 'unplaced' : ''} />
-              <button title={placed?.problem ?? path} onClick={() => go({ path, line, column: 1 })}>
-                {path.split('/').at(-1)}:{line}
-              </button>
-              <button title="Remove" onClick={() => breakpoints.toggle(path, line)}>
-                <Trash2 size={13} />
-              </button>
-            </div>
-          )
-        })}
+        {sorted.map(({ path, line }) => (
+          <div key={path + line} className="debug-breakpoint">
+            {session ? <Placed {...{ session, path, line }} /> : <i />}
+            <button title={path} onClick={() => go({ path, line, column: 1 })}>
+              {path.split('/').at(-1)}:{line}
+            </button>
+            <button title="Remove" onClick={() => breakpoints.toggle(path, line)}>
+              <Trash2 size={13} />
+            </button>
+          </div>
+        ))}
         {watches.map((w) => (
           <div key={w.name} className="debug-breakpoint">
             <Eye size={13} />
@@ -278,7 +284,11 @@ export default function DebugView({
             </button>
           </div>
         ))}
-        {!sorted.length && !watches.length && <p>None yet. Diretta can hold {most} at a time.</p>}
+        {!sorted.length && !watches.length && (
+          <p>
+            None yet. {limits.board} can hold {limits.breakpoints} at a time.
+          </p>
+        )}
       </Section>
     </div>
   )

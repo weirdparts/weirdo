@@ -40,6 +40,8 @@ to PIOC code and replaces the module with one for the host:
 | `ASM` | The generated WASM53B source, a `&'static str` |
 | `CLOCK_HZ` | The clock, in Hz, that the delays were computed for |
 | each `static NAME: T` | `const NAME: Shared<T>`, a handle for `Pioc::get`/`set` and `Sim::get`/`set`, with the static's visibility and doc comments |
+| each `static NAME: Queue<N>` | `const NAME: ToPioc<N>` if the program calls `pop`, or `ToHost<N>` if it calls `push` |
+| each `#[command] fn` | `const fn name(...) -> Command<R>`, for `Pioc::call` and `Sim::call` |
 | each `const` | Copied unchanged |
 
 Attribute arguments:
@@ -103,6 +105,22 @@ const TIMER_ON: u8 = sfr::timer::TMR0_ENABLE;
 - Constants are copied to the host module unchanged, and it imports
   `weird_pioc::sfr`, so the same expressions compile there.
 
+### Queues
+
+```rust
+pub static TX: Queue<8> = Queue::new();   // from the host
+pub static RX: Queue<8> = Queue::new();   // to the host
+```
+
+A queue holds 2, 4, 8 or 16 bytes and takes two registers more than that. It goes one way.
+The program calls either `push` or `pop` on it, and the host does the other.
+
+| Call | Effect |
+| --- | --- |
+| `if let Some(x) = TX.pop()`, `while let ...` | Take the next byte if there is one |
+| `RX.push(x)` | Put in a byte. Returns `false` if the queue is full, and drops the byte |
+| `TX.len()`, `TX.is_empty()`, `TX.is_full()` | How many bytes wait |
+
 ### Functions
 
 ```rust
@@ -122,6 +140,30 @@ fn max(a: u8, b: u8) -> u8 { if a > b { a } else { b } }
 - Not supported: `const fn`, `async fn`, generics, methods, closures and
   function pointers.
 
+### Commands
+
+```rust
+#[command]
+fn color(red: u8, green: u8, blue: u8) { ... }
+#[command]
+fn position() -> u16 { ... }
+#[command]
+fn serial(number: [u8; 6]) -> bool { ... }
+```
+
+The host calls a `#[command]` function, and the program can't call it.
+
+- The program takes commands with `host::poll()` or `host::serve()`. A program with commands
+  has to call one of them, and can't use `host::recv`, `try_recv`, `send`, `reply` or
+  `wait_read`.
+- Parameters are `u8`, `u16`, `bool` or `[u8; N]`, together at most 16 bytes. The function
+  returns `u8`, `u16`, `bool` or `()`.
+- The arguments and a `u16` result are in the last shared registers. All commands use the
+  same ones, because only one runs at a time. A copy in a `static` stays.
+- Commands get the numbers 1, 2, 3 and so on in the order of the code. A program on the
+  other side that was built before still works after you add one at the end.
+- A command can't wait for another command.
+
 ## Types
 
 | Type | Storage | Values |
@@ -134,7 +176,7 @@ fn max(a: u8, b: u8) -> u8 { if a > b { a } else { b } }
 
 There are no signed types, no floating point, no references, structs,
 enums, tuples or `Option` values (except in
-`if let Some(x) = host::try_recv()`).
+`if let Some(x) = host::try_recv()` and `QUEUE.pop()`).
 
 ### Literals and inference
 
@@ -259,8 +301,8 @@ Calls, method calls, `if`, `match`, loops, blocks and `asm!` are statements.
 expression.
 
 `if let Some(c) = host::try_recv() { ... } else { ... }` takes a waiting
-host command into `c`, or runs the `else` branch when none is waiting. It is
-the only `if let` form.
+host command into `c`, or runs the `else` branch when none is waiting. The
+other `if let` form is `if let Some(x) = QUEUE.pop()`.
 
 ### Loops
 
@@ -358,6 +400,8 @@ board's `[pioc]` section.
 
 | Call | Effect |
 | --- | --- |
+| `host::poll()` | Run a [command](#commands) if one waits. Takes 3 clocks if none does |
+| `host::serve()` | Wait for a command and run it |
 | `host::recv()` | Wait for a command byte from the host and take it (`u8`) |
 | `if let Some(c) = host::try_recv()`, `while let ...` | Take a command if one is waiting |
 | `host::command_pending()` | A command is waiting (`bool`) |
@@ -418,7 +462,8 @@ them, `{name}` becomes the register of variable `name` (the low register of
 a `u16`) or the value of constant `name`, `{name.hi}` the high register of a
 `u16`, and `{{` a literal brace. `A` and the flags may be changed freely.
 Labels in `asm!` are global: do not put a labeled `asm!` in an `#[inline]`
-function that is called more than once. No other macros are supported.
+function that is called more than once. The other macros are `mark!` and
+`timing!`, see [Prove the timing](#prove-the-timing).
 
 ## Memory
 
@@ -427,8 +472,10 @@ data registers `SFR_DATA_REG0` to `SFR_DATA_REG31` hold every variable:
 
 - Statics fill registers from `SFR_DATA_REG0` up, after any pinned with
   `#[reg(n)]`.
+- The arguments of commands take the last registers, as many as the largest
+  command needs.
 - Each function has a frame for its parameters, locals and temporaries,
-  allocated from `SFR_DATA_REG31` down. A function's frame lies below the
+  allocated from there or from `SFR_DATA_REG31` down. A function's frame lies below the
   frames of all its callers, so a call never overwrites a caller's
   variables. Functions that are never active at the same time share
   registers.
@@ -439,9 +486,10 @@ The host can read and write every data register at any time. A static changed by
 the host is seen by the program on its next read. Locals are not meant for
 the host, but nothing stops it from writing them.
 
-The program writes each static's initializer when it starts. Host writes
-made before then are overwritten, and host writes while the PIOC is
-in reset are ignored by the hardware.
+The program writes each static's initializer when it starts. `Pioc::run`
+waits for that before it returns. The program overwrites anything the host
+writes earlier, and the hardware ignores host writes while the PIOC is in
+reset.
 
 ## Timing
 
@@ -463,14 +511,75 @@ construct does not depend on the values involved unless it branches.
 | `for _ in 0..8 { ... }`, `for _ in 0..n { ... }` | 2 (4 for a variable `n`), then 3 per pass (2 on the last) |
 | A call to a non-inline function | about 2 per simple argument, 2 for `CALL`, 2 for `RET` |
 
-For exact timing, use delays and read the generated `ASM`, or measure in the
-simulator: put the code between `IO0.set_high()` and `IO0.set_low()` and
-count the clocks the pin stays high.
+For the exact cost of your own code, look beside the lines in Weirdo.
 
 In long programs, conditional jumps reach only within their 1024-word page.
 When a program does not assemble with them, the compiler uses a skip and a
 `JMP` for every condition instead, which costs one more clock, taken or
 not. Delays keep their exact length.
+
+### Prove the timing
+
+Say which times your protocol allows in `timing!`, beside the functions of the program:
+
+```rust
+timing! {
+    IO0 high: 250..=550 ns, 650..=950 ns;
+    IO0 low: 300..=1000 ns, 280 us..;
+}
+```
+
+The compiler follows every path through the program and adds up its clocks. It does not
+have to run anything, so it also finds the path that a test would miss. The build fails if
+one of them breaks a rule, and the message has the time and the lines:
+
+```text
+IO0 can stay high for 1.271 us (61 clocks), but it has to be 250 ns to 550 ns
+or 650 ns to 950 ns. See lines 9, 10, 12, 13
+```
+
+| Rule | What it is about |
+| --- | --- |
+| `IO0 high`, `IO0 low` | How long the pin stays at a level |
+| `IO0 period` | From one rising edge to the next |
+| `IO0 falls -> sample` | From an edge, `rises` or `falls`, to a place in the code |
+| `sample -> done` | From one place to another. If the program gets to `sample` twice, the last time counts |
+| `waits` | How long the program waits for a pin, the host or the timer at most |
+
+A place is a line `mark!(sample);`. It takes no clocks.
+
+Each time has to fit in one of the ranges. Write `13..=15 us`, `1250 +- 600 ns`, `280 us..`
+for at least that long or `..=10 us` for at most. The units are `ns`, `us`, `ms` and `clk`.
+
+A wait for a pin can take any time, so only a range without an end allows it. If you know
+how long it takes at most, say so. The other rules then count on it:
+
+```rust
+timing! {
+    IO0 falls -> sample: 13..=15 us;
+    waits: ..=10 us;
+}
+```
+
+The compiler treats every static as unknown, because the host can change it at any time.
+It can't put a limit on a delay like `delay_us(HALF_US)`, or on a loop that counts to a
+static. Use a constant or a local variable there. It takes a released pin as high, as with
+a pull-up. It can't time a pin that the timer or the bit codec drives.
+
+### Make both ways take the same time
+
+An `if` takes longer one way than the other. Put `#[equal_time]` before it, and the compiler
+adds clocks to the shorter side, also if there is no `else`:
+
+```rust
+#[equal_time]
+if one {
+    count += 1;
+}
+```
+
+An `if` inside needs its own `#[equal_time]`. Neither side can wait for something or leave
+a loop, because that has no fixed time.
 
 ## Differences from Rust
 
@@ -494,6 +603,8 @@ not. Delays keep their exact length.
 | Variables | 32 registers for statics and the deepest frame chain |
 | Call depth | 6, counted from `main`; inline calls are free |
 | Array length | 1 to 32 |
+| Queue size | 2, 4, 8 or 16 bytes |
+| Arguments of a command | 16 bytes |
 | One constant delay | about 404 million clocks (8.4 s at 48 MHz) |
 | `clock_hz` | 5 MHz or more |
 | Generated symbol names | 20 characters; long names are shortened and numbered |
@@ -513,6 +624,8 @@ addresses.
 ## Examples
 
 ### A command interpreter
+
+This one reads the mailbox itself. [Commands](#commands) are shorter for most programs.
 
 ```rust
 #[program]

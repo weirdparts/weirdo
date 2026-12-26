@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Link } from '../src/link.ts'
 import { capturedSignals, captureSignals } from '../src/capture/manifest.ts'
 import { control, record, recorded, waves } from '../src/capture/record.ts'
-import { fits, pinWaves, recordPins, setRecorder, timing } from '../src/capture/pins.ts'
+import { fits, pinWaves, recordPins, setTool, timing } from '../src/capture/pins.ts'
 import { choices, lowest, settable, widthOf } from '../src/capture/signals.ts'
 import { bits, changeAt } from '../src/simulation/vcd.ts'
 import { pinRecorder } from './pins.mjs'
@@ -372,14 +372,14 @@ test('weird.toml keeps its text around the recorder', () => {
   const start =
     '[env.main]\nboard = "x"\nfeatures = []\n\n# The flash.\n[env.main.flash]\nsize = 1\n'
   const files = (text) => ({ 'weird.toml': text })
-  const on = setRecorder(files(start), 'main', true)
+  const on = setTool(files(start), 'main', 'capture', true)
   assert.equal(on['weird.toml'], start.replace('[]\n', '[]\ncapture = true\n'))
-  assert.deepEqual(setRecorder(on, 'main', true), on)
-  assert.deepEqual(setRecorder(on, 'main', false), files(start))
+  assert.deepEqual(setTool(on, 'main', 'capture', true), on)
+  assert.deepEqual(setTool(on, 'main', 'capture', false), files(start))
   const end = files('[env.main]\nboard = "x"')
   assert.equal(
-    setRecorder(end, 'main', true)['weird.toml'],
+    setTool(end, 'main', 'capture', true)['weird.toml'],
     '[env.main]\nboard = "x"\ncapture = true\n',
   )
-  assert.throws(() => setRecorder(end, 'other', true), /capture = true/)
+  assert.throws(() => setTool(end, 'other', 'capture', true), /capture = true/)
 })

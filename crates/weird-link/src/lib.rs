@@ -6,6 +6,52 @@
 //! pins (`P`) or the debugger (`D`).
 #![no_std]
 
+pub mod debug;
+
+/// Define `weird_debug_entry`, the trap entry of a program with the debugger.
+/// It saves a [`debug::Frame`] and calls `fn(&mut Frame, mcause, mtval)`.
+#[macro_export]
+macro_rules! debug_entry {
+    ($trap:path) => {
+        core::arch::global_asm!(
+            r#"
+    .section .text.weird_debug_entry, "ax", @progbits
+    .globl weird_debug_entry
+    .type weird_debug_entry, @function
+    .align 2
+weird_debug_entry:
+    addi sp, sp, -144
+    sw x1, 4(sp)
+    .irp n, 3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+    sw x\n, 4*\n(sp)
+    .endr
+    addi t0, sp, 144
+    sw t0, 8(sp)
+    csrr t0, mepc
+    sw t0, 128(sp)
+    csrr t0, mstatus
+    sw t0, 132(sp)
+    mv a0, sp
+    csrr a1, mcause
+    csrr a2, mtval
+    call {trap}
+    lw t0, 128(sp)
+    csrw mepc, t0
+    lw t0, 132(sp)
+    csrw mstatus, t0
+    lw x1, 4(sp)
+    .irp n, 3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+    lw x\n, 4*\n(sp)
+    .endr
+    addi sp, sp, 144
+    mret
+    .text
+"#,
+            trap = sym $trap,
+        );
+    };
+}
+
 const OPEN: &[u8] = b"\x1b_";
 const CLOSE: &[u8] = b"\x1b\\";
 /// The longest answer. A full packet would need an empty one after it.
@@ -78,6 +124,9 @@ impl Writer<'_> {
         }
     }
 }
+
+#[cfg(test)]
+extern crate std;
 
 #[cfg(test)]
 mod tests {

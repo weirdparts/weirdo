@@ -20,6 +20,9 @@ PCB before depending on its wiring, boot circuit or peripheral timings.
 | Buses | USART2 test. USB and SWD occupy the I2C routes | UART and SPI pad tests. Wired SPI and I2C targets still needed |
 | PIOC | PC7 unavailable | Mailbox and timing self-tests |
 | USB-PD | Chiare lacks the CC routes | A 5 V sink contract on a wired test setup |
+| Debugger and pin recorder | Tested with an emulated processor. Not run on a board yet | Same |
+| Live PIOC changes, commands and queues | Tested in the simulator. Not run on a board yet | Same |
+| Ready-made PIOC programs | Tested in the simulator with a model of each device | Same |
 
 ## Check a custom design
 

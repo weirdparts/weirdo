@@ -8,6 +8,8 @@ import { decode, itemAt, itemText, linesOf, suggest, valueText } from '../src/si
 import { simulate } from '../src/simulation/icarus.ts'
 import { gather } from '../src/simulation/testbench.ts'
 import { parse } from '../src/simulation/vcd.ts'
+import { wireDecoders } from '../src/pioc/program.ts'
+import { simulateBundled } from './program.mjs'
 
 const pack = unpack(gunzipSync(await readFile('../toolchains/icarus/icarus.pack')))
 const tools = Object.fromEntries(
@@ -250,4 +252,82 @@ test('values read in each format', () => {
   assert.equal(valueText(5, 7, 'Hex'), '05')
   assert.equal(valueText(200, 8, 'Signed'), '-56')
   assert.equal(valueText(5, 8, 'Binary'), '00000101')
+})
+
+/** What the devices of a PIOC program make the waves show. */
+function devices(run) {
+  const settings = wireDecoders(run.wires, run.program)
+  const found = settings.map((own) => decode(run.waves, signals(run.waves), { id: 1, ...own }))
+  return found.map((each) => ({ rate: each.rate, ...each.lanes[0] }))
+}
+test('addressable LEDs show their colors', () => {
+  const send = (count, load) => [
+    ...[load, `set R0 ${count}`, 'set R2 56', 'set R5 5', 'set R3 data.high', 'set R4 data.low'],
+    ...['send 1', 'expect 0'],
+  ]
+  const run = simulateBundled('ws2812.asm', 'IO0 leds 2', ...send(6, 'load #ff0000 #0a141e'))
+  const [strip] = devices(run)
+  assert.deepEqual(texts(strip), ['#ff0000', '#0a141e', '2 LEDs'])
+  assert.deepEqual(
+    strip.items.map((item) => item.color),
+    ['#ff0000', '#0a141e', undefined],
+  )
+  assert.ok(strip.items.every((item) => !item.bad))
+  assert.equal(Math.round(strip.rate / 1000), 857)
+  // The last LED doesn't get all of its bits.
+  const short = simulateBundled('ws2812.asm', ...send(4, 'load #ff0000 1'))
+  const settings = { id: 1, kind: 'leds', data: short.program + '.IO0' }
+  const [lane] = decode(short.waves, signals(short.waves), settings).lanes
+  assert.deepEqual(
+    lane.items.map((item) => [itemText(item, 'Hex'), !!item.bad]),
+    [
+      ['#ff0000', false],
+      ['01 only 8 bits', true],
+      ['1 LED', false],
+    ],
+  )
+})
+test('a 1-Wire thermometer is read', () => {
+  const command = (...bytes) => [
+    'set R0 ' + bytes.length,
+    ...bytes.map((byte, n) => `set R${n + 1} ${byte}`),
+    'send 2',
+    'expect 0',
+  ]
+  const reset = ['send 1', 'expect 0']
+  const run = simulateBundled(
+    'onewire.asm',
+    'IO0 ds18b20 -10.5',
+    ...reset,
+    ...command(0xcc, 0x44),
+    'wait 750ms',
+    ...reset,
+    ...command(0xcc, 0xbe),
+    'set R0 9',
+    'send 3',
+    'expect 0',
+    'send 1',
+  )
+  const [bus] = devices(run)
+  assert.ok(bus.items.every((item) => !item.bad))
+  assert.deepEqual(texts(bus), [
+    ...['Reset', 'Device', 'cc skip ROM', '44 measure'],
+    ...['Reset', 'Device', 'cc skip ROM', 'be read scratchpad'],
+    ...['58', 'ff', '4b', '46', '7f', 'ff', '0c', '10', 'f9 -10.5 °C'],
+  ])
+  // No device answers when there is none.
+  const alone = simulateBundled('onewire.asm', 'IO0 up', 'send 1', 'expect 2')
+  const settings = { id: 1, kind: 'onewire', data: alone.program + '.IO0' }
+  const [lane] = decode(alone.waves, signals(alone.waves), settings).lanes
+  assert.deepEqual(texts(lane), ['Reset', 'No device'])
+})
+test('a remote control is read from a receiver and from the light', () => {
+  const receiver = simulateBundled('nec_rx.asm', 'IO0 nec 4 0x45', 'wait 30ms', 'IO0 nec repeat')
+  const frame = ['Start', '04 address', '45 command']
+  assert.deepEqual(texts(devices(receiver)[0]), [...frame, 'Repeat'])
+  const bytes = ['set R0 0x34', 'set R1 0x12', 'set R2 0x45', 'set R3 0xba']
+  const sender = simulateBundled('nec_tx.asm', ...bytes, 'send 1', 'expect')
+  const settings = { id: 1, kind: 'nec', data: sender.program + '.IO0' }
+  const [light] = decode(sender.waves, signals(sender.waves), settings).lanes
+  assert.deepEqual(texts(light), ['Start', '1234 address', '45 command'])
 })

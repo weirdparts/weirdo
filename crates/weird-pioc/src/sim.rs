@@ -79,7 +79,7 @@ pub enum HostError {
 }
 
 /// Simulator state.
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 pub struct Sim {
     code: [u16; PROGRAM_WORDS],
     regs: [u8; 64],
@@ -130,6 +130,15 @@ fn with_bit(value: u8, n: u8, set: bool) -> u8 {
         value | 1 << n
     } else {
         value & !(1 << n)
+    }
+}
+
+impl crate::Registers for Sim {
+    fn read_register(&mut self, index: usize) -> u8 {
+        self.host_read(sfr::DATA_REG0 + index as u8)
+    }
+    fn write_register(&mut self, index: usize, value: u8) {
+        self.host_write(sfr::DATA_REG0 + index as u8, value);
     }
 }
 
@@ -351,6 +360,12 @@ impl Sim {
             _ => self.regs[address as usize],
         }
     }
+    /// All of the shared data registers.
+    pub fn data_registers(&self) -> &[u8; sfr::DATA_REGS] {
+        self.regs[usize::from(sfr::DATA_REG0)..]
+            .first_chunk()
+            .expect("they are the last registers")
+    }
     /// Working register.
     pub fn a(&self) -> u8 {
         self.a
@@ -493,6 +508,40 @@ impl Sim {
             }
         }
         Ok(None)
+    }
+
+    /// Call a `#[command]` of the program as the host does. Returns `None`
+    /// if the program takes longer than `limit` clocks.
+    pub fn call<R: crate::Reply>(
+        &mut self,
+        command: crate::Command<R>,
+        limit: u64,
+    ) -> Result<Option<R>, Fault> {
+        command.write_arguments(self);
+        self.host_write(sfr::CTRL_WR, command.number());
+        if self.run_until(limit, |s| s.sw_mr)?.is_none() {
+            return Ok(None);
+        }
+        let byte = self.host_read(sfr::CTRL_RD);
+        Ok(Some(command.read_reply(byte, self)))
+    }
+
+    /// Whether the program is where it was at `then`, with the same registers
+    /// and pins. If nothing outside changes, it goes on doing the same.
+    pub fn repeats(&self, then: &Self) -> bool {
+        self.pc == then.pc
+            && self.stall == then.stall
+            && self.regs == then.regs
+            && *self
+                == Self {
+                    clocks: self.clocks,
+                    instructions: self.instructions,
+                    ..then.clone()
+                }
+    }
+    /// Let clocks pass in which the program would only repeat itself.
+    pub fn skip(&mut self, clocks: u64) {
+        self.clocks += clocks;
     }
 
     /// Advance one system clock.

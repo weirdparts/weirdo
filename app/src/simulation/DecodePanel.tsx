@@ -170,6 +170,9 @@ export function DecodePanel({
             ])}
           </>
         )}
+        {'data' in decoder && decoder.kind !== 'uart' && decoder.kind !== 'i2c' && (
+          <>{signal('Signal', 'data')}</>
+        )}
         {decoder.kind === 'i2c' && (
           <>
             {signal('Clock', 'clock')}
@@ -194,11 +197,15 @@ export function DecodePanel({
           <button
             key={start + i}
             ref={start + i === at ? current : undefined}
-            className={item.bad ? 'bad' : item.value === undefined ? 'mark' : undefined}
+            className={
+              item.bad ? 'bad' : item.color ? 'led' : item.value === undefined ? 'mark' : undefined
+            }
+            title={item.color}
+            style={item.color && !item.bad ? { background: item.color } : undefined}
             aria-current={start + i === at || undefined}
             onClick={() => go(item.from)}
           >
-            {itemText(item, radix)}
+            {(!item.color || item.bad) && itemText(item, radix)}
           </button>
         ))}
         {start + shown.length < items.length && <span>…</span>}
@@ -207,7 +214,7 @@ export function DecodePanel({
       <small role="status">
         {items.length > 0 &&
           [
-            `${count.toLocaleString('en-US')} ${count === 1 ? 'word' : 'words'}`,
+            `${count.toLocaleString('en-US')} ${decoder.kind === 'leds' ? 'color' : 'word'}${count === 1 ? '' : 's'}`,
             bad && `${bad.toLocaleString('en-US')} ${bad === 1 ? 'error' : 'errors'}`,
             decoded.rate && rateText(decoder.kind, decoded.rate),
           ]

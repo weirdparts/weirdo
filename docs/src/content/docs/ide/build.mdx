@@ -64,6 +64,9 @@ code. Library circuits from `weird.toml`, such as `pwm`, aren't included.
 
 On Chiare, **Simulate** runs a program for the PIOC, the second processor of the CH32X035.
 It shows the pins, the variables and the line of code in the same waves.
+To start one in an Arduino project, run **PIOC: New Program…** from the command palette and
+choose [one of seven](/chips/ch32x035/pioc/#start-from-a-ready-made-program), such as an LED
+strip or a second serial port.
 [Watch it run on your computer](/chips/ch32x035/pioc-programs/#watch-it-run-on-your-computer)
 has the steps that you can give the host.
 
@@ -137,7 +140,7 @@ In the terminal on your computer, `weirdo sim` uses your own Python, 3.11 or lat
 the packages that you have installed. It brings cocotb with it. **Check build** in the
 desktop app uses your own Python too.
 
-### Read UART, SPI and I2C
+### Read protocols
 
 Select **Decode** above the waves to see the bytes on a bus instead of its edges.
 Weirdo picks the protocol and the signals by their names, such as `tx`, `sck` or
@@ -150,6 +153,13 @@ waves. The bytes show above the signals, and errors are red.
   rests high. Without a **Select** signal, a pause in the clock ends a word.
 - **I2C** shows each address with its direction, the bytes, and an address or byte
   that nobody answered.
+- **1-Wire** names the commands, checks the CRC and shows what a DS18B20 measured.
+- **LEDs** shows the color that each addressable LED gets.
+- **NEC** shows the address and the command of a remote control, from a receiver or from the
+  light itself.
+
+A PIOC program with a [device](/chips/ch32x035/pioc-programs/#connect-a-device) in its `sim:`
+lines has the right decoder already.
 
 Select a byte in the panel to go to it. <kbd>←</kbd> and <kbd>→</kbd> go from byte
 to byte. A testbench keeps its decoders for the next run. This also works on a
@@ -432,7 +442,7 @@ way a logic analyzer shows them. You don't need any other hardware.
 5. Select **Capture**. In the browser, choose Chiare if it asks for a port.
 
 The waves open like those of a simulation. Measure a pulse with the cursor, or use
-[**Decode**](#read-uart-spi-and-i2c) to read a bus. If the pin never changes,
+[**Decode**](#read-protocols) to read a bus. If the pin never changes,
 select **Stop** to see the latest samples.
 
 A shorter recording has more samples per second, up to 2 million for pins of one
@@ -450,6 +460,81 @@ The recorder shares the chip with your program:
 
 Select **Remove the recorder from the program** when you're done, then build and
 upload once more.
+
+### Compare a PIOC program with its simulation
+
+A recording of the PIOC's pins, which are PC18 and PC19 on Chiare, can show whether your
+program does the same on the board as in the simulator.
+
+1. Write what your sketch does as
+   [`sim:` lines](/chips/ch32x035/pioc-programs/#watch-it-run-on-your-computer) in the program.
+2. Record the pins, then select **Compare** above the waves.
+
+Weirdo runs every PIOC program of the project and looks for the place where its pins change
+like those of the board. The waves then show the board and the simulation at the same time.
+Move the cursor through the recording to see the line of code that ran and the variables at
+that moment.
+
+If the board does something else, the message says which pin is wrong and for how long. Select
+it to go there. The signal `board.differs` is 1 wherever the pins are not the same. Edit the
+program or its `sim:` lines, and Weirdo compares again until they fit.
+
+Your sketch can send commands and set variables at other times than the `sim:` lines do.
+Everything else has to take the same time, to within a few clocks. The recorder can miss a
+pulse that is shorter than the time between two samples, so record short pulses for as short a
+time as you can. The message says when a difference could hide there.
+
+## See how long a PIOC program takes
+
+On Chiare, Weirdo shows the clocks of each line of a PIOC program beside it, and the time of
+one turn beside each loop. It counts them on every path, so a line can have more than one time.
+Hover over a time for the details. To hide them, choose **PIOC: Hide Clocks Beside Lines**
+from the command palette.
+
+If your protocol has limits, write them in the program. Weirdo checks them while you type and
+the build fails if any path breaks one.
+[Prove the timing](/chips/ch32x035/pioc-language/#prove-the-timing) has the rules.
+
+Select **PIOC** in the bar on the left to see the instructions that the compiler made from
+your Rust code. The ones for the line at the cursor stand out. Above them are the words,
+registers and nested calls that the program needs.
+
+In `.asm` files, hover over an instruction or a register to read what it does. Weirdo completes
+their names, and offers only the bits of the register that you wrote.
+
+## Change a PIOC program while it runs
+
+On Chiare, the PIOC program can change on the board as you type. Your sketch keeps
+running, so you see the effect on your LEDs or your oscilloscope right away.
+
+1. Select **PIOC** in the bar on the left, then **Add live changes**. This adds
+   `live = true` to `weird.toml`. **PIOC: New Program…** adds it for you.
+2. Build the project and upload it once.
+3. Select **Connect** and choose Chiare.
+4. Change the program. A moment after you stop typing, the new version runs.
+
+A program with a mistake stays off the board, and the last version that worked keeps
+running. To load versions yourself, clear **Load changes as I type** and select **Load**.
+Do that when the program drives something that a half-typed number could damage.
+
+The new version starts from the beginning. It keeps the shared variables that only your
+sketch sets, unless you changed their first value.
+
+Your sketch finds shared variables by their place in the registers. You can add one after
+the others at any time. If you remove, move or retype one, the panel asks you to build and
+upload. The same goes for commands and queues. A sketch also keeps the constants of its last
+upload.
+
+The panel shows the program's shared variables and pins as they change. Type a new
+value and press <kbd>Enter</kbd>, or press <kbd>↑</kbd> and <kbd>↓</kbd> to try values one
+by one. Under **Commands**, fill in the arguments of a command and select **Call**. You see
+what it returns. If the program has no commands, you can send it a byte.
+
+When the board restarts, it runs the uploaded program again. Build and upload to keep your
+changes. Live changes take 2 KB of flash, so remove them when you're done.
+
+This works for `#[program]` modules, `pioc!` and `.asm` files. Projects in Rust and Embassy
+need the desktop app.
 
 ## Upload
 
