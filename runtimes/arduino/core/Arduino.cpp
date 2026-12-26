@@ -17,6 +17,9 @@ static unsigned readBits = 10, writeBits = 8;
 static voidFuncPtr callbacks[WEIRD_PIN_COUNT] = {};
 static voidFuncPtrParam paramCallbacks[WEIRD_PIN_COUNT] = {};
 static void *callbackParams[WEIRD_PIN_COUNT] = {};
+static uint8_t triggers[WEIRD_PIN_COUNT] = {};
+// Set by attachInterrupt, so that other sketches don't link the interrupt code.
+static void (*keepInterrupt)(pin_size_t id) = nullptr;
 uint32_t weirdLastError() {
     return lastError;
 }
@@ -59,6 +62,8 @@ void pinMode(pin_size_t id, PinMode mode) {
         pins[id] = result.value;
         modes[id] = mode;
         kinds[id] = 0;
+        if (keepInterrupt && mode != OUTPUT)
+            keepInterrupt(id);
     }
 }
 void digitalWrite(pin_size_t id, PinStatus value) {
@@ -229,6 +234,10 @@ static void gpioInterrupt(uintptr_t id) {
     else if (callbacks[id])
         callbacks[id]();
 }
+static void listen(pin_size_t id) {
+    if (callbacks[id] || paramCallbacks[id])
+        lastError = weird_gpio_irq(pins[id], triggers[id], gpioInterrupt, id);
+}
 static void attach(pin_size_t id, voidFuncPtr function, voidFuncPtrParam parameterized,
                    PinStatus mode, void *param) {
     if (id >= WEIRD_PIN_COUNT || (!function && !parameterized)) {
@@ -279,6 +288,9 @@ static void attach(pin_size_t id, voidFuncPtr function, voidFuncPtrParam paramet
         callbacks[id] = old;
         paramCallbacks[id] = oldParam;
         callbackParams[id] = oldContext;
+    } else {
+        triggers[id] = trigger;
+        keepInterrupt = listen;
     }
     weird_interrupts_set(saved.value);
     lastError = status;
@@ -294,11 +306,9 @@ void detachInterrupt(pin_size_t id) {
         lastError = WEIRD_INVALID_ARGUMENT;
         return;
     }
-    if (!pins[id] || kinds[id] != 0 || modes[id] == OUTPUT) {
-        lastError = WEIRD_OK;
-        return;
-    }
-    lastError = weird_gpio_irq(pins[id], 0, nullptr, 0);
+    lastError = WEIRD_OK;
+    if (pins[id] && kinds[id] == 0 && modes[id] != OUTPUT)
+        lastError = weird_gpio_irq(pins[id], 0, nullptr, 0);
     if (lastError == WEIRD_OK) {
         callbacks[id] = nullptr;
         paramCallbacks[id] = nullptr;

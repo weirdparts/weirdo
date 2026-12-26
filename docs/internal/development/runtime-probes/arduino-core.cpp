@@ -200,6 +200,15 @@ int main() {
     pinMode(4, OUTPUT);
     weird_test_gpio_interrupt(4);
     assert(paramCount == 1);
+    pinMode(4, INPUT_PULLUP); // the interrupt is still attached
+    assert(weirdLastError() == WEIRD_OK);
+    weird_test_gpio_interrupt(4);
+    assert(paramCount == 2);
+    pinMode(4, OUTPUT);
+    detachInterrupt(4);
+    pinMode(4, INPUT);
+    weird_test_gpio_interrupt(4);
+    assert(paramCount == 2);
     pinMode(10, INPUT); // return SPI route, then check saved interrupt state
     auto wrongKind = weird_gpio_open(22, WEIRD_OUTPUT, 0).value;
     assert(weird_spi_transfer(wrongKind, nullptr, nullptr, 0, 0).status == WEIRD_INVALID_HANDLE);
