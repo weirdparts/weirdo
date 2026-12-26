@@ -111,9 +111,10 @@ bottom left ground pad J2.14 are on one island. U2 pad 2, USB ground
 J1.A12 and J2.2 are on another. J1.A1, J1.B12 and R3.2 form a third.
 The [revised V0](https://github.com/weirdparts/weird.parts/tree/5c44bad/boards/first-run/chiare)
 and V1 connect these grounds. The links use the board's earlier name,
-Chiare. Both V0 layouts have the same revision label. With USB and all other connections removed, check continuity
-between J2.2 (below +3) and J2.14 (below A6) on V0. This is a possible
-cause, not a measurement of the assembled board.
+Chiare. Both V0 layouts have the same revision label. With USB and all
+other connections removed, check continuity between J2.2 (below +3) and
+J2.14 (below A6) on V0. This is a possible cause, not a measurement of
+the assembled board.
 
 ## Hardware follow-up
 
