@@ -1,9 +1,9 @@
 # Logica: debugger, pin recorder and PIOC, 2026-12-26
 
 One Logica (CH32X035G8U6) on macOS over its own USB cable, with nothing connected to its
-pins and without a probe. The requests came from the IDE's own code (`app/src/debug`,
-`app/src/capture`, `app/src/pioc`) and its WebAssembly modules, run in Node on the board's
-serial port.
+pins and without a probe. A logic analyzer was on four pins only for the last section. The
+requests came from the IDE's own code (`app/src/debug`, `app/src/capture`, `app/src/pioc`)
+and its WebAssembly modules, run in Node on the board's serial port.
 
 ## Debugger
 
@@ -73,6 +73,27 @@ Two things that the simulator had wrong, and now does like the chip:
 - **A rise of IO0 as an input sets `SB_PORT_OUT0`.** IO1 doesn't do this. A program that lets go of
   an open-drain line on IO0 and pulls it low again has to clear the bit each time. The 1-Wire
   driver didn't, so it sent one bit and then drove the line high.
+
+## With a logic analyzer
+
+A logica v0 with a Saleae Logic Pro 8 on PC18, PC19, PA6 and PA0. The test sketch above also had
+1 kHz PWM on PA6 and turned PA0 over every 84 to 340 us, never evenly, so that a recording
+fits the analyzer's in one place only.
+
+**Pin recorder.** The board and the analyzer recorded at the same time. In 9 recordings of 2 to
+20 ms, with one port and with two, every edge of the board's recording was also in the
+analyzer's, in the same order, and none was missing or extra. The times agree to one sample
+once the chip's clock is taken into account: it was 0.16% slow, and changed by up to 0.08%
+between stretches of 20 ms. Triggers on PA6 and PC18 were at the sample that changed.
+
+**PIOC**, at 250 million samples a second:
+
+| Program | On the pins |
+| --- | --- |
+| Square wave, `HALF_US` 100 | 100.60 to 100.71 us per half. PC19 changes 40 to 44 ns from PC18 |
+| LED strip | A 0 is high for 332 to 336 ns, a 1 for 748 to 756 ns. Low for 332 to 1,444 ns. All 108 frames had 192 bits, and the first four the right colors |
+| DShot600 | A 0 is high for 620 to 628 ns, a 1 for 1,248 to 1,256 ns, a bit takes 1,664 to 1,676 ns. All 9,854 frames had the right checksum. Throttle 1046 stopped by itself after 251 ms |
+| Serial port, sending | 826 bytes at 115200 baud, none wrong. A bit takes 8.53 to 8.81 us, 8.64 on average, where 8.68 is ideal |
 
 ## Not checked
 
