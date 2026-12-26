@@ -429,7 +429,8 @@ fn micropython(
     tools.apply(&mut cross_make)?;
     // Zig's host Clang can reserve rbp. Use MicroPython's portable register
     // capture for the x86_64 host tool only, leaving target firmware untouched.
-    #[cfg(target_arch = "x86_64")]
+    // Upstream already selects it on Intel Macs.
+    #[cfg(all(target_arch = "x86_64", not(target_os = "macos")))]
     cross_make.arg("CFLAGS_EXTRA=-DMICROPY_GCREGS_SETJMP=1");
     // A build directory inside a checkout must not give the frozen VM
     // the enclosing project's Git version. Let upstream read mpconfig.h.

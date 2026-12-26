@@ -1,3 +1,6 @@
+# The desktop app and CLI embed source files, so every system checks them out alike.
+* text=auto eol=lf
+
 # Preserve serial captures byte-for-byte, including CRLF, NULs and protocol spaces.
 docs/internal/development/validation/**/*.log -text -whitespace
 docs/internal/development/validation/ag32-read-policies-2026-12-10/**/rounds.txt -text -diff
