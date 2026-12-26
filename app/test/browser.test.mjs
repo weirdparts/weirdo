@@ -73,6 +73,7 @@ async function start(t) {
 }
 
 const button = (p, name) => p.getByRole('button', { name, exact: true })
+const wave = (p, path) => p.getByRole('option').and(p.getByTitle(path, { exact: true }))
 async function source(p, code, { paste = false } = {}) {
   const rev = await p.locator('footer').getAttribute('data-revision')
   await p.locator('.monaco-editor [role=textbox]').first().focus()
@@ -2357,8 +2358,8 @@ test('pins recorded on Logica open as waves', async (t) => {
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.png', '-panel.png') })
   const capture = panel.getByRole('button', { name: 'Capture', exact: true })
   await capture.click()
-  const value = (path) => p.getByTitle(path, { exact: true }).locator('code').innerText()
-  await p.getByTitle('pins.PB12_status_led', { exact: true }).waitFor()
+  const value = (path) => wave(p, path).locator('code').innerText()
+  await wave(p, 'pins.PB12_status_led').waitFor()
   assert.equal(await value('pins.PB12_status_led'), '1')
   await p.locator('.tabs').getByRole('button', { name: 'Captured waves' }).waitFor()
   if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT })
@@ -2428,8 +2429,8 @@ test('signals captured on the board open as waves', async (t) => {
   await capture.getByText(/The board runs another circuit/).waitFor()
   board.key = await p.evaluate(() => window.recorderKey)
   await button(p, 'Capture').click()
-  const value = (path) => p.getByTitle(path, { exact: true }).locator('code').innerText()
-  await p.getByTitle('part.out', { exact: true }).waitFor()
+  const value = (path) => wave(p, path).locator('code').innerText()
+  await wave(p, 'part.out').waitFor()
   // It opens at the trigger.
   assert.equal(await value('part.out'), '1')
   assert.equal(await value('part.count'), 'dc')
@@ -2469,7 +2470,7 @@ test('signals captured on the board open as waves', async (t) => {
   let taken
   board.probes = (_, signals) => +((taken = signals) === 2)
   await button(p, 'Capture').click()
-  await p.getByTitle('part.count', { exact: true }).waitFor({ state: 'detached' })
+  await wave(p, 'part.count').waitFor({ state: 'detached' })
   assert.equal(await value('part.out'), '1')
   assert.equal(taken, 2)
   board.probes = probes
@@ -2807,7 +2808,7 @@ test('a recording of a PIOC program is compared with its simulation', async (t) 
     levels: (half, clock) => (half === 5 ? levelsAt(board.program, clock + 9000) << 2 : 0),
   })
   await mockRecorder(p, board)
-  const signal = (path) => p.getByRole('option').and(p.getByTitle(path, { exact: true }))
+  const signal = (path) => wave(p, path)
   await button(p, 'Capture').click()
   const panel = p.locator('.pin-capture')
   await panel.getByRole('button', { name: 'Add the recorder' }).click()
@@ -3980,7 +3981,7 @@ endmodule
 `
   await source(p, bench, { paste: true })
   await button(p, 'Simulate').click()
-  const signal = (path) => p.getByRole('option').and(p.getByTitle(path, { exact: true }))
+  const signal = (path) => wave(p, path)
   await signal('alarm_tb.dut.ring').waitFor()
 
   await p.context().setOffline(false)
@@ -4029,7 +4030,7 @@ endmodule
   const output = p.locator('.output')
   await output.getByText('✓ works · ').waitFor({ timeout: 60000 })
   await output.getByText(/✓ Simulated /).waitFor()
-  const signal = (path) => p.getByTitle(path, { exact: true })
+  const signal = (path) => wave(p, path)
   await signal('steps.at').first().waitFor()
 
   // A failed assertion is a problem at its line, and Live runs the fixed test.
@@ -4104,9 +4105,9 @@ test('a testbench runs offline and shows its waves', async (t) => {
   await source(p, benchmark, { paste: true })
   await button(p, 'Simulate').click()
   await output.getByText('Counted three pulses').waitFor()
-  const value = (path) => p.getByTitle(path, { exact: true }).locator('code').innerText()
+  const value = (path) => wave(p, path).locator('code').innerText()
   await p.getByLabel('Filter signals').fill('count')
-  await p.getByTitle('edges_tb.dut.count', { exact: true }).click()
+  await wave(p, 'edges_tb.dut.count').click()
   assert.equal(await value('edges_tb.dut.count'), '0')
   for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight')
   assert.equal(await value('edges_tb.dut.count'), '3')
@@ -4122,7 +4123,7 @@ test('a testbench runs offline and shows its waves', async (t) => {
   await p.getByTitle('Zoom in (+)').click()
   assert.ok(await p.getByTitle('Show everything (0)').isEnabled())
   await p.getByLabel('Filter signals').fill('meta')
-  await p.getByTitle('edges_tb.dut.meta', { exact: true }).waitFor()
+  await wave(p, 'edges_tb.dut.meta').waitFor()
   assert.equal(await p.getByRole('listbox').getByRole('option').count(), 1)
   const [saved] = await Promise.all([
     p.waitForEvent('download'),
