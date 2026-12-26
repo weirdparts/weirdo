@@ -12,7 +12,8 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-HOME = re.compile(rb"/(?:Users|home|Volumes)/[A-Za-z0-9_.-]+/")
+# Python packages use /home/user/ and /home/u/ in the examples of their documentation.
+HOME = re.compile(rb"/(?:Users|home|Volumes)/(?!u(?:ser)?/)[A-Za-z0-9_.-]+/")
 SECRET = re.compile(
     rb"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----"
     rb"|\b(?:gh[pousr]_[a-zA-Z0-9_]{30,}|github_pat_[a-zA-Z0-9_]{40,}|AKIA[A-Z0-9]{16})"

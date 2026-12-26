@@ -78,8 +78,10 @@ export default function States({
 }) {
   const { machine, module, way, name } = machines.find((m) => m.name === chosen) ?? machines[0]
   const { states, moves } = machine
-  const [result, setResult] = useState<{ machine: Machine; placed: Layout }>()
-  const placed = result?.machine === machine ? result.placed : undefined
+  // Editing another file finds the same machines again.
+  const key = useMemo(() => JSON.stringify(machine), [machine])
+  const [result, setResult] = useState<{ key: string; placed: Layout }>()
+  const placed = result?.key === key ? result.placed : undefined
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<string>()
   const [hovered, setHovered] = useState<string>()
@@ -90,13 +92,13 @@ export default function States({
     setHovered(undefined)
     let current = true
     layoutStates(machine).then(
-      (placed) => current && setResult({ machine, placed }),
+      (placed) => current && setResult({ key, placed }),
       (e: Error) => current && setError(e.message),
     )
     return () => {
       current = false
     }
-  }, [machine])
+  }, [key])
   const { view, fit, zoom, drag, handlers } = useView(svg, placed, { largest: 1.5 })
 
   const { run: last, time, signal: near } = useMoment(moment)
