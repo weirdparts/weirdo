@@ -56,6 +56,9 @@ level.
 | TIM3 | PA6/PA7 (remap 0); PB4 and, on LQFP48, PB5 (remap 1); PA3/PA4 (remap 3) |
 | TIM2 | The pads in the next table, unless TIM2 runs the time driver |
 
+[Capture](/ide/build/#record-pins-on-chiare) in Weirdo IDE borrows TIM2 while it
+records. It refuses to start when your program uses TIM2.
+
 Channels of one timer share its remap and frequency.
 
 ### TIM2 routes

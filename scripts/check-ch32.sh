@@ -38,7 +38,16 @@ for runtime in rust embassy; do
         cd "$work/relocated $runtime"
         "$cli" sync
         "$cli" build
-        test -s target/weirdo/prototype/riscv32imc-unknown-none-elf/release/app
+        app=target/weirdo/prototype/riscv32imc-unknown-none-elf/release/app
+        test -s "$app"
+        # The pin recorder is only in programs that ask for it.
+        if grep -q weird_capture_filled "$app"; then
+            echo 'ERROR: the pin recorder is in a program without capture = true' >&2
+            exit 1
+        fi
+        sed -i.bak 's/^\[env.prototype\]$/&\ncapture = true/' weird.toml
+        "$cli" build
+        grep -q weird_capture_filled "$app"
     )
 done
 # A UART-console custom board: manual ROM entry, generated blocking console.

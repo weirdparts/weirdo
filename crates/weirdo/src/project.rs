@@ -271,6 +271,12 @@ pub fn build(project: &Project, example: Option<&str>) -> Result<PathBuf> {
         !project.config.debug || !sdk.is_dir() || sdk.join("debug.rs").is_file(),
         "the SDK in vendor/weird-hal is too old for debugging. Create a new project and copy its vendor/weird-hal over this one"
     );
+    ensure!(
+        !project.config.capture
+            || !sdk.is_dir()
+            || sdk.join("../../weird-hal-wch/src/capture.rs").is_file(),
+        "the SDK in vendor/weird-hal is too old for capture = true. Create a new project and copy its vendor/weird-hal over this one"
+    );
     let binary = if let Some(p) = preset {
         p.binary
     } else {
@@ -361,10 +367,10 @@ pub fn build(project: &Project, example: Option<&str>) -> Result<PathBuf> {
     let mut roots: Vec<&Path> = sdk.iter().map(PathBuf::as_path).collect();
     roots.push(&project.root);
     let mut flags = rust_flags(&roots, &tools)?;
+    for symbol in weird_board_config::tool_symbols(&project.config, &r.board.chip) {
+        flags += &format!("\x1f-Clink-arg={symbol}");
+    }
     if project.config.debug {
-        for symbol in weird_board_config::ag32::DEBUG_SYMBOLS {
-            flags += &format!("\x1f-Clink-arg={symbol}");
-        }
         cmd.args(["--config", "profile.release.package.'*'.opt-level='s'"]);
     }
     cmd.env("CARGO_ENCODED_RUSTFLAGS", flags);

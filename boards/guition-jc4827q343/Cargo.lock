@@ -965,6 +965,7 @@ dependencies = [
  "embedded-io-async 0.7.0",
  "portable-atomic",
  "riscv",
+ "weird-link",
 ]
 
 [[package]]
@@ -1012,7 +1013,12 @@ dependencies = [
  "static_cell",
  "usb-device",
  "usbd-serial",
+ "weird-link",
 ]
+
+[[package]]
+name = "weird-link"
+version = "0.1.0"
 
 [[package]]
 name = "weird-nor"

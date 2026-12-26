@@ -1,5 +1,6 @@
 import { testbench } from '../src/simulation/testbench.ts'
 import { recorder } from './recorder.mjs'
+import { pinRecorder } from './pins.mjs'
 import { processor } from './processor.mjs'
 import { crc32 } from 'node:zlib'
 import { test } from 'node:test'
@@ -2320,6 +2321,62 @@ async function mockRecorder(p, board) {
     })
   })
 }
+
+test('pins recorded on Chiare open as waves', async (t) => {
+  const p = await start(t)
+  const size = async () => {
+    assert.match(await build(p), /Verified /)
+    return (await artifact(p, 'Binary')).length
+  }
+  const without = await size()
+  await button(p, 'Capture').click()
+  const panel = p.locator('.pin-capture')
+  await panel.getByRole('button', { name: 'Add the recorder' }).click()
+  const pin = (name) => panel.getByRole('checkbox', { name, exact: true })
+  await pin('PB12').check()
+  const added = (await size()) - without
+  assert.ok(added > 1000 && added < 5000, added + ' bytes')
+  await terminal(p)
+  await enter(p, 'cat weird.toml')
+  await terminalOutput(p, 'capture = true')
+
+  // PB12 goes high 60,000 clocks after the start, and PA0 blinks.
+  const board = pinRecorder({
+    levels: (half, clock) => (half === 2 ? (clock >= 60_000) << 12 : (clock / 4800) & 1),
+  })
+  await mockRecorder(p, board)
+  await pin('PA0').check()
+  await pin('PC0').check()
+  assert.ok(await pin('PC19').isDisabled())
+  await pin('PC0').uncheck()
+  await panel.getByLabel('Record for').selectOption({ label: '1 ms' })
+  await panel.getByText('1 µs per sample').waitFor()
+  await panel.getByLabel('Start').selectOption({ label: 'PB12 goes to 1' })
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.png', '-panel.png') })
+  const capture = panel.getByRole('button', { name: 'Capture', exact: true })
+  await capture.click()
+  const value = (path) => p.getByTitle(path, { exact: true }).locator('code').innerText()
+  await p.getByTitle('pins.PB12_status_led', { exact: true }).waitFor()
+  assert.equal(await value('pins.PB12_status_led'), '1')
+  await p.locator('.tabs').getByRole('button', { name: 'Captured waves' }).waitFor()
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT })
+  await button(p, 'Serial').click()
+  assert.match(await p.locator('.device-panel pre').innerText(), /^(running\n?)+$/)
+
+  // Stop one whose trigger never comes, and say why another cannot start.
+  board.levels = () => 0
+  await capture.click()
+  await panel.getByText('Waiting for the pin').waitFor()
+  await panel.getByRole('button', { name: 'Stop' }).click()
+  await capture.waitFor()
+  assert.equal(await value('pins.PB12_status_led'), '0')
+  board.busy = true
+  await capture.click()
+  await panel.getByText(/uses timer 2/).waitFor()
+  await panel.getByRole('button', { name: 'Remove the recorder from the program' }).click()
+  await panel.getByRole('button', { name: 'Add the recorder' }).waitFor()
+  assert.equal(await size(), without)
+})
 
 test('signals captured on the board open as waves', async (t) => {
   const p = await start(t)

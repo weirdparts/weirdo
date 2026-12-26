@@ -854,6 +854,7 @@ name = "weird-hal-agm"
 version = "0.1.0"
 dependencies = [
  "portable-atomic",
+ "weird-link",
 ]
 
 [[package]]
@@ -877,6 +878,10 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "weird-link"
+version = "0.1.0"
 
 [[package]]
 name = "weird-nor"

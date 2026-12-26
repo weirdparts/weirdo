@@ -3,8 +3,10 @@ import assert from 'node:assert/strict'
 import { Link } from '../src/link.ts'
 import { capturedSignals, captureSignals } from '../src/capture/manifest.ts'
 import { control, record, recorded, waves } from '../src/capture/record.ts'
+import { fits, pinWaves, recordPins, setRecorder, timing } from '../src/capture/pins.ts'
 import { choices, lowest, settable, widthOf } from '../src/capture/signals.ts'
 import { bits, changeAt } from '../src/simulation/vcd.ts'
+import { pinRecorder } from './pins.mjs'
 import { recorder } from './recorder.mjs'
 
 const bytes = (text) => Uint8Array.from(text, (c) => c.charCodeAt(0))
@@ -23,13 +25,13 @@ const circuit = {
 /** A counter that steps every four clocks, and a bit that is high for 1000 of 4000 clocks. */
 const probes = (clock) => ((clock >> 2) & 255) | ((clock % 4000 >= 3000) << 8)
 
-function connect(board, before = () => '') {
+function connect(board, before = () => '', service = 'recorder') {
   const link = new Link(async (packet) => {
     const answer = board.answer(packet)
     if (answer) setTimeout(() => (output += text(link.receive(bytes(before() + answer)))))
   })
   let output = ''
-  return { ask: (request) => link.ask('recorder', request), link, output: () => output }
+  return { ask: (request) => link.ask(service, request), link, output: () => output }
 }
 const never = new AbortController().signal
 
@@ -223,7 +225,7 @@ test('another circuit, or none, is refused', async () => {
     record(connect(board).ask, circuit, { signals: [], every: 1, before: 0 }, never, () => {})
   await assert.rejects(run(recorder({ key: 1, probes })), /another circuit/)
   await assert.rejects(run({ answer: () => '\x1b_Wn\x1b\\' }), /records no signals/)
-  await assert.rejects(run({ answer: () => undefined }), /No answer from Diretta/)
+  await assert.rejects(run({ answer: () => undefined }), /No answer from the board/)
 })
 
 test('weird.toml keeps its text around the captured signals', () => {
@@ -302,4 +304,82 @@ test('signals are offered by instance, with the bits that fit', () => {
   assert.equal(lowest(count, 30), 'a.count[23:0]')
   assert.equal(lowest({ name: 'b', range: '[0:7]', width: 8 }, 2), 'b[6:7]')
   assert.deepEqual(['a.x', 'a.x[3]', 'a.x[7:0]', 'a.x[0:3]'].map(widthOf), [1, 1, 8, 4])
+})
+
+test('pins are recorded around a change', async () => {
+  // PA0 is high for 1000 of 4000 clocks from clock 90,000. PC18 is always high, and PB12 follows PA0.
+  const pulse = (clock) => clock >= 90_000 && clock % 4000 < 1000
+  const levels = (half, clock) =>
+    ({ 0: +pulse(clock), 2: pulse(clock) << 12, 5: 1 << 2 })[half] ?? 0xffff
+  const pins = {
+    on: true,
+    names: [
+      ['PA0', null],
+      ['PB12', 'status led'],
+      ['PC18', null],
+    ],
+  }
+  const chosen = ['PA0', 'PB12', 'PC18']
+  const run = async (board, settings) => {
+    const { ask, output } = connect(board, () => 'x', 'pins')
+    const phases = new Set()
+    const all = { pins: chosen, length: 0.001, ...settings }
+    const taken = await recordPins(ask, all, never, (phase) => phases.add(phase))
+    assert.match(output(), /^x+$/)
+    return { ...taken, phases: [...phases] }
+  }
+  const taken = await run(pinRecorder({ levels }), { trigger: { pin: 'PB12', value: 1 } })
+  assert.deepEqual([taken.every, taken.samples.length], [72, 668])
+  assert.equal(taken.samples[taken.trigger - 1], 4)
+  assert.equal(taken.samples[taken.trigger], 7)
+  assert.ok(taken.samples.length - taken.trigger > 330)
+  assert.equal(taken.phases.at(-1), 'reading')
+  const recorded = pinWaves(pins, chosen, taken)
+  assert.deepEqual(
+    recorded.scopes[0].signals.map(({ name }) => name),
+    ['PA0', 'PB12_status_led', 'PC18'],
+  )
+  const [pa0] = recorded.scopes[0].signals
+  const at = changeAt(pa0, (taken.trigger * 72e12) / 48e6)
+  assert.equal(bits(recorded, pa0, at), '1')
+
+  const now = await run(pinRecorder({ levels, at: 92_000, capacity: 96 }), { length: 0.01 })
+  assert.deepEqual([now.trigger, now.samples.length, now.every], [undefined, 32, 15000])
+  await assert.rejects(run(pinRecorder({ levels, busy: true })), /uses timer 2/)
+  await assert.rejects(run(pinRecorder({ levels, capacity: 0 })), /no memory/)
+  // One that never comes.
+  const stop = new AbortController()
+  const { ask } = connect(pinRecorder({ levels: () => 0 }), undefined, 'pins')
+  const stopped = await recordPins(
+    ask,
+    { pins: ['PA3'], trigger: { pin: 'PA3', value: 1 }, length: 1 },
+    stop.signal,
+    () => stop.abort(),
+  )
+  assert.equal(stopped.trigger, undefined)
+  assert.ok(stopped.samples.length > 0 && stopped.samples.every((sample) => !sample))
+})
+
+test('pins of three half ports fit in a recording', () => {
+  assert.ok(fits(['PA0', 'PA15', 'PA16', 'PB0']))
+  assert.ok(!fits(['PA0', 'PA16', 'PB0', 'PC0']))
+  // One is read up to 2 million times a second.
+  assert.deepEqual(timing(['PA0'], 1e-4), { every: 24, size: 200, hz: 48e6 })
+  assert.equal(timing(['PA0'], 1).size, 4096)
+})
+
+test('weird.toml keeps its text around the recorder', () => {
+  const start =
+    '[env.main]\nboard = "x"\nfeatures = []\n\n# The flash.\n[env.main.flash]\nsize = 1\n'
+  const files = (text) => ({ 'weird.toml': text })
+  const on = setRecorder(files(start), 'main', true)
+  assert.equal(on['weird.toml'], start.replace('[]\n', '[]\ncapture = true\n'))
+  assert.deepEqual(setRecorder(on, 'main', true), on)
+  assert.deepEqual(setRecorder(on, 'main', false), files(start))
+  const end = files('[env.main]\nboard = "x"')
+  assert.equal(
+    setRecorder(end, 'main', true)['weird.toml'],
+    '[env.main]\nboard = "x"\ncapture = true\n',
+  )
+  assert.throws(() => setRecorder(end, 'other', true), /capture = true/)
 })

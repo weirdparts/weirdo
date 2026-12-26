@@ -22,6 +22,10 @@
 The IDE can [debug](https://docs.weirdware.net/ide/debug/) Rust, Embassy and Arduino on
 Diretta. Other boards and MicroPython have no debugger.
 
+The IDE can [record pins](https://docs.weirdware.net/ide/build/#record-pins-on-chiare) of
+Rust, Embassy and Arduino programs on CH32X035 boards with a USB console. On Diretta it
+records [signals in the FPGA](https://docs.weirdware.net/ide/build/#capture-signals-on-the-board).
+
 These entries describe the project types Weirdo can generate. A successful
 build does not verify the supply, pinout or recovery circuit on a specific PCB.
 All runtimes are experimental. See [choosing a runtime](runtimes.md).

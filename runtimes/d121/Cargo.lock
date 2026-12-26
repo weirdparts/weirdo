@@ -971,6 +971,7 @@ name = "weird-hal-agm"
 version = "0.1.0"
 dependencies = [
  "portable-atomic",
+ "weird-link",
 ]
 
 [[package]]
@@ -1025,7 +1026,12 @@ dependencies = [
  "static_cell",
  "usb-device",
  "usbd-serial",
+ "weird-link",
 ]
+
+[[package]]
+name = "weird-link"
+version = "0.1.0"
 
 [[package]]
 name = "weird-nor"

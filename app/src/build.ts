@@ -270,6 +270,7 @@ export class Compiler {
             elf: imported?.elf,
             ram,
             debug,
+            capture: !!validateConfig(board, ws.files).pins?.on,
           })
       }
       worker.onmessage = ({ data }) => {

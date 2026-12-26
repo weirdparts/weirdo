@@ -3,13 +3,14 @@ const close = '\x1b\\'
 /** The longest answer fits one USB packet. */
 const longest = 64
 
-/** Who answers a request: the recorder in the circuit or the debugger in the program. */
-export type Service = 'recorder' | 'debugger'
-const letters = { recorder: 'W', debugger: 'D' }
+/** Who answers a request: the recorder in the circuit, or one of the tools in the program. */
+export type Service = 'recorder' | 'debugger' | 'pins'
+const letters = { recorder: 'W', debugger: 'D', pins: 'P' }
 /** Characters of a request that its answer starts with. One without a number has 1. */
 const echoes: Record<Service, Record<string, number>> = {
   recorder: { r: 2, w: 2, s: 5 },
   debugger: { m: 9, u: 9, g: 3, b: 2, c: 3 },
+  pins: { d: 7 },
 }
 
 /** Send a request and get its answer. */
@@ -18,7 +19,8 @@ export type Ask = (request: string) => Promise<string>
 /**
  * Talks to the board over the serial port that the program also uses. The
  * driver in the firmware answers, in application strings such as `ESC _ W r0 ESC \`.
- * See `capture.rs` and `debug.rs` in `crates/weird-hal-agm/src`.
+ * See `capture.rs` and `debug.rs` in `crates/weird-hal-agm/src` and `capture.rs`
+ * in `crates/weird-hal-wch/src`.
  */
 export class Link {
   private held = ''
@@ -78,14 +80,14 @@ export class Link {
         this.waiting = undefined
       }
     }
-    throw Error('No answer from Diretta. Build and upload this project, then try again.')
+    throw Error('No answer from the board. Build and upload this project, then try again.')
   }
 
   private expected() {
     const { held } = this
     return held.length <= open.length
       ? open.startsWith(held)
-      : held.length <= longest && /^[WD][0-9a-z?]*(\x1b\\?)?$/.test(held.slice(open.length))
+      : held.length <= longest && /^[WDP][0-9a-z?]*(\x1b\\?)?$/.test(held.slice(open.length))
   }
 
   private answer(text: string) {

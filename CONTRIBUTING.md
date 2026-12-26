@@ -113,7 +113,8 @@ build the actual Arduino and MicroPython examples and audit their linked images.
 | --- | --- |
 | `src/` | Public HAL facade and CPU framebuffer |
 | `crates/weird-hal-artinchip/` | D121 registers, runtime and peripheral drivers |
-| `crates/weird-hal-wch/` | CH32X035 drivers that upstream `ch32-hal` lacks |
+| `crates/weird-hal-wch/` | CH32X035 drivers that upstream `ch32-hal` lacks, and the pin recorder |
+| `crates/weird-link/` | Requests from the IDE to the recorders and the debugger in a program |
 | `crates/weird-pioc/`, `crates/weird-pioc-macros/`, `crates/weird-pioc-programs/` | CH32X035 PIOC assembler, simulator, `pioc!` macro and ready-made programs |
 | `crates/weird-hal-ffi/` | Experimental C ABI over owned Rust HAL resources |
 | `crates/weird-hal-macros/` | Runtime entry attribute and signature validation |

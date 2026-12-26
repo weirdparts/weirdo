@@ -43,6 +43,7 @@ pioc = ["dep:weird-pioc", "dep:weird-pioc-macros", "dep:weird-pioc-programs", "d
 [dependencies]
 embedded-storage = "0.3.2"
 embedded-hal = "1.0.0"
+weird-link = { path = "../weird-link" }
 weird-pioc = { path = "../weird-pioc", optional = true }
 weird-pioc-macros = { path = "../weird-pioc-macros", optional = true }
 weird-pioc-programs = { path = "../weird-pioc-programs", optional = true }

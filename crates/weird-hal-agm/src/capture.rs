@@ -3,9 +3,8 @@
 //! which this driver answers before the program sees them. They only reach the
 //! registers of the `weird_capture` core.
 
-/// A string for the recorder starts with `W`, one for [`crate::debug`] with `D`.
-const OPEN: &[u8] = b"\x1b_";
-const CLOSE: &[u8] = b"\x1b\\";
+use weird_link::{Reader, Writer};
+
 const BUS: usize = 0x6000_0000;
 const SPAN: usize = 0x100;
 const SLOTS: usize = 8;
@@ -14,49 +13,6 @@ const ID: u32 = 0xca97;
 const ADDRESS: usize = 4;
 /// Samples in one answer, eight digits each.
 const MOST: u32 = 6;
-
-/// Whom a packet from the host is for, if it is a request.
-#[inline(always)]
-pub(crate) fn request(packet: &[u8]) -> Option<u8> {
-    let body = packet.strip_prefix(OPEN)?.strip_suffix(CLOSE)?;
-    body.first().copied()
-}
-
-pub(crate) struct Reader<'a>(pub(crate) &'a [u8]);
-
-impl Reader<'_> {
-    pub(crate) fn number(&mut self, digits: usize) -> Option<u32> {
-        let (text, rest) = self.0.split_at_checked(digits)?;
-        self.0 = rest;
-        text.iter().try_fold(0, |value, digit| {
-            Some(value << 4 | char::from(*digit).to_digit(16)?)
-        })
-    }
-}
-
-pub(crate) struct Writer<'a> {
-    to: &'a mut [u8],
-    at: usize,
-}
-
-impl Writer<'_> {
-    pub(crate) fn bytes(&mut self, bytes: &[u8]) {
-        for byte in bytes {
-            if let Some(to) = self.to.get_mut(self.at) {
-                *to = *byte;
-                self.at += 1;
-            }
-        }
-    }
-    pub(crate) fn number(&mut self, value: u32) {
-        self.digits(value, 8);
-    }
-    pub(crate) fn digits(&mut self, value: u32, count: usize) {
-        for shift in (0..4 * count).step_by(4).rev() {
-            self.bytes(&[b"0123456789abcdef"[(value >> shift & 15) as usize]]);
-        }
-    }
-}
 
 /// The registers of the capture core.
 pub(crate) trait Registers {
@@ -78,31 +34,13 @@ pub(crate) fn answer(
     registers: Option<&mut dyn Registers>,
     reply: &mut [u8],
 ) -> usize {
-    self::reply(request, reply, |body, out| match registers {
+    weird_link::reply(request, reply, |body, out| match registers {
         Some(registers) => respond(body, registers, out),
         None => {
             out.bytes(b"n");
             Some(())
         }
     })
-}
-
-/// Write what `respond` answers to the body of `request`, or `?`.
-pub(crate) fn reply(
-    request: &[u8],
-    reply: &mut [u8],
-    respond: impl FnOnce(&[u8], &mut Writer) -> Option<()>,
-) -> usize {
-    let (open, body) = request[..request.len() - CLOSE.len()].split_at(OPEN.len() + 1);
-    let mut out = Writer { to: reply, at: 0 };
-    out.bytes(open);
-    let start = out.at;
-    if respond(body, &mut out).is_none() {
-        out.at = start;
-        out.bytes(b"?");
-    }
-    out.bytes(CLOSE);
-    out.at
 }
 
 fn respond(body: &[u8], registers: &mut dyn Registers, out: &mut Writer) -> Option<()> {
@@ -194,11 +132,11 @@ mod tests {
         let mut core = Fake::default();
         let mut ask = |body: &str| {
             let request = format!("\x1b_W{body}\x1b\\");
-            assert_eq!(super::request(request.as_bytes()), Some(b'W'));
+            assert_eq!(weird_link::request(request.as_bytes()), Some(b'W'));
             let mut reply = [0; 63];
             let length = answer(request.as_bytes(), Some(&mut core), &mut reply);
             let reply = core::str::from_utf8(&reply[..length]).unwrap();
-            assert_eq!(super::request(reply.as_bytes()), Some(b'W'));
+            assert_eq!(weird_link::request(reply.as_bytes()), Some(b'W'));
             reply[3..length - 2].to_owned()
         };
         assert_eq!(ask("w10000beef"), "w1");
@@ -212,15 +150,5 @@ mod tests {
         let mut reply = [0; 63];
         let length = answer(b"\x1b_Wr0\x1b\\", None, &mut reply);
         assert_eq!(&reply[..length], b"\x1b_Wn\x1b\\");
-        for text in [
-            "",
-            "\x1b_W",
-            "\x1b[A",
-            "hello\x1b\\",
-            "\x1b_Wr0",
-            "\x1b_\x1b\\",
-        ] {
-            assert_eq!(super::request(text.as_bytes()), None);
-        }
     }
 }

@@ -498,6 +498,10 @@ checks both against Icarus.
 assertions. [`src/prove/`](src/prove/) runs the scripts in a worker. The desktop
 app runs `weirdo prove --json`.
 
+On CH32X035 boards, **Capture** in the activity bar records pins instead. `capture = true`
+in `weird.toml` links `crates/weird-hal-wch/src/capture.rs` into the program, and
+[`src/capture/pins.ts`](src/capture/pins.ts) talks to it. `test/pins.mjs` emulates it.
+
 **Debug** builds a Diretta program with the debugger of
 `crates/weird-hal-agm/src/debug.rs` in it, which stops and steps the program with the
 processor's own triggers. It answers over the program's serial port, like the

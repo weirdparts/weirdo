@@ -112,12 +112,10 @@ pub(super) fn build(b: Build<'_>) -> Result<PathBuf> {
             flags.push(format!("-Clink-arg=--defsym={link}"));
         }
     }
-    if p.config.debug {
-        for symbol in weird_board_config::ag32::DEBUG_SYMBOLS {
-            flags.push(format!("-Clink-arg={symbol}"));
-        }
-    }
     let chip = p.resolved.board.chip.as_str();
+    for symbol in weird_board_config::tool_symbols(&p.config, chip) {
+        flags.push(format!("-Clink-arg={symbol}"));
+    }
     let llvm = b
         .tool_alias
         .join("rust/lib/rustlib")

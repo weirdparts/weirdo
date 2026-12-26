@@ -22,6 +22,7 @@ riscv = { version = "0.16.1", default-features = false, features = ["critical-se
 portable-atomic = { version = "1", default-features = false }
 
 [dependencies]
+weird-link = { path = "../weird-link" }
 critical-section = { version = "1.2.0", features = ["restore-state-bool"], optional = true }
 embassy-time-driver = { version = "0.2.2", features = ["tick-hz-4_000_000"], optional = true }
 embassy-time-queue-utils = { version = "0.3.2", optional = true }

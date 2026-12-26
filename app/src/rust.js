@@ -110,7 +110,8 @@ export async function compileRust(
   files,
   log,
   board = 'pub use weird_hal::board::*;',
-  symbols = undefined,
+  symbols = ['-S'],
+  debug = false,
 ) {
   const { code, core, builtins, embassy, triple } = tools.rust
   const api = new WebAssembly.Instance(tools.check).exports
@@ -162,7 +163,7 @@ export async function compileRust(
       '--emit=obj',
       '--error-format=short',
       '-Cpanic=abort',
-      ...(symbols ? ['-Copt-level=0', '-Cdebug-assertions=off', '-g'] : ['-Copt-level=z']),
+      ...(debug ? ['-Copt-level=0', '-Cdebug-assertions=off', '-g'] : ['-Copt-level=z']),
       '-Ccodegen-units=1',
       '-Zno-parallel-backend',
       '--cfg',
@@ -187,7 +188,7 @@ export async function compileRust(
     [
       '-m',
       'elf32lriscv',
-      ...(symbols ?? ['-S']),
+      ...symbols,
       '--gc-sections',
       '--no-relax',
       '-Lsdk',

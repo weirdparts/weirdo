@@ -61,6 +61,13 @@ pub fn pioc_pins(b: &Board) -> Result<Vec<&str>> {
 }
 pub const BOOT: &str = "ch32-internal-flash";
 
+/// Linker arguments that put the pin recorder of `weird-hal-wch` in a program.
+/// Its USB driver calls these two functions if the linker has them.
+pub const CAPTURE_SYMBOLS: [&str; 2] = [
+    "--defsym=__usb_request=weird_capture_request",
+    "--defsym=__usb_reply=weird_capture_reply",
+];
+
 /// Refusal for MicroPython projects; measurements are in
 /// docs/internal/development/validation/ch32x035-micropython-feasibility-2026-11-11.md.
 pub const MICROPYTHON_UNAVAILABLE: &str = "MicroPython is unavailable for CH32X035: the smallest upstream build with an on-device compiler, REPL and Ctrl-C is 66362 bytes for RV32IMC, more than the chip's 63488-byte flash before any USB console is added";
@@ -619,8 +626,8 @@ pub fn memory_x(r: &Resolved) -> Result<String> {
 }
 pub fn identity_linker(r: &Resolved) -> String {
     format!(
-        "SECTIONS {{ .weirdo.board : {{ KEEP(*(.weirdo.board)) }} > FLASH }} INSERT AFTER .rodata;\nASSERT(_stack_end <= ORIGIN(RAM) + LENGTH(RAM) - {}, \"CH32 static RAM overlaps reserved stack\")\n",
-        r.memory.stack_size
+        "SECTIONS {{ .weirdo.board : {{ KEEP(*(.weirdo.board)) }} > FLASH }} INSERT AFTER .rodata;\nASSERT(_stack_end <= ORIGIN(RAM) + LENGTH(RAM) - {}, \"CH32 static RAM overlaps reserved stack\")\nPROVIDE(__weird_stack_limit = ORIGIN(RAM) + LENGTH(RAM) - {});\n",
+        r.memory.stack_size, r.memory.stack_size
     )
 }
 pub fn board_source(r: &Resolved, identity: bool) -> Result<String> {

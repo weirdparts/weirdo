@@ -6,7 +6,7 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 use serde_json::{Value, json};
 use weird_board_config::{
-    Board, Environment, Framework, ProjectFile, Resolved,
+    Board, Environment, Framework, ProjectFile, Resolved, ch32,
     fabric::{Recorder, design, recorder},
     resolve_files, resolve_snapshot,
 };
@@ -50,8 +50,34 @@ struct Report {
     rust_flash: bool,
     /// The signals of `[fabric.capture]`.
     capture: Option<Recorder>,
+    /// Pins that the program can record, on a CH32.
+    pins: Option<Pins>,
     /// The rules of `[fabric.timing]`.
     rules: Vec<Listed>,
+}
+
+#[derive(Serialize)]
+struct Pins {
+    /// `capture = true` puts the recorder in the program.
+    on: bool,
+    /// Every pin except those of USB, with its name on the board.
+    names: Vec<(&'static str, Option<String>)>,
+}
+
+fn pins(env: &Environment, board: &Board) -> Option<Pins> {
+    // A recording goes out over the USB console.
+    board.usb.as_ref()?;
+    let package = ch32::Package::of(&board.chip)?;
+    let named = |pin: &str| board.pins.iter().find(|(_, p)| p.pin == pin);
+    Some(Pins {
+        on: env.capture,
+        names: package
+            .pins()
+            .iter()
+            .filter(|pin| !matches!(**pin, "PC16" | "PC17"))
+            .map(|pin| (*pin, named(pin).map(|(name, _)| name.clone())))
+            .collect(),
+    })
 }
 
 fn diagnostic(path: &str, text: &str, offset: usize, message: String) -> Diagnostic {
@@ -246,6 +272,7 @@ fn check(req: &Request) -> Result<Report> {
             "flash",
             "fabric",
             "executor",
+            "capture",
         ] {
             map.remove(field);
         }
@@ -385,6 +412,7 @@ fn check(req: &Request) -> Result<Report> {
         environment: name,
         rust_flash,
         capture,
+        pins: pins(&env, &board),
         rules,
         wrong_board: board.id != expected.board.id || board.chip != expected.board.chip,
     })

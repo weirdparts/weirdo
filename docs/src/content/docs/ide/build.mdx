@@ -417,6 +417,40 @@ reg [7:0] limit = 40;
 Add `limit` as a control. When you find a value you like, write it in the code. The
 [Verilog guide](/hal/verilog/#set-signals-on-the-board) lists which signals work.
 
+## Record pins on Chiare
+
+You can record Chiare's pins while your program runs and see them as waves, the
+way a logic analyzer shows them. You don't need any other hardware.
+
+1. Select **Capture** in the bar on the left, then **Add the recorder**. This adds
+   `capture = true` to `weird.toml`.
+2. Build the project and upload it. You only do this once, because you can choose
+   other pins at any time.
+3. Check the pins you want.
+4. Choose when to start: right away, or when a pin goes to 1 or 0. Then choose how
+   long to record.
+5. Select **Capture**. In the browser, choose Chiare if it asks for a port.
+
+The waves open like those of a simulation. Measure a pulse with the cursor, or use
+[**Decode**](#read-uart-spi-and-i2c) to read a bus. If the pin never changes,
+select **Stop** to see the latest samples.
+
+A shorter recording has more samples per second, up to 2 million for pins of one
+port. The line next to **Capture** says how far apart the samples are. A change
+that is shorter than that can be missing.
+
+The recorder shares the chip with your program:
+
+- It takes 3.5 KB of flash. The samples go in memory that your program doesn't use,
+  up to 8 KB. With less free memory, a recording has fewer samples.
+- It uses timer 2, and DMA channels 7, 5 and 1. If your program uses them, the
+  recording doesn't start and the panel says so.
+- While it waits for a pin, it can hold up your program's interrupts for a third
+  of a millisecond.
+
+Select **Remove the recorder from the program** when you're done, then build and
+upload once more.
+
 ## Upload
 
 You need a USB-C cable that carries data. Some only charge. In the browser, use

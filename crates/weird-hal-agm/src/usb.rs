@@ -490,7 +490,7 @@ impl State {
     /// Who answers a packet instead of the program.
     #[inline(always)] // Part of `poll`, outside of the small code region.
     fn answers(&self, packet: &[u8]) -> Option<Answer> {
-        match capture::request(packet)? {
+        match weird_link::request(packet)? {
             b'W' => self.capture,
             b'D' => self.debugger,
             _ => None,

@@ -832,6 +832,9 @@ pub struct Environment {
     pub linker_script: Option<PathBuf>,
     /// FPGA cores; AG32 only.
     pub fabric: Option<fabric::Fabric>,
+    /// Put the pin recorder in the program, for Capture in the IDE; CH32 only.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub capture: bool,
     pub bin: Option<String>,
     pub example: Option<String>,
     #[serde(default)]
@@ -947,6 +950,7 @@ impl ProjectFile {
                     manifest_path: None,
                     linker_script: None,
                     fabric: None,
+                    capture: false,
                     bin: None,
                     example: None,
                     features: vec![],
@@ -1111,7 +1115,32 @@ fn resolve_with(
         !ch32::is_chip(&r.board.chip) || environment.framework != Framework::Micropython,
         ch32::MICROPYTHON_UNAVAILABLE
     );
+    if environment.capture {
+        ensure!(
+            !ag32::is_chip(&r.board.chip),
+            "capture = true records the pins of a CH32X035. On Diretta, name the signals in [fabric.capture]"
+        );
+        ensure!(
+            ch32::is_chip(&r.board.chip),
+            "capture = true needs a CH32X035 board"
+        );
+        ensure!(
+            r.board.usb.is_some(),
+            "capture = true needs the USB console, which sends the recording"
+        );
+    }
     Ok(r)
+}
+
+/// Linker arguments that put the IDE's tools in a program for `chip`.
+pub fn tool_symbols(environment: &Environment, chip: &str) -> &'static [&'static str] {
+    if ch32::is_chip(chip) && environment.capture {
+        &ch32::CAPTURE_SYMBOLS
+    } else if ag32::is_chip(chip) && environment.debug {
+        &ag32::DEBUG_SYMBOLS
+    } else {
+        &[]
+    }
 }
 
 /// Called from an application build.rs. Emits board.rs and a checked linker script.

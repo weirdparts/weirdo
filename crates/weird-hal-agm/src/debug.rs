@@ -10,11 +10,11 @@
 //! instruction, the second where a load-reserved sequence can branch to.
 //!
 //! Requests are application strings such as `ESC _ D q ESC \`, like those of
-//! [`crate::capture`]. The USB driver passes them here from its interrupt, or
+//! [`weird_link`]. The USB driver passes them here from its interrupt, or
 //! from the loop in [`halt`] while the program is stopped.
 #![cfg_attr(not(target_arch = "riscv32"), allow(dead_code))]
 
-use crate::capture::{Reader, Writer};
+use weird_link::{Reader, Writer};
 
 /// Changes with the requests and answers below.
 const VERSION: u8 = b'1';
@@ -615,7 +615,7 @@ impl Debugger {
 #[cfg(target_arch = "riscv32")]
 mod target {
     use super::*;
-    use crate::{capture, fabric, irq, usb};
+    use crate::{fabric, irq, usb};
     use core::ptr::addr_of_mut;
 
     // In a section of its own, so that builds without the debugger drop it.
@@ -762,7 +762,7 @@ weird_debug_ready:
 
     /// The USB driver got a packet that starts like one of ours.
     unsafe fn answer(request: &[u8], reply: &mut [u8]) -> usize {
-        capture::reply(request, reply, |body, out| {
+        weird_link::reply(request, reply, |body, out| {
             // SAFETY: called with interrupts off, by the driver's handler or by
             // `halt`, which hold no reference to the debugger meanwhile.
             unsafe { (*addr_of_mut!(DEBUGGER)).answer(&mut Chip, body, out) }
@@ -965,7 +965,7 @@ mod tests {
     /// Request `body` and return the answer.
     fn ask(d: &mut Debugger, machine: &mut Fake, body: &str) -> String {
         let mut reply = [0; 63];
-        let length = crate::capture::reply(
+        let length = weird_link::reply(
             format!("\x1b_D{body}\x1b\\").as_bytes(),
             &mut reply,
             |body, out| d.answer(machine, body, out),

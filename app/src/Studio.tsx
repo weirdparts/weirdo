@@ -9,6 +9,7 @@ import Assistant from './Assistant'
 import { packs } from './packs'
 import { useNavigate } from '@tanstack/react-router'
 import {
+  Activity,
   ArrowRight,
   AudioWaveform,
   BookOpen,
@@ -80,6 +81,8 @@ import {
 } from './workspace'
 import { addCircuit } from './circuits'
 import { captureSignals, capturedSignals } from './capture/manifest'
+import PinCapture from './capture/PinCapture'
+import { pinName, pinWaves, recordPins, setRecorder, type PinSettings } from './capture/pins'
 import {
   record,
   time,
@@ -153,7 +156,16 @@ const Conflict = lazy(() => import('./desktop/Conflict'))
 const Shell = lazy(() => import('./Terminal'))
 type Panel = 'Output' | 'Problems' | 'Terminal' | 'Serial'
 const panels: Panel[] = ['Output', 'Problems', 'Terminal', 'Serial']
-type View = 'explorer' | 'search' | 'git' | 'debug' | 'assistant' | 'settings' | 'pins' | 'history'
+type View =
+  | 'explorer'
+  | 'search'
+  | 'git'
+  | 'capture'
+  | 'debug'
+  | 'assistant'
+  | 'settings'
+  | 'pins'
+  | 'history'
 function savedStatus(ws: Workspace) {
   if (ws.native) return 'Saved to ' + ws.native.root
   return ws.folder && !changed(ws) ? 'Saved to ' + ws.folder.name : 'Saved in browser'
@@ -664,6 +676,35 @@ export default function Studio({ initial }: { initial: Workspace }) {
           !held && {
             recording: { samples, signals: signals.map(({ name }) => name) },
           }),
+      })
+      setPane('waves')
+      setSettingUp(false)
+      setExpanded(false)
+      setCapturing({})
+    } catch (e) {
+      setCapturing({ error: (e as Error).message })
+    }
+  }
+  async function capturePins(settings: PinSettings) {
+    if (!config.pins || !device.current || capturing.phase) return
+    const { files } = ws
+    const stop = new AbortController()
+    const progress = (phase: Phase) => setCapturing({ phase, stop })
+    progress(settings.trigger ? 'waiting' : 'recording')
+    try {
+      const taken = await device.current.talk('pins', (ask) =>
+        recordPins(ask, settings, stop.signal, progress),
+      )
+      const { hz, every, trigger } = taken
+      coverage.show(undefined)
+      setRerun(undefined)
+      present({
+        waves: pinWaves(config.pins, settings.pins, taken),
+        files,
+        trigger: trigger === undefined ? trigger : time(hz, every, trigger),
+        signal: settings.trigger && pinName(config.pins, settings.trigger.pin),
+        step: (1e12 * every) / hz,
+        exact: true,
       })
       setPane('waves')
       setSettingUp(false)
@@ -2148,6 +2189,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             ['explorer', 'Explorer', Files, 'Mod+Shift+E'],
             ['search', 'Search', SearchIcon, 'Mod+Shift+F'],
             ['git', 'Source Control', GitBranch, 'Ctrl+Shift+G'],
+            ...(config.pins ? ([['capture', 'Capture', Activity, '']] as const) : []),
             ...(canDebug ? ([['debug', 'Debug', Bug, '']] as const) : []),
             ['assistant', 'Assistant (MCP)', Bot, ''],
           ] as const
@@ -2264,6 +2306,25 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 }}
               />
             </Suspense>
+          ) : view === 'capture' && config.pins ? (
+            <>
+              <div className="row">
+                <h3>Capture</h3>
+              </div>
+              <PinCapture
+                project={ws.id}
+                recorder={config.pins}
+                setOn={(on) =>
+                  attempt(async () => {
+                    setCapturing({})
+                    update(setRecorder(ws.files, config.environment!, on))
+                  })
+                }
+                {...capturing}
+                start={(settings) => void capturePins(settings)}
+                stop={() => capturing.stop?.abort()}
+              />
+            </>
           ) : view === 'debug' ? (
             <DebugView
               session={debug?.session}

@@ -66,6 +66,7 @@ cargo test --locked -p weird-nor
 cargo test --locked -p weird-flash-protocol
 cargo test --locked -p weird-app-image
 cargo test --locked -p weird-hal-ffi
+cargo test --locked -p weird-link
 cargo test --locked -p weird-hal --no-default-features
 cargo test --locked -p weird-hal --no-default-features --features embedded-graphics
 cargo test --locked -p weird-hal-artinchip --features d121bav,embassy-time-driver

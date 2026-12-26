@@ -5,6 +5,8 @@
 //! implemented here because upstream's X035 backend is `unimplemented!()`. USBFS support is experimental until
 //! enumeration, transfers and recovery have been qualified on hardware.
 pub mod adc;
+#[cfg(any(test, all(target_arch = "riscv32", feature = "x035", feature = "usb")))]
+mod capture;
 pub mod complementary;
 pub mod crash;
 #[cfg(feature = "exti")]

@@ -795,6 +795,55 @@ aside {
 .capture-row :is(input, select) {
   width: 58%;
 }
+.pin-capture {
+  overflow: auto;
+  padding: 0 14px 14px;
+  font-size: 13px;
+}
+.pin-capture :is(p, small) {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pin-capture p.bad {
+  color: var(--danger);
+}
+.pin-capture fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px 4px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.pin-capture legend {
+  padding-bottom: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pin-capture fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 12px var(--font-mono);
+}
+.pin-capture label:has(:disabled) {
+  opacity: 0.5;
+}
+.pin-capture .capture-row label {
+  flex: none;
+  width: 66px;
+}
+.pin-capture .capture-row select {
+  flex: 1;
+  width: auto;
+}
+.pin-capture .remove {
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-decoration: underline;
+}
 .schematic {
   position: relative;
   display: flex;

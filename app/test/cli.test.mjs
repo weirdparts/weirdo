@@ -261,7 +261,9 @@ test('browser validates resolved board and active environment rather than TOML s
     const board = '# personal notes\n' + files[path].replace('115200', '115_200')
     write({ 'weird.toml': project + '\n[env.backup]\nextends = "lab"\n', [path]: board })
     const check = () => browser([], { validate: true })
-    assert.deepEqual(check(), {
+    const { pins, ...report } = check()
+    assert.deepEqual(pins?.names.at(0), target === 'chiare' ? ['PA0', null] : undefined)
+    assert.deepEqual(report, {
       environment: 'lab',
       rules: [],
       rustFlash: false,

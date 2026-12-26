@@ -74,6 +74,9 @@ impl Default for Ep {
 struct State<const N: usize> {
     dma: &'static mut [Dma; N],
     ep: [Ep; N],
+    /// Slot of the console's notification endpoint. usbd-serial allocates it
+    /// first, then the one for its input and the one for its output.
+    console: usize,
     suspended: bool,
 }
 /// Endpoint number of a driver slot. EP4 is skipped: it shares EP0's DMA.
@@ -135,6 +138,7 @@ impl<const N: usize> Bus<N> {
             state: Mutex::new(RefCell::new(State {
                 dma,
                 ep: [Ep::default(); N],
+                console: 0,
                 suspended: false,
             })),
         }
@@ -185,6 +189,9 @@ impl<const N: usize> UsbBus for Bus<N> {
                 ep.output = true;
             }
             ep.max_packet = size;
+            if s.console == 0 && kind == EndpointType::Interrupt {
+                s.console = index;
+            }
             Ok(EndpointAddress::from_parts(endpoint(index), dir))
         })
     }
@@ -382,7 +389,11 @@ impl<const N: usize> UsbBus for Bus<N> {
                             });
                             if len <= ep.max_packet as usize && ep.pending.is_none() {
                                 s.dma[i].read(&mut ep.packet[..len]);
-                                ep.pending = Some(len);
+                                if i == s.console + 1 && tools::request(&ep.packet[..len]) {
+                                    ep_ctrl(n).modify(|w| w.set_r_res(Rx::ACK));
+                                } else {
+                                    ep.pending = Some(len);
+                                }
                             } else {
                                 ep_ctrl(n).modify(|w| w.set_r_res(Rx::STALL));
                             }
@@ -399,6 +410,15 @@ impl<const N: usize> UsbBus for Bus<N> {
                     }
                 }
                 regs().int_fg().write(|w| w.set_transfer(true));
+                let i = (s.console + 2).min(N - 1);
+                if !s.ep[i].busy {
+                    let length = tools::reply(&s.dma[i]);
+                    if length != 0 {
+                        s.ep[i].busy = true;
+                        ep_t_len(endpoint(i)).write(|w| w.set_t_len(length as u8));
+                        ep_ctrl(endpoint(i)).modify(|w| w.set_t_res(Tx::ACK));
+                    }
+                }
             }
             let mut out = 0;
             let mut setup = 0;
@@ -429,6 +449,80 @@ impl<const N: usize> UsbBus for Bus<N> {
             }
             PollResult::None
         })
+    }
+}
+
+/// The IDE's tools in the program. They answer its requests on the console, and
+/// the program does not see those. The linker sets the two functions in a build
+/// with tools, see `weird_board_config::ch32::CAPTURE_SYMBOLS`.
+#[cfg(target_arch = "riscv32")]
+mod tools {
+    use super::Dma;
+
+    macro_rules! linked {
+        ($name:literal) => {{
+            let address: usize;
+            // SAFETY: loads an address, which is 0 if the linker has none.
+            unsafe {
+                core::arch::asm!(
+                    concat!(".weak ", $name),
+                    concat!("lui {0}, %hi(", $name, ")"),
+                    concat!("addi {0}, {0}, %lo(", $name, ")"),
+                    out(reg) address,
+                    options(pure, nomem, nostack),
+                )
+            };
+            address
+        }};
+    }
+
+    /// Whether `packet` was for the tools.
+    #[inline(always)]
+    pub fn request(packet: &[u8]) -> bool {
+        let address = linked!("__usb_request");
+        // SAFETY: the linker sets it to a function with this signature.
+        address != 0
+            && unsafe {
+                let ask: unsafe extern "C" fn(*const u8, usize) -> bool =
+                    core::mem::transmute(address);
+                ask(packet.as_ptr(), packet.len())
+            }
+    }
+
+    /// Move a waiting answer to `buffer` and return its length, or 0.
+    #[inline(always)]
+    pub fn reply(buffer: &Dma) -> usize {
+        let address = linked!("__usb_reply");
+        if address == 0 {
+            return 0;
+        }
+        // SAFETY: as above. The endpoint is idle.
+        let length = unsafe {
+            let take: unsafe extern "C" fn(*mut u8) -> usize = core::mem::transmute(address);
+            take(buffer.0.get().cast())
+        };
+        qingke::riscv::asm::fence();
+        length
+    }
+}
+/// Answers requests for `T` with their own text.
+#[cfg(not(target_arch = "riscv32"))]
+mod tools {
+    use super::Dma;
+    use std::{sync::Mutex, vec::Vec};
+
+    static REPLY: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+    pub fn request(packet: &[u8]) -> bool {
+        let ours = packet.starts_with(b"\x1b_T");
+        if ours {
+            *REPLY.lock().unwrap() = packet.to_vec();
+        }
+        ours
+    }
+    pub fn reply(buffer: &Dma) -> usize {
+        let reply = core::mem::take(&mut *REPLY.lock().unwrap());
+        buffer.write(&reply);
+        reply.len()
     }
 }
 
@@ -529,13 +623,14 @@ pub(crate) mod fixture {
 
 #[cfg(test)]
 mod tests {
-    use super::fixture::{event, lock, no_event};
+    use super::fixture::{control, event, lock, no_event, tx_len};
     use super::*;
     use std::boxed::Box;
     use usb_device::{
         bus::UsbBusAllocator,
         device::{UsbDeviceBuilder, UsbVidPid},
     };
+    use usbd_serial::SerialPort;
 
     #[test]
     fn controller_packets_and_upstream_cdc_control_transfers() {
@@ -738,6 +833,53 @@ mod tests {
         regs().int_fg().write_value(pac::usb::regs::UsbIntFg(1));
         device.poll(&mut [&mut serial]);
         assert_eq!(regs().dev_ad().read().mask_usb_addr(), 0);
+    }
+
+    #[test]
+    fn tools_answer_before_the_program_reads() {
+        let _registers = lock();
+        let dma = Box::leak(Box::new([const { Dma::new() }; 4]));
+        let raw = dma.as_ptr();
+        let alloc = Box::leak(Box::new(UsbBusAllocator::new(Bus::new(dma))));
+        let mut serial = SerialPort::new(alloc);
+        let mut device = UsbDeviceBuilder::new(alloc, UsbVidPid(0x1209, 1)).build();
+        let mut poll = |serial: &mut SerialPort<'static, _>| {
+            device.poll(&mut [serial]);
+        };
+        no_event();
+        for setup in [[0, 5, 7, 0, 0, 0, 0, 0], [0, 9, 1, 0, 0, 0, 0, 0]] {
+            control(raw, &mut || poll(&mut serial), setup, &[]).unwrap();
+        }
+        // SAFETY: the bus reads and writes this memory only in `poll`.
+        let received = |bytes: &[u8]| {
+            unsafe { (*raw.add(2)).write(bytes) };
+            event(UsbToken::OUT, 2, true, bytes.len() as u16);
+        };
+        let sent = |bytes: &mut [u8]| unsafe { (*raw.add(3)).read(bytes) };
+
+        // The program's output is under way, so the answer waits for its end.
+        serial.write(b"text").unwrap();
+        received(b"\x1b_Tq\x1b\\");
+        poll(&mut serial);
+        assert_eq!(tx_len(3), 4);
+        assert!(regs().uep01234_ctrl(2).read().r_res() == Rx::ACK);
+        serial.write(b"more").unwrap();
+        let mut answer = [0; 6];
+        event(UsbToken::IN, 3, true, 0);
+        poll(&mut serial);
+        sent(&mut answer);
+        assert_eq!((tx_len(3), &answer), (6, b"\x1b_Tq\x1b\\"));
+        event(UsbToken::IN, 3, true, 0);
+        poll(&mut serial);
+        let mut text = [0; 4];
+        sent(&mut text);
+        assert_eq!((tx_len(3), &text), (4, b"more"));
+        // The program reads only what was typed.
+        received(b"typed");
+        poll(&mut serial);
+        let mut read = [0; 64];
+        assert_eq!(serial.read(&mut read), Ok(5));
+        assert_eq!(&read[..5], b"typed");
     }
 
     #[test]

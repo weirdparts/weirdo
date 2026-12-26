@@ -321,9 +321,21 @@ const debugSymbols = [
   "--defsym=__debug_ready=weird_debug_ready",
 ];
 
+// Put the pin recorder of weird-hal-wch in the program.
+const captureSymbols = [
+  "-u",
+  "weird_capture_request",
+  "-u",
+  "weird_capture_reply",
+  "--defsym=__usb_request=weird_capture_request",
+  "--defsym=__usb_reply=weird_capture_reply",
+];
+
 async function build(tools, files, log, settings) {
-  const { board, assembly, clock, debug } = settings;
-  const symbols = debug ? debugSymbols : ["-S"];
+  const { board, assembly, clock, debug, capture } = settings;
+  const symbols = debug
+    ? debugSymbols
+    : ["-S", ...(capture ? captureSymbols : [])];
   if (tools.rust) {
     const start = performance.now();
     const elf = await compileRust(
@@ -331,7 +343,8 @@ async function build(tools, files, log, settings) {
       files,
       log,
       board,
-      debug ? symbols : undefined,
+      symbols,
+      debug,
     );
     return checked(tools, elf, log, start, tools.rust.ram);
   }

@@ -6,6 +6,7 @@ import type { Diagnostic } from './build'
 import type { Files } from './workspace'
 import type { Design } from './fabric/engine'
 import type { Report as CircuitReport } from './circuit/report'
+import type { Pins } from './capture/pins'
 import type { Recorder } from './capture/record'
 import type { Check } from './prove/run'
 import type { BoardComparison, BoardRecording } from './capture/compare'
@@ -118,6 +119,8 @@ type Report = {
   environment?: string
   wrongBoard?: boolean
   capture?: Recorder | null
+  /** The pins that the program can record. */
+  pins?: Pins | null
   /** What `[fabric.timing]` allows. */
   rules?: TimingRule[]
 }
