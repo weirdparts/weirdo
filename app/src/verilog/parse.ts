@@ -1,3 +1,6 @@
+import { isRaw } from './files.ts'
+import { parseVhdl } from './vhdl.ts'
+
 export type Kind =
   | 'parameter'
   | 'input'
@@ -20,6 +23,8 @@ export type Item = {
   range?: string
   /** What a parameter is set to. */
   value?: string
+  /** The type of something in VHDL, such as "unsigned(7 downto 0)". */
+  type?: string
   /** The module that an instance is made of. */
   of?: string
   /** An instance's connections, from its name to the closing parenthesis. */
@@ -438,6 +443,9 @@ const parsed = new Map<string, { text: string; source: Source }>()
 /** `parse`, which remembers the last text of each file. */
 export function parseFile(path: string, text: string) {
   let last = parsed.get(path)
-  if (last?.text !== text) parsed.set(path, (last = { text, source: parse(text) }))
+  if (last?.text !== text) {
+    const source = isRaw(path, text) ? parseVhdl(text) : parse(text)
+    parsed.set(path, (last = { text, source }))
+  }
   return last!.source
 }

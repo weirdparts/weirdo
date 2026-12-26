@@ -10,6 +10,7 @@
 use super::{
     explain,
     prove::{Output, Run, SECONDS, find_clock},
+    report::module_name,
 };
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
@@ -111,6 +112,8 @@ struct Core {
     name: String,
     module: String,
     params: BTreeMap<String, u32>,
+    /// The name of the clock's port.
+    clock: String,
     /// Without the clock.
     inputs: Vec<(String, usize)>,
 }
@@ -201,7 +204,7 @@ impl Comparer {
             .collect();
         ensure!(
             !names.is_empty(),
-            "only signals of your own Verilog can be compared. Add one to the capture"
+            "only signals of your own cores can be compared. Add one to the capture"
         );
         let cores = names
             .iter()
@@ -215,6 +218,7 @@ impl Comparer {
                         .iter()
                         .map(|(name, value)| (name.to_uppercase(), *value))
                         .collect(),
+                    clock: "clk".into(),
                     inputs: Vec::new(),
                 })
             })
@@ -378,11 +382,17 @@ impl Comparer {
         let modules = &design["modules"];
         for core in &mut self.cores {
             let cell = &modules["top"]["cells"][format!("core_{}", core.name)];
-            let ports = &modules[cell["type"].as_str().unwrap_or_default()]["ports"];
-            let ports = ports.as_object().context("a core without ports")?;
+            let id = cell["type"].as_str().unwrap_or_default();
+            let ports = modules[id]["ports"]
+                .as_object()
+                .context("a core without ports")?;
+            if let Some(clock) = ports.keys().find(|name| is_clock(name)) {
+                core.clock.clone_from(clock);
+            }
+            core.module = module_name(id, &modules[id]).to_owned();
             core.inputs = ports
                 .iter()
-                .filter(|(name, port)| port["direction"] == "input" && *name != "clk")
+                .filter(|(name, port)| port["direction"] == "input" && !is_clock(name))
                 .map(|(name, port)| (name.clone(), port["bits"].as_array().map_or(1, Vec::len)))
                 .collect();
         }
@@ -570,7 +580,7 @@ impl Comparer {
         let mut out = format!("`timescale 1ps/1ps\nmodule {TOP};\n  reg weirdo_clk = 0;\n");
         let mut row = Vec::new();
         for core in &self.cores {
-            let mut ports = vec![".clk(weirdo_clk)".to_owned()];
+            let mut ports = vec![format!(".{}(weirdo_clk)", core.clock)];
             for (port, width) in &core.inputs {
                 let name = format!("weirdo_{}_{port}", core.name);
                 writeln!(out, "  reg [{}:0] {name};", width - 1).unwrap();
@@ -744,11 +754,11 @@ impl Comparer {
             Outcome::Same => format!("Same as the simulation for all {clocks}"),
             Outcome::Differs => format!("Differs after {clocks}: {values}"),
             Outcome::Simulation if values.is_empty() => {
-                "Your Verilog simulates differently than it builds".to_owned()
+                "Your code simulates differently than it builds".to_owned()
             }
-            Outcome::Simulation => format!(
-                "Your Verilog simulates differently than it builds. After {clocks}, {values}"
-            ),
+            Outcome::Simulation => {
+                format!("Your code simulates differently than it builds. After {clocks}, {values}")
+            }
             Outcome::Unknown => {
                 format!("Same as the simulation for {clocks}. More would take too long to check")
             }
@@ -811,6 +821,11 @@ fn cores_only(vcd: &str) -> String {
 /// The net of a core's input once everything is in one module.
 fn input(core: &Core, port: &str) -> String {
     format!("core_{}.{port}", core.name)
+}
+
+/// VHDL can write it with capitals.
+fn is_clock(port: &str) -> bool {
+    port.eq_ignore_ascii_case("clk")
 }
 
 /// Whether a testbench can name it: `core.part.signal`, `core.memory[3]`.

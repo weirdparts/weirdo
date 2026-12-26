@@ -27,6 +27,12 @@ const MAX_REGISTERS: u32 = 64;
 mod config;
 pub use config::*;
 
+#[cfg(not(feature = "vhdl"))]
+#[path = "fabric/no_vhdl.rs"]
+mod weird_vhdl;
+#[cfg(feature = "vhdl")]
+use weird_vhdl;
+
 mod library;
 pub use library::library;
 use library::{ANALOG_PINS, Handle, LIBRARY, Library};
@@ -51,14 +57,16 @@ mod properties;
 pub use properties::{Assertions, assertions, provable};
 
 mod sources;
-pub use sources::{Sources, is_bench, is_python, is_verilog, plain, project_files};
+pub use sources::{
+    Sources, is_bench, is_python, is_source, is_system, is_verilog, is_vhdl, plain, project_files,
+};
 
 mod timing;
 use timing::{PWM_MULTICYCLE, timing};
 pub use timing::{TimingRule, timing_rules};
 
 mod verilog;
-pub use verilog::{Bundle, Design, Part, circuit, design, formal};
+pub use verilog::{Bundle, Design, Part, circuit, design, formal, formal_core};
 
 mod rust;
 pub(crate) use rust::board_source_for_boot;

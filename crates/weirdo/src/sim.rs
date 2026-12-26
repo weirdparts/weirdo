@@ -14,7 +14,7 @@ use std::{
 use wasi::{End, Files};
 use wasmi::{Engine, Module};
 use weird_board_config::fabric::{
-    Assertions, Sources, assertions, is_bench, is_python, is_verilog, plain,
+    Assertions, Sources, assertions, is_bench, is_python, is_source, is_vhdl, plain,
 };
 use weirdo_core::fabric::cover::{self, Coverage, MARK};
 
@@ -136,11 +136,11 @@ pub fn project_files(root: &Path) -> Files {
     files
 }
 
-/// The Verilog of the files, as text.
+/// The Verilog and VHDL of the files, as text.
 pub fn verilog(files: &Files) -> BTreeMap<String, String> {
     files
         .iter()
-        .filter(|(path, _)| is_verilog(path))
+        .filter(|(path, _)| is_source(path))
         .map(|(path, text)| (path.clone(), String::from_utf8_lossy(text).into_owned()))
         .collect()
 }
@@ -171,7 +171,9 @@ pub fn choose(files: &Files, file: Option<&str>) -> Result<Vec<String>> {
                     || path
                         .rsplit_once('.')
                         .is_some_and(|(name, kind)| **bench == format!("{name}_tb.{kind}"))
-                    || is_verilog(&path) && is_python(bench) && stem(bench) == stem(&path)
+                    || is_source(&path)
+                        && (is_python(bench) || is_vhdl(bench) || is_vhdl(&path))
+                        && stem(bench) == stem(&path)
             } else {
                 stem(bench) == stem(&path)
             }
@@ -179,12 +181,12 @@ pub fn choose(files: &Files, file: Option<&str>) -> Result<Vec<String>> {
         .collect();
     match found[..] {
         [bench] => Ok(vec![bench.clone()]),
-        [] if files.contains_key(&path) && is_verilog(&path) => {
+        [] if files.contains_key(&path) && is_source(&path) => {
             let (name, kind) = path.rsplit_once('.').unwrap_or_default();
             bail!("{path} has no testbench. Add one as {name}_tb.{kind}")
         }
         [] => bail!(
-            "no testbench {path}. Testbenches are in fabric/ or src/ and end in _tb.v, _tb.sv or _tb.py"
+            "no testbench {path}. Testbenches are in fabric/ or src/ and end in _tb.v, _tb.sv, _tb.vhd or _tb.py"
         ),
         _ => bail!(
             "{path} could be {} or {}. Give its path",
@@ -306,26 +308,22 @@ pub fn run_bench(
 ) -> Result<(bool, Files)> {
     let read = |path: &str| fs::read_to_string(root.join(path)).ok();
     let verilog = verilog(project);
-    let circuits: Vec<String> = verilog.keys().filter(|p| !is_bench(p)).cloned().collect();
     let mut sources = Sources::new(verilog, &read);
-    let main = if is_python(bench) {
-        let name = stem(bench);
-        let named = circuits.iter().find(|path| stem(path) == name);
-        let named = named.or_else(|| {
-            circuits
-                .iter()
-                .find(|path| sources.top(path).as_deref() == Some(name))
-        });
-        named.with_context(|| {
-            format!("{bench} tests the circuit that has its name. Add fabric/{name}.sv")
-        })?
-    } else {
-        bench
+    let main = &sources.tested(bench)?;
+    let order = match sources.order(main) {
+        Ok(order) => order,
+        // Mistakes in VHDL, which have their places.
+        Err(error) if format!("{error}").contains(": error: ") => {
+            format!("{error}").lines().for_each(output);
+            return Ok((false, Files::new()));
+        }
+        Err(error) => return Err(error),
     };
-    let top = sources
-        .top(main)
-        .with_context(|| format!("add a module to {main}"))?;
-    let order = sources.order(main);
+    sources.warnings.iter().for_each(|line| output(line));
+    let top = sources.top(main).with_context(|| match is_vhdl(main) {
+        true => format!("add an entity to {main}"),
+        false => format!("add a module to {main}"),
+    })?;
     let mut texts = sources.into_files();
     for path in &order {
         let text = texts.get_mut(path).context("missing file")?;
@@ -481,6 +479,7 @@ impl Job<'_> {
         }
 
         let mut failed = false;
+        let running = std::cell::Cell::new(false);
         // What the compiler says about code with marks may have to be said again.
         let mut held: Option<Vec<String>> = marks.is_some().then(Vec::new);
         // A mark can come after text without a line end.
@@ -505,6 +504,14 @@ impl Job<'_> {
                     return;
                 }
                 let line = message(line, &before);
+                // About the Verilog that the VHDL became.
+                let own = place(&line).is_some_and(|(at, rest)| {
+                    let path = at.split(':').next().unwrap_or_default();
+                    is_vhdl(path) && !rest.starts_with("error: ")
+                });
+                if own && !running.get() {
+                    return;
+                }
                 failed |= place(&line).is_some_and(|(_, rest)| rest.starts_with("error: "));
                 match held {
                     Some(held) => held.push(line),
@@ -528,6 +535,7 @@ impl Job<'_> {
             },
         ] {
             let mut host = None;
+            running.set(args[0] == "vvp");
             if args[0] == "vvp" {
                 if python {
                     host = Some(Python::start(root, bench, top)?);
@@ -693,5 +701,86 @@ mod tests {
              fabric/gate.v:1: mode[1] never changed\n\
              Covered: lines 66% (2 of 3), branches 80% (4 of 5), signal bits 80% (4 of 5)"
         );
+    }
+
+    #[test]
+    fn coverage_of_vhdl_is_in_its_own_words() {
+        let gate = "library ieee; use ieee.std_logic_1164.all;
+entity gate is port (clk : in std_logic; mode : in natural range 0 to 3; q : out std_logic); end;
+architecture rtl of gate is begin
+  process (clk) begin
+    if rising_edge(clk) then
+      case mode is
+        when 0 => q <= '0';
+        when 1 | 2 => q <= '1';
+        when others => null;
+      end case;
+    end if;
+  end process;
+end;
+";
+        let bench = r#"library ieee; use ieee.std_logic_1164.all;
+entity gate_tb is end;
+architecture sim of gate_tb is signal clk, q : std_logic := '0'; begin
+  dut : entity work.gate port map (clk, 1, q);
+  process begin
+    wait for 1 ns; clk <= '1'; wait for 1 ns;
+    assert q = '1' report "q is " & std_logic'image(q) severity error;
+    assert q = '0' report "q is " & std_logic'image(q) severity error;
+    wait;
+  end process;
+end;
+"#;
+        let project = Files::from([
+            ("fabric/gate.vhd".to_owned(), gate.into()),
+            ("fabric/gate_tb.vhd".to_owned(), bench.into()),
+        ]);
+        let tools = Simulator::load().unwrap();
+        let mut coverage = Coverage::default();
+        let mut said = Vec::new();
+        let mut print = |line: &str| said.push(line.to_owned());
+        let (passed, _) = run_bench(
+            &tools,
+            Path::new("/nowhere"),
+            &project,
+            "fabric/gate_tb.vhd",
+            Keep::default(),
+            Some(&mut coverage),
+            &mut print,
+        )
+        .unwrap();
+        assert!(!passed);
+        assert_eq!(said[0], "fabric/gate_tb.vhd:8: error: q is '1'");
+        assert_eq!(
+            coverage.report().text(),
+            "fabric/gate.vhd:7: this choice never came up\n\
+             fabric/gate.vhd:9: this choice never came up\n\
+             fabric/gate.vhd:2: mode never changed\n\
+             fabric/gate.vhd:2: q was always 1\n\
+             Covered: lines 66% (2 of 3), branches 50% (2 of 4), signal bits 25% (1 of 4)"
+        );
+    }
+
+    /// Testbenches with what GHDL 6.1 printed for them.
+    #[test]
+    fn vhdl_does_what_it_does_in_ghdl() {
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../weird-vhdl/tests/ghdl");
+        let read = |name: &str| fs::read(folder.join(name)).unwrap();
+        let tools = Simulator::load().unwrap();
+        for name in [
+            "arith", "conf", "edge", "fifo_tb", "files", "flow", "gener", "nest", "recs", "texts",
+            "texts2", "uart_tb", "waits",
+        ] {
+            let bench = format!("{name}.vhd");
+            let project = ["mem.hex", "data.txt", &bench]
+                .map(|name| (name.to_owned(), read(name)))
+                .into();
+            let mut said = String::new();
+            let mut print = |line: &str| said += &format!("{line}\n");
+            let keep = Keep::default();
+            run_bench(&tools, &folder, &project, &bench, keep, None, &mut print).unwrap();
+            let expected = String::from_utf8(read(&format!("{name}.txt"))).unwrap();
+            assert_eq!(said, expected, "{name}");
+        }
     }
 }

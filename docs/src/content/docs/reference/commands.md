@@ -14,7 +14,7 @@ anything to use them in the app's **Terminal**.
 | `weirdo init blink` | Creates a project in a new `blink` folder. Asks for the board and language |
 | `weirdo build` | Builds your code without touching the board |
 | `weirdo circuit` | Shows a Diretta circuit's pins, space, slowest path and time to spare. Build first to measure its speed |
-| `weirdo sim` | Runs a circuit's testbenches on your computer, in Verilog or [Python](/ide/build/#write-the-testbench-in-python). Name one to run only that one. `--waves` saves the signals. `--coverage` lists what the [testbenches miss](/ide/build/#see-what-the-testbench-misses). `--built` checks that the [built circuit](/ide/build/#check-the-built-circuit) does the same |
+| `weirdo sim` | Runs a circuit's testbenches on your computer, in Verilog, [VHDL](/hal/verilog/#vhdl) or [Python](/ide/build/#write-the-testbench-in-python). Name one to run only that one. `--waves` saves the signals. `--coverage` lists what the [testbenches miss](/ide/build/#see-what-the-testbench-misses). `--built` checks that the [built circuit](/ide/build/#check-the-built-circuit) does the same |
 | `weirdo prove` | Checks a circuit's [assertions](/hal/verilog/#prove-your-assertions) for every possible input. Name a file to check only that one |
 | `weirdo fmt` | Formats a Diretta project's Verilog in `fabric` and `src`. Name files to format only those. `--check` changes nothing and fails if a file isn't formatted |
 | `weirdo block sync` | Adds a [ready-made Verilog block](/hal/verilog/#start-from-a-ready-made-block) to a Diretta project. Without a name, it lists them |

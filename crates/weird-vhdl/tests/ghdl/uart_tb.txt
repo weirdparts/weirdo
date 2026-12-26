@@ -1,0 +1,6 @@
+got 48 'H'
+got 69 'i'
+got 0A '
+'
+got FF ''
+done at 329    5true11111111FF

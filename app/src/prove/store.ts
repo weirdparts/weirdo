@@ -1,6 +1,6 @@
 import type { Report } from '../circuit/report'
 import type { ProofCircuit } from '../cli'
-import { isBench, isCircuit, isUnit } from '../verilog/files.ts'
+import { isBench, isCircuit, isUnit, isVhdl } from '../verilog/files.ts'
 import type { Files } from '../workspace'
 import type { Check } from './run'
 
@@ -72,4 +72,8 @@ export const bad = ({ outcome }: Check) => outcome === 'failed' || outcome === '
 
 /** Whether a circuit has something to prove. */
 export const provable = (path: string, text: string) =>
-  isUnit(path) && !isBench(path) && /\b(assert|cover)\s*(property\s*)?\(/.test(text)
+  isUnit(path) &&
+  !isBench(path) &&
+  (isVhdl(path) ? /^(?!.*--.*assert).*\bassert\b/im : /\b(assert|cover)\s*(property\s*)?\(/).test(
+    text,
+  )

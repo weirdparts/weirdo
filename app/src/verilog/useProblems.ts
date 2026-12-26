@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Diagnostic } from '../build'
 import { checkVerilog } from '../simulation/run'
 import type { Files } from '../workspace'
-import { isVerilog } from './files'
+import { isHdl } from './files'
 
 const none: Diagnostic[] = []
 
@@ -15,8 +15,7 @@ export function useProblems(files: Files, enabled: boolean, load: () => Promise<
   sources.current = files
   useEffect(() => {
     if (!enabled) return setFound(none)
-    const names = (all: Files) =>
-      Object.keys(all).filter((p) => isVerilog(p) || /^fabric\//.test(p))
+    const names = (all: Files) => Object.keys(all).filter((p) => isHdl(p) || /^fabric\//.test(p))
     const changed = () => {
       const now = sources.current
       const before = checked.current

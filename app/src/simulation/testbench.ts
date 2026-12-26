@@ -1,10 +1,11 @@
 import type { Files } from '../workspace'
 import type { Bench } from './icarus'
-import { isBench, isPython, isUnit, stem } from '../verilog/files.ts'
+import { isBench, isPython, isUnit, isVhdl, stem } from '../verilog/files.ts'
 import { parseFile, type Item } from '../verilog/parse.ts'
 import { dependencies } from '../verilog/uses.ts'
+import { context } from '../verilog/vhdl.ts'
 
-export const benchFor = (path: string) => path.replace(/\.(s?v)$/, '_tb.$1')
+export const benchFor = (path: string) => path.replace(/\.(s?v|vhdl?)$/, '_tb.$1')
 export const pythonBenchFor = (path: string) => `fabric/${stem(path)}_tb.py`
 
 /** The module that a file is named after, or its last one. */
@@ -14,9 +15,10 @@ function main(path: string, text: string) {
   return found.find((m) => m.name.toLowerCase() === name) ?? found.at(-1)
 }
 
-/** Whether `bench` is for `path`. A Python testbench can be for a file in another folder. */
+/** Whether `bench` is for `path`. Python and VHDL can be for a file of another kind or folder. */
 const tests = (bench: string, path: string) =>
-  bench === benchFor(path) || (isPython(bench) && stem(bench) === stem(path) + '_tb')
+  bench === benchFor(path) ||
+  ((isPython(bench) || isVhdl(bench) || isVhdl(path)) && stem(bench) === stem(path) + '_tb')
 
 /** The testbench to run from `path`: itself, its own, or the project's only one. */
 export function chooseBench(files: string[], path?: string, last?: string) {
@@ -42,7 +44,7 @@ export function matchBenches(files: string[], name?: string) {
   )
   if (found.length > 1) throw Error(`${name} could be ${found.join(' or ')}. Give its path.`)
   if (!found.length)
-    throw Error(`No testbench ${name}. Their names end in _tb.v, _tb.sv or _tb.py.`)
+    throw Error(`No testbench ${name}. Their names end in _tb.v, _tb.sv, _tb.vhd or _tb.py.`)
   return found
 }
 
@@ -74,11 +76,12 @@ export function gather(files: Files, bench: string): Bench {
 
 function inspect(path: string, source: string) {
   const module = main(path, source)
-  if (!module) throw Error('Add a module to ' + path + '.')
+  if (!module) throw Error(`Add ${isVhdl(path) ? 'an entity' : 'a module'} to ${path}.`)
   const { name, items } = module
   const ports = items.filter((i) => /put$|^inout$/.test(i.kind))
   const clk = ports.find((p) => p.kind === 'input' && /^(clk|clock)$/i.test(p.name))
-  const has = (port: string) => ports.some((p) => p.name === port)
+  const has = (port: string) =>
+    ports.some((p) => p.name === port || (isVhdl(path) && p.name.toLowerCase() === port))
   const bus = clk && ['bus_we', 'bus_addr', 'bus_wdata', 'bus_rdata'].every(has)
   return { name, items, ports, clk, bus }
 }
@@ -141,8 +144,85 @@ export function pythonTestbench(path: string, source: string, clock = 20) {
   return lines.join('\n')
 }
 
+/** The value that an input of a type in VHDL starts with. */
+function zero(type = '') {
+  const [name] = type.toLowerCase().split(/\W/)
+  if (/^(std_u?logic|bit)$/.test(name)) return "'0'"
+  if (/^(std_u?logic_vector|bit_vector|unsigned|signed)$/.test(name)) return "(others => '0')"
+  if (/^(integer|natural)$/.test(name)) return '0'
+  if (name === 'boolean') return 'false'
+}
+
+function vhdlTestbench(path: string, source: string, clock: number) {
+  const { name, items, ports, clk, bus } = inspect(path, source)
+  const bench = stem(benchFor(path))
+  const generics = items.filter((i) => i.kind === 'parameter')
+  const map = (word: string, list: Item[]) =>
+    list.length
+      ? [`    ${word} map (`, list.map((i) => `      ${i.name} => ${i.name}`).join(',\n'), '    )']
+      : []
+  const libraries = 'library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;'
+  const lines = [context(source) ?? libraries, '', `entity ${bench} is`, 'end entity;', '']
+  lines.push(`architecture test of ${bench} is`)
+  for (const p of generics) lines.push(`  constant ${p.name} : ${p.type} := ${p.value ?? 1};`)
+  for (const p of ports) {
+    const start = p.kind === 'input' ? zero(p.type) : undefined
+    lines.push(`  signal ${p.name} : ${p.type}${start ? ' := ' + start : ''};`)
+  }
+  lines.push('begin', `  dut : entity work.${name}`, ...map('generic', generics))
+  lines.push(...map('port', ports))
+  lines.push(lines.pop() + ';', '')
+  if (clk) {
+    lines.push(`  -- ${clock} MHz`)
+    lines.push(`  ${clk.name} <= not ${clk.name} after ${500 / clock} ns;`, '')
+  }
+  lines.push('  process')
+  const typeOf = (port: string) => ports.find((p) => p.name.toLowerCase() === port)?.type ?? ''
+  const bits = /^(std_u?logic_vector|unsigned)\b/i
+  if (clk && bus && ['bus_addr', 'bus_wdata', 'bus_rdata'].every((p) => bits.test(typeOf(p)))) {
+    const from = (value: string, port: string) => {
+      const [, type] = typeOf(port).match(bits)!
+      const number = `to_unsigned(${value}, ${port}'length)`
+      return /^unsigned$/i.test(type) ? number : `${type}(${number})`
+    }
+    lines.push(
+      '    -- What the processor does to write and check a register.',
+      '    procedure write(index, value : natural) is',
+      '    begin',
+      `      wait until falling_edge(${clk.name});`,
+      `      bus_addr <= ${from('index', 'bus_addr')};`,
+      `      bus_wdata <= ${from('value', 'bus_wdata')};`,
+      "      bus_we <= '1';",
+      `      wait until falling_edge(${clk.name});`,
+      "      bus_we <= '0';",
+      '    end procedure;',
+      '    procedure check(index, value : natural) is',
+      '    begin',
+      `      bus_addr <= ${from('index', 'bus_addr')};`,
+      '      wait for 1 ns;',
+      '      assert unsigned(bus_rdata) = value',
+      `        report "register " & integer'image(index) & " is " & to_hstring(bus_rdata) &`,
+      `          " in hex, expected " & integer'image(value)`,
+      '        severity error;',
+      '    end procedure;',
+    )
+  }
+  lines.push('  begin', '    -- Change the inputs here and check the outputs.')
+  if (clk)
+    lines.push(
+      '    for i in 1 to 20 loop',
+      `      wait until rising_edge(${clk.name});`,
+      '    end loop;',
+    )
+  else lines.push('    wait for 100 ns;')
+  lines.push('    report "Done";', '    std.env.finish;', '  end process;')
+  lines.push('end architecture;', '')
+  return lines.join('\n')
+}
+
 /** A testbench that drives the inputs of the module in `path`. */
 export function testbench(path: string, source: string, clock = 20) {
+  if (isVhdl(path)) return vhdlTestbench(path, source, clock)
   const { name, items, ports, clk, bus } = inspect(path, source)
   const parameters = items.filter((i) => i.kind === 'parameter')
   const range = (port: Item) => (port.range ? port.range + ' ' : '')

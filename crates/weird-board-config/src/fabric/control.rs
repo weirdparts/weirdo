@@ -5,7 +5,7 @@
 //! after everything else in its `always` block. A wire gets it instead of its
 //! expression, and an input instead of what is connected to it.
 use super::{
-    capture::{Edits, Module, SET, Signal, module},
+    capture::{Edits, Module, SET, Signal, instead, module},
     sources::{Token, closing, tokens},
     *,
 };
@@ -248,8 +248,9 @@ impl Control<'_> {
         let list = &all[..=module.body.1];
         ensure!(
             list[module.ports.0..].iter().any(|t| t.1 == signal.name),
-            "[fabric.capture] {shown}: module {name} has no signal {}",
-            signal.name
+            "[fabric.capture] {shown}: module {name} has no signal {}{}",
+            signal.name,
+            instead(&list[module.ports.0..], signal.name)
         );
         self.no_clock(list, module)?;
         let end = |at: usize| list[at].0 + list[at].1.len();

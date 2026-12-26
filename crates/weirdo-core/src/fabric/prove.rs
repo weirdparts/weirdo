@@ -14,7 +14,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write,
 };
-use weird_board_config::fabric::{Bundle, Fabric, Sources, formal, plain, provable};
+use weird_board_config::fabric::{Bundle, Fabric, Sources, formal, formal_core, plain};
 
 /// Clocks that a proof looks at from the start, unless the user says.
 pub const CLOCKS: usize = 20;
@@ -171,6 +171,8 @@ pub struct Step {
 #[derive(Serialize, Deserialize, Debug)]
 struct Module {
     name: String,
+    /// Its name in `code`.
+    top: String,
     code: Bundle,
     /// Timing rules to check instead of its assertions.
     rules: Vec<Claim>,
@@ -282,9 +284,10 @@ impl Prover {
         let mut modules = Vec::new();
         for path in chosen {
             let code = formal(sources, path)?;
-            for name in provable(sources.text(path).context("missing file")?) {
+            for top in sources.provable(path) {
                 modules.push(Module {
-                    name,
+                    name: sources.entity(&top),
+                    top,
                     code: code.clone(),
                     rules: Vec::new(),
                     params: BTreeMap::new(),
@@ -292,12 +295,20 @@ impl Prover {
             }
         }
         for core in cores {
+            let fabric = fabric.context("no cores")?;
+            let (code, top, params) = formal_core(sources, &core.name, &fabric.cores[&core.name])?;
             modules.push(Module {
-                code: formal(sources, &plain(&core.source))?,
-                name: core.module,
+                code,
+                name: sources.entity(&top),
+                top,
                 rules: core.claims,
-                params: core.params,
+                params,
             });
+        }
+        if modules.is_empty() {
+            // Such as VHDL that only checks its generics.
+            let name = file.unwrap_or("this project");
+            bail!("no assertions in {name} that depend on a signal");
         }
         modules.reverse();
         Ok(Prover {
@@ -395,7 +406,7 @@ fn advance(stage: Stage, output: Output, module: &Module, clocks: usize) -> Resu
                 let system = if name.ends_with(".sv") { "-sv " } else { "" };
                 write!(script, "read_verilog -formal {system}{name}; ")?;
             }
-            let name = &module.name;
+            let (name, top) = (&module.name, &module.top);
             let mut params = String::new();
             for (param, value) in &module.params {
                 write!(params, " -chparam {} {value}", param.to_uppercase())?;
@@ -409,7 +420,7 @@ fn advance(stage: Stage, output: Output, module: &Module, clocks: usize) -> Resu
             // What a part assumes about its inputs, the parts around it must do.
             write!(
                 script,
-                "hierarchy -check -top {name}{params}; rename -top {name}; design -save start; \
+                "hierarchy -check -top {top}{params}; rename -top {name}; design -save start; \
                  delete t:$assert t:$assume t:$cover t:$print; {NETLIST}; \
                  design -load start; chformal -assume2assert */* {name}/* %d; {rules}proc; \
                  flatten; delete t:$print; memory_map; opt_clean; write_rtlil read.il; \

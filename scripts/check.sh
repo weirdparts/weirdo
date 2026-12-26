@@ -23,8 +23,11 @@ cargo fmt --manifest-path runtimes/ch32/Cargo.toml -- --check
         -C opt-level=s -C link-arg=-Tsram.x -C strip=symbols id.rs -o target/aria-id.elf
 )
 
-cargo test --locked --manifest-path crates/weird-board-config/Cargo.toml
-cargo clippy --locked --manifest-path crates/weird-board-config/Cargo.toml --all-targets -- -D warnings
+cargo test --locked -p weird-vhdl
+cargo clippy --locked -p weird-vhdl --all-targets -- -D warnings
+cargo test --locked --manifest-path crates/weird-board-config/Cargo.toml --features vhdl
+cargo clippy --locked --manifest-path crates/weird-board-config/Cargo.toml -- -D warnings
+cargo clippy --locked --manifest-path crates/weird-board-config/Cargo.toml --features vhdl --all-targets -- -D warnings
 cargo test --locked -p weirdo-core -p weirdo-debug -p weirdo
 cargo clippy --locked -p weirdo-core -p weirdo-debug -p weirdo --all-targets -- -D warnings
 cargo clippy --locked --manifest-path boards/guition-jc4827q343/Cargo.toml --target riscv32imac-unknown-none-elf --features embassy-time-driver,embedded-graphics -- -D warnings

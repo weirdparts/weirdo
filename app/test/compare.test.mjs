@@ -31,7 +31,12 @@ const tools = Object.fromEntries(
 )
 function run(files, bench) {
   const output = []
-  const { waves, stopped } = simulate(tools, gather(files, bench), (line) => output.push(line))
+  let sources = gather(files, bench)
+  if (Object.keys(files).some((path) => path.endsWith('.vhd'))) {
+    const found = call({ vhdl: { bench }, files })
+    sources = { ...found, files: { ...files, ...found.files } }
+  }
+  const { waves, stopped } = simulate(tools, sources, (line) => output.push(line))
   return { waves, stopped, output }
 }
 
@@ -241,6 +246,62 @@ test('inputs that were not captured can be anything', () => {
   )
 })
 
+test('VHDL compares like Verilog, with its generics', () => {
+  const files = {
+    'fabric/wheel.vhd': `library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+entity wheel is
+  generic (LAST : natural := 9);
+  port (Clk, Go : in std_logic; Done : out std_logic);
+end entity;
+architecture rtl of wheel is
+  type mode_t is (idle, turning, resting);
+  signal Mode  : mode_t := idle;
+  signal count : natural range 0 to 15 := 0;
+  signal total : unsigned(5 downto 0) := (others => '0');
+begin
+  process (Clk) begin
+    if rising_edge(Clk) then
+      case Mode is
+        when idle => if Go = '1' then Mode <= turning; end if;
+        when turning =>
+          total <= total + 3;
+          if count = LAST then Mode <= resting; else count <= count + 1; end if;
+        when resting => count <= 0; Mode <= idle;
+      end case;
+    end if;
+  end process;
+  Done <= '1' when Mode = resting else '0';
+end architecture;
+`,
+  }
+  const toml = `
+[env.prototype.fabric.cores.one]
+source = 'fabric/wheel.vhd'
+module = 'wheel'
+params = { last = 5 }
+inputs = { go = 'IO1' }
+outputs = { done = 'IO7' }
+[env.prototype.fabric.capture]
+signals = ['one.Go', 'one.Mode[1:0]', 'one.count[3:0]', 'one.total[5:0]', 'one.Done']
+`
+  const instance = `  reg go = 0;
+  wheel #(.LAST(5)) one (.Clk(clk), .Go(go), .Done());`
+  const taps = 'one.Done, one.total, one.count, one.Mode, go'
+  const samples = record(files, instance, taps, 'go = $random(seed);')
+  const { text, same } = compare(files, toml, samples)
+  assert.equal(text, 'Same as the simulation for all 512 clocks')
+  assert.equal(same, 512)
+  const broken = samples.map((sample, n) => (n === 200 ? sample ^ (1 << 3) : sample))
+  const { same: until, signals: found } = compare(files, toml, broken)
+  assert.equal(until, 200)
+  assert.deepEqual(
+    found.map(({ name }) => name),
+    ['one.count[3:0]'],
+  )
+})
+
 test('Verilog that simulates differently than it builds is named', () => {
   // The simulator does not see `b` change.
   const files = {
@@ -266,7 +327,7 @@ signals = ['part.a', 'part.b', 'part.out']
   assert.equal(outcome, 'simulation')
   assert.match(
     text,
-    /^Your Verilog simulates differently than it builds\. After \d+ clocks, part\.out/,
+    /^Your code simulates differently than it builds\. After \d+ clocks, part\.out/,
   )
 })
 

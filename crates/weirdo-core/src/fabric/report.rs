@@ -70,6 +70,9 @@ pub struct Report {
     pub rules: Vec<Rule>,
     /// Signals that a register can catch while they change.
     pub warnings: Vec<Warning>,
+    /// What to look at in the VHDL.
+    #[serde(skip)]
+    pub notes: Vec<String>,
     pub modules: Vec<Module>,
     /// Where it sits on the FPGA, once it is built.
     pub chip: Option<Chip>,
@@ -236,8 +239,11 @@ pub(super) fn signal(name: &str) -> Option<String> {
     (!name.contains('$')).then(|| name.strip_prefix("core_").unwrap_or(name).to_owned())
 }
 
-/// `$paramod\part\WIDTH=s32'...` is `part`.
-pub(super) fn module_name(id: &str) -> &str {
+/// `$paramod\part\WIDTH=s32'...` is `part`. VHDL says what the entity was.
+pub(super) fn module_name<'a>(id: &'a str, module: &'a Value) -> &'a str {
+    if let Some(entity) = module["attributes"]["entity"].as_str() {
+        return entity;
+    }
     match id.strip_prefix("$paramod") {
         Some(rest) => rest.split('\\').nth(1).unwrap_or(id),
         None => id,
@@ -266,7 +272,7 @@ pub(super) fn modules(design: &Bundle, netlist: &Value) -> Vec<Module> {
         .filter(|(_, module)| module["attributes"]["blackbox"].is_null())
         .map(|(id, module)| Module {
             id: id.clone(),
-            name: module_name(id).to_owned(),
+            name: module_name(id, module).to_owned(),
             at: source(design, &module["attributes"]),
             ports: entries(&module["ports"])
                 .filter(|(name, _)| !added(name))
@@ -635,6 +641,7 @@ pub fn report(
         too_slow: too_slow(design, mapped, log),
         rules: rules::rules(fabric, mapped),
         warnings: crossing::warnings(fabric, design, netlist),
+        notes: design.warnings.clone(),
         modules,
         packaged: false,
     }
@@ -734,6 +741,12 @@ impl Report {
             out.push_str("\nCheck these signals\n");
             for warning in &self.warnings {
                 let _ = writeln!(out, "  {warning}");
+            }
+        }
+        if !self.notes.is_empty() {
+            out.push_str("\nCheck this code\n");
+            for note in &self.notes {
+                let _ = writeln!(out, "  {note}");
             }
         }
         if let Some(chip) = &self.chip

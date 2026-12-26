@@ -1751,6 +1751,7 @@ dependencies = [
  "sha2",
  "toml",
  "weird-chip-config",
+ "weird-vhdl",
 ]
 
 [[package]]
@@ -1787,6 +1788,10 @@ dependencies = [
  "syn 2.0.119",
  "weird-pioc",
 ]
+
+[[package]]
+name = "weird-vhdl"
+version = "0.1.0"
 
 [[package]]
 name = "weirdo"

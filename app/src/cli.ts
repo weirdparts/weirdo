@@ -10,7 +10,7 @@ import type { Recorder } from './capture/record'
 import type { Check } from './prove/run'
 import type { BoardComparison, BoardRecording } from './capture/compare'
 import type { BuiltComparison } from './simulation/built'
-import { isCircuit } from './verilog/files'
+import { isCircuit, isRaw, isVhdl } from './verilog/files'
 
 type Api = {
   memory: WebAssembly.Memory
@@ -164,6 +164,29 @@ export async function plainAssertions(files: Files): Promise<{
     assertions: Object.fromEntries(found),
   })
   return { files: { ...files, ...plain.files }, problems: plain.problems }
+}
+
+/** The project's files with their VHDL in Verilog, which says where each line was. */
+export async function translateVhdl(files: Files) {
+  if (!Object.entries(files).some(([path, text]) => isRaw(path, text)))
+    return { files, problems: [] }
+  await loadCli()
+  const { files: translated, problems } = invoke<{ files: Files; problems: Diagnostic[] }>({
+    vhdl: {},
+    files,
+  })
+  const rest = Object.entries(files).filter(([path]) => !isVhdl(path))
+  return { files: { ...Object.fromEntries(rest), ...translated }, problems }
+}
+/** The same for one testbench, with the files that it needs in order. */
+export async function simulatedVhdl(files: Files, bench: string) {
+  await loadCli()
+  const result = invoke<{ files: Files; sources: string[]; top?: string; log: string[] }>({
+    vhdl: { bench },
+    files,
+  })
+  const rest = Object.entries(files).filter(([path]) => !isVhdl(path))
+  return { ...result, files: { ...Object.fromEntries(rest), ...result.files } }
 }
 
 /** Verilog that notes which lines run, line for line. */

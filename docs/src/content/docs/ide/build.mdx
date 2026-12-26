@@ -21,11 +21,11 @@ If the build stops, look in [**Problems**](/ide/#fix-a-mistake).
 
 ## Simulate a circuit
 
-A Diretta project with Verilog files has a **Simulate** button. It runs your
+A Diretta project with Verilog or VHDL files has a **Simulate** button. It runs your
 circuit on your computer, so you can check it before you build. It works
 offline and doesn't need a board.
 
-Weirdo runs a testbench, a Verilog file whose name ends in `_tb.v` or `_tb.sv`. It can
+Weirdo runs a testbench, a file whose name ends in `_tb.v`, `_tb.sv` or `_tb.vhd`. It can
 also be [in Python](#write-the-testbench-in-python). Open the
 testbench or the circuit it belongs to, then select **Simulate**. If the
 circuit has no testbench, Weirdo writes one to start from. The
@@ -36,6 +36,9 @@ simulation fail and show up in **Problems**. End the testbench with `$finish`.
 Without it, the simulation stops at 64 MB of recorded signals. Select
 **Cancel** to stop it sooner. The simulator also checks the
 [assertions](/hal/verilog/#check-your-work-with-assertions) in your circuit.
+
+[In VHDL](/hal/verilog/#vhdl), use `report` for messages, `assert` with `severity error` for
+checks and `std.env.finish` at the end.
 
 In the terminal, `weirdo sim` runs every testbench.
 
@@ -55,7 +58,7 @@ Red means a signal has no known value yet, often because it has no starting
 value. Weirdo records every signal unless your testbench calls `$dumpvars`.
 
 A simulation checks your logic, not its speed or its pins. It runs your own
-Verilog. Library circuits from `weird.toml`, such as `pwm`, aren't included.
+code. Library circuits from `weird.toml`, such as `pwm`, aren't included.
 
 ### Write the testbench in Python
 
@@ -160,8 +163,8 @@ checked the result.
 
 ### Check the built circuit
 
-The FPGA tools turn your Verilog into lookup tables, registers and memory blocks. A few
-habits in Verilog make that circuit do something else than the simulation. Select **Check
+The FPGA tools turn your code into lookup tables, registers and memory blocks. A few
+habits make that circuit do something else than the simulation. Select **Check
 build** above the waves to find out. Weirdo builds the circuit as the FPGA tools do, runs
 your testbench on it again and compares every output of the modules that it tests.
 
@@ -173,7 +176,8 @@ your testbench on it again and compares every output of the modules that it test
 
 If they differ, look for these causes first:
 
-- `always @(a)` that also reads `b`. Write `always @*` or `always_comb`.
+- `always @(a)` that also reads `b`. Write `always @*` or `always_comb`. In VHDL, write
+  `process (all)`.
 - `=` in an `always @(posedge clk)` block, for a register that another block reads. Write
   `<=`.
 - A testbench that changes an input right at the clock edge. Change it at the other edge.
@@ -184,7 +188,7 @@ the built circuit as Verilog to `target/weirdo/sim`.
 
 ## Prove a circuit
 
-**Prove** appears when your Verilog has
+**Prove** appears when your code has
 [assertions](/hal/verilog/#check-your-work-with-assertions). It checks them for
 every possible input, not only the ones that a testbench tries. It proves the open
 file, or every file if the open one has no assertions.
@@ -201,12 +205,12 @@ each result.
 ## Step through a circuit
 
 After a simulation, a bar under the waves holds one moment of the run. Your
-Verilog and the schematic show the same moment.
+code and the schematic show the same moment.
 
 - Select play to run the circuit in slow motion, from 2 to 1,000 clocks a second.
 - Press <kbd>F10</kbd> for the next clock and <kbd>F9</kbd> for the previous one. You
   can also drag along the small wave.
-- Open your Verilog to see each signal's value at the end of its line. A yellow
+- Open your code to see each signal's value at the end of its line. A yellow
   value changed in the last clock. Click a signal's name to select it.
 - Open **Circuit** to see the values on the wires. Green wires are high and gray
   ones are low.
@@ -215,7 +219,7 @@ Verilog and the schematic show the same moment.
 
 Select a signal, then **Why?**. Weirdo follows the circuit back from the signal and
 names only what decided its value, such as `tick 1` and `leds 2`, with the line of
-Verilog that did it. Select one of the causes to go to the moment when it
+code that did it. Select one of the causes to go to the moment when it
 changed, and ask again from there. The schematic marks the way in amber.
 
 In a capture from the board, this needs every clock, so leave **Clocks per
@@ -231,7 +235,7 @@ select **Live** to turn it off.
 ## See your circuit
 
 Select **Circuit** under **Target board** in a Diretta project. It opens a tab
-that shows what the FPGA tools make of your Verilog.
+that shows what the FPGA tools make of your code.
 
 - **Speed** shows the fastest clock your circuit can take and its slowest path,
   the longest chain of logic between two registers. Build first to measure it. A
@@ -245,7 +249,7 @@ that shows what the FPGA tools make of your Verilog.
   changes. The [Verilog guide](/hal/verilog/#signals-that-cross-clocks) shows how
   to fix it.
 
-Select a pin or a step of the slowest path to go to its line in your Verilog.
+Select a pin or a step of the slowest path to go to its line in your code.
 
 The schematic draws one module at a time, as you wrote it. After a simulation it
 also shows [the value on each wire](#step-through-a-circuit). Select a part to see
@@ -318,7 +322,7 @@ Clock wires aren't drawn, because they reach every tile.
 Select a square to see its signal, its wires and its line. Double-click it to go
 to the line, or use the arrow keys to move between signals.
 
-Select **In the code** to see the time to spare after each line of Verilog that
+Select **In the code** to see the time to spare after each line of code that
 sets a signal. Lines with less than a tenth of the clock left always show it.
 
 ## Capture signals on the board
@@ -352,7 +356,7 @@ circuit needs.
 ### Compare the board with a simulation
 
 Select **Compare** above a capture to find out if the circuit did what your
-Verilog says. Weirdo simulates the same clocks and tells you one of these:
+code says. Weirdo simulates the same clocks and tells you one of these:
 
 - **Same as the simulation for all 512 clocks.**
 - **Differs after 300 clocks**, with the signal and its value on the board and in
@@ -363,7 +367,7 @@ captured signals are in the `board` group, next to the simulated ones.
 
 A capture starts in the middle of a run and doesn't hold every input. Weirdo
 looks for start values and inputs that fit what the board did. If there are none,
-the board did something your Verilog can't do. Common causes are a signal that
+the board did something your code can't do. Common causes are a signal that
 crosses clocks, a clock that's too fast and an input that changes right at a clock
 edge. Weirdo lists the inputs it had to work out under **Not captured**. Capture
 those too for a stricter check.

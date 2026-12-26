@@ -454,7 +454,8 @@ impl<'a> Edits<'a> {
                     .then_some((tokens[at].1, next + 1))
             })
             .with_context(|| {
-                format!("[fabric.capture] {shown}: module {name} has no part {part}")
+                let other = instead(tokens, part);
+                format!("[fabric.capture] {shown}: module {name} has no part {part}{other}")
             })?;
         ensure!(
             matches!(tokens.get(open + 1).map(|t| t.1), Some("." | ")")),
@@ -493,6 +494,14 @@ impl<'a> Edits<'a> {
     }
 }
 
+/// What a name is called in Verilog, where VHDL's `output` needs another one
+/// and capitals matter.
+pub(super) fn instead(tokens: &[Token], name: &str) -> String {
+    let close = |token: &&Token| token.1.trim_end_matches('_').eq_ignore_ascii_case(name);
+    let found = tokens.iter().find(close);
+    found.map_or(String::new(), |token| format!(". Use {}", token.1))
+}
+
 /// Lead the signals out of the modules of `files`. `signals` has each one's
 /// number and the module of its core.
 pub(super) fn tap(
@@ -524,8 +533,9 @@ pub(super) fn tap(
             own[found.ports.0..found.body.1]
                 .iter()
                 .any(|t| t.1 == signal.name),
-            "[fabric.capture] {shown}: module {name} has no signal {}",
-            signal.name
+            "[fabric.capture] {shown}: module {name} has no signal {}{}",
+            signal.name,
+            instead(&own[found.ports.0..found.body.1], signal.name)
         );
         edits.add(
             found.file,

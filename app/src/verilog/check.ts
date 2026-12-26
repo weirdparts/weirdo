@@ -1,26 +1,26 @@
 import type { Diagnostic } from '../build'
 import { check, type Tools } from '../simulation/icarus.ts'
-import { isUnit, isVerilog } from './files.ts'
+import { isHdl, isUnit, isVhdl } from './files.ts'
 import { parseFile } from './parse.ts'
 import { dependencies, withIncludes } from './uses.ts'
 
 type Files = Record<string, string>
 type Checked = { key: string; found: Diagnostic[] }
 
-/** Problems in every Verilog file. `last` keeps the results of files that did not change. */
+/** Problems in every Verilog file. VHDL is Verilog here. `last` keeps the results of files that did not change. */
 export function checkFiles(
   tools: Tools,
   files: Files,
   last: Map<string, Checked>,
   library = '',
 ): Diagnostic[] {
-  const paths = Object.keys(files).filter(isUnit)
+  const paths = Object.keys(files).filter((path) => isUnit(path) && !isVhdl(path))
   for (const path of last.keys()) if (!paths.includes(path)) last.delete(path)
   for (const path of paths) {
     const sources = dependencies(files, path)
     const headers = sources.flatMap((s) => withIncludes(files, s))
     const names = Object.keys(files).filter(
-      (p) => !isVerilog(p) && sources.some((s) => files[s].includes(p.split('/').at(-1)!)),
+      (p) => !isHdl(p) && sources.some((s) => files[s].includes(p.split('/').at(-1)!)),
     )
     const key = JSON.stringify(
       [...new Set([...sources, ...headers, ...names])].map((p) => [p, files[p]]),

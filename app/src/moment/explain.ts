@@ -2,6 +2,7 @@ import { Netlist } from '../circuit/evaluate.ts'
 import type { Bit, Place, Report } from '../circuit/report'
 import { why } from '../circuit/why.ts'
 import { bits, changeAt, type Waves } from '../simulation/vcd.ts'
+import { isClock } from '../verilog/files.ts'
 import { lookup, netlistOf, type Instance } from './scopes.ts'
 
 export type Cause = { path: string; name: string; value: string; time: number }
@@ -63,7 +64,7 @@ export function explain(
     if (reason) {
       const [read, time] = reason.clocked ? [before, since - 1] : [now, since]
       const causes = reason.causes
-        .filter((cause) => cause !== 'clk')
+        .filter((cause) => !isClock(cause))
         .map((name) => ({ path: scope + '.' + name, name, value: read(name) ?? '', time }))
       const through = { instance: scope, time, bits: reason.through }
       return { time: since, causes, at: reason.at, through }

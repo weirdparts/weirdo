@@ -425,8 +425,8 @@ Arduino tabs under `src/` are combined with `main.ino` first, then in filename
 order. The IDE adds Arduino.h and simple prototypes. Declare more complex
 functions explicitly. Define setup and loop only once across the sketch.
 
-Diretta projects can change the circuit. **FPGA: New Verilog Circuit** in the
-command palette adds a file in `fabric/` and its entry in `weird.toml`, the same
+Diretta projects can change the circuit. **FPGA: New Verilog Circuit** or
+**FPGA: New VHDL Circuit** in the command palette adds a file in `fabric/` and its entry in `weird.toml`, the same
 layout desktop Weirdo builds. A build runs Yosys, then
 [`weird-agrv2k`](../crates/weird-agrv2k/) compiled to WebAssembly for placement,
 routing and the bitstream. Finished circuits stay in the browser's cache, so
@@ -442,7 +442,7 @@ project's clock and circuit. Arduino and MicroPython have no `board.rs`. Their r
 IDE also gets a linker script and symbols, which link only the drivers that the
 circuit uses and put each in the flash slot that has room.
 
-**Simulate** runs a `_tb.v` or `_tb.sv` testbench with Icarus Verilog, in the
+**Simulate** runs a `_tb.v`, `_tb.sv` or `_tb.vhd` testbench with Icarus Verilog, in the
 browser and the desktop app. The same Icarus checks Verilog files while you
 type. `weirdo sim` runs the same `icarus.pack` in `wasmi`, see
 `crates/weirdo/src/sim.rs`. Icarus takes files that
@@ -452,6 +452,14 @@ type. `weirdo sim` runs the same `icarus.pack` in `wasmi`, see
 simulator. **Check build** in the waves runs the testbench on the synthesized netlist too.
 `crates/weirdo-core/src/fabric/built.rs` plans the steps and compares the outputs, for
 [`src/simulation/built.ts`](src/simulation/built.ts) and `weirdo sim --built`.
+
+[`crates/weird-vhdl`](../crates/weird-vhdl/) turns VHDL into SystemVerilog, which Icarus and
+Yosys then read like any other file. It translates each entity once for each set of
+generics, and separately for the FPGA and for a simulation, because `wait`, `'U'` and
+range checks only work in a simulation. `sources.rs` decides what to translate, and
+`crates/weirdo-core/src/browser/vhdl.rs` does it for the browser. The testbenches in
+`crates/weird-vhdl/tests/ghdl` have what GHDL 6.1 printed for them, and a test in
+`crates/weirdo/src/sim.rs` compares.
 
 A `_tb.py` testbench runs on cocotb. [`toolchains/icarus/cocotb.cpp`](../toolchains/icarus/cocotb.cpp)
 builds cocotb's own interface to Icarus into `vvp.wasm`, and
@@ -499,7 +507,8 @@ information as WebAssembly: lines, variables, the stack and how to step.
 for the tests.
 
 The Verilog outline, definitions and suggestions come from a small parser in
-[`src/verilog/parse.ts`](src/verilog/parse.ts). [`toolchains/icarus/build.sh`](../toolchains/icarus/build.sh)
+[`src/verilog/parse.ts`](src/verilog/parse.ts), and for VHDL in
+[`src/verilog/vhdl.ts`](src/verilog/vhdl.ts). [`toolchains/icarus/build.sh`](../toolchains/icarus/build.sh)
 compiles Icarus to `icarus.pack`, which is committed because it needs Zig, Bison,
 Flex and gperf. Run the script and commit the result after changing it.
 See the

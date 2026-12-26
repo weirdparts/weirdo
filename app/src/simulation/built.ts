@@ -5,8 +5,7 @@ import { desktop } from '../desktop/bridge'
 import { synthesize } from '../fabric/build'
 import { Yosys } from '../prove/run'
 import type { Files, Workspace } from '../workspace'
-import { runSimulation } from './run'
-import { gather } from './testbench'
+import { prepare, runSimulation } from './run'
 
 /** What `crates/weirdo-core/src/fabric/built.rs` finds. */
 export type BuiltComparison = {
@@ -54,10 +53,10 @@ export async function checkBuilt(
           output = { error: (error as Error).message }
         }
       } else {
-        progress(before ? 'Simulating the built circuit' : 'Simulating the Verilog')
+        progress(before ? 'Simulating the built circuit' : 'Simulating the source')
         const log: string[] = []
         const { waves, compiled } = await runSimulation(
-          { ...gather({ ...sources, ...step.simulate }, bench), compiled: true },
+          { ...(await prepare({ ...sources, ...step.simulate }, bench)), compiled: true },
           (lines) => log.push(...lines),
           signal,
         )

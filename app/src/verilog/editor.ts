@@ -1,10 +1,11 @@
 import * as m from 'monaco-editor/editor'
 import { formatVerilog } from '../cli'
+import { languageOf } from '../language'
 import { notifyError } from '../toasts'
 import type { Files } from '../workspace'
 import { synchronize, type Block } from './blocks'
 import { isPython } from './files'
-import { definition, suggestions, type Suggestion } from './language'
+import { definition, described, suggestions, type Suggestion } from './language'
 import { library } from './library'
 
 const kinds: Record<Suggestion['kind'], keyof typeof m.languages.CompletionItemKind> = {
@@ -52,7 +53,7 @@ export function verilogTools(
     command: 'editor.action.formatDocument',
     when: 'editorTextFocus',
   })
-  const editing = ['verilog', 'systemverilog'].flatMap((language) => [
+  const fixing = ['verilog', 'systemverilog', 'vhdl'].map((language) =>
     m.languages.registerCodeActionProvider(language, {
       provideCodeActions(model, range, { markers }) {
         const query = at(model, range.getStartPosition())
@@ -82,6 +83,8 @@ export function verilogTools(
         return { actions, dispose() {} }
       },
     }),
+  )
+  const formatting = ['verilog', 'systemverilog'].map((language) =>
     m.languages.registerDocumentFormattingEditProvider(language, {
       async provideDocumentFormattingEdits(model) {
         try {
@@ -92,9 +95,9 @@ export function verilogTools(
         }
       },
     }),
-  ])
+  )
   // Python testbenches use the names of the circuit too.
-  const reading = ['verilog', 'systemverilog', 'python'].flatMap((language) => [
+  const reading = ['verilog', 'systemverilog', 'vhdl', 'python'].flatMap((language) => [
     m.languages.registerDefinitionProvider(language, {
       provideDefinition(model, position) {
         const query = at(model, position)
@@ -115,12 +118,13 @@ export function verilogTools(
     m.languages.registerHoverProvider(language, {
       provideHover(model, position) {
         const query = at(model, position)
-        const found = query && definition(...query)
+        if (!query) return
+        const found = definition(...query)
+        const text = found?.signature ?? (language === 'vhdl' && described(...query))
         const fence = '\x60\x60\x60'
-        const shown = language === 'python' ? 'systemverilog' : language
-        return (
-          found && { contents: [{ value: [fence + shown, found.signature, fence].join('\n') }] }
-        )
+        const own = found ? languageOf(found.path).id : language
+        const shown = own === 'python' ? 'systemverilog' : own
+        return text ? { contents: [{ value: [fence + shown, text, fence].join('\n') }] } : undefined
       },
     }),
     m.languages.registerCompletionItemProvider(language, {
@@ -155,5 +159,5 @@ export function verilogTools(
       },
     }),
   ])
-  return [command, shortcut, ...editing, ...reading]
+  return [command, shortcut, ...fixing, ...formatting, ...reading]
 }

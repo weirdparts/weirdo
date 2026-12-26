@@ -389,7 +389,7 @@ export default function ChipView({
         <button
           className="chip-code"
           aria-pressed={inCode}
-          title="Show the time to spare after each line of Verilog"
+          title="Show the time to spare after each line of code"
           onClick={() => {
             setInCode(!inCode)
             spare.set({ all: !inCode })

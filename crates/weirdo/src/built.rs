@@ -75,7 +75,7 @@ fn check(
             synthesize(tools, work.path(), run)?
         } else if let Some(files) = step.simulate {
             title(match files.is_empty() {
-                true => "Simulating the Verilog",
+                true => "Simulating the source",
                 false => "Simulating the built circuit",
             });
             let mut project = project.clone();
@@ -156,7 +156,7 @@ pub fn run(
         }
     }
     if failed {
-        bail!("the built circuit does not do the same as the Verilog");
+        bail!("the built circuit does not do the same as its source");
     }
     Ok(())
 }

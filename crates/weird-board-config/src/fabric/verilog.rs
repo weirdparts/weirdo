@@ -37,6 +37,8 @@ pub struct Bundle {
 #[derive(Debug, PartialEq)]
 pub struct Design {
     pub code: Bundle,
+    /// Warnings about the project's VHDL, such as `fabric/a.vhd:3: warning: ...`.
+    pub warnings: Vec<String>,
     pub pcf: String,
     /// Package pins with the weak pull-up on, as the toolchain takes them.
     pub pull_ups: String,
@@ -112,7 +114,7 @@ impl Bundle {
     }
 
     fn add(&mut self, file: &sources::Text) {
-        let system = file.path.ends_with(".sv");
+        let system = is_system(&file.path);
         let into = if system {
             &mut self.system_verilog
         } else {
@@ -150,17 +152,77 @@ pub fn formal(sources: &mut Sources, path: &str) -> Result<Bundle> {
     Ok(code)
 }
 
-/// A file and the ones it uses, as a build reads them.
-pub fn circuit(sources: &mut Sources, path: &str) -> Bundle {
+/// The same for a core, with its module and its parameters.
+pub fn formal_core(
+    sources: &mut Sources,
+    name: &str,
+    core: &Core,
+) -> Result<(Bundle, String, BTreeMap<String, u32>)> {
+    let source = core
+        .source
+        .as_deref()
+        .context("not the project's own core")?;
+    let path = plain(&source.to_string_lossy());
+    let Some((_, root)) = core.entity(name) else {
+        let module = core.module.as_deref().unwrap_or(name);
+        let params = core.params.clone();
+        return Ok((formal(sources, &path)?, module.to_owned(), params));
+    };
+    let code = sources.formal_core(&path, &root)?;
+    let module = sources.module(&root).context("the core has no module")?;
+    let mut bundle = Bundle::default();
+    for text in code {
+        bundle.add(&text);
+    }
+    Ok((bundle, module.name.clone(), BTreeMap::new()))
+}
+
+/// The circuit of a module of `path`, as a build reads it, and the module's
+/// name there. `simulated` are the files of a testbench that uses it.
+pub fn circuit(
+    sources: &mut Sources,
+    path: &str,
+    module: &str,
+    simulated: &Sources,
+) -> Result<(Bundle, String)> {
     let mut code = Bundle::default();
-    for text in sources.circuit(&[path.to_owned()]) {
+    let root = simulated.origin(module);
+    if let Some(root) = &root {
+        sources.want(path, root);
+    }
+    for text in sources.circuit(&[path.to_owned()])? {
         code.add(&text);
     }
-    code
+    let own = root.and_then(|root| Some(sources.module(&root)?.name.clone()));
+    Ok((code, own.unwrap_or_else(|| module.to_owned())))
+}
+
+/// A message with the entities of the modules that VHDL became.
+fn entities(message: String, files: &[&mut String]) -> String {
+    let heads = files
+        .iter()
+        .flat_map(|file| file.split("(* entity = \"").skip(1));
+    heads.fold(message, |message, head| {
+        let mut names = head
+            .split(['"', ' ', '(', ';'])
+            .filter(|word| !word.is_empty());
+        let (Some(entity), Some(module)) = (names.next(), names.nth(2)) else {
+            return message;
+        };
+        message.replace(&format!("module {module} "), &format!("entity {entity} "))
+    })
 }
 
 pub fn design(fabric: &Fabric) -> Result<Design> {
     let mut instances = instances(fabric)?;
+    let (mut texts, modules, warnings) = fabric.texts()?;
+    for instance in &mut instances {
+        // Generics made a module of its own, which has their values.
+        if let Some(module) = modules.get(instance.name) {
+            instance.module = &module.name;
+            instance.params.clear();
+        }
+    }
     let usb = instances.iter().any(|i| i.handle == Handle::Usb);
     if fabric.external_clock.is_some() {
         // The USB core only keeps the PLL running, which a pin clock leaves on.
@@ -193,7 +255,7 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
     }
     let mut captured = capture::signals(fabric)?;
     let first = captured.iter().filter(|signal| !signal.control).count();
-    let mut texts = fabric.texts();
+    let system: Vec<bool> = texts.iter().map(|file| is_system(&file.path)).collect();
     let mut files: Vec<&mut String> = texts.iter_mut().map(|file| &mut file.text).collect();
     // The wires that take the place of a pin.
     let mut pins = BTreeMap::new();
@@ -211,14 +273,21 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
         } else {
             Some(signal.name)
         };
-        let input = |name: &str| instance.inputs.iter().any(|(port, _)| *port == name);
-        let both = |name: &&str| instance.inouts.iter().any(|(port, _)| *port == *name);
-        signal.pin = Some(signal.name)
-            .filter(|name| input(name))
-            .or(inout.filter(both));
+        // VHDL doesn't tell capitals from small letters.
+        let inputs = instance
+            .inputs
+            .iter()
+            .map(|(port, _)| (*port, Some(signal.name)));
+        let inouts = instance.inouts.iter().map(|(port, _)| (*port, inout));
+        signal.pin = inputs
+            .chain(inouts)
+            .find(|(port, name)| name.is_some_and(|name| port.eq_ignore_ascii_case(name)))
+            .map(|(port, _)| port);
         let pin = signal.pin.with_context(|| {
             let why = match own {
-                true if signal.name == "clk" || signal.name.starts_with("bus_") => {
+                true if signal.name.eq_ignore_ascii_case("clk")
+                    || signal.name.starts_with("bus_") =>
+                {
                     "It comes from the processor."
                 }
                 true => "It isn't connected to a pin.",
@@ -250,18 +319,14 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
             .unwrap()
             .clone()
     };
-    let system: Vec<bool> = fabric
-        .texts()
-        .iter()
-        .map(|file| file.path.ends_with(".sv"))
-        .collect();
     let set: Vec<_> = tapped
         .iter()
         .filter(|(_, _, signal)| signal.control)
         .map(|&(n, module, signal)| (n - first, module, signal))
         .collect();
-    control::set(&mut files, &system, &set, &|n| shown(first + n))?;
-    capture::tap(&mut files, &tapped, &shown)?;
+    let led = control::set(&mut files, &system, &set, &|n| shown(first + n))
+        .and_then(|()| capture::tap(&mut files, &tapped, &shown));
+    led.map_err(|error| anyhow::anyhow!(entities(format!("{error:#}"), &files)))?;
     let mut code = Bundle {
         verilog,
         ..Bundle::default()
@@ -530,12 +595,16 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
                     .join(", ")
             )
         };
+        let mut connections = connections.join(", ");
+        // VHDL doesn't tell capitals from small letters.
+        for port in modules.get(instance.name).iter().flat_map(|m| &m.ports) {
+            let name = format!(".{}(", port.to_ascii_lowercase());
+            connections = connections.replace(&name, &format!(".{port}("));
+        }
         writeln!(
             verilog,
-            "  {}{params} core_{}({});",
-            instance.module,
-            instance.name,
-            connections.join(", ")
+            "  {}{params} core_{}({connections});",
+            instance.module, instance.name,
         )?;
     }
     verilog.push_str("endmodule\n");
@@ -562,6 +631,7 @@ pub fn design(fabric: &Fabric) -> Result<Design> {
         }
     }
     Ok(Design {
+        warnings,
         usb,
         clock_mhz: clock_hz(fabric) / 1_000_000,
         timing_mhz: split.then(|| core_hz(fabric) / 1_000_000),

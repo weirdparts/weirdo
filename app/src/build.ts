@@ -172,7 +172,7 @@ export class Compiler {
       if (reason) log(reason)
       else for (const line of failure.message.trim().split('\n').slice(-12)) log(line)
       if (failure.mapped) throw Error('The circuit is too slow for its clock.')
-      throw Error(reason ? 'Check the Verilog.' : 'The circuit did not fit or route.')
+      throw Error(reason ? 'Check the code.' : 'The circuit did not fit or route.')
     }
     await this.warn(ws, circuit!, log)
     if (generation !== this.generation) throw Error('Build canceled')

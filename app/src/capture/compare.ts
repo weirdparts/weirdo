@@ -3,8 +3,7 @@ import { comparisonStep, loadCli, type ProofOutput } from '../cli'
 import { resolveBoard } from '../boards'
 import { command, desktop } from '../desktop/bridge'
 import { Yosys } from '../prove/run'
-import { runSimulation } from '../simulation/run'
-import { gather } from '../simulation/testbench'
+import { prepare, runSimulation } from '../simulation/run'
 import type { Files, Workspace } from '../workspace'
 
 /** What the board did, one sample for each clock. */
@@ -53,7 +52,7 @@ export async function compareBoard(
       } else {
         const log: string[] = []
         const { waves } = await runSimulation(
-          gather({ ...sources, [bench]: step.bench! }, bench),
+          await prepare({ ...sources, [bench]: step.bench! }, bench),
           (lines) => log.push(...lines),
           signal,
         )

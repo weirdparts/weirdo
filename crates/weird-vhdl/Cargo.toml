@@ -1,0 +1,9 @@
+[package]
+name = "weird-vhdl"
+description = "VHDL to SystemVerilog, for the simulator and the FPGA tools of weirdo"
+license.workspace = true
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish.workspace = true

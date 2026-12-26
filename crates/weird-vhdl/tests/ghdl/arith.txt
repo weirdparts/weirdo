@@ -1,0 +1,146 @@
+a=-111 b=-9 a*b=999 a+b=10001000 a-b=10011010 a/b=12 mod=-3 rem=-3
+lt=true ge=false u>a=true abs=01101111 neg=01101111 sra=11100100 sll=00100010
+v=0D4 n=70 nmod=0 i=6 imod=2 irem=2 idiv=1
+resize=111110010001 10001 1010
+a=-111 b=-4 a*b=444 a+b=10001101 a-b=10010101 a/b=27 mod=-3 rem=-3
+lt=true ge=false u>a=true abs=01101111 neg=01101111 sra=11100100 sll=00100010
+v=0CE n=68 nmod=5 i=3 imod=3 irem=3 idiv=0
+resize=111110010001 10001 0111
+a=-111 b=1 a*b=-111 a+b=10010010 a-b=10010000 a/b=-111 mod=0 rem=0
+lt=true ge=false u>a=false abs=01101111 neg=01101111 sra=11100100 sll=00100010
+v=0C8 n=66 nmod=3 i=0 imod=0 irem=0 idiv=0
+resize=111110010001 10001 0100
+a=-111 b=6 a*b=-666 a+b=10010111 a-b=10001011 a/b=-18 mod=3 rem=-3
+lt=true ge=false u>a=true abs=01101111 neg=01101111 sra=11100100 sll=00100010
+v=0CE n=68 nmod=5 i=-3 imod=1 irem=-3 idiv=0
+resize=111110010001 10001 0111
+a=-111 b=11 a*b=-1221 a+b=10011100 a-b=10000110 a/b=-10 mod=10 rem=-1
+lt=true ge=false u>a=true abs=01101111 neg=01101111 sra=11100100 sll=00100010
+v=0D4 n=70 nmod=0 i=-6 imod=2 irem=-2 idiv=-1
+resize=111110010001 10001 1010
+a=-74 b=-9 a*b=666 a+b=10101101 a-b=10111111 a/b=8 mod=-2 rem=-2
+lt=true ge=false u>a=true abs=01001010 neg=01001010 sra=11101101 sll=01101100
+v=0D0 n=69 nmod=6 i=4 imod=0 irem=0 idiv=1
+resize=111110110110 10110 1000
+a=-74 b=-4 a*b=296 a+b=10110010 a-b=10111010 a/b=18 mod=-2 rem=-2
+lt=true ge=false u>a=true abs=01001010 neg=01001010 sra=11101101 sll=01101100
+v=0CC n=68 nmod=5 i=2 imod=2 irem=2 idiv=0
+resize=111110110110 10110 0110
+a=-74 b=1 a*b=-74 a+b=10110111 a-b=10110101 a/b=-74 mod=0 rem=0
+lt=true ge=false u>a=false abs=01001010 neg=01001010 sra=11101101 sll=01101100
+v=0C8 n=66 nmod=3 i=0 imod=0 irem=0 idiv=0
+resize=111110110110 10110 0100
+a=-74 b=6 a*b=-444 a+b=10111100 a-b=10110000 a/b=-12 mod=4 rem=-2
+lt=true ge=false u>a=true abs=01001010 neg=01001010 sra=11101101 sll=01101100
+v=0CC n=68 nmod=5 i=-2 imod=2 irem=-2 idiv=0
+resize=111110110110 10110 0110
+a=-74 b=11 a*b=-814 a+b=11000001 a-b=10101011 a/b=-6 mod=3 rem=-8
+lt=true ge=false u>a=true abs=01001010 neg=01001010 sra=11101101 sll=01101100
+v=0D0 n=69 nmod=6 i=-4 imod=0 irem=0 idiv=-1
+resize=111110110110 10110 1000
+a=-37 b=-9 a*b=333 a+b=11010010 a-b=11100100 a/b=4 mod=-1 rem=-1
+lt=true ge=false u>a=true abs=00100101 neg=00100101 sra=11110110 sll=10110110
+v=0CC n=68 nmod=5 i=2 imod=2 irem=2 idiv=0
+resize=111111011011 11011 0110
+a=-37 b=-4 a*b=148 a+b=11010111 a-b=11011111 a/b=9 mod=-1 rem=-1
+lt=true ge=false u>a=false abs=00100101 neg=00100101 sra=11110110 sll=10110110
+v=0CA n=67 nmod=4 i=1 imod=1 irem=1 idiv=0
+resize=111111011011 11011 0101
+a=-37 b=1 a*b=-37 a+b=11011100 a-b=11011010 a/b=-37 mod=0 rem=0
+lt=true ge=false u>a=false abs=00100101 neg=00100101 sra=11110110 sll=10110110
+v=0C8 n=66 nmod=3 i=0 imod=0 irem=0 idiv=0
+resize=111111011011 11011 0100
+a=-37 b=6 a*b=-222 a+b=11100001 a-b=11010101 a/b=-6 mod=5 rem=-1
+lt=true ge=false u>a=false abs=00100101 neg=00100101 sra=11110110 sll=10110110
+v=0CA n=67 nmod=4 i=-1 imod=3 irem=-1 idiv=0
+resize=111111011011 11011 0101
+a=-37 b=11 a*b=-407 a+b=11100110 a-b=11010000 a/b=-3 mod=7 rem=-4
+lt=true ge=false u>a=true abs=00100101 neg=00100101 sra=11110110 sll=10110110
+v=0CC n=68 nmod=5 i=-2 imod=2 irem=-2 idiv=0
+resize=111111011011 11011 0110
+a=0 b=-9 a*b=0 a+b=11110111 a-b=00001001 a/b=0 mod=0 rem=0
+lt=false ge=true u>a=false abs=00000000 neg=00000000 sra=00000000 sll=00000000
+v=0C8 n=66 nmod=3 i=0 imod=0 irem=0 idiv=0
+resize=000000000000 00000 0100
+a=0 b=-4 a*b=0 a+b=11111100 a-b=00000100 a/b=0 mod=0 rem=0
+lt=false ge=true u>a=false abs=00000000 neg=00000000 sra=00000000 sll=00000000
+v=0C8 n=66 nmod=3 i=0 imod=0 irem=0 idiv=0
+resize=000000000000 00000 0100
+a=0 b=1 a*b=0 a+b=00000001 a-b=11111111 a/b=0 mod=0 rem=0
+lt=true ge=false u>a=false abs=00000000 neg=00000000 sra=00000000 sll=00000000
+v=0C8 n=66 nmod=3 i=0 imod=0 irem=0 idiv=0
+resize=000000000000 00000 0100
+a=0 b=6 a*b=0 a+b=00000110 a-b=11111010 a/b=0 mod=0 rem=0
+lt=true ge=false u>a=false abs=00000000 neg=00000000 sra=00000000 sll=00000000
+v=0C8 n=66 nmod=3 i=0 imod=0 irem=0 idiv=0
+resize=000000000000 00000 0100
+a=0 b=11 a*b=0 a+b=00001011 a-b=11110101 a/b=0 mod=0 rem=0
+lt=true ge=false u>a=false abs=00000000 neg=00000000 sra=00000000 sll=00000000
+v=0C8 n=66 nmod=3 i=0 imod=0 irem=0 idiv=0
+resize=000000000000 00000 0100
+a=37 b=-9 a*b=-333 a+b=00011100 a-b=00101110 a/b=-4 mod=-8 rem=1
+lt=false ge=true u>a=true abs=00100101 neg=11011011 sra=00001001 sll=01001010
+v=0CC n=68 nmod=5 i=-2 imod=2 irem=-2 idiv=0
+resize=000000100101 00101 0110
+a=37 b=-4 a*b=-148 a+b=00100001 a-b=00101001 a/b=-9 mod=-3 rem=1
+lt=false ge=true u>a=false abs=00100101 neg=11011011 sra=00001001 sll=01001010
+v=0CA n=67 nmod=4 i=-1 imod=3 irem=-1 idiv=0
+resize=000000100101 00101 0101
+a=37 b=1 a*b=37 a+b=00100110 a-b=00100100 a/b=37 mod=0 rem=0
+lt=false ge=true u>a=false abs=00100101 neg=11011011 sra=00001001 sll=01001010
+v=0C8 n=66 nmod=3 i=0 imod=0 irem=0 idiv=0
+resize=000000100101 00101 0100
+a=37 b=6 a*b=222 a+b=00101011 a-b=00011111 a/b=6 mod=1 rem=1
+lt=false ge=true u>a=false abs=00100101 neg=11011011 sra=00001001 sll=01001010
+v=0CA n=67 nmod=4 i=1 imod=1 irem=1 idiv=0
+resize=000000100101 00101 0101
+a=37 b=11 a*b=407 a+b=00110000 a-b=00011010 a/b=3 mod=4 rem=4
+lt=false ge=true u>a=true abs=00100101 neg=11011011 sra=00001001 sll=01001010
+v=0CC n=68 nmod=5 i=2 imod=2 irem=2 idiv=0
+resize=000000100101 00101 0110
+a=74 b=-9 a*b=-666 a+b=01000001 a-b=01010011 a/b=-8 mod=-7 rem=2
+lt=false ge=true u>a=true abs=01001010 neg=10110110 sra=00010010 sll=10010100
+v=0D0 n=69 nmod=6 i=-4 imod=0 irem=0 idiv=-1
+resize=000001001010 01010 1000
+a=74 b=-4 a*b=-296 a+b=01000110 a-b=01001110 a/b=-18 mod=-2 rem=2
+lt=false ge=true u>a=true abs=01001010 neg=10110110 sra=00010010 sll=10010100
+v=0CC n=68 nmod=5 i=-2 imod=2 irem=-2 idiv=0
+resize=000001001010 01010 0110
+a=74 b=1 a*b=74 a+b=01001011 a-b=01001001 a/b=74 mod=0 rem=0
+lt=false ge=true u>a=false abs=01001010 neg=10110110 sra=00010010 sll=10010100
+v=0C8 n=66 nmod=3 i=0 imod=0 irem=0 idiv=0
+resize=000001001010 01010 0100
+a=74 b=6 a*b=444 a+b=01010000 a-b=01000100 a/b=12 mod=2 rem=2
+lt=false ge=true u>a=true abs=01001010 neg=10110110 sra=00010010 sll=10010100
+v=0CC n=68 nmod=5 i=2 imod=2 irem=2 idiv=0
+resize=000001001010 01010 0110
+a=74 b=11 a*b=814 a+b=01010101 a-b=00111111 a/b=6 mod=8 rem=8
+lt=false ge=true u>a=true abs=01001010 neg=10110110 sra=00010010 sll=10010100
+v=0D0 n=69 nmod=6 i=4 imod=0 irem=0 idiv=1
+resize=000001001010 01010 1000
+a=111 b=-9 a*b=-999 a+b=01100110 a-b=01111000 a/b=-12 mod=-6 rem=3
+lt=false ge=true u>a=true abs=01101111 neg=10010001 sra=00011011 sll=11011110
+v=0D4 n=70 nmod=0 i=-6 imod=2 irem=-2 idiv=-1
+resize=000001101111 01111 1010
+a=111 b=-4 a*b=-444 a+b=01101011 a-b=01110011 a/b=-27 mod=-1 rem=3
+lt=false ge=true u>a=true abs=01101111 neg=10010001 sra=00011011 sll=11011110
+v=0CE n=68 nmod=5 i=-3 imod=1 irem=-3 idiv=0
+resize=000001101111 01111 0111
+a=111 b=1 a*b=111 a+b=01110000 a-b=01101110 a/b=111 mod=0 rem=0
+lt=false ge=true u>a=false abs=01101111 neg=10010001 sra=00011011 sll=11011110
+v=0C8 n=66 nmod=3 i=0 imod=0 irem=0 idiv=0
+resize=000001101111 01111 0100
+a=111 b=6 a*b=666 a+b=01110101 a-b=01101001 a/b=18 mod=3 rem=3
+lt=false ge=true u>a=true abs=01101111 neg=10010001 sra=00011011 sll=11011110
+v=0CE n=68 nmod=5 i=3 imod=3 irem=3 idiv=0
+resize=000001101111 01111 0111
+a=111 b=11 a*b=1221 a+b=01111010 a-b=01100100 a/b=10 mod=1 rem=1
+lt=false ge=true u>a=true abs=01101111 neg=10010001 sra=00011011 sll=11011110
+v=0D4 n=70 nmod=0 i=6 imod=2 irem=2 idiv=1
+resize=000001101111 01111 1010
+1010 0101 0010 1011 0101
+and='0' or='1' xor='0'
+rol=0101 ror=0101 srl=0010
+r=14 2**5=32
+max=9 min=3
+time 70

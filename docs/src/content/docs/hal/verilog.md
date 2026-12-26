@@ -1,5 +1,5 @@
 ---
-title: "Verilog and signal capture"
+title: "Verilog, VHDL and signal capture"
 ---
 
 ## Your own Verilog
@@ -51,6 +51,8 @@ module edges (
   assign bus_rdata = bus_addr ? scratch : {16'b0, count};
 endmodule
 ```
+
+If you prefer VHDL, [use this file instead](#vhdl).
 
 Register 0 holds the 16-bit count. It wraps to zero after 65,535.
 Writing any value clears it. Register 1 stores whatever you write,
@@ -178,6 +180,75 @@ One project can have both, and a module in one kind of file can use a module
 in the other.
 
 `import` works for whole packages and single names.
+
+### VHDL
+
+Give a file the `.vhd` or `.vhdl` ending to use VHDL-2008. Everything on this page works
+for it too, from testbenches to captures. This is the edge counter from the top of the
+page. Save it as `fabric/edges.vhd` and set `source = "fabric/edges.vhd"` in `weird.toml`.
+
+```vhdl
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity edges is
+  port (
+    clk       : in  std_logic;
+    bus_we    : in  std_logic;
+    bus_addr  : in  std_logic_vector(0 downto 0);
+    bus_wdata : in  std_logic_vector(31 downto 0);
+    bus_rdata : out std_logic_vector(31 downto 0);
+    pulse     : in  std_logic
+  );
+end entity;
+
+architecture rtl of edges is
+  signal meta, synced, previous : std_logic := '0';
+  signal count   : unsigned(15 downto 0) := (others => '0');
+  signal scratch : std_logic_vector(31 downto 0) := (others => '0');
+begin
+  process (clk)
+  begin
+    if rising_edge(clk) then
+      meta <= pulse;
+      synced <= meta;
+      previous <= synced;
+      if bus_we = '1' and bus_addr = "0" then
+        count <= (others => '0');
+      elsif synced = '1' and previous = '0' then
+        count <= count + 1;
+      end if;
+      if bus_we = '1' and bus_addr = "1" then
+        scratch <= bus_wdata;
+      end if;
+    end if;
+  end process;
+
+  bus_rdata <= scratch when bus_addr = "1" else x"0000" & std_logic_vector(count);
+end architecture;
+```
+
+A testbench in VHDL has a name that ends in `_tb.vhd`. **Simulate** writes the first
+one for you, with procedures that write and check registers. `report` prints a line in
+**Output**. An `assert` with `severity error` or `failure` makes the simulation fail.
+End it with `std.env.finish`, or with a `wait;` in every process.
+
+- `module` in `weird.toml` names the entity, and `params` sets its generics.
+- An `assert` inside `if rising_edge(clk)`, or outside a process, can be
+  [proved](#prove-your-assertions). A build leaves it out.
+- The simulator stops with the line if a value leaves its range, such as a 10 in a
+  `natural range 0 to 9`.
+- VHDL and Verilog can use each other. In VHDL, write `entity work.fifo` for the Verilog
+  module `fifo`. In Verilog, use the entity's name and ports with the capitals that the
+  VHDL has, and set generics by name to numbers, such as `#(.WIDTH(8))`.
+- To capture a field of a record, write `walker.place_x` for the field `x` of the signal
+  `place`.
+
+Weirdo reads the packages `std_logic_1164`, `numeric_std`, `math_real`, `textio` and
+`std.env`, and the older `std_logic_unsigned` and `std_logic_arith`. It doesn't support
+`fixed_pkg`, `float_pkg`, protected types, access types and generics that are types or
+functions, and names the line that uses one. `weirdo fmt` formats only Verilog.
 
 ### Use more than one file
 
@@ -379,7 +450,7 @@ Addresses are the processor's: SRAM from `0x20000000`, peripherals from `0x40000
 ## Building
 
 Both `weirdo build` and the [browser IDE](https://app.weirdware.net/) build your
-circuit from the same files. A Verilog mistake shows the file and line, such as
+circuit from the same files. A mistake shows the file and line, such as
 `fabric/edges.v:12: error: syntax error`. The IDE also shows mistakes
 [as you type](/ide/#fix-a-mistake).
 
@@ -410,7 +481,7 @@ repository is private, weirdo downloads them with the token in `GH_TOKEN` or
 ### In the browser
 
 Open a Diretta project. Press F1 and choose
-**FPGA: New Verilog Circuit** to add a file in `fabric/` and its section in
+**FPGA: New Verilog Circuit** or **FPGA: New VHDL Circuit** to add a file in `fabric/` and its section in
 `weird.toml`, or create both yourself. **Build** compiles the circuit, then the
 firmware. The first circuit downloads about 45 MB of FPGA tools, which then work
 offline. The browser keeps your last 20 circuits, so a firmware edit doesn't
@@ -520,7 +591,7 @@ such as `lights.p0`.
 - Your program keeps its serial port. The USB driver answers the IDE.
 
 [**Compare**](/ide/build/#compare-the-board-with-a-simulation) checks a capture
-against your Verilog. It needs one clock per sample, and modules whose registers
+against your code. It needs one clock per sample, and modules whose registers
 all change on the rising edge of `clk`.
 
 ### Set signals on the board
@@ -542,7 +613,7 @@ controls = ["dimmer.limit[7:0]", "dimmer.enable", "dimmer.fade.level[7:0]"]
 - You can't set `clk`, another signal that registers use as a clock, or the
   `bus_` signals. For a signal that comes out of a module instance, name the signal
   inside that instance.
-- Without a set value, the circuit does what your Verilog says. Controls take
+- Without a set value, the circuit does what your code says. Controls take
   about 5 LUTs and 2 registers for each bit, and can make the slowest path longer.
 - Simulations, proofs and the schematic leave the controls out.
 

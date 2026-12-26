@@ -197,7 +197,7 @@ pub struct Core {
     /// Name of a library core.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub core: Option<String>,
-    /// Verilog file of the project that defines `module`.
+    /// Verilog or VHDL file of the project that defines `module`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source: Option<PathBuf>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -231,7 +231,7 @@ pub struct Core {
     /// (inputs). One core at most.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub master: bool,
-    /// Verilog parameters, by lowercase name.
+    /// Verilog parameters or VHDL generics, by lowercase name.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub params: BTreeMap<String, u32>,
 }

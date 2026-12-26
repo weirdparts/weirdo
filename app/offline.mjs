@@ -31,7 +31,9 @@ const limit = 12 * 1024 * 1024
 for (const path of files) {
   let bytes = readFileSync('dist' + path)
   // The service worker joins and unpacks these. Packs are compressed already.
-  const compress = bytes.length > limit / 3 && /\.(wasm|tar)$/.test(path)
+  // The first visit loads the core before there is a service worker.
+  const compress =
+    bytes.length > limit / 3 && /\.(wasm|tar)$/.test(path) && !path.includes('/weirdo-core-')
   if (compress) bytes = gzipSync(bytes, { level: 9 })
   else if (bytes.length <= limit) {
     hashes[path] = digest(bytes)

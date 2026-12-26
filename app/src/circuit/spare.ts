@@ -1,3 +1,4 @@
+import { isVhdl } from '../verilog/files.ts'
 import { parseFile } from '../verilog/parse.ts'
 import type { ChipSignal } from './chip'
 
@@ -5,11 +6,14 @@ export type LineSpare = { line: number; name: string; ns: number }
 
 /** What a statement can come after, where `<=` is not a comparison. */
 const starts = /^(;|begin|end|else|\)|:|\*|generate)$/
+const vhdlStarts = /^(;|begin|then|else|loop|=>|:|is|generate)$/i
 
 /** The time to spare on each line that sets a signal. */
 export function lineSpare(path: string, text: string, signals: ChipSignal[]): LineSpare[] {
   const lines = new Map<number, LineSpare>()
   const { tokens, modules } = parseFile(path, text)
+  const vhdl = isVhdl(path)
+  const [open, close] = vhdl ? '()' : '[]'
   for (const module of modules) {
     const own = new Map(signals.filter((s) => s.module === module.name).map((s) => [s.name, s]))
     if (!own.size) continue
@@ -21,13 +25,17 @@ export function lineSpare(path: string, text: string, signals: ChipSignal[]): Li
       // Skip the bits of `name[3:0] <=`.
       for (let depth = 0; next < tokens.length; next++) {
         const { text } = tokens[next]
-        if (text === '[') depth++
-        else if (text === ']') depth--
+        if (text === open) depth++
+        else if (text === close) depth--
         else if (!depth) break
       }
       const [a, b] = [tokens[next]?.text, tokens[next + 1]?.text]
-      const nonblocking = a === '<' && b === '=' && starts.test(tokens[i - 1]?.text ?? '')
-      if (!nonblocking && !(a === '=' && b !== '=')) return
+      const before = tokens[i - 1]?.text ?? ''
+      const nonblocking = a === '<' && b === '=' && starts.test(before)
+      const sets = vhdl
+        ? /^[<:]=$/.test(a) && vhdlStarts.test(before)
+        : nonblocking || (a === '=' && b !== '=')
+      if (!sets) return
       const old = lines.get(token.line)
       if (!old || signal.slack < old.ns)
         lines.set(token.line, { line: token.line, name: signal.name, ns: signal.slack })

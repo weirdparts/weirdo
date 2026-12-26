@@ -1,4 +1,5 @@
 import { builtin } from './evaluate.ts'
+import { isClock } from '../verilog/files.ts'
 import type { Bit, Cell, Module, Place, Port } from './report'
 
 export type Shape =
@@ -139,19 +140,19 @@ export function graph(module: Module, modules: Module[]): Graph {
   }
 
   // Every register has the clock. Drawing its wires would hide the others.
-  const clocks = new Set<Bit>(module.nets.find((net) => net.name === 'clk')?.bits)
+  const clocks = new Set<Bit>(module.nets.find((net) => isClock(net.name))?.bits)
   for (const cell of module.cells)
     if (builtin(cell.type))
       for (const port of cell.ports)
         if (/CLK$/.test(port.name))
           for (const bit of port.bits) if (typeof bit === 'number') clocks.add(bit)
   // One that is also a signal, such as an input of a gate, is drawn as one.
-  const isClock = ({ type }: Cell, port: Port) => /CLK$/.test(port.name) && builtin(type)
+  const takesClock = ({ type }: Cell, port: Port) => /CLK$/.test(port.name) && builtin(type)
   const plain = new Set<Bit>()
   for (const cell of module.cells)
     if (builtin(cell.type))
       for (const port of cell.ports)
-        if (port.direction !== 'output' && !isClock(cell, port))
+        if (port.direction !== 'output' && !takesClock(cell, port))
           for (const bit of port.bits) plain.add(bit)
   for (const port of module.ports)
     if (port.direction !== 'input') for (const bit of port.bits) plain.add(bit)
@@ -256,7 +257,7 @@ export function graph(module: Module, modules: Module[]): Graph {
       const title =
         (latch ? 'Latch' : 'Register') +
         (size > 1 ? `, ${size} bits` : '') +
-        (by && by !== 'clk' ? ', clocked by ' + by : '') +
+        (by && !isClock(by) ? ', clocked by ' + by : '') +
         (edge === 'falling' ? ', on the falling edge' : '')
       const holds = bits('Q')
       add({ id, shape: 'register', label, title, width, height, at, cell, holds, edge }, [

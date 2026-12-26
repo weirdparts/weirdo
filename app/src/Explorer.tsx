@@ -16,12 +16,13 @@ import type { Diagnostic } from './build'
 import ContextMenu, { type MenuAt } from './ContextMenu'
 import { mac, shortcut } from './keys'
 import type { Location } from './QuickOpen'
-import { isVerilog } from './verilog/files'
+import { isHdl } from './verilog/files'
 import Outline from './verilog/Outline'
 
 export function FileIcon({ path }: { path: string }) {
   if (/\.(toml|lock|properties)$/.test(path)) return <Settings2 size={15} className="icon-config" />
-  if (/\.(s?vh?|hex|mem)$/.test(path)) return <CircuitBoard size={15} className="icon-circuit" />
+  if (/\.(s?vh?|vhdl?|hex|mem)$/.test(path))
+    return <CircuitBoard size={15} className="icon-circuit" />
   if (path.endsWith('.md')) return <BookText size={15} className="icon-config" />
   return (
     <FileCode2
@@ -36,7 +37,7 @@ export const nameOf = (path: string) => path.split('/').at(-1)!
 export function dirty(ws: Workspace, path: string) {
   return !!ws.folder && ws.files[path] !== ws.baseline?.[path]
 }
-export type Editing = { dir: string } | { rename: string }
+export type Editing = { dir: string; vhdl?: boolean } | { rename: string }
 
 export default function Explorer({
   ws,
@@ -350,7 +351,7 @@ export default function Explorer({
       <div className="tree" ref={tree} onKeyDown={keys} onContextMenu={(e) => showMenu(e)}>
         {entries('')}
       </div>
-      {path && isVerilog(path) && Object.hasOwn(ws.files, path) && (
+      {path && isHdl(path) && Object.hasOwn(ws.files, path) && (
         <Outline path={path} text={ws.files[path]} go={go} />
       )}
       {menu && <ContextMenu {...menu} close={() => setMenu(undefined)} />}

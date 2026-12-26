@@ -214,9 +214,8 @@ impl Claim {
 
 /// The rules about one core of the project, and what its module needs.
 pub(super) struct Core {
+    pub(super) name: String,
     pub(super) source: String,
-    pub(super) module: String,
-    pub(super) params: BTreeMap<String, u32>,
     pub(super) claims: Vec<Claim>,
 }
 
@@ -242,7 +241,7 @@ pub(super) fn claims(fabric: &Fabric, manifest: &str) -> Vec<Core> {
         let Some(core) = fabric.cores.get(&name) else {
             continue;
         };
-        let (Some(source), Some(module)) = (&core.source, &core.module) else {
+        let Some(source) = &core.source else {
             continue;
         };
         let line = line(manifest, rule.from.as_deref(), &rule.to);
@@ -260,10 +259,9 @@ pub(super) fn claims(fabric: &Fabric, manifest: &str) -> Vec<Core> {
                 clocks,
             },
         };
-        let known = cores.entry(name).or_insert_with(|| Core {
+        let known = cores.entry(name.clone()).or_insert_with(|| Core {
+            name,
             source: source.to_string_lossy().into_owned(),
-            module: module.clone(),
-            params: core.params.clone(),
             claims: Vec::new(),
         });
         known.claims.push(claim);

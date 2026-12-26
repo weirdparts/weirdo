@@ -3,6 +3,7 @@
 mod circuit;
 mod config;
 mod packages;
+mod vhdl;
 use crate::fabric::{
     blocks,
     built::Builder,
@@ -20,7 +21,7 @@ use serde_json::{Value, json};
 use std::{collections::BTreeMap, path::Path};
 use weird_board_config::{
     BOARDS, Board, ProjectFile,
-    fabric::{Assertions, Sources, assertions, is_verilog},
+    fabric::{Assertions, Sources, assertions, is_source},
 };
 
 /// Start to prove `file`, or go on from `state` with what the last script left.
@@ -57,6 +58,13 @@ struct Cover {
     runs: Option<Vec<Covered>>,
 }
 
+/// Translate the VHDL in `files` for a simulation of `bench`, or say what is
+/// wrong with it.
+#[derive(Deserialize)]
+struct Vhdl {
+    bench: Option<String>,
+}
+
 #[derive(Deserialize)]
 struct Covered {
     marks: Vec<String>,
@@ -83,6 +91,7 @@ struct Request {
     compare: Option<Compare>,
     built: Option<Built>,
     cover: Option<Cover>,
+    vhdl: Option<Vhdl>,
     explain: String,
     /// The synthesized netlist of a circuit that is too slow, whose log that is.
     mapped: Option<String>,
@@ -188,11 +197,14 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
         }
         return Ok(json!({"files":req.assertions,"problems":problems}));
     }
+    if let Some(vhdl) = req.vhdl.take() {
+        return vhdl::translate(req.files, vhdl.bench.as_deref());
+    }
     if let Some(prove) = req.prove.take() {
         let mut prover = match prove.state {
             Some(state) => state,
             None => {
-                let verilog = req.files.iter().filter(|(path, _)| is_verilog(path));
+                let verilog = req.files.iter().filter(|(path, _)| is_source(path));
                 let verilog = verilog.map(|(path, text)| (path.clone(), text.clone()));
                 let read = |path: &str| req.files.get(path).cloned();
                 let mut sources = Sources::new(verilog.collect(), &read);

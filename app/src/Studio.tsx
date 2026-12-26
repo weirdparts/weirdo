@@ -86,7 +86,7 @@ import {
 } from './capture/record'
 import { compareBoard, type BoardComparison, type BoardRecording } from './capture/compare'
 import { checkBuilt, type BuiltComparison } from './simulation/built'
-import { allMachines, stateNames } from './circuit/machines'
+import { allMachines, listedNames, stateNames } from './circuit/machines'
 import { draw, loadReport, sameCircuit, type Report } from './circuit/report'
 import { Spare } from './circuit/spare'
 import MomentBar, { type Live } from './moment/MomentBar'
@@ -104,11 +104,10 @@ import { bad, good, Proof, provable } from './prove/store'
 import { lineValues } from './moment/values'
 import type { Covered } from './coverage/changed'
 import { Coverage } from './coverage/store'
-import { runSimulation, type Simulation } from './simulation/run'
+import { prepare, runSimulation, type Simulation } from './simulation/run'
 import {
   benchFor,
   chooseBench,
-  gather,
   matchBenches,
   pythonBenchFor,
   pythonTestbench,
@@ -116,7 +115,7 @@ import {
 } from './simulation/testbench'
 import { formatTime, parse } from './simulation/vcd'
 import { library } from './verilog/library'
-import { isBench, isCircuit, isPython, isUnit, isVerilog, stem } from './verilog/files'
+import { isBench, isCircuit, isHdl, isPython, isUnit, isVhdl, stem } from './verilog/files'
 import { useProblems as useVerilogProblems } from './verilog/useProblems'
 import { starterBoards, available, resolveBoard, runtimes, type Target } from './boards'
 import Pinout from './Pinout'
@@ -412,7 +411,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     if (preview && Object.hasOwn(changes, preview)) editors.pin(preview)
     for (const path of Object.keys(changes)) {
       if (isCircuit(path) && board.id !== 'diretta')
-        throw Error('Create a Diretta project to edit Verilog.')
+        throw Error('Create a Diretta project to edit circuits.')
       if (!desktop && !validFile(board.runtime, path))
         throw Error('Unsupported project path: ' + path)
     }
@@ -534,10 +533,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
       : undefined)
   useEffect(() => {
     const { run } = moment.state
-    if (run && waveReport)
-      moment.set({
-        names: stateNames(allMachines(waveReport, simulation!.files), run.instances),
-      })
+    if (!run || !simulation) return
+    const { files } = simulation
+    const states = waveReport && stateNames(allMachines(waveReport, files), run.instances)
+    moment.set({ names: new Map([...listedNames(files, run.instances), ...(states ?? [])]) })
   }, [waveReport?.modules, simulation?.waves])
   /** Open the signals that lead to a result, at the moment that decides it. */
   async function openProof(check: Check) {
@@ -902,7 +901,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   function newBench(python = false, from = activeFile) {
     const circuits = Object.keys(current.current.files).filter((k) => isUnit(k) && !isBench(k))
     const file = from && circuits.includes(from) ? from : circuits.length === 1 ? circuits[0] : ''
-    if (!file) return void notifyError(Error('Open the Verilog file to test.'))
+    if (!file) return void notifyError(Error('Open the circuit to test.'))
     const bench = python ? pythonBenchFor(file) : benchFor(file)
     const write = python ? pythonTestbench : testbench
     try {
@@ -928,7 +927,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const sources = await verilogSources()
     const { files } = current.current
     const { stopped, waves, covered, circuits } = await runSimulation(
-      gather(sources, bench),
+      await prepare(sources, bench),
       (lines) => {
         lines.forEach(reader.read)
         print(lines)
@@ -938,7 +937,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     )
     const ms = Math.round(performance.now() - start)
     const failed = stopped === 'failed' || reader.found.some((d) => d.severity !== 'warning')
-    if (stopped === 'compile') print(['Simulation stopped · Check the Verilog.'])
+    if (stopped === 'compile') print(['Simulation stopped · Check the code.'])
     else {
       const took = (waves ? formatTime(waves.end, waves.unit) + ' · ' : '') + ms + ' ms'
       if (stopped === 'full')
@@ -1289,10 +1288,14 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setEditing(state)
   }
   const canAddCircuit = board.id === 'diretta' && !custom
-  const inSimulation = !!activeFile && (isVerilog(activeFile) || isPython(activeFile))
+  const inSimulation = !!activeFile && (isHdl(activeFile) || isPython(activeFile))
   const newFile = () => editName({ dir: 'src' })
   const example = (state?: Editing) =>
-    state && 'dir' in state && state.dir.startsWith('fabric') ? 'blinker.v' : runtime.example
+    state && 'dir' in state && state.dir.startsWith('fabric')
+      ? state.vhdl
+        ? 'blinker.vhd'
+        : 'blinker.v'
+      : runtime.example
   function submitName(name: string) {
     if (!editing) return
     if ('rename' in editing) {
@@ -1304,9 +1307,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
     const inFabric = isCircuit('fabric/' + name) || (canAddCircuit && isBench('fabric/' + name))
     const verilog = inFabric && !editing.dir.startsWith('fabric')
     const dir = verilog ? 'fabric' : editing.dir
-    const file = rooted ? name : dir + '/' + name
+    const file =
+      (rooted ? name : dir + '/' + name) + (editing.vhdl && !/\./.test(name) ? '.vhd' : '')
     if ((isCircuit(file) || isPython(file)) && board.id !== 'diretta')
-      throw Error('Create a Diretta project to edit Verilog.')
+      throw Error('Create a Diretta project to edit circuits.')
     if (taken(file)) throw Error('That filename already exists.')
     if (!validFile(board.runtime, file))
       throw Error(
@@ -1315,7 +1319,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
           (canAddCircuit && !editing.dir.startsWith('fabric') ? ' or fabric/blinker.v' : '') +
           '.',
       )
-    if (isVerilog(file) && !isBench(file)) update(addCircuit(ws.files, config.environment, file))
+    if (isHdl(file) && !isBench(file)) update(addCircuit(ws.files, config.environment, file))
     else edit(file, '')
     setEditing(undefined)
     open(file)
@@ -1392,7 +1396,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
       } finally {
         setRunning(false)
       }
-      if (!same) throw Error('The built circuit does not do the same as the Verilog.')
+      if (!same) throw Error('The built circuit does not do the same as its source.')
     },
     async prove(io, file, clocks) {
       if (running || busy) throw Error('Finish the current operation first.')
@@ -1642,6 +1646,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
       run: () => editName({ dir: 'fabric' }),
     },
     {
+      label: 'FPGA: New VHDL Circuit',
+      disabled: !canAddCircuit,
+      run: () => editName({ dir: 'fabric', vhdl: true }),
+    },
+    {
       label: 'FPGA: Add a Block…',
       disabled: !canAddCircuit,
       run: () => picker('>FPGA: Add Block '),
@@ -1659,7 +1668,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     {
       label: 'FPGA: Format Verilog',
       keys: shortcut('Shift+Alt+F'),
-      disabled: !activeFile || !isVerilog(activeFile),
+      disabled: !activeFile || !isHdl(activeFile) || isVhdl(activeFile),
       run: () => editor.current?.format(),
     },
     { label: 'FPGA: New Testbench', disabled: !hasCircuit, run: () => void newBench() },
@@ -2479,7 +2488,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   ? {
                       ...simulation.check,
                       label: 'Compare',
-                      title: 'See whether your Verilog does the same in a simulation',
+                      title: 'See whether your code does the same in a simulation',
                       compare: () => void compareCapture(),
                       cancel: cancelCheck,
                       show: () => {

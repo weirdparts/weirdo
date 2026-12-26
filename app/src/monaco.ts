@@ -27,6 +27,11 @@ import 'monaco-editor/editor/contrib/smartSelect/browser/smartSelect'
 import 'monaco-editor/editor/contrib/parameterHints/browser/parameterHints'
 import 'monaco-editor/editor/contrib/gotoSymbol/browser/goToCommands'
 import 'monaco-editor/editor/contrib/gotoSymbol/browser/link/goToDefinitionAtPosition'
+import { configuration, syntax } from './verilog/vhdlSyntax'
+
+monaco.languages.register({ id: 'vhdl', extensions: ['.vhd', '.vhdl'], aliases: ['VHDL'] })
+monaco.languages.setMonarchTokensProvider('vhdl', syntax)
+monaco.languages.setLanguageConfiguration('vhdl', configuration)
 
 globalThis.MonacoEnvironment = { getWorker: () => new EditorWorker() }
 

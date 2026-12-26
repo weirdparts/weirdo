@@ -112,7 +112,7 @@ pub enum Command {
     },
     /// Run the project's testbenches. No board is needed.
     ///
-    /// They are in Verilog, or in Python with cocotb, which needs Python 3.11 or later.
+    /// They are in Verilog, VHDL, or Python with cocotb, which needs Python 3.11 or later.
     /// Runs Icarus Verilog 13, which has the GNU General Public License. Its source
     /// is at https://github.com/weirdparts/weirdo/tree/main/toolchains/icarus
     #[allow(rustdoc::bare_urls)]
@@ -147,7 +147,7 @@ pub enum Command {
         #[arg(long)]
         check: bool,
     },
-    /// Prove the assertions in the project's Verilog for every possible input.
+    /// Prove the assertions in the project's circuits for every possible input.
     Prove {
         /// A file such as fabric/fifo.sv. Omit to prove all.
         file: Option<String>,

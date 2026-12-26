@@ -1,7 +1,7 @@
 //! Assertions of the project's Verilog. A circuit is built without them. To
 //! prove them, `assert property (@(posedge clk) a |=> b);` is written as the
 //! registers and plain assertions that the FPGA tools understand.
-use super::sources::{Token, closing, tokens};
+use super::sources::{Token, closing, is_system, tokens};
 use anyhow::{Context, Result, bail};
 use std::{collections::BTreeMap, fmt::Write};
 
@@ -105,9 +105,10 @@ pub fn provable(text: &str) -> Vec<String> {
 }
 
 /// What the assertions are for.
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Assertions {
     /// A circuit has none.
+    #[default]
     Build,
     /// Icarus Verilog understands plain assertions only.
     Simulate,
@@ -118,7 +119,7 @@ pub enum Assertions {
 /// can't check, by line counted from 0.
 pub fn assertions(path: &str, text: &mut String, mode: Assertions) -> Vec<(usize, String)> {
     let mut problems = Vec::new();
-    if mode != Assertions::Prove && !path.ends_with(".sv") {
+    if mode != Assertions::Prove && !is_system(path) {
         return problems;
     }
     let list = tokens(text);

@@ -1,6 +1,6 @@
 import { isSource, type Files } from './workspace'
 import type { Location } from './QuickOpen'
-import { isVerilog } from './verilog/files'
+import { isHdl } from './verilog/files'
 import { parseFile } from './verilog/parse'
 
 export type SymbolInfo = Location & { name: string; signature: string }
@@ -10,7 +10,7 @@ export function symbols(files: Files) {
   const out: SymbolInfo[] = []
   for (const [path, source] of Object.entries(files)) {
     if (!isSource(path)) continue
-    if (isVerilog(path)) {
+    if (isHdl(path)) {
       const { modules, macros } = parseFile(path, source)
       for (const { name, line, column, signature } of [
         ...macros,

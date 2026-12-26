@@ -17,7 +17,7 @@ serde_json = "1.0"
 toml = "1.1"
 toml_edit = "0.25"
 sha2 = "0.11"
-weird-board-config = { path = "../weird-board-config" }
+weird-board-config = { path = "../weird-board-config", features = ["vhdl"] }
 weird-pioc = { path = "../weird-pioc", features = ["std"] }
 weird-pioc-compiler = { path = "../weird-pioc-compiler" }
 weird-flash-protocol = { path = "../weird-flash-protocol" }

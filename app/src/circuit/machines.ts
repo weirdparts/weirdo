@@ -1,4 +1,5 @@
-import { parseFile, type Token } from '../verilog/parse.ts'
+import { isVhdl } from '../verilog/files.ts'
+import { parseFile, type Module as Declared, type Token } from '../verilog/parse.ts'
 import type { Instance } from '../moment/scopes'
 import type { Names } from '../moment/store'
 import type { Files } from '../workspace'
@@ -139,17 +140,73 @@ function namesOf(module: Module, files: Files) {
   return names
 }
 
+/** The names that a type in VHDL lists, for each signal of a module by its name. */
+function listed(module: Declared, path: string, files: Files) {
+  const types = new Map<string, string[]>()
+  const add = ({ items }: Declared) => {
+    for (const { type, name, signature } of items)
+      if (type && signature.startsWith('type '))
+        types.set(type.toLowerCase(), [...(types.get(type.toLowerCase()) ?? []), name])
+  }
+  for (const [other, text] of Object.entries(files))
+    if (isVhdl(other))
+      for (const declared of parseFile(other, text).modules)
+        if (declared.kind === 'package') add(declared)
+  if (isVhdl(path)) add(module)
+  return new Map(
+    module.items.flatMap(({ kind, name, type = '' }) => {
+      const names = kind !== 'constant' && types.get(type.replace(/^.*\./, '').toLowerCase())
+      return names ? [[name, names] as const] : []
+    }),
+  )
+}
+
+/** What the project's VHDL calls the values of the signals in the waves. */
+export function listedNames(files: Files, instances: Map<string, Instance>): Names {
+  const names: Names = new Map()
+  for (const [path, text] of Object.entries(files)) {
+    if (!isVhdl(path)) continue
+    for (const module of parseFile(path, text).modules) {
+      const signals = listed(module, path, files)
+      for (const instance of instances.values())
+        if (instance.module === module.name)
+          for (const [name, values] of signals) {
+            const signal = instance.signals.get(name)
+            if (!signal) continue
+            const value = (n: number) => n.toString(2).padStart(signal.width, '0')
+            names.set(signal.path, new Map(values.map((name, n) => [value(n), name])))
+          }
+    }
+  }
+  return names
+}
+
+/** The same for a register of a module. */
+function namesFor(module: Module, files: Files): (register: string) => Map<bigint, string> {
+  const path = module.at?.path ?? ''
+  if (!isVhdl(path)) {
+    let names: Map<bigint, string> | undefined
+    return () => (names ??= namesOf(module, files))
+  }
+  const own = parseFile(path, files[path] ?? '').modules.find((m) => m.name === module.name)
+  const signals = own && listed(own, path, files)
+  return (register) => new Map(signals?.get(register)?.map((name, n) => [BigInt(n), name]))
+}
+
 const number = (bits: string) => BigInt('0b' + [...bits].reverse().join(''))
 const reversed = (bits: string) => [...bits].reverse().join('')
 
 /** Writes conditions of the netlist as Verilog. */
 class Writer {
   private netlist: Netlist
-  constructor(netlist: Netlist) {
+  private vhdl: boolean
+  constructor(netlist: Netlist, vhdl: boolean) {
     this.netlist = netlist
+    this.vhdl = vhdl
   }
   bits(bits: Bit[], depth = 0): string {
-    if (bits.every((bit) => bit === '0' || bit === '1')) return String(number(bits.join('')))
+    if (bits.every((bit) => bit === '0' || bit === '1'))
+      return this.vhdl && bits.length === 1 ? `'${bits[0]}'` : String(number(bits.join('')))
     const named = this.name(bits)
     if (named) return named
     const driver = this.netlist.drivers.get(bits[0])
@@ -177,7 +234,7 @@ class Writer {
   }
   private cell(cell: Cell, depth: number): string {
     const read = (port: string) => this.bits(portBits(cell, port), depth + 1)
-    const wrap = (text: string) => (/^!?[\w$.[\]:]+$/.test(text) ? text : `(${text})`)
+    const wrap = (text: string) => (/^!?[\w$.[\]:']+$/.test(text) ? text : `(${text})`)
     const wide = (port: string) => portBits(cell, port).length > 1
     const two = {
       $eq: '==',
@@ -216,6 +273,20 @@ class Writer {
     }
   }
 }
+
+/** The same condition as VHDL. */
+const inVhdl = (text: string) =>
+  text
+    .replace(/ != '([01])'/g, (_, bit) => ` = '${1 - bit}'`)
+    .replace(/ == /g, ' = ')
+    .replace(/ != /g, ' /= ')
+    .replace(/ &&? /g, ' and ')
+    .replace(/ \|\|? /g, ' or ')
+    .replace(/ \^ /g, ' xor ')
+    .replace(/!/g, 'not ')
+    .replace(/&/g, 'and ')
+    .replace(/\[(\d+):(\d+)\]/g, '($1 downto $2)')
+    .replace(/\[(\d+)\]/g, '($1)')
 
 /** If a condition can stand between `&&` or `||` without parentheses. */
 function joins(text: string, sign: string) {
@@ -376,7 +447,7 @@ function machine(
   netlist: Netlist,
   writer: Writer,
   cell: Cell,
-  names: Map<bigint, string>,
+  namesFor: (register: string) => Map<bigint, string>,
 ): Machine | undefined {
   const { module } = netlist
   const own = portBits(cell, 'Q')
@@ -386,6 +457,7 @@ function machine(
   )
   const next = portBits(cell, 'D')
   if (!net || counts(netlist, next, own)) return
+  const names = namesFor(net.name)
   const nameOf = (bits: string) => names.get(number(bits))
   const begin = [cell.reset, net.init].find((value) => value && /^[01]+$/.test(value))
   const named = [...names.keys()]
@@ -524,11 +596,14 @@ export function machines(module: Module, modules: Module[], files: Files): Machi
   const before = made.get(module)
   if (before?.files === files) return before.machines
   const netlist = new Netlist(module, modules)
-  const writer = new Writer(netlist)
-  let names: Map<bigint, string> | undefined
+  const vhdl = isVhdl(module.at?.path ?? '')
+  const writer = new Writer(netlist, vhdl)
+  const names = namesFor(module, files)
   const found = module.cells
     .filter((cell) => isRegister(cell.type))
-    .flatMap((cell) => machine(netlist, writer, cell, (names ??= namesOf(module, files))) ?? [])
+    .flatMap((cell) => machine(netlist, writer, cell, names) ?? [])
+  if (vhdl)
+    for (const { moves } of found) for (const move of moves) move.when = move.when.map(inVhdl)
   made.set(module, { files, machines: found })
   return found
 }

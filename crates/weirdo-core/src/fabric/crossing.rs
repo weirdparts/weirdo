@@ -120,7 +120,7 @@ impl<'a> Flat<'a> {
     ) -> BTreeMap<&'a str, Vec<Bit>> {
         let module = &modules[id];
         let mut nets: HashMap<u64, usize> = HashMap::new();
-        let own = source(design, &module["attributes"]).map(|_| module_name(id).to_owned());
+        let own = source(design, &module["attributes"]).map(|_| module_name(id, module).to_owned());
         let instance = self.instances.len();
         self.instances.push((inside.clone(), own));
         let mut bits = |flat: &mut Self, bits: &Value| -> Vec<Bit> {

@@ -1,7 +1,7 @@
 //! SystemVerilog that the FPGA tools don't read yet, written another way on
 //! the same line: `import` becomes full names such as `types::word_t`, and a
 //! function's last `return` becomes an assignment.
-use super::sources::{Text, Token, closing, tokens};
+use super::sources::{Text, Token, closing, is_system, tokens};
 use std::collections::BTreeMap;
 
 /// A package's names, with the value of a parameter.
@@ -172,7 +172,7 @@ pub(super) fn rewrite(texts: &mut [Text]) {
             }
         }
     }
-    for text in texts.iter_mut().filter(|text| text.path.ends_with(".sv")) {
+    for text in texts.iter_mut().filter(|text| is_system(&text.path)) {
         let mut edits = imports(&text.text, &packages);
         edits.extend(returns(&text.text));
         edits.sort_by_key(|edit| edit.0);

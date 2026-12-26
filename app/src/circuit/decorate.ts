@@ -1,5 +1,5 @@
 import { monaco } from '../monaco'
-import { isVerilog } from '../verilog/files'
+import { isHdl } from '../verilog/files'
 import { spareText, type Spare } from './spare'
 
 /** Show after each line that sets a signal how much time its circuit has left. */
@@ -10,7 +10,7 @@ export function decorate(editor: monaco.editor.IStandaloneCodeEditor, spare: Spa
     frame = 0
     const model = editor.getModel()
     const path = model?.uri.path.split('/').slice(2).join('/') ?? ''
-    if (!model || !isVerilog(path)) return shown.clear()
+    if (!model || !isHdl(path)) return shown.clear()
     shown.set(
       spare.lines(path, model.getValue()).map(({ line, ns }) => {
         const column = model.getLineMaxColumn(line)

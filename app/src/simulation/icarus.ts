@@ -15,6 +15,8 @@ export type Bench = {
   python?: string
   /** The project's circuits with marks for coverage. */
   marked?: Record<string, string>
+  /** What to print first. */
+  log?: string[]
   /** Whether to return what it compiles to. */
   compiled?: boolean
 }
@@ -178,7 +180,11 @@ endmodule
   const run = (tool: keyof Tools, args: string[]) => {
     let written = 0
     const output = lines((line) => {
-      if (!hidden.test(line) && !(python && undriven.test(line))) print(message(line, files))
+      if (hidden.test(line) || (python && undriven.test(line))) return
+      const text = message(line, files)
+      // About the Verilog that the VHDL became.
+      if (tool !== 'vvp' && /^[^:]+\.vhdl?:\d+: (?!error)/.test(text)) return
+      print(text)
     })
     const wasi = new WASI(
       [tool, ...args],

@@ -1,4 +1,5 @@
 import type { Module, Report } from '../circuit/report'
+import { isClock } from '../verilog/files.ts'
 
 /** A signal that the recorder can reach, named as in `weird.toml`. */
 export type Choice = { name: string; range: string; width: number }
@@ -10,7 +11,7 @@ export function choices({ modules, pins }: Pick<Report, 'modules' | 'pins'>) {
   const groups: { name: string; library: boolean; signals: Choice[] }[] = []
   const add = (path: string, module: Module) => {
     const signals = module.nets
-      .filter((net) => plain(net.name) && net.name !== 'clk')
+      .filter((net) => plain(net.name) && !isClock(net.name))
       .map((net) => ({ name: path + '.' + net.name, range: net.range, width: net.bits.length }))
       .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
     if (signals.length) groups.push({ name: path, library: false, signals })

@@ -6,8 +6,13 @@ edition = "2024"
 rust-version = "1.95"
 publish = false
 
+[features]
+# Circuits in VHDL.
+vhdl = ["dep:weird-vhdl"]
+
 [dependencies]
 weird-chip-config = { path = "../weird-chip-config" }
+weird-vhdl = { path = "../weird-vhdl", optional = true }
 anyhow = "1.0.103"
 serde = { version = "1.0", features = ["derive"] }
 toml = "1.1"

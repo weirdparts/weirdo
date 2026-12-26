@@ -1,0 +1,13 @@
+timeout at 30
+a at 50
+b at 60 l='1'
+l='0'
+1010
+XX10
+0110
+ZZZZ
+1
+free
+cnt at 150
+cnt 7 at 215
+ack at 227

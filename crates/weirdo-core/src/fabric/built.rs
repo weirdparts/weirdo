@@ -18,7 +18,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     fmt::Write,
 };
-use weird_board_config::fabric::{Bundle, Fabric, Sources, circuit, design, is_bench, is_verilog};
+use weird_board_config::fabric::{Bundle, Fabric, Sources, circuit, design, is_bench, is_source};
 
 /// The compiled testbench, in the [`Output`] of the first simulation.
 pub const DESIGN: &str = "design.vvp";
@@ -88,6 +88,8 @@ pub struct Step {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 struct Part {
     module: String,
+    /// The module's name in `code`.
+    top: String,
     file: String,
     /// Its parameters as Verilog numbers.
     params: BTreeMap<String, String>,
@@ -114,6 +116,8 @@ pub struct Builder {
     settings: BTreeMap<String, String>,
     /// The modules of the project's circuit.
     circuit: BTreeSet<String>,
+    /// The file that the simulation starts with.
+    main: String,
     parts: Vec<Part>,
     stage: Stage,
 }
@@ -141,6 +145,7 @@ impl Builder {
             files,
             settings,
             circuit,
+            main: String::new(),
             parts: Vec::new(),
             stage: Stage::Start,
         })
@@ -250,6 +255,9 @@ impl Builder {
     /// The modules that the testbench tests, from the compiled testbench.
     fn find(&mut self, design: &str) -> Result<()> {
         let all = instances(design);
+        let main = all.iter().find(|i| i.is_module && i.parent.is_none());
+        self.main = main.map_or_else(String::new, |i| i.file.clone());
+        let simulated = self.simulated()?;
         let around = |instance: &Instance| {
             std::iter::successors(instance.parent, |&at| all[at].parent).collect::<Vec<_>>()
         };
@@ -290,11 +298,11 @@ impl Builder {
                 );
             }
             let read = |path: &str| self.files.get(path).cloned();
-            let verilog = self.files.iter().filter(|(path, _)| is_verilog(path));
-            let verilog = verilog.map(|(path, text)| (path.clone(), text.clone()));
-            let mut sources = Sources::new(verilog.collect(), &read);
+            let mut sources = Sources::new(self.sources(), &read);
+            let (code, top) = circuit(&mut sources, file, module, &simulated)?;
             self.parts.push(Part {
-                code: circuit(&mut sources, file),
+                code,
+                top,
                 module: module.clone(),
                 file: file.clone(),
                 params: instance.params.clone(),
@@ -310,6 +318,7 @@ impl Builder {
         self.stage = Stage::Elaborate(n);
         let Part {
             module,
+            top,
             code,
             params,
             ..
@@ -321,7 +330,7 @@ impl Builder {
             write!(script, "read_verilog {system}{name}; ")?;
             files.insert(name.to_owned(), text.to_owned());
         }
-        write!(script, "hierarchy -check -top {module}")?;
+        write!(script, "hierarchy -check -top {top}")?;
         for (name, value) in params {
             write!(script, " -chparam {name} {value}")?;
         }
@@ -329,11 +338,37 @@ impl Builder {
         Ok(run(&format!("Reading {module}"), script, files, "part.il"))
     }
 
+    fn sources(&self) -> BTreeMap<String, String> {
+        let sources = self.files.iter().filter(|(path, _)| is_source(path));
+        sources
+            .map(|(path, text)| (path.clone(), text.clone()))
+            .collect()
+    }
+
+    /// The files as the simulation has them, where VHDL is Verilog.
+    fn simulated(&self) -> Result<Sources<'static>> {
+        let mut sources = Sources::new(self.files.clone(), &|_| None);
+        sources.order(&self.main)?;
+        Ok(sources)
+    }
+
     /// The files with a netlist in place of each module.
     fn replaced(&self) -> Result<BTreeMap<String, String>> {
-        let mut files = BTreeMap::new();
+        let simulated = self.simulated()?.into_files();
+        // VHDL can't be translated again without the modules.
+        let mut files: BTreeMap<String, String> = simulated
+            .iter()
+            .filter(|(path, text)| self.files.get(*path) != Some(text))
+            .map(|(path, text)| (path.clone(), text.clone()))
+            .collect();
         for (n, part) in self.parts.iter().enumerate() {
             let Part { module, file, .. } = part;
+            // An architecture can be in another file than its entity.
+            let mut paths = files.iter().filter(|(_, text)| {
+                let modules = Sources::modules(text);
+                modules.iter().any(|(_, name)| name == module)
+            });
+            let file = &paths.next().map_or(file, |(path, _)| path).clone();
             let text = files.entry(file.clone()).or_insert_with(|| {
                 let text = self.files.get(file).cloned();
                 text.unwrap_or_default()
@@ -833,6 +868,7 @@ S_0x30 .scope begin, "loop" "loop" 3 12, 3 12 0, S_0x20;
     fn part() -> Part {
         Part {
             module: "part".into(),
+            top: "part".into(),
             file: "fabric/part.v".into(),
             params: BTreeMap::new(),
             paths: vec!["part_tb.dut".into()],

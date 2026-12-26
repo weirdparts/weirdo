@@ -1,7 +1,7 @@
 import type { Module as Netlist, Report } from '../circuit/report'
 import type { Lookup } from '../circuit/evaluate.ts'
 import { bits, changeAt, type Scope, type Signal, type Waves } from '../simulation/vcd.ts'
-import { isVerilog } from '../verilog/files.ts'
+import { isHdl } from '../verilog/files.ts'
 import { parseFile } from '../verilog/parse.ts'
 import type { Files } from '../workspace'
 
@@ -32,7 +32,7 @@ export function coreModules(manifest: string) {
 export function instances(waves: Waves, files: Files): Map<string, Instance> {
   const modules = new Map(
     Object.keys(files)
-      .filter(isVerilog)
+      .filter(isHdl)
       .flatMap((path) => parseFile(path, files[path]).modules.map((m) => [m.name, m] as const)),
   )
   const cores = coreModules(files['weird.toml'] ?? '')

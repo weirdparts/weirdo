@@ -1,0 +1,12 @@
+7 0 000 false 19 z 1 FF eq false
+3 7 011 true 38 z 2 FE eq false
+33 3 101 false 57 z 3 FD eq false
+10 33 111 true 76 z 4 FC eq false
+75 10 001 false 95 z 5 FB eq false
+5 75 011 true 114 z 6 FA eq false
+117 5 101 false 133 z 7 F9 eq false
+4 117 111 true 152 z 8 F8 eq false
+175 4 001 false 171 z 9 F7 eq false
+7 175 011 true 190 z 10 F6 eq false
+233 7 101 false 209 z 11 F5 eq false
+14 233 111 true 228 z 12 F4 eq false

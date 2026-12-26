@@ -3266,6 +3266,128 @@ endmodule
   assert.equal(await value.innerText(), '00')
 })
 
+test('VHDL has the errors, waves, states and proofs that Verilog has', async (t) => {
+  const p = await start(t)
+  await circuit(p)
+  await command(p, 'FPGA: New VHDL Circuit')
+  await p.getByLabel('Filename').fill('door')
+  await p.getByLabel('Filename').press('Enter')
+  await p.locator('.tree').getByText('door.vhd', { exact: true }).waitFor()
+  await p.locator('footer').getByText('VHDL', { exact: true }).waitFor()
+  await p.context().setOffline(false)
+  const door = `library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity door is
+  port (
+    clk, rst, button : in  std_logic;
+    q                : out std_logic
+  );
+end entity;
+
+architecture rtl of door is
+  type state_t is (closed, opening, opened, closing);
+  signal state   : state_t := closed;
+  signal timer   : unsigned(3 downto 0) := (others => '0');
+  signal arrived : boolean;
+begin
+  arrived <= timer = 9;
+  q <= '1' when state = opening or state = closing else '0';
+
+  process (clk)
+  begin
+    if rising_edge(clk) then
+      if q = '1' and not arrived then timer <= timer + 1; else timer <= x"0"; end if;
+      assert timer < 10;
+      if rst = '1' then
+        state <= closed;
+      else
+        case state is
+          when closed  => if button = '1' then state <= opening; end if;
+          when opening => if arrived then state <= opened; end if;
+          when opened  => if button = '1' then state <= closing; end if;
+          when closing =>
+            if button = '1' then state <= opening;
+            elsif arrived then state <= closed; end if;
+        end case;
+      end if;
+    end if;
+  end process;
+end architecture;
+`
+  await source(p, door.replace('timer = 9;', 'timers = 9;'), { paste: true })
+  await p.getByRole('button', { name: /^Problems/ }).click()
+  const list = p.locator('.problems')
+  await list.getByText(/timers/).waitFor()
+  await list.getByText(/18:14/).waitFor()
+  await source(p, door, { paste: true })
+  await list.waitFor({ state: 'detached' })
+  await p.getByRole('region', { name: 'Outline' }).getByTitle('signal arrived : boolean').click()
+  await p.locator('footer').getByText('Ln 16,').waitFor()
+
+  await button(p, 'Simulate').click()
+  await p
+    .locator('.output')
+    .getByText(/✓ Simulated /)
+    .waitFor()
+  await p.locator('.tree').getByText('door_tb.vhd', { exact: true }).click()
+  await source(
+    p,
+    `library ieee;
+use ieee.std_logic_1164.all;
+
+entity door_tb is
+end entity;
+
+architecture test of door_tb is
+  signal clk, rst, button, q : std_logic := '0';
+begin
+  clk <= not clk after 5 ns;
+  dut : entity work.door port map (clk, rst, button, q);
+
+  process
+  begin
+    for press in 1 to 2 loop
+      button <= '1' after 20 ns, '0' after 30 ns;
+      wait for 180 ns;
+    end loop;
+    std.env.finish;
+  end process;
+end architecture;
+`,
+    { paste: true },
+  )
+  await button(p, 'Simulate').click()
+  await p.locator('.output').getByText('✓ Simulated').first().waitFor()
+  await button(p, 'Circuit').click()
+  await p.getByRole('tab', { name: 'States' }).click({ timeout: 120000 })
+  const drawing = p.getByLabel('States of door.state')
+  const state = (name) => drawing.getByRole('button', { name: 'State ' + name, exact: true })
+  await state('closed').waitFor()
+  assert.equal(await drawing.getByRole('button', { name: /^State / }).count(), 4)
+  await drawing
+    .getByRole('button', { name: "closing to closed when button = '0' and arrived" })
+    .waitFor()
+  await p.locator('.schematic-part').getByText('This run made 4 of 6 moves.').waitFor()
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT })
+  await state('opened').click()
+  await p.locator('.moment-why').getByText('opened', { exact: true }).waitFor()
+  await p.locator('.tabs').getByTitle('fabric/door.vhd', { exact: true }).click()
+  await p.locator('.line-value').getByText('opened', { exact: true }).first().waitFor()
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.', '-code.') })
+  await p.locator('.tabs').getByRole('button', { name: 'door_tb waves' }).click()
+  assert.equal(await p.getByLabel('Number format').inputValue(), 'Name')
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.', '-waves.') })
+
+  await terminal(p)
+  await enter(p, 'weirdo prove')
+  await terminalOutput(p, 'fabric/door.vhd:25: proved in door')
+  await enter(p, 'weirdo sim --coverage')
+  await terminalOutput(p, 'Covered: lines')
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.', '-term.') })
+})
+
 test('the waves say whether the built circuit does the same', async (t) => {
   const p = await start(t)
   await circuit(p)

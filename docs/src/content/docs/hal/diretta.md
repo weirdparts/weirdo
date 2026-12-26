@@ -106,7 +106,7 @@ might spend a long time waiting on another device.
 | Use a timer, read the chip ID or feed a watchdog | [Processor peripherals](/hal/processor/) |
 | Print messages to the computer | [Serial adapter or USB](/hal/ag32/#console) |
 | Set the LED brightness | [PWM example](/examples/#diretta) |
-| Design a new circuit | [Add your own Verilog](/hal/verilog/#your-own-verilog) |
+| Design a new circuit | [Add your own Verilog or VHDL](/hal/verilog/#your-own-verilog) |
 
 With no circuits selected, the generated module has no `lights` field.
 Keep the circuit definition and Rust code together in your project.

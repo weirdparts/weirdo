@@ -1,0 +1,19 @@
+mem 0=00 p='0'
+mem 1=11 p='0'
+mem 2=22 p='0'
+mem 3=33 p='0'
+mem 4=44 p='0'
+mem 5=55 p='0'
+mem 6=66 p='0'
+mem 7=77 p='0'
+mem 8=88 p='0'
+mem 9=99 p='0'
+mem 10=AA p='0'
+mem 11=BB p='0'
+mem 12=CC p='0'
+mem 13=DD p='0'
+mem 14=EE p='0'
+mem 15=FF p='0'
+AB
+CC rd wr 5A
+pos 2 rd rd

@@ -1248,3 +1248,133 @@ endmodule
         "fabric/a.sv:13: error: weirdo can't check [* in a property yet. Use |->, |=> and delays such as ##2"
     );
 }
+
+#[cfg(feature = "vhdl")]
+mod vhdl {
+    use super::*;
+
+    const HALF: &str = "library ieee; use ieee.std_logic_1164.all; use ieee.numeric_std.all;
+entity Half is
+  generic (WIDTH : positive := 4);
+  port (Clk, Go : in std_logic; Led : out std_logic);
+end entity;
+architecture rtl of Half is
+  type mode_t is (idle, busy);
+  signal mode : mode_t := idle;
+  signal count : unsigned(WIDTH - 1 downto 0) := (others => '0');
+begin
+  process (Clk) begin
+    if rising_edge(Clk) then
+      if Go = '1' then mode <= busy; count <= count + 1; end if;
+      assert count < 200;
+    end if;
+  end process;
+  Led <= count(WIDTH - 1) when mode = busy else '0';
+end architecture;
+";
+
+    const HALVES: &str = "[cores.a]\nsource = \"fabric/half.vhd\"\nmodule = \"half\"\nparams = { width = 3 }\ninputs = { go = \"IO19\" }\noutputs = { led = \"IO18\" }\n";
+
+    #[test]
+    fn a_core_can_be_vhdl() {
+        let files = [("fabric/half.vhd", HALF)];
+        let cores = format!(
+            "{HALVES}[capture]\nsignals = [\"a.mode\", \"a.count\"]\n[cores.usb]\ncore = \"usb0\"\n[cores.b]\nsource = \"fabric/half.vhd\"\nmodule = \"half\"\n"
+        );
+        let built = design(&project(&cores, &files).unwrap()).unwrap();
+        let code = &built.system_verilog;
+        assert!(
+            code.contains("reg [2:0] count") || code.contains("logic [2:0] count"),
+            "{code}"
+        );
+        assert!(code.contains("[3:0] count"), "{code}");
+        // Assertions are for `weirdo prove`.
+        assert!(!code.contains("assert"), "{code}");
+        let line = code.lines().position(|line| line.contains("posedge Clk"));
+        let place = built.code.locate("top.sv", line.unwrap() + 1);
+        assert_eq!(place, Some(("fabric/half.vhd", 11)));
+
+        let set = cores.replace(
+            "[cores.usb]",
+            "controls = [\"a.Go\", \"a.mode\"]\n[cores.usb]",
+        );
+        let built = design(&project(&set, &files).unwrap()).unwrap();
+        assert!(!built.verilog.contains(".Go(in_a_go)"), "{}", built.verilog);
+        assert!(
+            design(&project(&cores, &files).unwrap())
+                .unwrap()
+                .verilog
+                .contains(".Go(in_a_go)")
+        );
+
+        let other = cores.replace("a.count", "a.clk");
+        let problem = design(&project(&other, &files).unwrap()).unwrap_err();
+        assert_eq!(
+            problem.to_string(),
+            "[fabric.capture] a.clk: entity Half has no signal clk. Use Clk"
+        );
+    }
+
+    #[test]
+    fn verilog_and_vhdl_use_each_other() {
+        let wrap = |name: &str, generics: &str| {
+            format!(
+                "module wrap(input clk, output led);\n  {name} {generics} h (.Clk(clk), .Go(1'b1), .Led(led));\nendmodule\n"
+            )
+        };
+        let sources = |wrap: &str| {
+            let files = BTreeMap::from([
+                ("fabric/half.vhd".to_owned(), HALF.to_owned()),
+                ("fabric/wrap.v".to_owned(), wrap.to_owned()),
+            ]);
+            let none = |_: &str| None;
+            let mut sources = Sources::new(files, &none);
+            let order = sources.order("fabric/wrap.v").map_err(|e| format!("{e:#}"));
+            order.map(|order| (order, sources.into_files()))
+        };
+        let (order, files) = sources(&wrap("Half", "#(.WIDTH(8))")).unwrap();
+        assert_eq!(order, ["fabric/wrap.v", "fabric/half.vhd"]);
+        assert!(files["fabric/half.vhd"].contains("[7:0] count"));
+        let problem = sources(&wrap("Half", "#(8)")).unwrap_err();
+        assert!(problem.contains("Set its generics by name"), "{problem}");
+        assert_eq!(
+            sources(&wrap("half", "")).unwrap_err(),
+            "fabric/wrap.v:2: error: there is no half. The VHDL calls it Half"
+        );
+
+        let files = BTreeMap::from([
+        (
+            "fabric/top.vhd".to_owned(),
+            HALF.replace("Half", "top").replace(
+                "begin\n  process",
+                "signal s : std_logic;\nbegin\n  x : entity work.sync port map (Clk, Go, s);\n  process",
+            ),
+        ),
+        (
+            "fabric/sync.sv".to_owned(),
+            "module sync(input logic clk, input logic d, output logic q);\nendmodule\n".to_owned(),
+        ),
+    ]);
+        let none = |_: &str| None;
+        let order = Sources::new(files, &none).order("fabric/top.vhd").unwrap();
+        assert!(order.contains(&"fabric/sync.sv".to_owned()), "{order:?}");
+    }
+
+    #[test]
+    fn mistakes_in_vhdl_have_their_places() {
+        let broken = HALF.replace("count + 1", "count + nothing");
+        let files = BTreeMap::from([("fabric/half.vhd".to_owned(), broken.clone())]);
+        let none = |_: &str| None;
+        let problems = Sources::new(files, &none).check();
+        let [problem] = &problems[..] else {
+            panic!("{problems:?}")
+        };
+        assert_eq!((&*problem.path, problem.pos.line), ("fabric/half.vhd", 13));
+        let built = project(HALVES, &[("fabric/half.vhd", &broken)]).and_then(|f| design(&f));
+        let problem = format!("{:#}", built.err().unwrap());
+        assert!(
+            problem.contains("fabric/half.vhd:13: error: `nothing` isn't declared"),
+            "{problem}"
+        );
+    }
+}

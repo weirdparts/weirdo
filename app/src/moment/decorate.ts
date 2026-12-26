@@ -1,5 +1,5 @@
 import { monaco } from '../monaco'
-import { isVerilog } from '../verilog/files'
+import { isHdl } from '../verilog/files'
 import { parseFile } from '../verilog/parse'
 import { instanceOf } from './scopes'
 import type { Moment } from './store'
@@ -19,7 +19,7 @@ export function decorate(editor: monaco.editor.IStandaloneCodeEditor, moment: Mo
     const model = editor.getModel()
     const path = file()
     const [view] = editor.getVisibleRanges()
-    if (!run || !model || !view || !isVerilog(path)) return shown.clear()
+    if (!run || !model || !view || !isHdl(path)) return shown.clear()
     const last = editor.getVisibleRanges().at(-1)!.endLineNumber
     const state = { time, before: moment.before(), signal, radix, names }
     const lines = lineValues(
@@ -71,7 +71,7 @@ export function decorate(editor: monaco.editor.IStandaloneCodeEditor, moment: Mo
         const model = editor.getModel()
         const path = file()
         if (!run || !model || reason !== monaco.editor.CursorChangeReason.Explicit) return
-        if (!isVerilog(path)) return
+        if (!isHdl(path)) return
         const word = model.getWordAtPosition(position)?.word
         const at = model.getOffsetAt(position)
         const module = parseFile(path, model.getValue()).modules.find(

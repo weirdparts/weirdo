@@ -3,14 +3,14 @@
 //! [`Coverage::mark`] adds statements that note when a branch runs, without
 //! moving a line. The simulation prints a mark the first time that it gets to
 //! one. The notes are in arrays, which Icarus keeps out of the waves.
-use super::format::{Kind, Token, flat, split};
+use super::format::{self, Kind, Token, flat, split};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fmt::Write,
     ops::Range,
 };
-use weird_board_config::fabric::{is_bench, is_verilog};
+use weird_board_config::fabric::{is_bench, is_source, is_vhdl};
 
 /// What a line that the simulation prints for this module has in front of it.
 pub const MARK: char = '\u{1}';
@@ -151,7 +151,7 @@ impl Coverage {
     /// Add the marks to the circuits among the files.
     pub fn mark(&mut self, files: &mut BTreeMap<String, String>) {
         for (path, text) in files {
-            if !is_verilog(path) || is_bench(path) {
+            if !is_source(path) || is_bench(path) {
                 continue;
             }
             let mut reader = Reader::new(path, text);
@@ -309,7 +309,11 @@ impl Coverage {
             for bit in values.bits.chars() {
                 count.add(bit == 'b');
             }
-            if let Some(text) = values.still(name) {
+            if let Some(mut text) = values.still(name) {
+                if is_vhdl(path) {
+                    let brackets = text.replace('[', "(").replace(']', ")");
+                    text = brackets.replace(':', " downto ");
+                }
                 let end = line;
                 still.push((at, Gap { line, end, text }));
             }
@@ -532,11 +536,43 @@ struct Reader<'a> {
     tokens: Vec<Token<'a>>,
     /// Where each line starts.
     lines: Vec<usize>,
+    /// The line of the VHDL that each line comes from, or 0.
+    places: Vec<usize>,
     file: File,
     edits: Vec<(usize, String)>,
     /// The points of the block that is being read, and the innermost one.
     points: Vec<Point>,
     inside: usize,
+}
+
+/// A condition of translated VHDL about as it was.
+fn vhdl(text: &str) -> String {
+    let mut out = String::new();
+    for word in text.split(' ') {
+        let start = word.trim_start_matches(['(', '!']);
+        let open = &word[..word.len() - start.len()];
+        let body = start.trim_end_matches([')', ',']);
+        let close = &start[body.len()..];
+        let body = match body.split_once('\'') {
+            Some(("1", bit)) if bit.starts_with('b') => format!("'{}'", &bit[1..]),
+            Some((_, bits)) => match bits.trim_start_matches('s').split_at_checked(1) {
+                Some(("h", digits)) => format!("x\"{digits}\""),
+                Some(("b", digits)) => format!("\"{digits}\""),
+                Some(("d", digits)) => digits.to_owned(),
+                _ => body.to_owned(),
+            },
+            None => match body {
+                "===" | "==" => "=".into(),
+                "!==" | "!=" => "/=".into(),
+                "&&" => "and".into(),
+                "||" => "or".into(),
+                _ => body.to_owned(),
+            },
+        };
+        let space = if out.is_empty() { "" } else { " " };
+        write!(out, "{space}{}{body}{close}", open.replace('!', "not ")).unwrap();
+    }
+    out
 }
 
 impl<'a> Reader<'a> {
@@ -553,13 +589,34 @@ impl<'a> Reader<'a> {
                 _ => (),
             }
         }
-        let tokens = split(text).into_iter().flat_map(|line| line.tokens);
+        // VHDL comes as Verilog that says where each line was.
+        let mut places = Vec::new();
+        if text.starts_with("`line ") {
+            off.push(0..1);
+            let mut place = 0;
+            for line in text.lines() {
+                if let Some(note) = line.strip_prefix("`line ") {
+                    let mut parts = note.split('"');
+                    let line = parts.next().and_then(|n| n.trim().parse().ok());
+                    let own = parts.next() == Some(path);
+                    place = line.filter(|_| own).unwrap_or(0);
+                    places.push(0);
+                } else {
+                    places.push(place);
+                    place += usize::from(place > 0);
+                }
+            }
+        }
+        let note = |line: &format::Line| line.tokens[0].text.starts_with("`line");
+        let lines = split(text).into_iter().filter(|line| !note(line));
+        let tokens = lines.flat_map(|line| line.tokens);
         let starts = text.match_indices('\n').map(|(at, _)| at + 1);
         Reader {
             path: path.replace('\\', "\\\\").replace('%', "%%"),
             text,
             tokens: tokens.filter(|token| !token.comment()).collect(),
             lines: std::iter::once(0).chain(starts).collect(),
+            places,
             file: File {
                 off,
                 ..Default::default()
@@ -588,12 +645,16 @@ impl<'a> Reader<'a> {
     /// The line of a token, counted from 1.
     fn line(&self, at: usize) -> usize {
         let start = self.span(at).start;
-        self.lines.partition_point(|&line| line <= start)
+        let line = self.lines.partition_point(|&line| line <= start);
+        self.places.get(line - 1).copied().unwrap_or(line)
     }
 
     /// The code between two tokens as one short line.
     fn code(&self, tokens: Range<usize>) -> String {
-        let text = flat(&self.tokens[tokens]);
+        let mut text = flat(&self.tokens[tokens]);
+        if !self.places.is_empty() {
+            text = vhdl(&text);
+        }
         match text.char_indices().nth(60) {
             Some((end, _)) => text[..end].trim_end().to_owned() + "…",
             None => text,
@@ -984,7 +1045,11 @@ impl<'a> Reader<'a> {
             at = if self.is(from, "default") && self.is(at, ";") {
                 at + 1
             } else {
-                let text = format!("{label} in {case}");
+                let text = match self.places.is_empty() {
+                    true => format!("{label} in {case}"),
+                    // The names of the choices are gone.
+                    false => "this choice".to_owned(),
+                };
                 self.body(at, Branch::Case, self.line(from), text)?
             };
         }

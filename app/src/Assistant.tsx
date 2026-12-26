@@ -141,7 +141,7 @@ export default function Assistant(props: Props) {
         case 'simulate': {
           const output = await p.simulate()
           return reply(
-            output?.join('\n').slice(-60000) ?? 'Open a Verilog testbench in a Diretta project.',
+            output?.join('\n').slice(-60000) ?? 'Open a testbench in a Diretta project.',
             !output,
           )
         }
