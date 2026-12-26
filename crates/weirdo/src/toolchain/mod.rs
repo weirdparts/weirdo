@@ -117,7 +117,7 @@ impl Tools {
                 framework == Framework::Rust
                     || ["2026.12.10-r2", AG32_VERSION].contains(&pin.version.as_str())
                     || (pin.version == "2026.11.02" && framework == Framework::Arduino),
-                "Windows supports Arduino on Chiare or Diretta, and MicroPython on Diretta"
+                "Windows supports Arduino on Logica or Diretta, and MicroPython on Diretta"
             );
             windows::add_host(&mut release)?;
         }

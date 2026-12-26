@@ -3,7 +3,7 @@ import { boards } from './pinouts';
 interface Props { board: keyof typeof boards }
 const { board } = Astro.props;
 const { revision, chip, width, height, signals, bottom } = boards[board];
-const image = `/pinouts/${board}-v1.webp`;
+const image = `/pinouts/${board}.webp`;
 const rows = [
 	{ pad: 'P', pins: ['3V3', 'VBUS'] },
 	{ pad: 'G', pins: ['GND', 'GND'] },

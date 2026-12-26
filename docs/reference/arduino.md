@@ -6,11 +6,11 @@ in `loop()`, such as checking for a key press.
 
 Edit `src/main.cpp` in any text editor. Weirdo installs the Arduino build
 tools and connects your sketch to the board's Rust drivers. You can follow
-the [Chiare blink project](https://docs.weirdware.net/boards/chiare/)
+the [Logica blink project](https://docs.weirdware.net/boards/logica/)
 without installing the Arduino IDE.
 
 > [!CAUTION]
-> [Chiare](https://docs.weirdware.net/boards/chiare/), Diretta and custom CH32X035 and D121 boards support
+> [Logica](https://docs.weirdware.net/boards/logica/), Diretta and custom CH32X035 and D121 boards support
 > an experimental subset of the Arduino API. Aria has no Arduino runtime.
 
 ## Diretta
@@ -34,7 +34,7 @@ The storage, touch and power examples below apply to other chips.
 ## Create a project
 
 ```sh
-weirdo init my-sketch --board chiare --runtime arduino
+weirdo init my-sketch --board logica --runtime arduino
 cd my-sketch
 weirdo sync
 weirdo build
@@ -44,10 +44,10 @@ The D121 template prints a line through `Serial` once a second using
 `delay()`. The CH32 template echoes USB serial input and blinks the board's
 `status_led` pin when the board names one.
 
-On [Chiare](https://docs.weirdware.net/boards/chiare/), `LED_BUILTIN`
+On [Logica](https://docs.weirdware.net/boards/logica/), `LED_BUILTIN`
 selects D1 on PB12. The preset includes the USB and BOOT settings.
 
-For your own board, replace `--board chiare` with `--custom --chip CHIP`.
+For your own board, replace `--board logica` with `--custom --chip CHIP`.
 Choose `ch32x035g8u6`, `ch32x035c8t6`, `d121bav` or `d121bbv` and check
 `boards/custom.toml` against the schematic.
 
@@ -80,7 +80,7 @@ weirdo --env flash --port /dev/cu.usbserial-110 flash --initiate
 After `Flash verified`, tap RESET without BOOT and connect with
 `weirdo monitor`. See [memory and storage](#memory-and-storage) for the layout.
 
-**Chiare or custom CH32X035**
+**Logica or custom CH32X035**
 
 Confirm [ROM entry and recovery](chips/ch32x035/usb-and-recovery.md) and
 check that the application partition can be overwritten before flashing.
@@ -362,7 +362,7 @@ board definition is available as `WEIRD_PIN_ROLE` and
 | `SPI` | LQFP48: SPI1, modes 0 to 3, DMA for buffers of 16 bytes or more. QFN28: returns `WEIRD_NOT_SUPPORTED` |
 
 Flash is the main limit. The chip has 62 KiB in total. Weirdo links only the
-C ABI groups a sketch calls. Chiare reserves 60 KiB for the sketch and
+C ABI groups a sketch calls. Logica reserves 60 KiB for the sketch and
 2 KiB for data. Custom Arduino projects start with 28 KiB on QFN28 or
 40 KiB on LQFP48. Check the
 [flash budget](../src/content/docs/chips/ch32x035/flash-budget.md) before adding LittleFS.

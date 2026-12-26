@@ -1,7 +1,7 @@
-# Chiare, including the first boards marked LOGICA V1 (CH32X035G8U6, QFN28).
+# Logica (CH32X035G8U6, QFN28).
 # D1 is active high. BOOT pulls USB D+ high for ROM entry at power-up.
 schema = 1
-id = "chiare"
+id = "logica"
 chip = "ch32x035g8u6"
 recovery = "swd"
 
@@ -17,7 +17,7 @@ baud = 115200
 [usb]
 vid = 0x16d0
 pid = 0x1600
-product = "Chiare"
+product = "Logica"
 supply_mv = 3300
 
 [boot_button]

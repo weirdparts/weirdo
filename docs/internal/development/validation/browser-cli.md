@@ -11,9 +11,9 @@ the missing prerequisite before opening hardware.
 
 | Board and path | Browser status | Recovery boundary |
 | --- | --- | --- |
-| Chiare CH32X035G8U6, Arduino | Experimental C++ builds with the pinned core and IRQ profile. Checked application ELF import, ROM upload, serial, layout and option-byte inspection. | The 60 KiB application limit stays in place. Explicit erase also clears the 2 KiB data area. The WCH ROM loader remains available with BOOT. No option-byte writes. |
-| Chiare, Rust and Embassy | Experimental browser builds for CH32X035G8U6 flash. Both use the native startup and USB stack. The ELF checker verifies the executor identity and recovery symbols. | Both passed USB echo after a port power cycle and returned to the WCH loader at 1200 baud. Manual BOOT remains untested with these images. |
-| Chiare, MicroPython | Unavailable on this board. | No new boot path. |
+| Logica CH32X035G8U6, Arduino | Experimental C++ builds with the pinned core and IRQ profile. Checked application ELF import, ROM upload, serial, layout and option-byte inspection. | The 60 KiB application limit stays in place. Explicit erase also clears the 2 KiB data area. The WCH ROM loader remains available with BOOT. No option-byte writes. |
+| Logica, Rust and Embassy | Experimental browser builds for CH32X035G8U6 flash. Both use the native startup and USB stack. The ELF checker verifies the executor identity and recovery symbols. | Both passed USB echo after a port power cycle and returned to the WCH loader at 1200 baud. Manual BOOT remains untested with these images. |
+| Logica, MicroPython | Unavailable on this board. | No new boot path. |
 | Diretta AG32VF303KCU6, Arduino | Experimental C++ builds and checked flash imports with the fixed USB serial and D2 circuit. | Review both payloads. Application erase preserves Diretta Boot. |
 | Diretta, Rust and Embassy | Experimental browser builds for AG32VF303KCU6. Rust uses IMAC, USB SRAM or application flash and the USB-only circuit. Embassy uses IMC, application flash and the USB and D2 circuit. | Rust ran in RAM and in flash. Embassy passed USB echo after a port power cycle. Both returned to Diretta Boot at 1200 baud. Double-tap recovery remains untested with these images. |
 | Diretta, MicroPython | Experimental frozen-source builds and packed ELF import. The native checker splits the program and VM around the loader record. No writable filesystem. | Both payloads come from one ELF. The loader record is excluded. |
@@ -51,7 +51,7 @@ round trips, SDK inclusion and ZIP export. The CLI comparisons cover
 
 On 2026-12-22, each of the four ZIPs exported from offline Chrome matched
 all 586 files from a fresh desktop `weirdo init` byte for byte. All four
-built with desktop `weirdo build`. Chiare used 19,232 flash bytes
+built with desktop `weirdo build`. Logica used 19,232 flash bytes
 for Rust and 23,260 for Embassy. Diretta used 6,100 SRAM bytes for Rust
 and 7,620 flash bytes for Embassy. The desktop builds generated both
 Diretta FPGA images. No device was programmed during this check.
@@ -79,7 +79,7 @@ or proc macros. Custom packages and board profiles remain desktop-only.
 
 The offline Chrome test compiles all four starters, changes source via a
 second module, compares binaries and checks diagnostics and stale upload
-invalidation. It also builds both Chiare LED examples in the HAL guide.
+invalidation. It also builds both Logica LED examples in the HAL guide.
 For a CPU check, install the same Python packages as the MicroPython test
 below and run this command from `app` after the production build.
 
@@ -105,8 +105,8 @@ program hashes on each run.
 | --- | ---: | --- | --- |
 | Diretta Rust | 6,056 | `e1df37672777000ae4e9f54026c55dbcabe11ebc221d185ac77d645bd0640813` | `0200023cc8831d18202a5fb7a1133361afb9a2e586203f492f49ca87ab8843a9` |
 | Diretta Embassy | 11,020 | `fa839e1a9542040eb2db8d9725c5dd1e83762d96cd6f3367477c127019b0816d` | `db459012018cec84465af00be39502b471a149f9f29bb285c59afacd7c609d07` |
-| Chiare Rust | 21,632 | `ea4bf77191844b85c96e397ae0da6e538a846531be5262e2278e4d16e18034f1` | n/a |
-| Chiare Embassy | 26,744 | `5b165b1253283d51fac02ca51d56b24aebf6409d4b1e7509aba0d8a8ef0e3ebe` | n/a |
+| Logica Rust | 21,632 | `ea4bf77191844b85c96e397ae0da6e538a846531be5262e2278e4d16e18034f1` | n/a |
+| Logica Embassy | 26,744 | `5b165b1253283d51fac02ca51d56b24aebf6409d4b1e7509aba0d8a8ef0e3ebe` | n/a |
 
 The folder test also cancels a Rust build, recompiles successfully and
 rejects a locally changed build script without opening a device.
@@ -115,7 +115,7 @@ rejects a locally changed build script without opening a device.
 
 On 2026-12-22, offline Chrome reproduced the four starter binaries above
 at `2e948db`. The [Diretta](../../../../web/index.js) and
-[Chiare](../../../../web/chiare.js) uploaders ran under Node with the
+[Logica](../../../../web/logica.js) uploaders ran under Node with the
 production Wasm protocol and host serial and USB adapters. This exercised
 real loaders and boards. Chrome's permission dialogs were outside this test.
 
@@ -126,10 +126,10 @@ USB 2 side left a RAM diagnostic running. Switching both USB 2 and USB 3
 on that physical port restarted the saved program. The Embassy test was
 repeated with both sides switched off.
 
-- **Chiare** verified both flash writes in the WCH ROM. Rust and Embassy
+- **Logica** verified both flash writes in the WCH ROM. Rust and Embassy
   each echoed every payload immediately after upload and after a power cycle.
   Each accepted a 1200-baud reset for the next upload. After restoring the
-  [tutorial sketch](../../../src/lessons/chiare.bin), the five commands
+  [tutorial sketch](../../../src/lessons/logica.bin), the five commands
   `s f 0 1 s` returned the expected D1 states before and after a power cycle.
 - **Diretta Rust** enumerated over USB in RAM, stayed silent as expected
   and accepted a 1200-baud reset. To distinguish application execution from
@@ -159,7 +159,7 @@ entry point and load addresses. No loader or HAL changes were required.
 | Target | Rust | Embassy | Arduino | MicroPython | Weirdo and templates | Recovery |
 | --- | --- | --- | --- | --- | --- | --- |
 | Diretta Q32, USB flash | Edited XOR program passed all eight lengths before and after a full power cycle | Unchanged | Unchanged | REPL arithmetic and imported module passed before and after a full power cycle | Rust RAM stays the default. Flash requires explicit boot selection | Both returned to the loader at 1200 baud. Manual double-tap pending |
-| Chiare and custom boards | Unchanged | Unchanged | Unchanged | Unchanged | No new layouts | IDE loader lock shared across boards |
+| Logica and custom boards | Unchanged | Unchanged | Unchanged | Unchanged | No new layouts | IDE loader lock shared across boards |
 
 - Rust program, 6,252 bytes, SHA-256 `b8a1871f5636ab5aed4ce77b1a4da2b996a4a0726ae2f7d19ff37fdedff0f8a2`.
   USB circuit SHA-256 `67a2005c3cecc68554ecdd2f7f21c56a196c70338c14a76b628d7e4eaedd87f9`.

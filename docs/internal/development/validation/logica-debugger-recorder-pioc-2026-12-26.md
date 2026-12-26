@@ -1,6 +1,6 @@
-# Chiare: debugger, pin recorder and PIOC, 2026-12-26
+# Logica: debugger, pin recorder and PIOC, 2026-12-26
 
-One Chiare (CH32X035G8U6) on macOS over its own USB cable, with nothing connected to its
+One Logica (CH32X035G8U6) on macOS over its own USB cable, with nothing connected to its
 pins and without a probe. The requests came from the IDE's own code (`app/src/debug`,
 `app/src/capture`, `app/src/pioc`) and its WebAssembly modules, run in Node on the board's
 serial port.

@@ -35,7 +35,7 @@ weird-hal gives you:
 **Experimental**
 
 The PIOC self-test, which needs no wiring, passed on an LQFP48 part, and the ready-made
-programs on a Chiare. They have not yet met a real LED strip, 1-Wire device or IR
+programs on a Logica. They have not yet met a real LED strip, 1-Wire device or IR
 receiver. See [status](#status).
 :::
 
@@ -89,7 +89,8 @@ GPIO.
 
 ### Using the SWD pads
 
-PC18 and PC19 are the SWD pads. To use them, set `release_swd = true` and
+PC18 and PC19 are the SWD pads. On Logica V2 they are also L11 and R11 at the
+end of the side rows. To use them, set `release_swd = true` and
 give the board a USB console with `upload.reset = "usb-cdc-1200"`. The console
 keeps the ROM loader reachable for recovery. The driver disables SWD only
 while it owns those pads, and restores the previous SWD setting when you drop
@@ -100,7 +101,7 @@ or 1200-baud ROM entry.
 
 On a custom LQFP48 board with IO0 routed to PC7, connect DIN to PC7 and
 share ground. Match the data level to the strip's input requirements.
-Chiare lacks PC7. Keep its SWD pads available for recovery.
+Logica lacks PC7. Keep its SWD pads available for recovery.
 
 **Rust and Embassy**
 
@@ -254,7 +255,7 @@ if (pioc.call(encoder::position(), steps) != WEIRD_OK) {
 
 ## Start from a ready-made program
 
-In Weirdo on Chiare, run **PIOC: New Program…** from the command palette and choose one:
+In Weirdo on Logica, run **PIOC: New Program…** from the command palette and choose one:
 
 | Program | What it does | Pins |
 | --- | --- | --- |
@@ -271,7 +272,7 @@ starter sketch, it also becomes one that uses the program. The program is yours 
 Select **Simulate** to see it work with its device before you connect anything, and
 **Build** to check its timing.
 
-They run in the simulator with every build of Weirdo. They also ran on a Chiare, where the
+They run in the simulator with every build of Weirdo. They also ran on a Logica, where the
 main processor played the part of each device. None has been tested with a real device yet.
 
 ## C and Arduino
@@ -325,7 +326,7 @@ ABI has `weird_pioc_open`, `load`, `start`, `stop`, `reset`,
 | Simulator and programs | Host-tested: WS2812 waveform, 1-Wire reset, bytes and ROM search against modelled devices, NEC transmit and receive loopback |
 | Board configuration, linker reservation | Host-tested |
 | Driver, C ABI, Arduino, examples | Build-only on both parts; C and C++ conformance runs on the simulator |
-| Ready-made programs, 1-Wire, live changes | Passed on a Chiare without wiring (2026-12-26). The main processor played each device |
+| Ready-made programs, 1-Wire, live changes | Passed on a Logica without wiring (2026-12-26). The main processor played each device |
 | Hardware | The no-wiring self-test passed on an LQFP48 part (run 3, 2026-11-11) |
 
 Tests with a WS2812 strip, DS18B20 and IR receiver on PC7 are still pending.

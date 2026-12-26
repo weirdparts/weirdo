@@ -22,7 +22,7 @@ on macOS or Linux. [All downloads and checksums](https://github.com/weirdparts/w
 
 | Board | First project |
 | --- | --- |
-| [Chiare](https://docs.weirdware.net/boards/chiare/) | Blink the LED with an Arduino sketch over USB |
+| [Logica](https://docs.weirdware.net/boards/logica/) | Blink the LED with an Arduino sketch over USB |
 | [Diretta](https://docs.weirdware.net/boards/diretta/) | Build a circuit that keeps the LED blinking while your program does other work |
 | [Aria](https://docs.weirdware.net/boards/aria/) | Look up the buttons and pins. Weirdo can't program Aria yet |
 | [Custom board](https://docs.weirdware.net/boards/custom-boards/) | Describe your own CH32X035, AG32 or D121 wiring |
@@ -38,7 +38,7 @@ Try Arduino or Rust on either board, run two tasks with Embassy, or open
 The [weird-hal guide](https://docs.weirdware.net/hal/) shows how to use
 the hardware on [weird.parts](https://weird.parts) boards from Rust. Start with a project or look up a peripheral.
 
-- [Chiare](https://docs.weirdware.net/hal/chiare/) — turn an analog reading into an LED indicator.
+- [Logica](https://docs.weirdware.net/hal/logica/) — turn an analog reading into an LED indicator.
 - [Diretta](https://docs.weirdware.net/hal/diretta/) — use the processor and FPGA together.
 - [Custom D121 boards](https://docs.weirdware.net/hal/d121/) — read a button, send serial data and set a pulse width.
 

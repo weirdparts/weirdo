@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { chooseChiare, identifyAria, verifiedAsset } from '../index.js';
+import { chooseLogica, identifyAria, verifiedAsset } from '../index.js';
 
 globalThis.fetch = async url => new Response(await readFile(url));
 const base = new URL('../../docs/src/lessons/', import.meta.url);
 const hashes = JSON.parse(await readFile(new URL('sha256.json', base)));
-const image = await verifiedAsset(new URL('chiare.bin', base), hashes['chiare.bin']);
+const image = await verifiedAsset(new URL('logica.bin', base), hashes['logica.bin']);
 
 // Decode transfers independently of the WASM encoder. Synthetic UID words
 // 1 + 2 + 3 = 6, with a byte sum of 12.
@@ -71,7 +71,7 @@ test('Aria sends only IDENTIFY and closes without reading configuration', async 
 });
 
 for (const [reason, change] of [
-    ['Chiare', () => {}],
+    ['Logica', () => {}],
     ['CH570', (_, r) => r.set([0x70, 0x13], 4)],
     ['same part byte in another family', (_, r) => r.set([0x72, 0x21], 4)],
     ['failed status', (_, r) => r.set([1, 2, 0, 0x72, 0x13], 1)],
@@ -86,16 +86,16 @@ for (const [reason, change] of [
     });
 }
 
-test('Chiare refuses Aria before requesting configuration', async t => {
+test('Logica refuses Aria before requesting configuration', async t => {
     const rom = emulate(t, (_, r) => r.set([0x72, 0x13], 4));
-    await assert.rejects(chooseChiare(), /CH32X035G8U6/);
+    await assert.rejects(chooseLogica(), /CH32X035G8U6/);
     assert.deepEqual(rom.ops(), [0xa1]);
     assert.ok(rom.closed());
 });
 
-test('Chiare connection is read-only, including cancellation', async t => {
+test('Logica connection is read-only, including cancellation', async t => {
     const rom = emulate(t);
-    const session = await chooseChiare();
+    const session = await chooseLogica();
     await session.close();
     await assert.rejects(session.upload(image), /Reconnect/);
     assert.deepEqual(rom.ops(), [0xa1, 0xa7]);
@@ -113,7 +113,7 @@ test('the WCH chooser opens before the 1200-baud reset, with no flash writes', a
         return promise.then(() => select(options));
     };
     const restartFrom = { async touch1200() { calls.push(1200); resolve(); } };
-    const session = await chooseChiare({ restartFrom });
+    const session = await chooseLogica({ restartFrom });
     assert.deepEqual(calls, ['picker', 1200]);
     assert.deepEqual(rom.ops(), [0xa1, 0xa7]);
     await session.close();
@@ -124,7 +124,7 @@ test('a failed serial reset never commands a loader', async t => {
     const restartFrom = {
         async touch1200() { throw new DOMException('Port busy', 'NetworkError'); },
     };
-    await assert.rejects(chooseChiare({ restartFrom }), { name: 'NetworkError' });
+    await assert.rejects(chooseLogica({ restartFrom }), { name: 'NetworkError' });
     assert.deepEqual(rom.ops(), []);
 });
 
@@ -133,7 +133,7 @@ test('canceling the loader chooser never falls back to another paired device', a
     navigator.usb.requestDevice = async () => { throw new DOMException('Canceled', 'NotFoundError'); };
     navigator.usb.getDevices = assert.fail;
     const restartFrom = { async touch1200() {} };
-    await assert.rejects(chooseChiare({ restartFrom }), { name: 'NotFoundError' });
+    await assert.rejects(chooseLogica({ restartFrom }), { name: 'NotFoundError' });
     assert.deepEqual(rom.ops(), []);
 });
 
@@ -141,7 +141,7 @@ test('a WebUSB-only port requires manual BOOT', async t => {
     const rom = emulate(t);
     navigator.usb.requestDevice = assert.fail;
     const restartFrom = { product: 'Diretta', open: assert.fail, close: assert.fail };
-    await assert.rejects(chooseChiare({ restartFrom }), /Select Chiare/);
+    await assert.rejects(chooseLogica({ restartFrom }), /Select Logica/);
     assert.deepEqual(rom.ops(), []);
 });
 
@@ -155,27 +155,27 @@ for (const [reason, change] of [
     ['read protection', (op, r) => { if (op === 0xa7) r[6] = 0; }],
     ['write protection', (op, r) => { if (op === 0xa7) r[14] = 0; }],
 ]) {
-    test('Chiare refuses ' + reason + ' before erase', async t => {
+    test('Logica refuses ' + reason + ' before erase', async t => {
         const rom = emulate(t, change);
-        await assert.rejects(async () => (await chooseChiare()).upload(image));
+        await assert.rejects(async () => (await chooseLogica()).upload(image));
         assert.ok(rom.closed());
         assert.ok(rom.ops().every(op => op === 0xa1 || op === 0xa7));
     });
 }
 
-test('Chiare never erases beyond the application partition', async t => {
+test('Logica never erases beyond the application partition', async t => {
     const rom = emulate(t);
     for (const size of [0, 61441]) {
-        await assert.rejects((await chooseChiare()).upload(new Uint8Array(size)), /size/);
+        await assert.rejects((await chooseLogica()).upload(new Uint8Array(size)), /size/);
     }
     assert.ok(!rom.ops().includes(0xa4));
 });
 
 for (const program of [image, Uint8Array.of(1, 2, 3), new Uint8Array(28672), new Uint8Array(61440)]) {
-    test('Chiare programs and verifies ' + program.length + ' bytes', async t => {
+    test('Logica programs and verifies ' + program.length + ' bytes', async t => {
         const rom = emulate(t);
         const progress = [];
-        const session = await chooseChiare();
+        const session = await chooseLogica();
         assert.ok((await session.upload(program, v => progress.push(v))).resetAcknowledged);
         assert.ok(rom.closed());
         assert.equal(progress.at(-1), 1);
@@ -202,7 +202,7 @@ for (const program of [image, Uint8Array.of(1, 2, 3), new Uint8Array(28672), new
 for (const op of [0xa3, 0xa4, 0xa5, 0xa6]) {
     test('no reset or retry after failure at ' + op.toString(16), async t => {
         const rom = emulate(t, (cmd, r) => { if (cmd === op) r[4]++; });
-        const session = await chooseChiare();
+        const session = await chooseLogica();
         await assert.rejects(session.upload(image));
         await assert.rejects(session.upload(image), /Reconnect/);
         assert.equal(rom.ops().at(-1), op);
@@ -213,7 +213,7 @@ for (const op of [0xa3, 0xa4, 0xa5, 0xa6]) {
 
 test('lost reset acknowledgement is separate from verified flash', async t => {
     const rom = emulate(t, op => { if (op === 0xa2) throw new Error('USB disconnected'); });
-    const session = await chooseChiare();
+    const session = await chooseLogica();
     assert.equal((await session.upload(image)).resetAcknowledged, false);
     assert.equal(rom.ops().at(-2), 0xa6);
     assert.ok(rom.closed());

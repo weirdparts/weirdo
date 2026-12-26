@@ -47,8 +47,8 @@ def build(app, name, source):
 
 
 def check_ch32(parent, chip):
-    app = project(parent, "chiare", chip)
-    blink, analog = blocks("chiare", "rust")
+    app = project(parent, "logica", chip)
+    blink, analog = blocks("logica", "rust")
     build(app, f"{chip} LED", blink)
     prefix, _ = blink.split("fn main()")
     build(app, f"{chip} analog", prefix + analog)

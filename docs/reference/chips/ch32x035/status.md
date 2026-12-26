@@ -2,9 +2,9 @@
 
 ## What the tests establish
 
-The [Chiare preset](https://docs.weirdware.net/boards/chiare/) targets QFN28.
-The [Arduino, Rust and Embassy starters](../../../internal/development/validation/chiare-catalog.md#physical-chiare)
-passed USB upload, serial echo and automatic reset on a physical Chiare.
+The [Logica preset](https://docs.weirdware.net/boards/logica/) targets QFN28.
+The [Arduino, Rust and Embassy starters](../../../internal/development/validation/logica-catalog.md#physical-logica)
+passed USB upload, serial echo and automatic reset on a physical Logica.
 The same board ran an Arduino sketch built and uploaded offline in the IDE.
 
 The bench results below come from separate test hardware. Check your own
@@ -19,10 +19,10 @@ PCB before depending on its wiring, boot circuit or peripheral timings.
 | Analog | ADC readings | ADC, touch detection, comparator and op-amp self-tests |
 | Buses | USART2 test. USB and SWD occupy the I2C routes | UART and SPI pad tests. Wired SPI and I2C targets still needed |
 | PIOC | Programs on PC18 and PC19. PC7 unavailable | Mailbox and timing self-tests |
-| USB-PD | Chiare lacks the CC routes | A 5 V sink contract on a wired test setup |
-| Debugger and pin recorder | [Tested on a Chiare](../../../internal/development/validation/chiare-debugger-recorder-pioc-2026-12-26.md) with Arduino and Embassy | Tested with an emulated processor |
-| Live PIOC changes, commands and queues | Tested on a Chiare | Tested in the simulator |
-| Ready-made PIOC programs | Tested on a Chiare, where the main processor played each device. No real devices yet | Tested in the simulator |
+| USB-PD | Logica lacks the CC routes | A 5 V sink contract on a wired test setup |
+| Debugger and pin recorder | [Tested on a Logica](../../../internal/development/validation/logica-debugger-recorder-pioc-2026-12-26.md) with Arduino and Embassy | Tested with an emulated processor |
+| Live PIOC changes, commands and queues | Tested on a Logica | Tested in the simulator |
+| Ready-made PIOC programs | Tested on a Logica, where the main processor played each device. No real devices yet | Tested in the simulator |
 
 ## Check a custom design
 

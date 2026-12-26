@@ -8,7 +8,7 @@ import { describe, input } from './api'
 const oid = /^[a-f0-9]{40}$/
 const repoName = /^[a-zA-Z0-9_-][a-zA-Z0-9._-]{0,99}$/
 const source =
-  /^(?:weird\.(?:toml|lock)|boards\/(?:chiare|diretta)\.toml|Cargo\.(?:toml|lock)|build\.rs|\.cargo\/config\.toml|src\/(?:[\w-]+\/){0,8}[\w-]+\.(?:cpp|hpp|h|ino|rs|py|v|asm|inc|txt)|libraries\/[\w-]+\/(?:library\.properties|(?:license|copying|notice)(?:\.(?:txt|md))?|src\/(?:[\w-]+\/)*[\w.-]+\.(?:cpp|h|hpp)))$/i
+  /^(?:weird\.(?:toml|lock)|boards\/(?:logica|diretta)\.toml|Cargo\.(?:toml|lock)|build\.rs|\.cargo\/config\.toml|src\/(?:[\w-]+\/){0,8}[\w-]+\.(?:cpp|hpp|h|ino|rs|py|v|asm|inc|txt)|libraries\/[\w-]+\/(?:library\.properties|(?:license|copying|notice)(?:\.(?:txt|md))?|src\/(?:[\w-]+\/)*[\w.-]+\.(?:cpp|h|hpp)))$/i
 const safePath = (p: string) =>
   source.test(p) && !p.split('/').some((s) => /^(?:secrets?|credentials?|\.env)(?:\.|$)/i.test(s))
 const encode = encodeURIComponent

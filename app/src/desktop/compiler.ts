@@ -30,7 +30,7 @@ export class Compiler {
         fabric: number[]
         packed: boolean
         board: string
-        target: 'chiare' | 'd121' | 'diretta'
+        target: 'logica' | 'd121' | 'diretta'
         boot: string
       }>(ws.id, debug ? 'build-debug' : 'build', log)
       if (b.target !== ws.native?.board.target || b.board !== ws.native?.board.board)

@@ -32,7 +32,7 @@ selects RST with a 128 µs filter. `USER 1f` selects GPIO.
 
 ## Make PA21 a GPIO
 
-This applies only to custom CH32X035C8T6 boards. Chiare uses the QFN28
+This applies only to custom CH32X035C8T6 boards. Logica uses the QFN28
 package. Keep a working route into the ROM that does not depend on PA21.
 
 1. Start a custom LQFP48 project or open the existing project.

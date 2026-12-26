@@ -1,4 +1,4 @@
-import { capabilities, chooseChiare, choosePort, enterLoader, identify, returningPort, upload, verifiedAsset } from '../../../web/index.js';
+import { capabilities, chooseLogica, choosePort, enterLoader, identify, returningPort, upload, verifiedAsset } from '../../../web/index.js';
 import hashes from '../lessons/sha256.json';
 
 const assets = import.meta.glob('../lessons/*.bin', { eager: true, query: '?url', import: 'default' });
@@ -16,15 +16,15 @@ class BoardLab extends HTMLElement {
         const get = selector => this.querySelector(selector);
         const field = key => get('[data-' + key + ']');
         const keyboard = this.hasAttribute('data-keyboard');
-        const chiare = !diretta && !keyboard;
-        if (chiare && !serial) {
+        const logica = !diretta && !keyboard;
+        if (logica && !serial) {
             field('auto').hidden = true;
             get('details').open = true;
         }
-        if (chiare && !usb) {
+        if (logica && !usb) {
             field('upload').hidden = true;
             field('setup').textContent = 'Installing the lesson needs WebUSB. Use Chrome or Edge on desktop, or follow the terminal instructions below.';
-            field('message').textContent = 'If the lesson is already installed, open serial and choose Chiare.';
+            field('message').textContent = 'If the lesson is already installed, open serial and choose Logica.';
         }
         const message = field('message');
         const initial = message.textContent;
@@ -50,14 +50,14 @@ class BoardLab extends HTMLElement {
             for (const control of get('.panel').querySelectorAll('button, input, select')) {
                 control.disabled = busy;
             }
-            if (diretta || chiare) {
+            if (diretta || logica) {
                 field('connect').hidden = mode === 'loader';
                 if (diretta) {
                     field('connect').textContent = mode === 'selected' ? 'Prepare upload' : 'Connect Diretta';
                     if (blink) field('run').hidden = mode !== 'loader';
                 } else {
                     field('connect').hidden ||= !serial;
-                    field('connect').textContent = mode === 'selected' ? 'Start loader' : 'Connect Chiare';
+                    field('connect').textContent = mode === 'selected' ? 'Start loader' : 'Connect Logica';
                     field('boot').hidden = mode !== 'idle';
                 }
                 field('resume').hidden = mode !== 'loader' || !application;
@@ -67,7 +67,7 @@ class BoardLab extends HTMLElement {
                 field('connect').disabled ||= mode === 'monitor';
             }
             if (field('on')) {
-                if (chiare) field('slow').disabled = field('fast').disabled = busy || mode !== 'monitor';
+                if (logica) field('slow').disabled = field('fast').disabled = busy || mode !== 'monitor';
                 field('on').disabled = field('off').disabled = busy || mode !== 'monitor';
             }
         }
@@ -77,7 +77,7 @@ class BoardLab extends HTMLElement {
             link = undefined;
             application = undefined;
             mode = 'idle';
-            if (diretta || chiare) field('confirm').hidden = true;
+            if (diretta || logica) field('confirm').hidden = true;
             await current?.close();
         }
 
@@ -94,8 +94,8 @@ class BoardLab extends HTMLElement {
                 await close();
                 const reason = {
                     NotFoundError: choosingLoader
-                        ? 'No loader selected. Wait for Chiare to restart, then try again or use BOOT.'
-                        : chiare && action === connect ? 'No serial port selected. If Chiare is missing, select Use BOOT.'
+                        ? 'No loader selected. Wait for Logica to restart, then try again or use BOOT.'
+                        : logica && action === connect ? 'No serial port selected. If Logica is missing, select Use BOOT.'
                         : 'No board selected. Choose your board to try again.',
                     SecurityError: 'The browser blocked device access. Use the terminal instead.',
                     NetworkError: 'The port is unavailable. Close other monitors and check the cable.',
@@ -119,17 +119,17 @@ class BoardLab extends HTMLElement {
             return connect(true);
         }
         async function connect(manual = false) {
-            if (chiare) {
+            if (logica) {
                 if (!manual && mode === 'idle') {
-                    link = await choosePort('chiare');
+                    link = await choosePort('logica');
                     mode = 'selected';
                     render('Start loader restarts the selected board. Choose the WCH USB device as soon as it appears. You have about ten seconds.');
                     return;
                 }
-                render(manual ? 'Hold BOOT while plugging in Chiare, release it and choose the WCH USB device.'
+                render(manual ? 'Hold BOOT while plugging in Logica, release it and choose the WCH USB device.'
                     : 'Starting the loader. Choose the WCH device now. Chrome may call it “Unknown device from QinHeng Electronics”.');
                 application = manual ? undefined : link;
-                link = await chooseChiare({ restartFrom: application });
+                link = await chooseLogica({ restartFrom: application });
             } else {
                 link = mode === 'selected' ? link : await choosePort('diretta');
                 application = link;
@@ -147,7 +147,7 @@ class BoardLab extends HTMLElement {
                 void close();
                 render('Board disconnected. Reconnect the cable to continue.');
             });
-            render(chiare ? 'CH32X035G8U6 detected. Check that you selected Chiare before installing.'
+            render(logica ? 'CH32X035G8U6 detected. Check that you selected Logica before installing.'
                 : !blink ? 'Ready. Install the lesson to replace your saved project.'
                 : 'Ready. Run in RAM to try this speed until the next reset.');
         }
@@ -164,7 +164,7 @@ class BoardLab extends HTMLElement {
             const ticket = generation;
             const active = () => !abort.signal.aborted && ticket === generation;
             await close();
-            const name = chiare ? 'Chiare' : 'Diretta';
+            const name = logica ? 'Logica' : 'Diretta';
             if (previous && restart && field('auto-serial').checked && active()) {
                 render('Verified. Waiting for ' + name + ' to restart…');
                 const port = await returningPort(previous, active);
@@ -185,13 +185,13 @@ class BoardLab extends HTMLElement {
             return operate(async () => {
                 if (mode !== 'loader') throw new Error('Connect the board first.');
                 field('confirm').hidden = true;
-                if (chiare) {
+                if (logica) {
                     render('Checking the sketch…');
-                    const image = await lesson('chiare.bin');
+                    const image = await lesson('logica.bin');
                     meter.hidden = false;
                     const { resetAcknowledged } = await link.upload(image, value => {
                         meter.value = value;
-                        render('Installing · ' + Math.floor(value * 100) + '% · Keep Chiare connected.');
+                        render('Installing · ' + Math.floor(value * 100) + '% · Keep Logica connected.');
                     });
                     await uploaded('Sketch verified.' + (resetAcknowledged ? '' : ' If D1 stays off, press RESET.'), resetAcknowledged);
                     return;
@@ -251,7 +251,7 @@ class BoardLab extends HTMLElement {
                 render(keyboard ? initial : 'Serial closed. Open serial again to resume.');
                 return;
             }
-            await monitor(mode === 'selected' ? link : await choosePort(diretta ? 'diretta' : 'chiare'));
+            await monitor(mode === 'selected' ? link : await choosePort(diretta ? 'diretta' : 'logica'));
         }));
         async function monitor(port) {
             link = port;
@@ -268,8 +268,8 @@ class BoardLab extends HTMLElement {
             render(python ? 'Enter one Python line at a time. Restart Python runs main.py again.' :
                 example === 'switch' ? 'Use the buttons to send 1 or 0. Watch D2 on Diretta.' :
                 diretta ? 'Send a message to the running program. Close serial before uploading.' :
-                chiare ? 'Pick a speed or switch D1 on and off. Watch for a reply below.' :
-                'Use the buttons to send 1 or 0. Watch D1 on Chiare.');
+                logica ? 'Pick a speed or switch D1 on and off. Watch for a reply below.' :
+                'Use the buttons to send 1 or 0. Watch D1 on Logica.');
             void receive(link);
             if (python) await link.write(Uint8Array.of(13));
         }

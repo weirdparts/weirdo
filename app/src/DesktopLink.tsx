@@ -14,7 +14,7 @@ export const desktopAvailable = !!release
 export function supportedOnWindows(target: Target, runtime: Runtime) {
   return (
     release?.version !== '0.1.1' ||
-    (target === 'chiare' && (runtime === 'rust' || runtime === 'embassy'))
+    (target === 'logica' && (runtime === 'rust' || runtime === 'embassy'))
   )
 }
 
@@ -60,7 +60,7 @@ export function DesktopDownloads() {
             <a href={release['windows-x86_64']}>Windows x64 installer</a>
             <p>
               {release.version === '0.1.1'
-                ? 'Build Chiare with Rust or Embassy. For Arduino or Diretta, keep using the browser.'
+                ? 'Build Logica with Rust or Embassy. For Arduino or Diretta, keep using the browser.'
                 : 'Build all seven starters and custom Diretta circuits. No WSL required.'}
             </p>
           </div>

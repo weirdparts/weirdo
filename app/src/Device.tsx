@@ -61,7 +61,7 @@ export default function Device({
     ? 'You can still edit and build here. To upload, export your project and open it in Chrome or Edge on a computer.'
     : diretta
       ? 'Choose Diretta or Diretta Boot in the picker. Connecting for upload stops the running program. Open serial to listen without resetting.'
-      : 'Connect Chiare and start the loader. For manual recovery, choose Use BOOT, then hold BOOT while plugging in.'
+      : 'Connect Logica and start the loader. For manual recovery, choose Use BOOT, then hold BOOT while plugging in.'
   const [port, setPort] = useState<Port>()
   const [listenAfterUpload, setListenAfterUpload] = useState(true)
   const [monitor, setMonitor] = useState(false)
@@ -123,7 +123,7 @@ export default function Device({
     setMessage(
       diretta
         ? 'Diretta selected. Prepare upload stops the running program. Open serial leaves it running.'
-        : 'Port selected. Open serial or start the loader. Check you chose Chiare before resetting.',
+        : 'Port selected. Open serial or start the loader. Check you chose Logica before resetting.',
     )
   }
   async function listen() {
@@ -301,7 +301,7 @@ export default function Device({
     show()
     void perform(async () => {
       if (monitor) await stop()
-      // Chiare's loader is another device, which the browser asks for.
+      // Logica's loader is another device, which the browser asks for.
       if (!diretta || !port || !debugging.current) {
         setMessage(
           'Built with the debugger. ' +
@@ -410,7 +410,7 @@ export default function Device({
         ? 'Verified. Select Open serial and choose ' + name + ' to start debugging.'
         : diretta
           ? 'Verified. Click Open serial and choose Diretta to see its output.'
-          : 'Verified. Reconnect Chiare to open serial.',
+          : 'Verified. Reconnect Logica to open serial.',
     )
   }
   return (
@@ -473,7 +473,7 @@ export default function Device({
           {!loader && !monitor && canSelect && (!diretta || port) && (
             <button disabled={busy} onClick={() => perform(select)}>
               <Usb size={14} />
-              {port ? 'Change port' : 'Connect Chiare'}
+              {port ? 'Change port' : 'Connect Logica'}
             </button>
           )}
           {!loader && canSelect && (
@@ -522,7 +522,7 @@ export default function Device({
                       ? 'Install MicroPython on Diretta'
                       : diretta
                         ? 'Replace program and FPGA circuit on Diretta'
-                        : 'Replace program on Chiare'}
+                        : 'Replace program on Logica'}
               </button>
               <button
                 onClick={() => {

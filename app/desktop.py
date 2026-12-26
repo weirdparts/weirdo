@@ -16,8 +16,8 @@ import urllib.request
 
 APP = Path(__file__).resolve().parent
 TOOLS = APP.parent / "crates/weirdo/src/toolchain"
-STARTERS = ("chiare-arduino", "diretta-rust", "diretta-micropython", "chiare-rust",
-            "diretta-arduino", "chiare-embassy", "diretta-embassy")
+STARTERS = ("logica-arduino", "diretta-rust", "diretta-micropython", "logica-rust",
+            "diretta-arduino", "logica-embassy", "diretta-embassy")
 ARDUINO = {
     "aarch64-apple-darwin": "arm64-apple-darwin",
     "x86_64-apple-darwin": "x86_64-apple-darwin",
@@ -215,7 +215,7 @@ def main():
         if sys.platform.startswith("linux") and not os.environ.get("DISPLAY"):
             command = ["xvfb-run", "-a", *command]
         env = dict(os.environ)
-        env.setdefault("WEIRDWARE_SMOKE", "chiare")
+        env.setdefault("WEIRDWARE_SMOKE", "logica")
         subprocess.run(command, check=True, env=env, timeout=1200)
         return
     if args.action == "sidecar":

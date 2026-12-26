@@ -293,7 +293,7 @@ fn ensure_docs_url(url: &str) -> anyhow::Result<()> {
     ensure!(
         matches!(
             url.strip_prefix("https://docs.weirdware.net/"),
-            Some("" | "boards/chiare/" | "boards/diretta/" | "boards/aria/")
+            Some("" | "boards/logica/" | "boards/diretta/" | "boards/aria/")
         ),
         "Unknown documentation page"
     );
@@ -317,7 +317,7 @@ pub fn open_in_system(target: impl AsRef<std::ffi::OsStr>) -> Result<(), Error> 
 #[cfg(test)]
 #[test]
 fn only_known_guides_can_open_in_the_browser() {
-    for path in ["", "boards/chiare/", "boards/diretta/", "boards/aria/"] {
+    for path in ["", "boards/logica/", "boards/diretta/", "boards/aria/"] {
         assert!(ensure_docs_url(&format!("https://docs.weirdware.net/{path}")).is_ok());
     }
     for url in [

@@ -53,7 +53,7 @@ pub async fn serial_open(
         .find(|(p, _, _, _, _)| p == &path)
         .context("Select an available USB port")?;
     let _lease = crate::device_lock::acquire(match product.as_str() {
-        "Chiare" | "Aria" => "wch",
+        "Logica" | "Aria" => "wch",
         "Diretta" | "Diretta Boot" => "diretta",
         _ => "d121",
     })?;

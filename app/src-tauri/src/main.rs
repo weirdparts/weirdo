@@ -116,8 +116,8 @@ fn main() {
                 && matches!(event.event(), tauri::webview::PageLoadEvent::Finished)
             {
                 let starter = std::env::var("WEIRDWARE_SMOKE").unwrap();
-                let starter = if starter == "chiare" {
-                    "Chiare Rust"
+                let starter = if starter == "logica" {
+                    "Logica Rust"
                 } else {
                     "Diretta Rust"
                 };

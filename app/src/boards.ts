@@ -1,28 +1,28 @@
 import rustStarters from '../rust-starters.json'
 import pythonProject from '../../web/compiler/micropython/weird.toml?raw'
 import pythonSketch from '../../crates/weirdo/src/templates/diretta.py?raw'
-import chiareSketch from '../../web/tutorial/chiare.cpp?raw'
-import chiareProject from '../../web/compiler/chiare/weird.toml?raw'
-import chiareBoard from '../../web/compiler/chiare/boards/chiare.toml?raw'
-import chiarePhoto from '../../docs/public/pinouts/chiare-v1.webp'
+import logicaSketch from '../../web/tutorial/logica.cpp?raw'
+import logicaProject from '../../web/compiler/logica/weird.toml?raw'
+import logicaBoard from '../../web/compiler/logica/boards/logica.toml?raw'
+import logicaPhoto from '../../docs/public/pinouts/logica.webp'
 import direttaSketch from '../../web/compiler/diretta/src/main.cpp?raw'
 import direttaProject from '../../web/compiler/diretta/weird.toml?raw'
 import direttaBoard from '../../web/compiler/diretta/boards/diretta.toml?raw'
-import direttaPhoto from '../../docs/public/pinouts/diretta-v1.webp'
+import direttaPhoto from '../../docs/public/pinouts/diretta.webp'
 
 export const boards = {
-  chiare: {
-    id: 'chiare',
+  logica: {
+    id: 'logica',
     runtime: 'arduino',
-    name: 'Chiare',
+    name: 'Logica',
     chip: 'CH32X035G8U6',
     arch: 'RV32IMC',
     flashKiB: 60,
-    picture: chiarePhoto,
-    sketch: chiareSketch,
-    project: chiareProject,
-    path: 'boards/chiare.toml',
-    config: chiareBoard,
+    picture: logicaPhoto,
+    sketch: logicaSketch,
+    project: logicaProject,
+    path: 'boards/logica.toml',
+    config: logicaBoard,
   },
   diretta: {
     id: 'diretta',

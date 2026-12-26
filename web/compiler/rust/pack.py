@@ -59,7 +59,7 @@ def compiler(stage, work):
             subprocess.run([*flags, "--crate-name", crate, src, "--edition", "2021",
                             "--out-dir", lib, *args], cwd=work, check=True)
             compress(stage / f"{arch}-{crate}.pack", (work / lib / f"lib{crate}.rlib").read_bytes())
-        for board in ("chiare", "diretta"):
+        for board in ("logica", "diretta"):
             for mode in ("rust", "embassy"):
                 if (arch == "imac") != (board == "diretta" and mode == "rust"):
                     continue
@@ -143,7 +143,7 @@ def generate(temp, stage, pack_files):
     work = temp / "rust"
     work.mkdir()
     compiler(stage, work)
-    for board in ("chiare", "diretta"):
+    for board in ("logica", "diretta"):
         for mode in ("rust", "embassy"):
             board_pack(temp, stage, work, board, mode, pack_files)
     board_pack(temp, stage, work, "diretta", "rust", pack_files, flash=True)

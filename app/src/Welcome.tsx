@@ -37,21 +37,21 @@ import { ColorModeSelect } from './ColorMode'
 import { isWaves } from './simulation/open'
 
 function starterDescription(target: Target, runtime: Runtime) {
-  const chiare = target === 'chiare'
+  const logica = target === 'logica'
   switch (runtime) {
     case 'arduino':
-      return chiare ? 'Blink D1 in C++' : 'Blink D2 in C++'
+      return logica ? 'Blink D1 in C++' : 'Blink D2 in C++'
     case 'rust':
-      return chiare ? 'Echo USB messages' : 'Initialize the board'
+      return logica ? 'Echo USB messages' : 'Initialize the board'
     case 'embassy':
-      return chiare ? 'Async Rust USB echo' : 'Blink and echo in async Rust'
+      return logica ? 'Async Rust USB echo' : 'Blink and echo in async Rust'
     case 'micropython':
       return 'Blink D2 three times in Python'
   }
 }
 
 export default function Welcome() {
-  const [custom, setCustom] = useState('chiare')
+  const [custom, setCustom] = useState('logica')
   const [customName, nameCustom] = useState('custom-board')
   const [location, pick] = useState(false)
   const [notice, note] = useState('')
@@ -172,10 +172,10 @@ export default function Welcome() {
     if (desktop)
       return menuActions((name) => {
         if (busy || updating || name === 'updates' || name === 'welcome') return
-        if (name === 'open') void start('chiare', 'arduino', 'folder')
+        if (name === 'open') void start('logica', 'arduino', 'folder')
         else if (name === 'install') void utility('install_cli')
         else if (name === 'new')
-          document.querySelector<HTMLElement>('[aria-label="Chiare Rust"]')?.focus()
+          document.querySelector<HTMLElement>('[aria-label="Logica Rust"]')?.focus()
         else note('Open a project first.')
       })
   })
@@ -227,13 +227,13 @@ export default function Welcome() {
           <h1>{list.length ? 'Recent projects' : 'Start a project'}</h1>
           <div className="flex gap-2 flex-wrap">
             {canOpenFolder && (
-              <button onClick={() => void start('chiare', 'arduino', 'folder')}>
+              <button onClick={() => void start('logica', 'arduino', 'folder')}>
                 <FolderOpen size={17} /> Open folder
               </button>
             )}
             <button
               onClick={() =>
-                desktop ? void start('chiare', 'arduino', 'zip') : picker.current?.click()
+                desktop ? void start('logica', 'arduino', 'zip') : picker.current?.click()
               }
             >
               <FileArchive size={17} /> Import project ZIP
@@ -253,7 +253,7 @@ export default function Welcome() {
               />
             )}
             <button
-              onClick={() => (desktop ? setClone(!clone) : void start('chiare', 'arduino', 'git'))}
+              onClick={() => (desktop ? setClone(!clone) : void start('logica', 'arduino', 'git'))}
               disabled={projects.isPending}
             >
               <GitBranch size={17} /> Open from GitHub
@@ -266,7 +266,7 @@ export default function Welcome() {
             className="flex gap-2"
             onSubmit={(e) => {
               e.preventDefault()
-              void start('chiare', 'arduino', 'git')
+              void start('logica', 'arduino', 'git')
             }}
           >
             <input
@@ -409,7 +409,7 @@ export default function Welcome() {
                 setError('')
                 try {
                   const ws = await desktopProject({
-                    starter: [customName, custom === 'chiare' ? 'chiare' : 'diretta', 'rust'],
+                    starter: [customName, custom === 'logica' ? 'logica' : 'diretta', 'rust'],
                     custom,
                     chooseParent: location,
                   })
@@ -431,7 +431,7 @@ export default function Welcome() {
                 value={custom}
                 onChange={(e) => setCustom(e.target.value)}
               >
-                <option value="chiare">Based on Chiare</option>
+                <option value="logica">Based on Logica</option>
                 <option value="diretta">Based on Diretta</option>
                 <option value="d121bav">D121BAV</option>
                 <option value="d121bbv">D121BBV</option>

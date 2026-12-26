@@ -115,8 +115,8 @@ RUST
     test -s target/weirdo/prototype/riscv32imc-unknown-none-elf/release/arduino.bin
 )
 # A sketch with a PIOC program beside it, and the tools that it can ask for.
-"$cli" init "$work/pioc" --board chiare --runtime arduino
-cat board-definitions/chiare-pioc.toml >> "$work/pioc/boards/chiare.toml"
+"$cli" init "$work/pioc" --board logica --runtime arduino
+cat board-definitions/logica-pioc.toml >> "$work/pioc/boards/logica.toml"
 programs="$PWD/crates/weird-pioc-programs/programs"
 cp "$programs/wave.rs" "$work/pioc/src/wave.rs"
 cp "$programs/wave.cpp" "$work/pioc/src/main.cpp"
@@ -204,14 +204,14 @@ SKETCH
     "$work/littlefs-geometry"
 )
 # Every supported runtime on each CH32 catalog board.
-for board in chiare ch32-pico; do
+for board in logica ch32-pico; do
     for runtime in rust embassy arduino; do
         "$cli" init "$work/$board $runtime" --board "$board" --runtime "$runtime"
         (
             cd "$work/$board $runtime"
             "$cli" board check "boards/$board.toml"
-            if [ "$board" = chiare ] && [ "$runtime" = arduino ]; then
-                (cd "$work" && "$cli" --board chiare board config) > "$work/standalone.toml"
+            if [ "$board" = logica ] && [ "$runtime" = arduino ]; then
+                (cd "$work" && "$cli" --board logica board config) > "$work/standalone.toml"
                 "$cli" board config > "$work/project.toml"
                 cmp "$work/standalone.toml" "$work/project.toml"
             fi

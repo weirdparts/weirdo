@@ -5,7 +5,7 @@ title: "Storage and watchdog"
 ## Internal flash storage
 
 You can keep settings and small files in a raw data partition of the chip's
-internal flash, above the application. The Chiare preset already reserves
+internal flash, above the application. The Logica preset already reserves
 the last 2 KiB for storage. For a custom board, check your existing layout
 and declare the partition in `weird.toml`. This example reserves 1 KiB.
 

@@ -10,7 +10,7 @@ async function digest(bytes) {
 }
 
 async function load(root, target, python, runtime, flash) {
-  if (target !== "diretta" && target !== "chiare")
+  if (target !== "diretta" && target !== "logica")
     throw Error("Unknown compiler target");
   const diretta = target === "diretta";
   const rust = runtime === "rust" || runtime === "embassy";
@@ -406,7 +406,7 @@ async function build(tools, files, log, settings) {
   // The runtime with the PIOC's driver, which leaves the PIOC its memory.
   let runtime = {};
   if (pioc) {
-    runtime = await (tools.pioc ??= tools.more("chiare-pioc"));
+    runtime = await (tools.pioc ??= tools.more("logica-pioc"));
     const path = "core/weird_board.h";
     headers = { ...headers, [path]: runtime[path] };
   }
@@ -446,7 +446,7 @@ async function build(tools, files, log, settings) {
     );
     objects[name + ".o"] = object;
   }
-  log(diretta ? "Linking Diretta · RV32IMAC" : "Linking Chiare · RV32IMC");
+  log(diretta ? "Linking Diretta · RV32IMAC" : "Linking Logica · RV32IMC");
   const elf = await tools.link(
     [
       "-m",
@@ -493,7 +493,7 @@ async function checked(
   pioc = false,
 ) {
   const diretta = tools.target === "diretta";
-  if (ram && !diretta) throw Error("Chiare cannot run images in RAM.");
+  if (ram && !diretta) throw Error("Logica cannot run images in RAM.");
   const { image, vm } = validate(tools, elf, ram, imported, pioc);
   // Copy the circuit for each result. Transferring a cached buffer detaches it.
   const fabric = vm ?? tools.fabric?.slice();

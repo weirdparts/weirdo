@@ -22,7 +22,7 @@ another job first:
 That leaves 23 GPIO on QFN28 and 41 on LQFP48, or 42 with PA21 as a GPIO.
 
 Weirdo generates helpers for named pins in the board definition. On
-[Chiare](/boards/chiare/), D1 is an active-high LED on PB12.
+[Logica](/boards/logica/), D1 is an active-high LED on PB12.
 
 ```toml
 [pins.status_led]

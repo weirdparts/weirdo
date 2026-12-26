@@ -451,7 +451,7 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
         _ => {}
     }
     ensure!(
-        matches!(target, "chiare" | "diretta"),
+        matches!(target, "logica" | "diretta"),
         "Unknown browser board: {target}"
     );
     match cli.command {
@@ -484,8 +484,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             initiate,
         } => {
             ensure!(
-                !initiate || (target == "chiare" && target == req.target),
-                "--initiate is only available for the active Chiare project."
+                !initiate || (target == "logica" && target == req.target),
+                "--initiate is only available for the active Logica project."
             );
             return Ok(json!({"action":"info","target":target,"initiate":initiate}));
         }
@@ -589,11 +589,11 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             ..
         } => {
             ensure!(
-                target == "chiare"
+                target == "logica"
                     && target == req.target
                     && !connection.attach
                     && set_baud.is_none(),
-                "info flash requires the Chiare USB ISP environment."
+                "info flash requires the Logica USB ISP environment."
             );
             let (_, env) =
                 ProjectFile::parse(req.files.get("weird.toml").context("Missing project")?)?
@@ -615,8 +615,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             ..
         } => {
             ensure!(
-                target == "chiare" && target == req.target && reset_pin.is_none() && !write,
-                "Option-byte changes are unavailable on these boards. Chiare supports read-only inspection."
+                target == "logica" && target == req.target && reset_pin.is_none() && !write,
+                "Option-byte changes are unavailable on these boards. Logica supports read-only inspection."
             );
             return Ok(json!({"action":"info","target":target,"initiate":initiate,"options":true}));
         }
@@ -628,7 +628,7 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
         ),
         Command::Deploy(_) | Command::Fs(_) => {
             bail!(
-                "Diretta uses frozen Python modules with no writable filesystem. Chiare has no MicroPython runtime."
+                "Diretta uses frozen Python modules with no writable filesystem. Logica has no MicroPython runtime."
             )
         }
         _ => {}
@@ -636,8 +636,8 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
     ensure!(
         target == req.target,
         "This project targets {}. Create a matching project with weirdo init.",
-        if req.target == "chiare" {
-            "Chiare"
+        if req.target == "logica" {
+            "Logica"
         } else {
             "Diretta"
         }
@@ -798,20 +798,20 @@ mod tests {
         assert!(commands["fs"]["commands"]["put"].is_object());
         assert!(commands.get("provision").is_none());
         assert!(commands.get("chipdb").is_none());
-        assert!(run("chiare", &["monitor", "--baud", "abc"]).is_err());
+        assert!(run("logica", &["monitor", "--baud", "abc"]).is_err());
     }
 
     #[test]
     fn hardware_boundaries() {
         assert!(run("aria", &["info"]).is_ok());
         assert!(run("aria", &["flash"]).is_err());
-        assert!(run("chiare", &["erase"]).is_err());
+        assert!(run("logica", &["erase"]).is_err());
         assert!(run("diretta", &["erase", "--yes", "--all"]).is_err());
-        assert!(run("diretta", &["flash", "--board", "chiare"]).is_err());
-        assert!(run("chiare", &["run", "app"]).is_err());
+        assert!(run("diretta", &["flash", "--board", "logica"]).is_err());
+        assert!(run("logica", &["run", "app"]).is_err());
         assert_eq!(run("diretta", &["run", "app"]).unwrap()["ram"], true);
         assert_eq!(run("diretta", &["flash", "app"]).unwrap()["ram"], false);
-        assert!(run("chiare", &["monitor", "--baud", "1200"]).is_err());
+        assert!(run("logica", &["monitor", "--baud", "1200"]).is_err());
     }
 
     #[test]
@@ -821,8 +821,8 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(
-            req.path(Path::new("../boards/chiare.toml")).unwrap(),
-            "boards/chiare.toml"
+            req.path(Path::new("../boards/logica.toml")).unwrap(),
+            "boards/logica.toml"
         );
         for path in ["../../outside", "/../outside", r"..\outside", "C:/path"] {
             assert!(req.path(Path::new(path)).is_err());

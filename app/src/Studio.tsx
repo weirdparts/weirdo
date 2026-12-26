@@ -63,7 +63,7 @@ import {
 } from './cli'
 import { Compiler, diagnose, type Build, type Diagnostic } from './build'
 import { diagnosticReader } from './diagnostics'
-import piocSection from '../../board-definitions/chiare-pioc.toml?raw'
+import piocSection from '../../board-definitions/logica-pioc.toml?raw'
 import { programs as readyPrograms } from './pioc/library'
 import LivePanel, { useLive } from './pioc/LivePanel'
 import { rememberBuild } from './pioc/live'
@@ -271,7 +271,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [watches, setWatches] = useState<Watch[]>([])
   const [debug, setDebug] = useState<{ session: Debugger; files: ProjectFiles }>()
   const canDebug =
-    board.id === 'chiare' ||
+    board.id === 'logica' ||
     (board.id === 'diretta' &&
       board.runtime !== 'micropython' &&
       /core\s*=\s*"usb0"/.test(ws.files['weird.toml'] ?? ''))
@@ -345,7 +345,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const current = useRef(initial)
   const editors = useEditors(ws, main)
   const { path, tabs, preview } = editors
-  const programs = usePrograms(ws.files, board.id === 'chiare')
+  const programs = usePrograms(ws.files, board.id === 'logica')
   const [serial, setSerial] = useState<Link>()
   const askLive = useMemo(
     () => (config.live && serial ? (request: string) => serial.ask('live', request) : undefined),
@@ -359,7 +359,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const program = simulation?.program
   /** The file with a PIOC program to simulate. */
   const programFile =
-    board.id !== 'chiare'
+    board.id !== 'logica'
       ? undefined
       : activeFile && hasProgram(activeFile, ws.files[activeFile])
         ? activeFile
@@ -1502,7 +1502,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     }
     setEditing(state)
   }
-  const canAddProgram = board.id === 'chiare' && board.runtime === 'arduino'
+  const canAddProgram = board.id === 'logica' && board.runtime === 'arduino'
   const canAddCircuit = board.id === 'diretta' && !custom
   const inSimulation =
     !!activeFile && (isHdl(activeFile) || isPython(activeFile) || activeFile === program?.path)
@@ -1937,7 +1937,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
     },
     {
       label: clocks ? 'PIOC: Hide Clocks Beside Lines' : 'PIOC: Show Clocks Beside Lines',
-      disabled: board.id !== 'chiare',
+      disabled: board.id !== 'logica',
       run: () => setClocks(!clocks),
     },
     {
@@ -2530,7 +2530,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             </button>
           </div>
           <div className="flex gap-4 items-center">
-            {!custom && <img src={board.picture} alt={boardName + ' V1'} />}
+            {!custom && <img src={board.picture} alt={boardName} />}
             <div>
               <strong className="truncate block" title={boardName}>
                 {boardName}

@@ -601,11 +601,11 @@ fn ch32_arduino_manifest(board_path: &str, layout: &str) -> String {
     )
 }
 
-/// Standalone Chiare commands use the same layout as the default sketch.
+/// Standalone Logica commands use the same layout as the default sketch.
 /// Do not apply a factory image or inherit another CH32 board's settings.
-pub fn chiare_project() -> Result<crate::project::Project> {
+pub fn logica_project() -> Result<crate::project::Project> {
     let root = std::env::current_dir()?;
-    let manifest = ch32_arduino_manifest("chiare", CH32_CATALOG_LAYOUT);
+    let manifest = ch32_arduino_manifest("logica", CH32_CATALOG_LAYOUT);
     let (name, config) = ProjectFile::parse(&manifest)?.select(None)?;
     let resolved = weird_board_config::resolve(&root, &config)?;
     Ok(crate::project::Project {

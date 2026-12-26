@@ -8,7 +8,7 @@ source power. A 5 V contract has been tested on CH32X035C8T6.
 Higher voltages, hard resets and detach remain untested.
 
 This page is for **custom boards with CC1 and CC2 routed to the PHY**.
-[Chiare](/boards/chiare/) has discrete pull-downs on the connector.
+[Logica](/boards/logica/) has discrete pull-downs on the connector.
 Its CC lines do not reach PC14 and PC15. Leave `[usb_pd]` out.
 
 :::danger

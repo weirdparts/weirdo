@@ -1,22 +1,22 @@
 ---
 title: Your next project
-description: Type a key to switch Chiare’s LED on and off, or use Rust to dim Diretta’s LED.
+description: Type a key to switch Logica’s LED on and off, or use Rust to dim Diretta’s LED.
 ---
 
 import BoardLab from '../../../components/BoardLab.astro';
 
 Keep your board connected as it was for the blink project. Pick the
-instructions for [Chiare](#chiare) or [Diretta](#diretta). If you'd like
+instructions for [Logica](#logica) or [Diretta](#diretta). If you'd like
 to keep your first program, save a copy of the project folder first.
 
-## Chiare
+## Logica
 
 **Use your keyboard as a light switch.** You'll send one character at a
 time over the same USB cable you used to upload your sketch.
 
 ### Listen for two keys
 
-Open your [Chiare project](/boards/chiare/). Replace the contents of `src/main.cpp` with this sketch.
+Open your [Logica project](/boards/logica/). Replace the contents of `src/main.cpp` with this sketch.
 
 ```cpp
 #include <Arduino.h>
@@ -42,13 +42,13 @@ checks whether it's a `1` or a `0`. Any other character leaves the light alone.
 
 ### Try the switch
 
-Save the file. In a terminal in the `chiare-led` folder, upload the sketch.
+Save the file. In a terminal in the `logica-led` folder, upload the sketch.
 
 ```sh
 weirdo flash
 ```
 
-<BoardLab board="chiare" keyboard />
+<BoardLab board="logica" keyboard />
 
 To use the terminal, close any other serial monitor and run this command.
 

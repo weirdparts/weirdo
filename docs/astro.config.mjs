@@ -87,7 +87,7 @@ export default defineConfig({
 		starlight({
 			title: 'weirdware docs',
 			pagination: false,
-			description: 'Weirdo and weird-hal guides for Chiare, Diretta, Aria and custom board configurations.',
+			description: 'Weirdo and weird-hal guides for Logica, Diretta, Aria and custom board configurations.',
 			favicon: '/favicon.svg',
 			editLink: { baseUrl: 'https://github.com/weirdparts/weirdo/edit/main/docs/' },
 			customCss: [
@@ -151,7 +151,7 @@ export default defineConfig({
 					'start/install',
 				] },
 				{ label: 'Boards', items: [
-					'boards/chiare', 'boards/diretta', 'boards/aria', 'boards/custom-boards',
+					'boards/logica', 'boards/diretta', 'boards/aria', 'boards/custom-boards',
 				] },
 				{ label: 'Programming your board', items: [
 					'programming', 'programming/arduino', 'programming/micropython',
@@ -170,7 +170,7 @@ export default defineConfig({
 				] },
 				{ label: 'Rust HAL', collapsed: true, items: [
 					{ label: 'Choose a chip', slug: 'hal' },
-					'hal/chiare', 'hal/diretta', 'hal/d121',
+					'hal/logica', 'hal/diretta', 'hal/d121',
 					{ label: 'Project setup', collapsed: true, items: [
 						'rust', 'hal/board-files', 'hal/api',
 					] },

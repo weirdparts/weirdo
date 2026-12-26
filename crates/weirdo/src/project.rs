@@ -43,7 +43,7 @@ impl Project {
         }
         ensure!(
             ag32::is_chip(&self.resolved.board.chip),
-            "only Chiare and Diretta support --debug"
+            "only Logica and Diretta support --debug"
         );
         ensure!(
             self.config.framework != Framework::Micropython,

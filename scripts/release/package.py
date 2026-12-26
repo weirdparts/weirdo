@@ -65,5 +65,5 @@ with tempfile.TemporaryDirectory() as temp:
     installed = binaries / exe
     if installed.read_bytes() != cli.read_bytes():
         raise SystemExit("Unexpected CLI in desktop installer")
-    subprocess.run([native if cross else installed, "init", "blink", "--board", "chiare", "--runtime", "rust"],
+    subprocess.run([native if cross else installed, "init", "blink", "--board", "logica", "--runtime", "rust"],
                    cwd=temp, check=True)

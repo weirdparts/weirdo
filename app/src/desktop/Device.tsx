@@ -204,7 +204,7 @@ export default function Device({
         listenAfterUpload &&
         family !== 'd121' &&
         source &&
-        ['Chiare', 'Diretta', 'Diretta Boot'].includes(source[1])
+        ['Logica', 'Diretta', 'Diretta Boot'].includes(source[1])
       if (source && (resume || listen)) {
         let found = false,
           lastError = ''

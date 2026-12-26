@@ -20,9 +20,9 @@ fn selected(text: &str) -> Result<(String, Environment)> {
 pub(super) fn inspect(req: &Request) -> Result<Value> {
     let (name, env) = selected(req.files.get(PROJECT).context("Missing weird.toml")?)?;
     let target = match env.board.as_str() {
-        "boards/chiare.toml" => "chiare",
+        "boards/logica.toml" => "logica",
         "boards/diretta.toml" => "diretta",
-        _ => bail!("Open a project with boards/chiare.toml or boards/diretta.toml."),
+        _ => bail!("Open a project with boards/logica.toml or boards/diretta.toml."),
     };
     let runtime = match env.framework {
         Framework::Arduino => "arduino",
@@ -203,17 +203,17 @@ fn packaged(req: &Request, env: &Environment) -> Result<(Environment, bool)> {
     Ok((base, rust_flash))
 }
 
-/// The board that the browser pack was built for. A sketch on Chiare can have
+/// The board that the browser pack was built for. A sketch on Logica can have
 /// the PIOC.
 fn definition(req: &Request, env: &Environment, board: &str) -> Result<String> {
     match req.target.as_str() {
-        "chiare"
+        "logica"
             if env.framework == Framework::Arduino
                 && toml::from_str::<Board>(board).is_ok_and(|board| board.pioc.is_some()) =>
         {
-            Ok([weird_board_config::CHIARE, weird_board_config::CHIARE_PIOC].concat())
+            Ok([weird_board_config::LOGICA, weird_board_config::LOGICA_PIOC].concat())
         }
-        "chiare" => Ok(weird_board_config::CHIARE.into()),
+        "logica" => Ok(weird_board_config::LOGICA.into()),
         "diretta" => Ok(weird_board_config::DIRETTA.into()),
         _ => bail!("Unsupported browser board"),
     }

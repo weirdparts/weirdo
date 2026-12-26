@@ -3,7 +3,7 @@
 One AG32VF303KCU6 Q32 on macOS with the installed Diretta USB loader.
 The Tigard stayed attached for register reads. Power tests cycled the board's
 USB hub port with the probe wired. This is separate from a fully disconnected
-cold start. Chiare shared the USB IDs and remained on a different port.
+cold start. Logica shared the USB IDs and remained on a different port.
 
 | Board and boot | Rust | Embassy | Arduino | MicroPython | Weirdo and templates | Recovery |
 | --- | --- | --- | --- | --- | --- | --- |

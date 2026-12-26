@@ -132,7 +132,7 @@ pub(super) fn build(b: Build<'_>) -> Result<()> {
     let llvm = recipe_path(&llvm);
     let suffix = std::env::consts::EXE_SUFFIX;
     // There is no shell wrapper on Windows. Supply the same Clang defaults
-    // before recipe-specific options such as the Chiare -march override.
+    // before recipe-specific options such as the Logica -march override.
     let (bin, driver, driver_flags) = if cfg!(windows) {
         (
             "zig",

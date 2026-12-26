@@ -9,7 +9,7 @@ The original blink-and-echo program and FPGA circuit are back on the board.
 | --- | --- | --- | --- | --- | --- | --- |
 | Diretta AG32VF303KCU6, ag32-usb flash | Precompiled runtime only | No browser build | Experimental, physical upload passed | No browser build | Fixed Arduino profile, shared AG32 ELF checks, native FPGA build | 1200 baud from the edited sketch and delivery of the saved pair passed |
 | Diretta SRAM and other AG32 boards | Existing CLI | Existing CLI | Existing CLI | Existing CLI | Same image checks moved to a shared module. No browser profiles | Unchanged |
-| Chiare internal flash | Existing runtime object | No browser build | Offline browser regression passed | Unsupported | Existing starter and image checks, separate SDK pack | Simulated USB regression and [prior hardware check](chiare-browser-compiler.md) |
+| Logica internal flash | Existing runtime object | No browser build | Offline browser regression passed | Unsupported | Existing starter and image checks, separate SDK pack | Simulated USB regression and [prior hardware check](logica-browser-compiler.md) |
 | Other CH32 boards, Aria and D121 | Unchanged | Unchanged | Unchanged | Unchanged | No new profiles | Unchanged |
 
 ## What ran

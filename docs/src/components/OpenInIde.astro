@@ -1,11 +1,11 @@
 ---
 type Props = {
-  board?: 'chiare' | 'diretta'
+  board?: 'logica' | 'diretta'
   runtime: 'arduino' | 'rust' | 'embassy' | 'micropython'
 }
 const names = { arduino: 'Arduino', rust: 'Rust', embassy: 'Embassy', micropython: 'MicroPython' }
 const { board, runtime } = Astro.props
-const targets = board ? [board] : ['chiare', 'diretta']
+const targets = board ? [board] : ['logica', 'diretta']
 const enabled = import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true'
 ---
 {enabled && <div class="not-content ide-start">
@@ -13,7 +13,7 @@ const enabled = import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true'
   <div class="ide-links">
   {targets.map(target => (
     <a href={`https://app.weirdware.net/new/${target}/${runtime}`} target="_blank" rel="noreferrer">
-      Open {target === 'chiare' ? 'Chiare' : 'Diretta'} starter <span aria-hidden="true">↗</span>
+      Open {target === 'logica' ? 'Logica' : 'Diretta'} starter <span aria-hidden="true">↗</span>
     </a>
   ))}
   </div>

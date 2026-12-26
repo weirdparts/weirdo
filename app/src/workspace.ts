@@ -47,7 +47,7 @@ export const validProjectFile = (k: string) =>
   k === 'weird.toml' ||
   k === 'weird.lock'
 export const isConfig = (path: string) =>
-  path === 'weird.toml' || /^boards\/(chiare|diretta)\.toml$/.test(path)
+  path === 'weird.toml' || /^boards\/(logica|diretta)\.toml$/.test(path)
 export const readOnly = (path: string) =>
   !desktop &&
   !isConfig(path) &&
@@ -282,9 +282,9 @@ async function readFolder(folder: FileSystemDirectoryHandle) {
     // one unambiguous starter. Never follow a path from invalid TOML.
     const names = []
     for await (const name of (await folder.getDirectoryHandle('boards')).keys())
-      if (name === 'chiare.toml' || name === 'diretta.toml') names.push(name)
+      if (name === 'logica.toml' || name === 'diretta.toml') names.push(name)
     if (names.length !== 1) throw error
-    const target = names[0] === 'chiare.toml' ? 'chiare' : 'diretta'
+    const target = names[0] === 'logica.toml' ? 'logica' : 'diretta'
     const candidates: Runtime[] = []
     for await (const name of src.keys()) {
       if ((name === 'main.cpp' || name.endsWith('.ino')) && !candidates.includes('arduino'))
@@ -463,7 +463,7 @@ export async function createStarter(target: Target, runtime: Runtime) {
 export async function create(
   name: string,
   folder?: FileSystemDirectoryHandle,
-  target: Target = 'chiare',
+  target: Target = 'logica',
   runtime: Runtime = 'arduino',
   persistent = false,
   imported?: { files: Files; git?: Workspace['git'] },

@@ -37,7 +37,7 @@ Save changes in `src/main.py` and flash again. Modules are frozen into the
 application. Diretta has no writable Python filesystem.
 
 The rest of this guide covers [custom D121 boards](../src/content/docs/hal/board-files.md#d121-wiring).
-D121BAV has hardware coverage and D121BBV has build coverage. Chiare and
+D121BAV has hardware coverage and D121BBV has build coverage. Logica and
 Aria have no MicroPython target.
 
 ## Create a project

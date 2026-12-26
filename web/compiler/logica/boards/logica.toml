@@ -1,6 +1,6 @@
 # Local board snapshot; SDK updates do not change this definition.
 chip = "ch32x035g8u6"
-id = "chiare"
+id = "logica"
 recovery = "swd"
 schema = 1
 
@@ -23,11 +23,6 @@ vid = 5840
 
 [usb]
 pid = 5632
-product = "Chiare"
+product = "Logica"
 supply_mv = 3300
 vid = 5840
-
-[pioc]
-io0 = "PC18"
-io1 = "PC19"
-release_swd = true

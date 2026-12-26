@@ -85,21 +85,14 @@ pub fn enter(
     )
 }
 
-// Recognize the preview firmware only for the catalog Chiare. Never
-// treat the shared development VID/PID alone as a board identity.
-pub fn application(board: &weird_board_config::Board, u: &serialport::UsbPortInfo) -> bool {
-    if (Some(u.vid), Some(u.pid)) == (board.upload.vid, board.upload.pid) {
-        return board
+fn application(board: &weird_board_config::Board, u: &serialport::UsbPortInfo) -> bool {
+    (Some(u.vid), Some(u.pid)) == (board.upload.vid, board.upload.pid)
+        && board
             .usb
             .as_ref()
             .filter(|v| (v.vid, v.pid) == (u.vid, u.pid))
             .and_then(|v| v.product.as_deref())
-            .is_none_or(|name| u.product.as_deref() == Some(name));
-    }
-    board.id == "chiare"
-        && (board.upload.vid, board.upload.pid) == (Some(0x16d0), Some(0x1600))
-        && (u.vid, u.pid) == (0x1209, 1)
-        && u.product.as_deref() == Some("Chiare")
+            .is_none_or(|name| u.product.as_deref() == Some(name))
 }
 
 fn request_isp(port: &str) -> Result<()> {

@@ -142,10 +142,10 @@ fn menus_select_catalog_custom_and_copied_boards_and_handle_invalid_input() {
     );
     assert!(!pico.custom);
     assert_eq!(pico.runtime, Runtime::Embassy);
-    let chiare = resolve(&args, "4\n3\n", true, root).unwrap();
-    assert!(!chiare.custom);
-    assert_eq!(chiare.board.id, "chiare");
-    assert_eq!(chiare.runtime, Runtime::Arduino);
+    let logica = resolve(&args, "4\n3\n", true, root).unwrap();
+    assert!(!logica.custom);
+    assert_eq!(logica.board.id, "logica");
+    assert_eq!(logica.runtime, Runtime::Arduino);
     let custom = resolve(&args, "5\n2\n1\n1\n", true, root).unwrap();
     assert!(custom.custom);
     assert_eq!(custom.board.chip, "d121bbv");
@@ -370,7 +370,7 @@ fn dangling_destination_symlink_is_preserved() {
 }
 
 #[test]
-fn chiare_projects_include_the_led_usb_and_boot_button() {
+fn logica_projects_include_the_led_usb_and_boot_button() {
     let root = tempfile::tempdir().unwrap();
     for runtime in ["rust", "embassy", "arduino", "micropython"] {
         let selected = resolve(
@@ -379,7 +379,7 @@ fn chiare_projects_include_the_led_usb_and_boot_button() {
                 "init",
                 "app",
                 "--board",
-                "chiare",
+                "logica",
                 "--runtime",
                 runtime,
             ],
@@ -400,14 +400,14 @@ fn chiare_projects_include_the_led_usb_and_boot_button() {
         let dest = root.path().join(runtime);
         fs::create_dir(&dest).unwrap();
         let path = write_project(&dest, &selected.unwrap()).unwrap();
-        assert_eq!(path, "boards/chiare.toml");
+        assert_eq!(path, "boards/logica.toml");
         let (_, project) = weird_board_config::discover(&dest).unwrap();
         let (_, env) = project.select(None).unwrap();
         let resolved = weird_board_config::resolve(&dest, &env).unwrap();
         if runtime == "arduino" {
             assert_eq!(
                 resolved.identity().unwrap(),
-                chiare_project().unwrap().resolved.identity().unwrap()
+                logica_project().unwrap().resolved.identity().unwrap()
             );
         }
         // The debugger answers over the USB console.
@@ -422,8 +422,8 @@ fn chiare_projects_include_the_led_usb_and_boot_button() {
         debugged.resolved.board.usb = None;
         assert!(debugged.debug().is_err());
         let board = resolved.board;
-        assert_eq!(board, Board::parse(weird_board_config::CHIARE).unwrap());
-        assert_eq!(board.id, "chiare");
+        assert_eq!(board, Board::parse(weird_board_config::LOGICA).unwrap());
+        assert_eq!(board.id, "logica");
         assert_eq!(board.chip, "ch32x035g8u6");
         let led = &board.pins["status_led"];
         assert!(led.active_high && led.pin == "PB12");
@@ -431,7 +431,7 @@ fn chiare_projects_include_the_led_usb_and_boot_button() {
         assert!(boot.active_high && boot.pin == "PC17");
         assert_eq!(board.console.peripheral, "usb-cdc");
         let usb = board.usb.unwrap();
-        assert_eq!(usb.product.as_deref(), Some("Chiare"));
+        assert_eq!(usb.product.as_deref(), Some("Logica"));
         assert_eq!(usb.supply_mv, 3300);
         assert_eq!(
             (board.upload.vid, board.upload.pid),

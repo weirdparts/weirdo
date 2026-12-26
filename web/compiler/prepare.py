@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 RELEASE = "https://github.com/NoNamedCat/riscv-wasm-toolchain/releases/download/v0.1.0/riscv-wasm-toolchain.tar.gz"
 SHA256 = "65c815904b29c7ac3fe942ecd1716748895f660b0087277857a21376e8acb5c7"
-PIOC = ROOT / "board-definitions/chiare-pioc.toml"
+PIOC = ROOT / "board-definitions/logica-pioc.toml"
 TOOLS = ("cc1plus", "riscv-as", "riscv-ld")
 
 
@@ -31,9 +31,9 @@ def capture(args):
     work = one(Path(a) for a in args if a.endswith("/sketch.a")).parent
     out = Path(os.environ["CAPTURE"])
     python = os.environ["PROFILE"] == "micropython"
-    pioc = os.environ["PROFILE"] == "chiare-pioc"
-    board = "diretta" if python else "chiare" if pioc else os.environ["PROFILE"]
-    arch = {"chiare": "ch32", "diretta": "ag32"}[board]
+    pioc = os.environ["PROFILE"] == "logica-pioc"
+    board = "diretta" if python else "logica" if pioc else os.environ["PROFILE"]
+    arch = {"logica": "ch32", "diretta": "ag32"}[board]
     tools = one((work / "tools/rust/lib/rustlib").glob("*/bin/rust-lld")).parent
     profile = tomllib.loads((HERE / f"{board}.toml").read_text())
     if python:
@@ -136,14 +136,14 @@ def board_pack(temp, stage, board):
             if (project / path).read_bytes() != expected.read_bytes():
                 raise ValueError(f"Refresh the browser MicroPython snapshot of {path}")
         (project / "src/main.py").write_text("pass\n")
-    elif board.startswith("chiare"):
-        subprocess.run([cli, "init", project, "--board", "chiare", "--runtime", "arduino"], check=True)
-        for path in ["weird.toml", "boards/chiare.toml"]:
-            if (project / path).read_bytes() != (HERE / "chiare" / path).read_bytes():
+    elif board.startswith("logica"):
+        subprocess.run([cli, "init", project, "--board", "logica", "--runtime", "arduino"], check=True)
+        for path in ["weird.toml", "boards/logica.toml"]:
+            if (project / path).read_bytes() != (HERE / "logica" / path).read_bytes():
                 raise ValueError(f"Refresh the browser snapshot of {path} from weirdo init")
-        shutil.copyfile(HERE.parent / "tutorial/chiare.cpp", project / "src/main.cpp")
-        if board == "chiare-pioc":
-            with (project / "boards/chiare.toml").open("a") as definition:
+        shutil.copyfile(HERE.parent / "tutorial/logica.cpp", project / "src/main.cpp")
+        if board == "logica-pioc":
+            with (project / "boards/logica.toml").open("a") as definition:
                 definition.write(PIOC.read_text())
             shutil.copyfile(HERE / "pioc.cpp", project / "src/main.cpp")
     else:
@@ -151,7 +151,7 @@ def board_pack(temp, stage, board):
     env = dict(os.environ, WEIRDO_SDK=str(ROOT), CAPTURE=str(inputs), PROFILE=board,
                CARGO_ENCODED_RUSTFLAGS="\x1f".join([f"-Clinker={temp / 'ld.lld'}", "--cfg=browser_board"]))
     subprocess.run([cli, "build"], cwd=project, env=env, check=True)
-    if not board.startswith("chiare"):
+    if not board.startswith("logica"):
         # Keep the exact circuit validated by the CLI with this SDK's runtime.
         fabric = one(project.glob("target/weirdo/prototype/fabric-*/fabric.bin"))
         shutil.copyfile(fabric, inputs / "fabric.bin")
@@ -213,7 +213,7 @@ def generate(temp):
         rust_pack.generate(Path(scratch), stage, pack_files)
     inputs = temp / "sysroot"
     (temp / "ld.lld").symlink_to(HERE / "prepare.py")
-    for board in ("chiare", "chiare-pioc", "diretta", "micropython"):
+    for board in ("logica", "logica-pioc", "diretta", "micropython"):
         board_pack(temp, stage, board)
     build_checker(stage)
     build_fabric(stage)

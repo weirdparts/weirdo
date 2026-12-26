@@ -1,5 +1,5 @@
 import {
-  chooseChiare,
+  chooseLogica,
   choosePort,
   enterLoader,
   identify,
@@ -95,29 +95,29 @@ async function runCommand(
   selected?: Port,
 ) {
   if (command.target === 'aria') return (await identifyAria()) + ' verified.'
-  const chiare =
-    command.target === 'chiare'
-      ? await chooseChiare(selected ? { restartFrom: selected } : {})
+  const logica =
+    command.target === 'logica'
+      ? await chooseLogica(selected ? { restartFrom: selected } : {})
       : undefined
-  const diretta = chiare ? undefined : await openDiretta()
+  const diretta = logica ? undefined : await openDiretta()
   try {
     if (command.action === 'info') {
-      const result = chiare ? 'Chiare · CH32X035G8U6 verified.' : 'Diretta Boot · DUB1 verified.'
+      const result = logica ? 'Logica · CH32X035G8U6 verified.' : 'Diretta Boot · DUB1 verified.'
       if (command.layout) return result + '\n' + command.layout
-      if (command.options && chiare) {
-        const bytes = Array.from(chiare.options, (n: number) => n.toString(16).padStart(2, '0'))
+      if (command.options && logica) {
+        const bytes = Array.from(logica.options, (n: number) => n.toString(16).padStart(2, '0'))
         return result + '\nOption bytes (RDPR, USER, DATA, WRPR): ' + bytes.join(' ')
       }
       return result
     }
-    const warning = chiare
-      ? 'Erase the program and all stored data on Chiare? USB cannot back it up.'
+    const warning = logica
+      ? 'Erase the program and all stored data on Logica? USB cannot back it up.'
       : 'Erase the saved program and FPGA circuit on Diretta? Diretta Boot will stay installed.'
     if (signal.aborted || !window.confirm(warning)) return 'Erase canceled. No flash changed.'
     try {
-      if (chiare && command.target === 'chiare') {
-        await chiare.erase(command.sectors)
-        return 'Chiare erased. Reconnect with BOOT held to program it again.'
+      if (logica && command.target === 'logica') {
+        await logica.erase(command.sectors)
+        return 'Logica erased. Reconnect with BOOT held to program it again.'
       }
       if (diretta && command.target === 'diretta')
         return await eraseDiretta(diretta, command.packet)
@@ -126,7 +126,7 @@ async function runCommand(
       throw Error('Erase outcome uncertain. No automatic retry. ' + String(e))
     }
   } finally {
-    await chiare?.close()
+    await logica?.close()
     await diretta?.close()
   }
 }
@@ -149,8 +149,8 @@ export async function connectLoader(build: Build, selected?: Port): Promise<Load
 }
 
 async function beginSession(build: Build, selected?: Port): Promise<Loader> {
-  if (build.target === 'chiare') {
-    const loader = await chooseChiare(selected ? { restartFrom: selected } : {})
+  if (build.target === 'logica') {
+    const loader = await chooseLogica(selected ? { restartFrom: selected } : {})
     return {
       close: loader.close,
       watchDisconnect: loader.watchDisconnect,

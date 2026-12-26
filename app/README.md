@@ -1,11 +1,11 @@
 # Weirdo
 
-Build Arduino, Rust and Embassy projects for Chiare and Diretta, or try
+Build Arduino, Rust and Embassy projects for Logica and Diretta, or try
 MicroPython on Diretta. Rust, Embassy and MicroPython builds are experimental.
 No source goes to a compiler service. The generated pack contains the compiler,
 assembler, linker, Arduino headers, Weirdo runtime objects and ELF checker.
 See the hardware records for
-[Chiare](../docs/internal/development/validation/chiare-catalog.md#physical-chiare)
+[Logica](../docs/internal/development/validation/logica-catalog.md#physical-logica)
 and [Diretta](../docs/internal/development/validation/diretta-browser-compiler.md)
 for the tested configurations. The [product proposal](../docs/internal/development/browser-ide.md)
 covers the wider design.
@@ -98,14 +98,14 @@ For a larger scratch drive, use `python3 desktop.py pack --output /absolute/path
 and the same option with `check`. Supply that directory as a Tauri resource
 mapped to `offline/` in place of [desktop.conf.json](desktop.conf.json).
 Use `python3 desktop.py smoke` after the debug build to open a temporary
-Chiare Rust project, check the terminal, MCP permissions and Git, then build
+Logica Rust project, check the terminal, MCP permissions and Git, then build
 the project. It performs no USB writes.
 
 ## Run the browser app locally
 
 On a development Mac with the repository Rust toolchain, Python 3.11+, curl,
 Node 24+ and pnpm, run the following from the repository root. The preparation
-step downloads the managed Chiare and Diretta tools as needed and builds the static pack.
+step downloads the managed Logica and Diretta tools as needed and builds the static pack.
 Use `WEIRDO=/absolute/path/to/weirdo` if Cargo puts the CLI elsewhere.
 
 ```sh
@@ -132,16 +132,16 @@ permissions. They never select a physical board.
 
 ## Choose a runtime
 
-Click the project name at the top left and choose **New Chiare project**
+Click the project name at the top left and choose **New Logica project**
 or **New Diretta project**. Pick a runtime, name the project and select
 **Create**. You can also click the runtime under **Target board** to start
 another project for the same board. The original stays in **Recent projects**.
 
 | Runtime              | Boards             | Start editing  | Build          |
 | -------------------- | ------------------ | -------------- | -------------- |
-| Arduino              | Chiare and Diretta | `src/main.cpp` | Browser        |
-| Rust                 | Chiare and Diretta | `src/main.rs`  | Browser        |
-| Embassy (async Rust) | Chiare and Diretta | `src/main.rs`  | Browser        |
+| Arduino              | Logica and Diretta | `src/main.cpp` | Browser        |
+| Rust                 | Logica and Diretta | `src/main.rs`  | Browser        |
+| Embassy (async Rust) | Logica and Diretta | `src/main.rs`  | Browser        |
 | MicroPython          | Diretta            | `src/main.py`  | Browser        |
 
 ## Build Rust and Embassy projects
@@ -149,14 +149,14 @@ another project for the same board. The original stays in **Recent projects**.
 Choose **Rust** or **Embassy** in **New project**. Edit `src/main.rs` and
 select **Build**, or type `weirdo build` in the terminal. Check **Problems**
 for errors. You can add Rust modules next to `main.rs` and use `mod`
-to include them. Try the [D1 blink program](../docs/src/content/docs/hal/chiare.md#drive-an-output)
+to include them. Try the [D1 blink program](../docs/src/content/docs/hal/logica.md#drive-an-output)
 or [two-task example](../docs/src/content/docs/hal/embassy.md#give-each-task-its-own-device)
-on Chiare. In Diretta's Embassy starter, change both delays from `500`
+on Logica. In Diretta's Embassy starter, change both delays from `500`
 to `250` to blink D2 twice as fast.
 
 | Project | Upload command | What changes |
 | --- | --- | --- |
-| Chiare Rust or Embassy | `weirdo flash` | Replaces the program in flash |
+| Logica Rust or Embassy | `weirdo flash` | Replaces the program in flash |
 | Diretta Rust (default) | `weirdo run` | Runs in RAM with the USB circuit. Reset returns to your saved program. |
 | Diretta Rust with **Build for flash** | `weirdo flash` | Saves the program and USB circuit across resets |
 | Diretta Embassy | `weirdo flash` | Replaces the program and the USB and D2 circuit in flash |
@@ -165,7 +165,7 @@ For an existing Diretta Rust project, add `boot = "ag32-usb"` under
 `[env.prototype]` in `weird.toml` to build for flash. Remove it to build for RAM.
 Review the upload in **Serial**. Finish or cancel any loader session in
 another IDE tab before starting one here. Both starters have run on
-[physical Chiare and Diretta boards](../docs/internal/development/validation/browser-cli.md#physical-rust-and-embassy-tests).
+[physical Logica and Diretta boards](../docs/internal/development/validation/browser-cli.md#physical-rust-and-embassy-tests).
 The browser compiles your code against a fixed
 subset of the HAL. It includes the starter USB, delay, crash report and
 LED APIs where present. Embassy supports timers and up to eight active
@@ -230,7 +230,7 @@ control. The terminal keeps its Ctrl shortcuts for line editing and serial.
   **Problems** jumps to compiler errors. Download ELF and binary from **Output**.
 - Click the project name at the top left to create a project, reopen a draft,
   export a ZIP or save to an empty folder. **Open folder** expects an extracted
-  Chiare or Diretta project with its board file and sources. In folder mode use
+  Logica or Diretta project with its board file and sources. In folder mode use
   Cmd/Ctrl+S to write to disk. The editor caches drafts in IndexedDB as you
   type. Clearing site data removes the browser copy. Keep a separate backup.
 
@@ -281,7 +281,7 @@ to the source. Press Ctrl+C to stop a build.
   MicroPython ELF supplies both the program and VM. Check both in **Serial**.
 - `weirdo monitor --log serial.txt` downloads the captured bytes on exit.
   The monitor stops at 8 MiB when logging.
-- `weirdo info flash` shows Chiare's configured layout after identification.
+- `weirdo info flash` shows Logica's configured layout after identification.
   `weirdo option-bytes` reads its settings. `weirdo erase --yes` requires a
   second confirmation after identifying the loader. Erasing deletes the
   saved program and data. Neither USB loader can back up the whole chip.
@@ -323,32 +323,32 @@ including `weird.lock` and `libraries/`, to continue on desktop.
 `weirdo cache prune` clears cached library downloads and keeps project files
 and the offline compiler.
 
-## Run a Chiare PIOC program
+## Run a Logica PIOC program
 
 Run **PIOC: New Program** from the command palette in an Arduino project. It adds
 `src/wave.rs`, and the sketch includes it as `wave.pioc.h`. Assembly works the same way:
-`src/led.asm` becomes `led.pioc.h`. Rust and Embassy projects on Chiare can't use the PIOC
+`src/led.asm` becomes `led.pioc.h`. Rust and Embassy projects on Logica can't use the PIOC
 in the browser yet.
 
 To write a header yourself, run `weirdo pioc asm src/led.asm -o src/led.h`.
 `weirdo pioc asm src/led.asm --format bin -o led.bin` downloads a binary.
 `weirdo pioc disasm led.bin` can read it during the same terminal session.
 
-## Program Chiare
+## Program Logica
 
-Choose **New Chiare project** or open a project from
-`weirdo init blink --board chiare --runtime arduino`. D1, BOOT and USB serial
-are already configured in `boards/chiare.toml`.
+Choose **New Logica project** or open a project from
+`weirdo init blink --board logica --runtime arduino`. D1, BOOT and USB serial
+are already configured in `boards/logica.toml`.
 
-- Use **Connect** to select Chiare's running serial port. **Serial** opens the
+- Use **Connect** to select Logica's running serial port. **Serial** opens the
   monitor. Send `s`, `f`, `0` or `1` to the starter. Close serial before uploading.
-- **Flash…** opens the programming controls. With the Chiare port selected,
+- **Flash…** opens the programming controls. With the Logica port selected,
   use **Start loader** and choose the WCH USB device promptly. For manual
   recovery choose **Use BOOT**, then hold BOOT while connecting the USB cable.
-  Confirm replacement only on the intended Chiare. Programming erases the
+  Confirm replacement only on the intended Logica. Programming erases the
   previous sketch and USB cannot back it up. Weirdo reopens the same
   application port after verification when possible. If you used **Use BOOT**,
-  select **Open serial** and choose **Chiare**. See [Weirdo Web](../web/README.md) for picker behavior.
+  select **Open serial** and choose **Logica**. See [Weirdo Web](../web/README.md) for picker behavior.
 
 ## Program Diretta
 
@@ -411,14 +411,14 @@ headers and runtime licenses and provide corresponding sources and notices.
 At build time [the worker](../web/compiler/worker.js) verifies file hashes and
 runs GCC C++17, GNU as and ld in fresh Wasm instances. Each receives only its
 in-memory inputs. The [Wasm checker](../web/compiler/src/lib.rs) reuses the
-CLI's CH32 and AG32 ELF validation and rejects unavailable Chiare drivers.
+CLI's CH32 and AG32 ELF validation and rejects unavailable Logica drivers.
 The hashes detect a mismatched download. They do not authenticate a compromised
 origin.
 
-Both profiles support up to 64 source files, including nested C++ folders. Chiare uses
+Both profiles support up to 64 source files, including nested C++ folders. Logica uses
 the CH32X035G8U6 core and IRQ profile with 60 KiB of application flash and
 2 KiB reserved for storage. The compiler pack checks the starter files
-against `weirdo init --board chiare --runtime arduino` at packaging time.
+against `weirdo init --board logica --runtime arduino` at packaging time.
 Diretta uses the experimental AG32 Arduino runtime, 36 KiB of application
 flash and a fixed FPGA circuit for USB serial and D2 on IO18. The native
 packaging step builds that circuit once. Two more tests build Verilog projects

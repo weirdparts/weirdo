@@ -1,4 +1,4 @@
-// Stands in for Chiare's USB driver: crates/weird-hal-wch/src/capture.rs.
+// Stands in for Logica's USB driver: crates/weird-hal-wch/src/capture.rs.
 // `levels(half, clock)` has the levels of half a port, `at` its clock at the start.
 export function pinRecorder(board) {
   const capacity = board.capacity ?? 4096

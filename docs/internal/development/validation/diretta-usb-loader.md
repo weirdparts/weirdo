@@ -373,7 +373,7 @@ previous names. Web Serial does not expose product strings to the page.
 | Diretta USB flash and SRAM | Hardware passed | Embassy, Arduino and MicroPython unsupported | Automatic 1200-baud entry and 1,024-byte echo passed. |
 | Diretta USB loader | Installed via Tigard SWD, verified on device | Not applicable | USB handshake and saved program handoff passed. |
 | Direct SWD and custom AG32 | Default USB product is `AG32 USB` without the reset hook | Unsupported | Excluded from automatic serial reset. |
-| Other boards | Unchanged | Unchanged | Chiare remained connected during automatic selection. |
+| Other boards | Unchanged | Unchanged | Logica remained connected during automatic selection. |
 
 Before changing the CLI, a temporary RAM program read the original flash
 twice over USB. Both 256 KiB reads agreed. The saved record and payload

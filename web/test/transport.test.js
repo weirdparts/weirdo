@@ -30,7 +30,7 @@ test('canceling the serial picker never opens a second chooser', async t => {
     await assert.rejects(choosePort(), { name: 'NotFoundError' });
 });
 
-test('Chiare reset never starts serial streams on the disappearing device', async t => {
+test('Logica reset never starts serial streams on the disappearing device', async t => {
     const calls = [];
     const port = {
         async open({ baudRate }) { calls.push(baudRate); },
@@ -136,12 +136,12 @@ test('WebUSB finds the CDC interfaces and bulk endpoints without resetting a loa
 test('serial chooser only lists the requested product', async t => {
     const seen = [];
     browser(t, { serial: { requestPort: async ({ filters }) => { seen.push(filters); return {}; } } });
-    for (const name of ['chiare', 'diretta', 'aria']) await choosePort(name);
+    for (const name of ['logica', 'diretta', 'aria']) await choosePort(name);
     assert.deepEqual(seen, [0x1600, 0x1601, 0x1602].map(usbProductId => [{ usbVendorId: 0x16d0, usbProductId }]));
     await assert.rejects(choosePort('unknown'), /supported board/);
 });
 
-test('after upload reuse only the original serial permission, including Chiare', async t => {
+test('after upload reuse only the original serial permission, including Logica', async t => {
     const selected = {};
     const other = {};
     let available = [other, selected];
@@ -150,7 +150,7 @@ test('after upload reuse only the original serial permission, including Chiare',
         requestPort: async () => { picks++; return selected; },
         getPorts: async () => available,
     } });
-    const port = await choosePort('chiare');
+    const port = await choosePort('logica');
     assert.equal((await returningPort(port)).port, selected);
     available = [other];
     let checks = 0;

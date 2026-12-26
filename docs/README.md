@@ -75,7 +75,7 @@ The `weirdware-docs` Worker serves only `docs/dist/`.
 - `astro.config.mjs`: sidebar, header, footer and link validation.
 
 Link between pages with absolute paths and a trailing slash, such as
-`/boards/chiare/`. Link to repository files with their GitHub URLs.
+`/boards/logica/`. Link to repository files with their GitHub URLs.
 
 ## Writing a first project
 
@@ -100,7 +100,7 @@ Keep the CLI reference and bench notes in the repository's
 [technical reference](reference/README.md). Update links to the new address when
 you move a page.
 
-Keep Chiare, Diretta, Aria and custom configurations in the board navigation.
+Keep Logica, Diretta, Aria and custom configurations in the board navigation.
 The CLI catalog and the public guides serve different purposes. Verify chip
 IDs and runtime options against `weirdo init` before adding commands.
 Place board-specific test setups and factory procedures in `internal/`.
@@ -158,6 +158,6 @@ alone.
 ## Interactive board lessons
 
 [BoardLab](src/components/BoardLab.astro) adds optional USB controls to
-the Diretta and Chiare blink tutorials and Chiare's serial example. Keep the terminal
+the Diretta and Logica blink tutorials and Logica's serial example. Keep the terminal
 instructions usable without JavaScript. See [Weirdo Web](../web/README.md)
 to regenerate the prebuilt programs or test the browser library.

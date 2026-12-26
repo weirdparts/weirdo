@@ -3,9 +3,9 @@
 Use the [support matrix](support.md) for current capabilities.
 The checks below describe remaining work, with no release dates attached.
 
-## Chiare
+## Logica
 
-- Measure D1 blink timing after cycling power. The [manual recovery test](../internal/development/validation/chiare-catalog.md#manual-recovery-with-the-arduino-tutorial)
+- Measure D1 blink timing after cycling power. The [manual recovery test](../internal/development/validation/logica-catalog.md#manual-recovery-with-the-arduino-tutorial)
   confirmed visible blinking and both BOOT sequences.
 
 - Keep the [package limits](../src/content/docs/chips/ch32x035.md#packages) visible. Software

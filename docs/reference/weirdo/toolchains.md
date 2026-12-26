@@ -11,7 +11,7 @@ device permissions, separate from the build tools.
 
 ## Pin a release
 
-Keep the release selected by `weirdo init`. A Chiare project uses
+Keep the release selected by `weirdo init`. A Logica project uses
 the CH32X035 tools. Diretta uses the fabric compiler for circuits and USB-C for uploads.
 The AG32 toolchain includes OpenOCD for SWD recovery.
 This excerpt is for a custom D121 project.

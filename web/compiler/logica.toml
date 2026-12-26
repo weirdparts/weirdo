@@ -3,7 +3,7 @@ executor = "none"
 
 [board]
 schema = 1
-id = "chiare"
+id = "logica"
 chip = "ch32x035g8u6"
 recovery = "swd"
 
@@ -27,7 +27,7 @@ baud = 115200
 vid = 5840
 pid = 5632
 supply_mv = 3300
-product = "Chiare"
+product = "Logica"
 
 [board.boot_button]
 pin = "PC17"

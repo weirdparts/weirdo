@@ -2875,7 +2875,7 @@ footer .status-board {
       0 / 13px 13px,
     color-mix(in srgb, var(--wash) 14%, var(--surface));
 }
-.board-hero.chiare {
+.board-hero.logica {
   --wash: #5fc596;
 }
 .board-hero.diretta {

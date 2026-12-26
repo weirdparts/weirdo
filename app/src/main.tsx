@@ -48,7 +48,7 @@ const example = createRoute({
   getParentRoute: () => root,
   path: '/new/$board/$runtime',
   beforeLoad: async ({ params: { board, runtime: name } }) => {
-    if (board !== 'chiare' && board !== 'diretta') throw Error('Unsupported board')
+    if (board !== 'logica' && board !== 'diretta') throw Error('Unsupported board')
     const runtime = available(board).find((x) => x === name)
     if (!runtime) throw Error('Unsupported runtime')
     const ws = await createStarter(board, runtime)

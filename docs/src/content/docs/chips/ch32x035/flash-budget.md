@@ -11,7 +11,7 @@ small.
 
 | Project | Application | Data partition |
 | --- | --- | --- |
-| Chiare | 60 KiB (61440 bytes) | 2 KiB |
+| Logica | 60 KiB (61440 bytes) | 2 KiB |
 | Custom QFN28 | 28 KiB (28672 bytes) | None by default |
 | Custom LQFP48, Rust or Embassy | 28 KiB | None by default |
 | Custom LQFP48, Arduino | 40 KiB (40960 bytes) | None by default |

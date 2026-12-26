@@ -1,6 +1,6 @@
 ---
 const boards = [
-  { id: 'chiare', name: 'Chiare', goal: 'Make the light blink', task: 'Change one number in an Arduino sketch to make D1 blink faster.' },
+  { id: 'logica', name: 'Logica', goal: 'Make the light blink', task: 'Change one number in an Arduino sketch to make D1 blink faster.' },
   { id: 'diretta', name: 'Diretta', goal: 'Build a circuit', task: 'Use the programmable hardware (FPGA) to blink D2 on its own.' },
   { id: 'aria', name: 'Aria', goal: 'Identify your board', task: 'Check the Bluetooth chip over USB and find the buttons and pins.' },
 ]
@@ -11,7 +11,7 @@ const ide = import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true'
   <div class="boards">
     {boards.map(board => (
       <a href={`/boards/${board.id}/`} class={board.id}>
-        <div class="photo"><img src={`/pinouts/${board.id}-v1.webp`} alt="" /></div>
+        <div class="photo"><img src={`/pinouts/${board.id}.webp`} alt="" /></div>
         <div class="copy">
           <strong>{board.name}</strong>
           <span>{board.task}</span>
@@ -32,7 +32,7 @@ const ide = import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true'
     </section>
     <section>
       <h2>Find a project</h2>
-      <a href="/examples/#chiare">Control Chiare from your keyboard</a>
+      <a href="/examples/#logica">Control Logica from your keyboard</a>
       <a href="/examples/#diretta">Build a dimmer on Diretta</a>
       <a href="/examples/">Browse examples</a>
     </section>
@@ -60,7 +60,7 @@ const ide = import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true'
   }
   .boards a:hover, .boards a:focus-visible {border-color:var(--weird-link-text)}
   .boards a:hover b {text-decoration:underline}
-  .chiare {--wash:#5fc596}
+  .logica {--wash:#5fc596}
   .diretta {--wash:#839ced}
   .aria {--wash:#eea456}
   .photo {

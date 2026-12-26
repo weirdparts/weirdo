@@ -1,25 +1,30 @@
 ---
 title: Board pinouts
-description: Match the pads on Chiare, Diretta and Aria to their signal names, with a top view of each board.
+description: Match the pads on Logica, Diretta and Aria to their signal names, with a top view of each board.
 ---
 
 import BoardPinout from '~/components/BoardPinout.astro';
 
-Choose [Chiare](#chiare), [Diretta](#diretta) or [Aria](#aria). Hold the
+Choose [Logica](#logica), [Diretta](#diretta) or [Aria](#aria). Hold the
 board with the **USB-C port at the top** and the components facing you.
 
 **Keep the top two pads separate.** LP carries 3.3 V (3V3). RP carries USB
 power (VBUS). GND means ground. A dash marks an unconnected pad.
 
-## Chiare
+## Logica
 
-<BoardPinout board="chiare" />
+<BoardPinout board="logica" />
 
-Look for **LOGICA V1** on [Chiare](/boards/chiare/). To use the pad
+The back of [Logica](/boards/logica/) says **LOGICA V2**. To use the pad
 marked L4, put `PA0` in your board file. The onboard LED uses `PB12`.
 
 For a WCH-Link, count the small bottom pads from the left. Use **3** for
 data (PC18), **4** for clock (PC19) and **7** for ground.
+
+L11 and R11 connect to the same two pins, for programs that use the
+[PIOC](/chips/ch32x035/pioc/). Disconnect them before you program with a
+WCH-Link. A board marked **LOGICA V1** ends at L10 and R10. Its other pads are
+the same.
 
 USB uses PC16 and PC17. The pins for USB Power Delivery go to L0 and L1
 on this board, so leave USB Power Delivery disabled.

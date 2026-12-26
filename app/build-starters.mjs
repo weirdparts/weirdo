@@ -37,7 +37,7 @@ const root = mkdtempSync(join(tmpdir(), 'weirdo-starters-'))
 const starters = {}
 const sdk = {}
 try {
-  for (const target of ['chiare', 'diretta']) {
+  for (const target of ['logica', 'diretta']) {
     starters[target] = {}
     for (const runtime of ['rust', 'embassy']) {
       const dir = join(root, target + '-' + runtime)

@@ -1,4 +1,4 @@
-# Ready-made PIOC programs on a Chiare
+# Ready-made PIOC programs on a Logica
 
 Runs the programs of `crates/weird-pioc-programs` on the chip with nothing connected. The
 main processor takes over PC18 and PC19 inside the chip and plays the encoder, load cell,
@@ -17,4 +17,4 @@ the serial port. `o` shows which steps set the output bits by themselves, and `p
 wakes the PIOC. Record the pins in the IDE to see `S`, `L`, `w` and `t`.
 
 The results are in the
-[Chiare record](../../validation/chiare-debugger-recorder-pioc-2026-12-26.md).
+[Logica record](../../validation/logica-debugger-recorder-pioc-2026-12-26.md).

@@ -7,7 +7,7 @@ title: "Rust and Embassy"
 Start in `src/main.rs`. You can write a loop that does one thing at a time
 or use **Embassy** on supported chips to let other tasks run while one
 waits for data or a timer. Try [blinking an LED while handling USB input](/hal/embassy/)
-on Chiare.
+on Logica.
 
 The `weird-hal` library gives your Rust program access to the board's
 hardware. It works without the Rust standard library (`no_std`) or a
@@ -22,8 +22,8 @@ the SDK that ships with `weirdo`.
 
 ## Start a project
 
-For a custom D121 board, start with an Embassy project. For Chiare use
-`--board chiare`. [Diretta](/hal/diretta/) accepts
+For a custom D121 board, start with an Embassy project. For Logica use
+`--board logica`. [Diretta](/hal/diretta/) accepts
 `--board diretta`. Add `--runtime embassy` for the [two-task starter](/programming/embassy/).
 
 ```sh
@@ -35,7 +35,7 @@ Use `--runtime rust` for a project without an executor. The project contains:
 | File | Purpose |
 | --- | --- |
 | `weird.toml` | Environments: board, executor (`embassy` or `none`), boot method, stack and heap size |
-| `boards/` | A local snapshot such as `chiare.toml`, `diretta.toml` or `custom.toml` |
+| `boards/` | A local snapshot such as `logica.toml`, `diretta.toml` or `custom.toml` |
 | `Cargo.toml` | Your firmware crate, with `weird-hal` as a path dependency |
 | `build.rs` | Calls `weird_board_config::configure()`, which generates the board module and the linker script |
 | `src/main.rs` | The application |
@@ -65,7 +65,7 @@ and remove them with `weirdo remove NAME`. See
 ## Entry points
 
 These examples show D121 startup. Use the generated entry point for
-[Chiare](/boards/chiare/) or [Diretta](/hal/diretta/) because the
+[Logica](/boards/logica/) or [Diretta](/hal/diretta/) because the
 return type of `board::init()` varies by target.
 
 **Embassy**

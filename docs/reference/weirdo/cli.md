@@ -112,7 +112,7 @@ weirdo init [--board BOARD | --custom [--chip CHIP] [--from BOARD]] [--runtime R
 | `--runtime RUNTIME` | `embassy`, `rust`, `arduino` or `micropython`. Diretta defaults to `rust`. MicroPython runs on Diretta and custom D121 boards |
 
 ```sh
-weirdo init chiare --board chiare --runtime rust
+weirdo init logica --board logica --runtime rust
 weirdo init diretta-app --board diretta
 weirdo init revision-b --custom --from diretta --runtime rust
 weirdo init panel --custom --chip d121bav --runtime embassy
@@ -146,8 +146,8 @@ use `weirdo --board diretta info` to check the connection or
 ### board
 
 These commands inspect configuration without connecting to hardware.
-`board list` shows built-in definitions. The [Chiare preset](https://docs.weirdware.net/boards/chiare/) creates a local
-snapshot in `boards/chiare.toml`. Use `weirdo --board chiare monitor` to
+`board list` shows built-in definitions. The [Logica preset](https://docs.weirdware.net/boards/logica/) creates a local
+snapshot in `boards/logica.toml`. Use `weirdo --board logica monitor` to
 open the console from outside a project. [Aria](https://docs.weirdware.net/boards/aria/) has no chip target.
 The [Diretta guide](../boards/diretta.md) covers SWD flash and UART0 as well.
 

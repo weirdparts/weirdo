@@ -16,9 +16,9 @@ pub mod fabric;
 pub mod generate;
 pub const Q343: &str = include_str!("../../../board-definitions/guition-jc4827q343.toml");
 pub const CH32_PICO: &str = include_str!("../../../board-definitions/ch32-pico.toml");
-/// The PIOC on Chiare's only pins for it. The browser's runtime is built for these.
-pub const CHIARE_PIOC: &str = include_str!("../../../board-definitions/chiare-pioc.toml");
-pub const CHIARE: &str = include_str!("../../../board-definitions/chiare.toml");
+/// The PIOC on Logica's only pins for it. The browser's runtime is built for these.
+pub const LOGICA_PIOC: &str = include_str!("../../../board-definitions/logica-pioc.toml");
+pub const LOGICA: &str = include_str!("../../../board-definitions/logica.toml");
 pub const DIRETTA: &str = include_str!("../../../board-definitions/diretta.toml");
 /// A built-in board profile, shared by configuration loading and project setup.
 pub struct CatalogBoard {
@@ -47,9 +47,9 @@ pub const BOARDS: &[CatalogBoard] = &[
         definition: DIRETTA,
     },
     CatalogBoard {
-        id: "chiare",
-        name: "Chiare CH32X035G8U6 (LOGICA V1, experimental)",
-        definition: CHIARE,
+        id: "logica",
+        name: "Logica CH32X035G8U6 (experimental)",
+        definition: LOGICA,
     },
 ];
 pub const LOAD: u32 = 0x30043000;
@@ -1406,7 +1406,7 @@ stack_size=8192
         assert!(ProjectFile::parse(&format!("default_env=\"missing\"\n{text}")).is_err());
         assert!(ProjectFile::parse("board='guition-jc4827q343'").is_err());
         assert!(ProjectFile::parse("schema=1").is_err());
-        assert!(ProjectFile::parse("schema=1\n[env.a]\nboard='chiare'\nruntime='none'").is_err());
+        assert!(ProjectFile::parse("schema=1\n[env.a]\nboard='logica'\nruntime='none'").is_err());
     }
     #[test]
     fn touch_bounds_are_independent_of_display_ownership() {

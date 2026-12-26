@@ -1,12 +1,14 @@
-// Component side of the first-run KiCad boards at weird.parts c8e8b6a.
+// Component side of the first-run KiCad boards at weird.parts c8e8b6a, with
+// Logica V2 at 88a5164.
 // Each pair is one row of the Castell footprint, starting at the USB end.
 export const boards = {
-	chiare: {
-		revision: 'LOGICA V1', chip: 'CH32X035G8U6', width: 850, height: 1486,
+	logica: {
+		revision: 'LOGICA V2', chip: 'CH32X035G8U6', width: 850, height: 1594,
 		signals: [
 			['PC14', 'PB11'], ['PC15', 'PB10'], ['PC0', 'PB9'], ['PC3', 'PB8'],
 			['PA0', 'PB7'], ['PA1', 'PB6'], ['PA2', 'PB1'], ['PA3', 'PB4'],
 			['PA4', 'PB3'], ['PA5', 'PB0'], ['PA6', 'PA7'],
+			['PC18', 'PC19'],
 		],
 		bottom: ['3V3', '—', 'PC18', 'PC19', '—', '—', 'GND', '—'],
 	},

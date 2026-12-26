@@ -7,7 +7,7 @@ serial console, RF operation or measured blink is recorded here.
 | --- | --- | --- | --- | --- | --- | --- |
 | Aria V1, CH572D | SRAM diagnostic cross-linked only | Unsupported | Unsupported | Unsupported | Experimental CLI and WebUSB identification. No project preset or upload | BOOT at power-up pending physical test. PA8 reset depends on chip configuration |
 | Custom CH572 boards | Unsupported | Unsupported | Unsupported | Unsupported | The model reply cannot verify board wiring | Unknown |
-| Chiare and custom CH32X035 | Unchanged | Unchanged | Unchanged | Unsupported | Shared WCH discovery. Chiare upload covered by simulated ROM tests | Unchanged |
+| Logica and custom CH32X035 | Unchanged | Unchanged | Unchanged | Unsupported | Shared WCH discovery. Logica upload covered by simulated ROM tests | Unchanged |
 | Diretta, custom AG32 and D121 | Unchanged | Unchanged | Unchanged | Unchanged | No new board selection | Unchanged |
 
 ## Hardware evidence
@@ -47,11 +47,11 @@ IN   a1 00 02 00 72 13
 ```
 
 [CLI tests](../../../../crates/weirdo/src/backends/wch.rs) reject malformed
-frames and other chips. With Chiare and Diretta running their applications,
+frames and other chips. With Logica and Diretta running their applications,
 the CLI timed out after 60 seconds without a loader. The
-[WebUSB tests](../../../../web/test/chiare.test.js) check the packet sequence
+[WebUSB tests](../../../../web/test/logica.test.js) check the packet sequence
 and device closure. Chrome 159 on macOS ran the built guide with simulated
-CH572, Chiare, canceled selection and WebUSB unavailable. No hardware picker
+CH572, Logica, canceled selection and WebUSB unavailable. No hardware picker
 or physical transfer was tested.
 
 ## Offline SRAM diagnostic

@@ -27,7 +27,7 @@ async function start(t) {
   p.on('pageerror', (e) => errors.push(e.message))
   t.after(() => assert.deepEqual(errors, []))
   p.setDefaultTimeout(12000)
-  // Synthetic Chiare ROM. Never request a real device, even if one is attached.
+  // Synthetic Logica ROM. Never request a real device, even if one is attached.
   await p.addInitScript(() => {
     const calls = (window.commands = [])
     const usb = new EventTarget()
@@ -61,7 +61,7 @@ async function start(t) {
     Object.defineProperty(navigator, 'usb', { value: usb, configurable: true })
   })
   await p.goto(server.resolvedUrls.local[0])
-  await button(p, 'Chiare Arduino').click()
+  await button(p, 'Logica Arduino').click()
   await p.waitForSelector('.view-lines')
   await p.waitForFunction(() => navigator.serviceWorker.controller !== null)
   await button(p, 'Download offline tools').click()
@@ -116,7 +116,7 @@ async function artifact(p, label) {
 
 test('production IDE builds edited RISC-V firmware offline and guards USB writes', async (t) => {
   const p = await start(t)
-  const starter = await readFile('../web/tutorial/chiare.cpp', 'utf8')
+  const starter = await readFile('../web/tutorial/logica.cpp', 'utf8')
   const flash = button(p, 'Flash…')
   assert.ok(await flash.isDisabled())
   const first = await build(p)
@@ -144,7 +144,7 @@ test('production IDE builds edited RISC-V firmware offline and guards USB writes
   )
   await flash.click()
   await button(p, 'Use BOOT').click()
-  const replace = button(p, 'Replace program on Chiare')
+  const replace = button(p, 'Replace program on Logica')
   await replace.waitFor()
   assert.deepEqual(await p.evaluate(() => window.commands), [0xa1, 0xa7])
   await button(p, 'Cancel').click()
@@ -174,14 +174,14 @@ test('production IDE builds edited RISC-V firmware offline and guards USB writes
   await p.locator('.position').filter({ hasText: 'Ln 1, Col 16' }).waitFor()
   await p.locator('.console .failure').first().click()
   await source(p, 'void setup() { analogRead(1); }\nvoid loop() {}')
-  assert.match(await build(p), /unavailable in the Chiare browser SDK/)
+  assert.match(await build(p), /unavailable in the Logica browser SDK/)
   assert.ok(await flash.isDisabled())
   await button(p, 'Terminal').click()
   await p.waitForSelector('.console canvas')
   await p.keyboard.type('weirdo build')
   await p.keyboard.press('Enter')
   await terminalOutput(p, 'Build stopped')
-  assert.match(await p.getByRole('log').textContent(), /unavailable in the Chiare browser SDK/)
+  assert.match(await p.getByRole('log').textContent(), /unavailable in the Logica browser SDK/)
   assert.equal(await p.locator('.panels .selected').innerText(), 'Terminal')
 })
 
@@ -235,13 +235,13 @@ test('additional C++ file links and survives switching projects', async (t) => {
   assert.match(log, /Compiling src\/pins.cpp/)
   assert.match(log, /Verified /)
   await p.locator('.name').click()
-  await button(p, 'New Chiare project').click()
+  await button(p, 'New Logica project').click()
   await p.getByLabel('Project name').fill('test-next')
   await button(p, 'Create').click()
   await p.locator('.name').filter({ hasText: 'test-next' }).waitFor()
   assert.equal(await p.locator('.tree').getByText('pins.cpp').count(), 0)
   await p.locator('.name').click()
-  await p.locator('.menu button').filter({ hasText: 'chiare-blink' }).click()
+  await p.locator('.menu button').filter({ hasText: 'logica-blink' }).click()
   await p.locator('.tree').getByText('pins.cpp').waitFor()
 })
 
@@ -366,19 +366,19 @@ test('opening a local Diretta folder checks both profile files before switching 
       .getByText(/choose my-diretta/)
       .waitFor()
   }
-  await p.locator('.menu button').filter({ hasText: 'chiare-blink' }).click()
-  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.locator('.menu button').filter({ hasText: 'logica-blink' }).click()
+  await p.getByText('Ready to build for Logica').waitFor()
   const open = async () => {
     await p.locator('.name').click()
     await button(p, 'Open folder').click()
   }
   await p.evaluate(
     (text) => window.writeConfig(text),
-    await readFile('../web/compiler/chiare/boards/chiare.toml', 'utf8'),
+    await readFile('../web/compiler/logica/boards/logica.toml', 'utf8'),
   )
   await open()
   await p.getByText(/configuration must match the Diretta starter/).waitFor()
-  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.getByText('Ready to build for Logica').waitFor()
   await p.evaluate(
     (text) => window.writeConfig(text),
     await readFile('../web/compiler/diretta/boards/diretta.toml', 'utf8'),
@@ -487,7 +487,7 @@ test('terminal sync, cancellation, build, review and identification use the offl
   await enter(p, 'weirdo info --help')
   await terminalOutput(p, 'Usage: weirdo info')
   await enter(p, 'weirdo --board diretta flash')
-  await terminalOutput(p, 'This project targets Chiare')
+  await terminalOutput(p, 'This project targets Logica')
   assert.deepEqual(await p.evaluate(() => window.commands), [])
   await enter(p, 'weirdo info')
   await terminalOutput(p, 'CH32X035G8U6 verified.')
@@ -508,7 +508,7 @@ test('terminal sync, cancellation, build, review and identification use the offl
   assert.deepEqual(await p.evaluate(() => window.commands), [0xa1, 0xa7])
 })
 
-async function mockChiarePort(p) {
+async function mockLogicaPort(p) {
   await p.evaluate(() => {
     window.events = []
     const serial = new EventTarget()
@@ -542,14 +542,14 @@ async function mockChiarePort(p) {
   })
 }
 
-test('Chiare resumes the selected serial port after WCH verification', async (t) => {
+test('Logica resumes the selected serial port after WCH verification', async (t) => {
   const p = await start(t)
-  await mockChiarePort(p)
+  await mockLogicaPort(p)
   assert.match(await build(p), /Verified/)
   await button(p, 'Flash…').click()
-  await button(p, 'Connect Chiare').click()
+  await button(p, 'Connect Logica').click()
   await button(p, 'Start loader').click()
-  await button(p, 'Replace program on Chiare').click()
+  await button(p, 'Replace program on Logica').click()
   await p.getByText(/Verified. Listening at 115200/).waitFor()
   assert.deepEqual(await p.evaluate(() => window.events), [1200, 'closed', 115200])
   assert.equal(await p.evaluate(() => window.picks), 1)
@@ -558,7 +558,7 @@ test('Chiare resumes the selected serial port after WCH verification', async (t)
 
 test('terminal monitor uses one serial reader and releases it on interrupt', async (t) => {
   const p = await start(t)
-  await mockChiarePort(p)
+  await mockLogicaPort(p)
   await terminal(p)
   await enter(p, 'weirdo ports')
   await terminalOutput(p, '16d0:1600')
@@ -621,7 +621,7 @@ test('offline add, lock, tree and remove control which library sources are linke
   await p.locator('.tree').getByText('weird.toml').click()
   await source(
     p,
-    '# keep my project notes\n' + (await readFile('../web/compiler/chiare/weird.toml', 'utf8')),
+    '# keep my project notes\n' + (await readFile('../web/compiler/logica/weird.toml', 'utf8')),
   )
   await button(p, 'Terminal').click()
   await enter(p, 'weirdo add Blink@1.0.0 --offline')
@@ -764,7 +764,7 @@ test('terminal checks the loader, keeps inspection read-only and requires erase 
   assert.equal((await ops()).includes(0xa4), false)
   p.once('dialog', (d) => d.accept())
   await enter(p, 'weirdo erase --yes')
-  await terminalOutput(p, 'Chiare erased.')
+  await terminalOutput(p, 'Logica erased.')
   assert.deepEqual((await ops()).slice(-6), [0xa1, 0xa7, 0xa1, 0xa7, 0xa4, 0xa2])
 })
 
@@ -954,7 +954,7 @@ test('Diretta erase needs a known chip and confirmation on the same connection',
 test('offline Diretta MicroPython builds changed source and imported modules into both flash slots', async (t) => {
   const p = await start(t)
   await terminal(p)
-  await enter(p, 'weirdo init nope --board chiare --runtime micropython')
+  await enter(p, 'weirdo init nope --board logica --runtime micropython')
   await terminalOutput(p, 'MicroPython on Diretta')
   await enter(p, 'weirdo init py --board diretta --runtime micropython')
   await p.getByText('Ready to build for Diretta').waitFor()
@@ -1000,18 +1000,18 @@ test('runtime picker keeps the original draft and exports editable Rust starters
   const { unzipSync, strFromU8 } = await import('fflate')
   const p = await start(t)
   await source(p, '// original Arduino sketch\nvoid setup() {} void loop() {}')
-  await button(p, 'Choose runtime for Chiare').click()
+  await button(p, 'Choose runtime for Logica').click()
   const radio = (name) => p.getByRole('radio', { name, exact: true })
   assert.equal(await radio('Arduino').isChecked(), true)
   assert.equal(await radio('MicroPython').count(), 0)
   await p.getByLabel('Project name').fill('my-async-app')
   await radio('Embassy').check()
   await button(p, 'Create').click()
-  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.getByText('Ready to build for Logica').waitFor()
   assert.equal(await button(p, 'Build').count(), 1)
   await source(p, '// my async application')
   await p.reload()
-  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.getByText('Ready to build for Logica').waitFor()
   await p.locator('.name').click()
   const files = unzipSync(await artifact(p, 'Export ZIP'))
   assert.equal(strFromU8(files['src/main.rs']), '// my async application')
@@ -1019,7 +1019,7 @@ test('runtime picker keeps the original draft and exports editable Rust starters
   for (const path of [
     'Cargo.toml',
     'vendor/weird-hal/Cargo.toml',
-    'boards/chiare.toml',
+    'boards/logica.toml',
     'build.rs',
     '.cargo/config.toml',
   ])
@@ -1044,8 +1044,8 @@ test('runtime picker keeps the original draft and exports editable Rust starters
   await p.getByText('Ready to build for Diretta').waitFor()
   await p.locator('.tabs .active').filter({ hasText: 'main.py' }).waitFor()
   await p.locator('.name').click()
-  await p.locator('.menu button').filter({ hasText: 'chiare-blink' }).click()
-  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.locator('.menu button').filter({ hasText: 'logica-blink' }).click()
+  await p.getByText('Ready to build for Logica').waitFor()
   await p.locator('.name').click()
   const original = unzipSync(await artifact(p, 'Export ZIP'))
   assert.match(strFromU8(original['src/main.cpp']), /original Arduino sketch/)
@@ -1054,7 +1054,7 @@ test('runtime picker keeps the original draft and exports editable Rust starters
 test('terminal Rust projects save and reopen with their SDK and extra modules', async (t) => {
   const p = await start(t)
   await terminal(p)
-  await enter(p, 'weirdo init clock --board chiare --runtime rust')
+  await enter(p, 'weirdo init clock --board logica --runtime rust')
   await p.locator('.tabs .active').filter({ hasText: 'main.rs' }).waitFor()
   await p.locator('[title="New source file"]').click()
   await p.getByLabel('Filename').press('Enter')
@@ -1072,12 +1072,12 @@ test('terminal Rust projects save and reopen with their SDK and extra modules', 
     .first()
     .waitFor({ timeout: 30000 })
   await p.locator('.name').click()
-  await button(p, 'New Chiare project').click()
+  await button(p, 'New Logica project').click()
   await button(p, 'Create').click()
-  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.getByText('Ready to build for Logica').waitFor()
   await p.locator('.name').click()
   await button(p, 'Open folder').click()
-  await p.getByText('Ready to build for Chiare').waitFor({ timeout: 30000 })
+  await p.getByText('Ready to build for Logica').waitFor({ timeout: 30000 })
   await p.locator('.tree').getByText('helpers.rs').click()
   await p.locator('.tabs .active').filter({ hasText: 'helpers.rs' }).waitFor()
   await p
@@ -1103,7 +1103,7 @@ test('terminal Rust projects save and reopen with their SDK and extra modules', 
     await file.close()
   })
   await p.locator('.name').click()
-  await button(p, 'New Chiare project').click()
+  await button(p, 'New Logica project').click()
   await button(p, 'Create').click()
   await p.locator('.tabs .active').filter({ hasText: 'main.cpp' }).waitFor()
   await p.locator('.name').click()
@@ -1142,7 +1142,7 @@ test('workbench creates files inline, reuses previews and keeps unfinished proje
   assert.equal(await tabs.locator('.preview').count(), 0)
   await tree.getByText('weird.toml').dblclick()
   assert.equal(await tabs.locator('.preview').count(), 0)
-  await button(p, 'Choose runtime for Chiare').click()
+  await button(p, 'Choose runtime for Logica').click()
   await p.getByLabel('Project name').fill('save-my-setup')
   await p.locator('.board-options label').filter({ hasText: 'Diretta' }).click()
   await p.getByRole('radio', { name: 'MicroPython' }).check()
@@ -1154,7 +1154,7 @@ test('workbench creates files inline, reuses previews and keeps unfinished proje
   assert.ok(await p.getByRole('radio', { name: 'MicroPython' }).isChecked())
   await button(p, 'Cancel').click()
   await tabs.locator('.active').filter({ hasText: 'other.cpp' }).waitFor()
-  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.getByText('Ready to build for Logica').waitFor()
   await tabs.getByText('other.cpp').dragTo(tabs.getByText('main.cpp'))
   await p.reload()
   await tabs.locator('.active').filter({ hasText: 'other.cpp' }).waitFor()
@@ -1285,8 +1285,8 @@ test('multi-cursor and line commands edit and undo within the same model', async
 test('editable TOML validates offline, protects uploads, survives broken drafts and builds after repair', async (t) => {
   const p = await start(t)
   const { unzipSync, strFromU8 } = await import('fflate')
-  const project = await readFile('../web/compiler/chiare/weird.toml', 'utf8')
-  const original = await readFile('../web/compiler/chiare/boards/chiare.toml', 'utf8')
+  const project = await readFile('../web/compiler/logica/weird.toml', 'utf8')
+  const original = await readFile('../web/compiler/logica/boards/logica.toml', 'utf8')
   const profile =
     '# bench setup\n' + project.replaceAll('prototype', 'lab').replace('features = []', '')
   const board = '# matches the hardware\n' + original.replaceAll('5840', '0x16d0')
@@ -1294,7 +1294,7 @@ test('editable TOML validates offline, protects uploads, survives broken drafts 
   await tree.getByText('weird.toml').click()
   await source(p, profile)
   await tree.getByText('boards', { exact: true }).click()
-  await tree.getByText('chiare.toml').click()
+  await tree.getByText('logica.toml').click()
   await source(p, board)
   assert.match(await build(p), /Verified /)
   assert.equal(await button(p, 'Flash…').isDisabled(), false)
@@ -1318,7 +1318,7 @@ test('editable TOML validates offline, protects uploads, survives broken drafts 
   await p.locator('.name').click()
   const draft = unzipSync(await artifact(p, 'Export ZIP'))
   assert.equal(strFromU8(draft['weird.toml']), 'schema = 1\n[env.invalid')
-  assert.equal(strFromU8(draft['boards/chiare.toml']), board)
+  assert.equal(strFromU8(draft['boards/logica.toml']), board)
   await source(p, profile)
   await p.getByText('No compiler errors').waitFor()
   assert.match(await build(p), /Verified /)
@@ -1326,9 +1326,9 @@ test('editable TOML validates offline, protects uploads, survives broken drafts 
 
 test('offline folder repair and renamed environment round trip', async (t) => {
   const p = await start(t)
-  const board = await readFile('../web/compiler/chiare/boards/chiare.toml', 'utf8')
+  const board = await readFile('../web/compiler/logica/boards/logica.toml', 'utf8')
   const manifest =
-    (await readFile('../web/compiler/chiare/weird.toml', 'utf8')).replaceAll('prototype', 'daily') +
+    (await readFile('../web/compiler/logica/weird.toml', 'utf8')).replaceAll('prototype', 'daily') +
     '\n# preserve this when editing the board\n'
   await p.evaluate(
     async ({ board }) => {
@@ -1337,7 +1337,7 @@ test('offline folder repair and renamed environment round trip', async (t) => {
       window.showDirectoryPicker = async () => folder
       for (const [path, content] of Object.entries({
         'weird.toml': 'bad = [',
-        'boards/chiare.toml': board,
+        'boards/logica.toml': board,
         'src/main.cpp': 'void setup(){} void loop(){}',
       })) {
         const parts = path.split('/')
@@ -1371,7 +1371,7 @@ test('offline folder repair and renamed environment round trip', async (t) => {
   )
   await p.locator('.name').click()
   await button(p, 'Open folder').click()
-  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.getByText('Ready to build for Logica').waitFor()
   await terminal(p)
   await enter(p, 'weirdo --env daily build')
   await terminalOutput(p, '✓ Verified')
@@ -1382,9 +1382,9 @@ test('Rust and Embassy compile edited modules offline for both CPU and memory pr
   p.setDefaultTimeout(35000)
   assert.equal(await p.evaluate(() => crossOriginIsolated), true)
   const starters = JSON.parse(await readFile('rust-starters.json', 'utf8'))
-  for (const target of ['diretta', 'chiare'])
+  for (const target of ['diretta', 'logica'])
     for (const runtime of ['rust', 'embassy']) {
-      const board = target === 'diretta' ? 'Diretta' : 'Chiare'
+      const board = target === 'diretta' ? 'Diretta' : 'Logica'
       const ram = target === 'diretta' && runtime === 'rust'
       await p.locator('.name').click()
       await button(p, 'New ' + board + ' project').click()
@@ -1415,10 +1415,10 @@ test('Rust and Embassy compile edited modules offline for both CPU and memory pr
           stdio: ['pipe', 'inherit', 'inherit'],
         })
       }
-      if (target === 'chiare') assert.ok(elf.includes(Buffer.from('__weird_ch32_usb_recovery')))
+      if (target === 'logica') assert.ok(elf.includes(Buffer.from('__weird_ch32_usb_recovery')))
       if (ram) assert.ok(before.length <= 8192)
-      if (target === 'chiare') {
-        const doc = runtime === 'rust' ? 'chiare' : 'embassy'
+      if (target === 'logica') {
+        const doc = runtime === 'rust' ? 'logica' : 'embassy'
         const guide = await readFile('../docs/src/content/docs/hal/' + doc + '.md', 'utf8')
         const lesson = guide.split('```rust\n')[1].split('```')[0]
         assert.match(lesson, /board::pin!/)
@@ -1480,7 +1480,7 @@ test('another tab cannot start a second loader session during confirmation', asy
     assert.match(await build(page), /Verified /)
     await button(page, 'Flash…').click()
     await button(page, 'Use BOOT').click()
-    if (page === first) await button(first, 'Replace program on Chiare').waitFor()
+    if (page === first) await button(first, 'Replace program on Logica').waitFor()
   }
   await second.getByText(/Another tab is using the loader/).waitFor()
   assert.equal(await second.evaluate(() => window.requests), 0)
@@ -2324,7 +2324,7 @@ async function mockRecorder(p, board) {
   })
 }
 
-test('pins recorded on Chiare open as waves', async (t) => {
+test('pins recorded on Logica open as waves', async (t) => {
   const p = await start(t)
   const size = async () => {
     assert.match(await build(p), /Verified /)
@@ -2716,7 +2716,7 @@ void loop() {
 }
 `
 
-test('a sketch on Chiare runs a PIOC program', async (t) => {
+test('a sketch on Logica runs a PIOC program', async (t) => {
   const p = await start(t)
   await command(p, 'PIOC: New Program Square Wave')
   await p.locator('.view-line').filter({ hasText: 'HALF_US: u16 = 500' }).waitFor()
@@ -2857,7 +2857,7 @@ test('a PIOC program changes on the board while the sketch runs', async (t) => {
     registers: [250, 0, 7, ...Array(29).fill(0)],
     run: (_, registers) => registers.splice(0, 4, 244, 1, 0, 0),
   })
-  await mockChiare(p, board)
+  await mockLogica(p, board)
   const live = p.getByRole('button', { name: 'PIOC', exact: true })
   await live.click()
   const view = p.locator('aside')
@@ -2913,7 +2913,7 @@ test('the commands of a PIOC program can be called on the board', async (t) => {
   const board = liveBoard({
     memory: [...built.code, ...Array(2048 - built.code.length).fill(0xffff)],
   })
-  await mockChiare(p, board)
+  await mockLogica(p, board)
   await p.getByRole('button', { name: 'PIOC', exact: true }).click()
   const view = p.locator('aside')
   await view.getByRole('button', { name: 'Connect', exact: true }).click()
@@ -3024,8 +3024,8 @@ test('a PIOC program shows and keeps its timing', async (t) => {
   assert.equal(await p.locator('.clock-note').count(), 0)
 })
 
-/** Chiare after its loader, which starts the program in an emulated processor. */
-async function mockChiare(p, board = {}) {
+/** Logica after its loader, which starts the program in an emulated processor. */
+async function mockLogica(p, board = {}) {
   board.answer ??= (packet) => (board.processor ??= processor(board.elf)).answer(packet)
   await p.exposeFunction('boardAnswer', (packet) => board.answer(packet))
   await p.evaluate(() => {
@@ -3054,18 +3054,18 @@ async function mockChiare(p, board = {}) {
   return board
 }
 
-test('the debugger stops and steps the program on Chiare', async (t) => {
+test('the debugger stops and steps the program on Logica', async (t) => {
   const p = await start(t)
   await source(p, robot.replace('0x20)', '0x30000000)'), { paste: true })
   const line = (n) => p.locator('.margin-view-overlays .line-numbers', { hasText: String(n) })
   for (const n of [20, 21, 22, 23]) await line(n).first().click()
-  const board = await mockChiare(p)
+  const board = await mockLogica(p)
   await button(p, 'Debug').first().click()
   await p.getByText(/Built with the debugger/).waitFor({ timeout: 60000 })
   await button(p, 'Output').click()
   board.elf = await artifact(p, 'ELF')
   await button(p, 'Serial').click()
-  await button(p, 'Connect Chiare').click()
+  await button(p, 'Connect Logica').click()
   await button(p, 'Start loader').click()
   await button(p, 'Replace the saved program and debug').click()
 
@@ -3075,7 +3075,7 @@ test('the debugger stops and steps the program on Chiare', async (t) => {
   await at('loop · main.cpp:20')
   // The chip has room for three. The fourth says so.
   const view = p.locator('.debug-view')
-  await view.getByTitle('Chiare can hold 3 breakpoints at a time.').waitFor()
+  await view.getByTitle('Logica can hold 3 breakpoints at a time.').waitFor()
   await view.getByText('total', { exact: true }).waitFor()
   assert.equal(await view.getByTitle('Stop when it changes').count(), 0)
 
@@ -3085,7 +3085,7 @@ test('the debugger stops and steps the program on Chiare', async (t) => {
   await at('measure · main.cpp:10')
   await p.keyboard.press('Shift+F11')
   await at('loop · main.cpp:21')
-  if (process.env.S) await p.screenshot({ path: process.env.S + '/debug-chiare.png' })
+  if (process.env.S) await p.screenshot({ path: process.env.S + '/debug-logica.png' })
   for (const n of [20, 21, 22, 23]) await line(n).first().click()
   await p.waitForFunction(() => !document.querySelector('.breakpoint:not(.hint)'))
   await p.keyboard.press('F5')
@@ -4267,7 +4267,7 @@ test('starter links open fresh drafts and editor settings survive reload', async
   assert.equal(await p.getByLabel('Color mode').inputValue(), 'dark')
   assert.equal(await p.getByLabel('Build shortcut').inputValue(), 'k')
   await p.goto(original)
-  await p.getByText('Ready to build for Chiare').waitFor()
+  await p.getByText('Ready to build for Logica').waitFor()
 })
 
 test('starter choices, keyboard access and recent drafts work at phone width', async (t) => {
@@ -4312,7 +4312,7 @@ test('starter choices, keyboard access and recent drafts work at phone width', a
     assert.deepEqual(urls.sort(), Object.values(links).sort())
     assert.match(
       await panel.textContent(),
-      version === '0.1.1' ? /Chiare with Rust or Embassy/ : /all seven starters/,
+      version === '0.1.1' ? /Logica with Rust or Embassy/ : /all seven starters/,
     )
     assert.ok(await p.locator('.welcome').evaluate((el) => el.scrollWidth <= el.clientWidth))
     await desktop.click()
@@ -4324,13 +4324,13 @@ test('starter choices, keyboard access and recent drafts work at phone width', a
     await p.locator('.recent a').first().getAttribute('href'),
     new URL(original).pathname,
   )
-  await button(p, 'Chiare Arduino').click()
-  await p.locator('.name').getByText('chiare-blink-2', { exact: true }).waitFor()
+  await button(p, 'Logica Arduino').click()
+  await p.locator('.name').getByText('logica-blink-2', { exact: true }).waitFor()
   assert.notEqual(p.url(), original)
-  await p.goto(new URL('/new/chiare/arduino', original).href)
-  await p.locator('.name').getByText('chiare-blink-3', { exact: true }).waitFor()
+  await p.goto(new URL('/new/logica/arduino', original).href)
+  await p.locator('.name').getByText('logica-blink-3', { exact: true }).waitFor()
   await p.goto(original)
-  await p.locator('.name').getByText('chiare-blink', { exact: true }).waitFor()
+  await p.locator('.name').getByText('logica-blink', { exact: true }).waitFor()
 })
 
 test('desktop transfer keeps the current draft local and includes edited source', async (t) => {
@@ -4457,7 +4457,7 @@ test('Rust projects import only with the SDK this browser can check', async (t) 
   const { unzipSync, zipSync, strToU8 } = await import('fflate')
   const p = await start(t)
   await p.locator('.name').click()
-  await button(p, 'New Chiare project').click()
+  await button(p, 'New Logica project').click()
   await p.getByRole('radio', { name: 'Rust', exact: true }).check()
   await button(p, 'Create').click()
   await p.locator('.tabs .active').filter({ hasText: 'main.rs' }).waitFor()

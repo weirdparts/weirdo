@@ -283,7 +283,7 @@ mod tests {
     fn builtin_led_uses_the_configured_status_led() {
         let mut r = pico();
         assert!(!board_header(&r).unwrap().contains("LED_BUILTIN"));
-        r.board = weird_board_config::Board::parse(weird_board_config::CHIARE).unwrap();
+        r.board = weird_board_config::Board::parse(weird_board_config::LOGICA).unwrap();
         let header = board_header(&r).unwrap();
         assert!(header.contains("#define WEIRD_PIN_STATUS_LED 44\n"));
         assert!(header.contains("#define LED_BUILTIN WEIRD_PIN_STATUS_LED\n"));

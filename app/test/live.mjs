@@ -1,4 +1,4 @@
-// Stands in for Chiare's USB driver: crates/weird-hal-wch/src/pioc/live.rs.
+// Stands in for Logica's USB driver: crates/weird-hal-wch/src/pioc/live.rs.
 // `run(code, registers)` does what the program does when it starts.
 export function liveBoard(board = {}) {
   const hex = (n, digits) => (n >>> 0).toString(16).padStart(digits, '0')

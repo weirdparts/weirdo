@@ -10,7 +10,7 @@ export type Limits = {
   watches: boolean
 }
 export const limits: Record<string, Limits | undefined> = {
-  chiare: { board: 'Chiare', breakpoints: 3, watches: false },
+  logica: { board: 'Logica', breakpoints: 3, watches: false },
   diretta: { board: 'Diretta', breakpoints: 6, watches: true },
 }
 /** Words in one answer. */

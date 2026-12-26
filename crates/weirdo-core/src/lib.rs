@@ -100,7 +100,7 @@ pub enum Command {
         /// List bundled examples without building or connecting to hardware.
         #[arg(long, conflicts_with = "example")]
         list: bool,
-        /// Add the debugger, for stepping through the program in Weirdo IDE. Chiare and Diretta only.
+        /// Add the debugger, for stepping through the program in Weirdo IDE. Logica and Diretta only.
         #[arg(long, conflicts_with_all = ["example", "list"])]
         debug: bool,
     },
@@ -211,7 +211,7 @@ pub enum Command {
         /// Diretta only. Allow a direct SWD image to overwrite the USB loader.
         #[arg(long)]
         replace_bootloader: bool,
-        /// Add the debugger, for stepping through the program in Weirdo IDE. Chiare and Diretta only.
+        /// Add the debugger, for stepping through the program in Weirdo IDE. Logica and Diretta only.
         #[arg(long, conflicts_with_all = ["image", "bin"])]
         debug: bool,
         #[command(flatten)]

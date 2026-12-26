@@ -1,11 +1,11 @@
 # Weirdo Web
 
-A browser client for Diretta’s USB loader, Chiare’s WCH ROM loader and USB serial consoles.
+A browser client for Diretta’s USB loader, Logica’s WCH ROM loader and USB serial consoles.
 The [Diretta tutorial](../docs/src/content/docs/boards/diretta.mdx) runs
 a prebuilt program and an FPGA circuit locally. It does not compile Rust or
-Verilog in the browser. The [Chiare tutorial](../docs/src/content/docs/boards/chiare.mdx)
+Verilog in the browser. The [Logica tutorial](../docs/src/content/docs/boards/logica.mdx)
 installs a prebuilt Arduino sketch over WebUSB and controls it over serial.
-This upload is experimental. The [hardware test](../docs/internal/development/validation/chiare-web.md)
+This upload is experimental. The [hardware test](../docs/internal/development/validation/logica-web.md)
 verified automatic reset, upload and serial controls in Google Chrome
 on macOS and in Chromium through Electron. The
 separate [keyboard example](../docs/src/content/docs/examples/index.mdx)
@@ -21,12 +21,12 @@ no browser uploader.
 
 Serve over HTTPS or localhost. Keep a terminal path for browsers without a
 device API. Import [index.js](index.js) from a bundler that resolves
-`new URL(..., import.meta.url)`, or serve it alongside `chiare.js`, `wch.js`, `transport.js` and
+`new URL(..., import.meta.url)`, or serve it alongside `logica.js`, `wch.js`, `transport.js` and
 `weirdo.wasm` as ES modules.
 
-Call `choosePort("diretta")` or `choosePort("chiare")` directly from a user
+Call `choosePort("diretta")` or `choosePort("logica")` directly from a user
 click. The picker filters for Diretta and Diretta Boot (`16d0:1601`) or
-Chiare (`16d0:1600`). The WCH ROM has its own USB identity. The browser asks which
+Logica (`16d0:1600`). The WCH ROM has its own USB identity. The browser asks which
 device to share. [Web Serial](https://developer.chrome.com/docs/capabilities/serial)
 is the first choice for CDC ACM ports. With only [WebUSB](https://developer.chrome.com/docs/capabilities/build-for-webusb/)
 available, the OS must let the browser claim the control and data interfaces.
@@ -81,43 +81,43 @@ For serial output, call
 on errors. The [tutorial controller](../docs/src/components/board-lab.js)
 shows reconnect handling, a bounded text log, and flash confirmation.
 
-## Chiare
+## Logica
 
 Uploads require `capabilities().usb`. Chrome asks for separate permission
 to use the running sketch's serial port and the WCH loader. A serial port
 alone can control an installed sketch.
 
 - **Running Weirdo sketch.** When Web Serial is available, call
-  `const port = await choosePort("chiare")` on **Connect Chiare**. Choose Chiare
+  `const port = await choosePort("logica")` on **Connect Logica**. Choose Logica
   carefully because Diretta shares its USB IDs. Keep the port closed.
   On a second click, **Start loader**, call
-  `const session = await chooseChiare({ restartFrom: port })`.
+  `const session = await chooseLogica({ restartFrom: port })`.
   This opens the USB chooser and restarts the selected board at 1200 baud.
 - **First upload or recovery.** On **Use BOOT**, call
-  `const session = await chooseChiare()`. Hold BOOT while connecting
-  Chiare, then release it. This path needs no serial port.
+  `const session = await chooseLogica()`. Hold BOOT while connecting
+  Logica, then release it. This path needs no serial port.
 
 1. Choose the WCH device promptly. On the tested board the loader waited
    about ten seconds for the first command. The library checks for
    CH32X035G8U6, validates the UID and rejects protected flash.
 2. Keep the returned session open while asking the user to confirm
    replacement. Call `await session.close()` on cancellation or error.
-3. After confirmation, load the reviewed `chiare.bin` with
+3. After confirmation, load the reviewed `logica.bin` with
    `verifiedAsset` and call `await session.upload(image, progress)`.
    The upload rechecks the chip identity on the same device, limits
    erasure to the required 1 KiB pages (minimum eight, maximum 60),
    programs and verifies the padded image, then requests reset.
    The session closes after one attempt. A false `resetAcknowledged`
    means the ROM verified the bytes but the app may need a manual reset.
-4. Open serial separately, selecting Chiare. The
-   [lesson](tutorial/chiare.cpp) accepts `s` and `f` for one and two
+4. Open serial separately, selecting Logica. The
+   [lesson](tutorial/logica.cpp) accepts `s` and `f` for one and two
    blinks per second, and `1` and `0` for on and off. These changes
    last until reset and do not write flash.
 
-The [browser implementation](chiare.js) uses the [WASM encoder](src/chiare.rs)
+The [browser implementation](logica.js) uses the [WASM encoder](src/logica.rs)
 because the CLI’s native, synchronous ISP helper cannot run in WebUSB.
 No option-byte writes or automatic unprotection are supported.
-See the [test record](../docs/internal/development/validation/chiare-web.md).
+See the [test record](../docs/internal/development/validation/logica-web.md).
 
 ## Build and test
 

@@ -3,7 +3,7 @@
 **Product and engineering proposal · app.weirdware.net**
 
 **Implementation status, 2026-12-22.** The [local IDE](../../../app/README.md)
-builds Arduino, Rust and Embassy projects offline for Chiare and Diretta.
+builds Arduino, Rust and Embassy projects offline for Logica and Diretta.
 Diretta also runs MicroPython and supports persistent Rust. See the
 [hardware results](validation/browser-cli.md). Firmware uses bundled FPGA
 circuits or [your own Verilog](../../../app/README.md#run-the-browser-app-locally),
@@ -14,7 +14,7 @@ serves the API reference at `/api/docs`. MCP runs in a Durable Object at
 been tested locally with a simulated GitHub provider. The remaining
 sections describe the target product, including capabilities still in development.
 
-Someone following the Chiare tutorial should be able to open the actual sketch,
+Someone following the Logica tutorial should be able to open the actual sketch,
 change how fast D1 blinks, program the board over USB and read its reply, all
 in one tab. Tomorrow they can reopen their edits, save a folder, or commit
 just the change they want to GitHub. The same project should build with
@@ -45,7 +45,7 @@ Weirdo on a development machine.
   a build input.
 
 The [IDE](../../../app/README.md) builds edited Arduino projects offline for
-Chiare and Diretta. It also links frozen-source MicroPython firmware for
+Logica and Diretta. It also links frozen-source MicroPython firmware for
 Diretta. The browser also compiles Rust and Embassy starter projects on
 both boards with a fixed set of HAL bindings. The exported SDK supports
 the full desktop build.
@@ -353,7 +353,7 @@ Keep editing, export and supported local builds available without USB APIs.
 
 | Board | Target experience | Evidence and remaining work |
 | --- | --- | --- |
-| Chiare, including LOGICA V1 | Arduino, Rust and Embassy flash. USB serial monitor. No RAM run or MicroPython. | [The Arduino lesson worked in Chrome](validation/chiare-web.md). The [shared preset](validation/chiare-catalog.md) configures D1, BOOT and USB. Qualify the new images for all three runtimes. |
+| Logica | Arduino, Rust and Embassy flash. USB serial monitor. No RAM run or MicroPython. | [The Arduino lesson worked in Chrome](validation/logica-web.md). The [shared preset](validation/logica-catalog.md) configures D1, BOOT and USB. Qualify the new images for all three runtimes. |
 | Diretta | Rust in RAM or flash. Embassy, Arduino and MicroPython in flash. FPGA configuration, serial and Python REPL. | [Runtime tests](validation/diretta-runtimes.md) cover the loader and native builds. [Arduino ran from editable browser source](validation/diretta-browser-compiler.md) with a serial test bridge. The [MicroPython CPU test](validation/browser-cli.md#execute-the-browser-built-python-image) covers edited modules. Qualify hardware startup and the remaining browser runtimes. |
 | Aria V1 | First milestone is editable blink on PA11, verified USB programming, cold boot and repeatable recovery. Add serial and Bluetooth examples as the hardware permits. | [CH572D currently lacks Weirdo build and upload support](../../src/content/docs/boards/aria.mdx). Establish the boot protocol and USB interface on hardware, then implement target, memory map, startup, HAL, template, image checks and browser adapter. If factory USB is insufficient, qualify a preinstalled loader before promising cable-only use. |
 | Custom boards | Import `boards/custom.toml`, validate wiring and show the exact available actions. | Qualify additional CH32 packages separately. Custom AG32 SWD and D121 ROM UART need their own adapters and recovery tests. A matching chip alone never enables a branded board's uploader. |
@@ -370,7 +370,7 @@ boards** release. Custom configurations get a published compatibility matrix.
    [WebUSB](https://developer.chrome.com/docs/capabilities/build-for-webusb)
    chooser directly. If a second permission is needed, show the next button.
 2. Use the selected application port's 1200-baud reset when supported.
-   Chiare and Diretta share development USB IDs. Never infer the board from
+   Logica and Diretta share development USB IDs. Never infer the board from
    those IDs, probe every port or silently switch after re-enumeration.
    Validate the loader reply, chip and UID where available. For indistinguishable
    hardware require the user to identify the physical target.
@@ -385,7 +385,7 @@ boards** release. Custom configurations get a published compatibility matrix.
    or report success from a disconnect. Show actionable recovery and let the
    user explicitly start another attempt.
 
-**Chiare.** Open the WCH WebUSB picker while requesting reset. Explain that
+**Logica.** Open the WCH WebUSB picker while requesting reset. Explain that
 Chrome may display “Unknown device from QinHeng Electronics”. The measured
 first-command window was about ten seconds. Identify promptly, then review
 replacement on the open session. Recheck identity before erase. Refuse protected
@@ -448,9 +448,9 @@ result through the approved serial window. Closing the tab ends access.
 | Stage | Demonstration required to advance |
 | --- | --- |
 | 0. Feasibility | Run a Wasm-hosted RISC-V Rust link and a real Embassy macro test. Independently prove Clang plus the CH32 runtime and a Diretta synthesis and route. Record exact tool versions, license and redistribution review, downloads, RAM and timings. Begin Aria USB investigation now. |
-| 1. First complete workflow | From the Chiare tutorial open the Vite IDE, edit Arduino, build offline, flash over WebUSB and read serial. Reload after a forced tab close and recover edits. Repeat from a selected folder with no GitHub login. |
+| 1. First complete workflow | From the Logica tutorial open the Vite IDE, edit Arduino, build offline, flash over WebUSB and read serial. Reload after a forced tab close and recover edits. Repeat from a selected folder with no GitHub login. |
 | 2. Everyday IDE | Ship language tools, Ghostty sessions, library management, offline installation, local history and GitHub review. Demonstrate conflict recovery and a commit containing only staged edits. |
-| 3. Hardware coverage | Complete Chiare Rust and Embassy, all Diretta modes including custom Verilog and MicroPython, and Aria's qualified USB workflow. Publish test records per board, runtime, OS and browser, with explicit limits for custom boards. |
+| 3. Hardware coverage | Complete Logica Rust and Embassy, all Diretta modes including custom Verilog and MicroPython, and Aria's qualified USB workflow. Publish test records per board, runtime, OS and browser, with explicit limits for custom boards. |
 | 4. Assistant access | Pair Codex, run the acceptance scenario, deny a flash, revoke access mid-session and prove no stale request can act later. |
 
 ### Tests that block release

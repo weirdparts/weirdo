@@ -41,21 +41,8 @@ fn port(cli: &Cli, project: &Project, board: &project::Board) -> Result<String> 
         .as_ref()
         .filter(|usb| Some(usb.vid) == board.upload.vid && Some(usb.pid) == board.upload.pid)
         .and_then(|usb| usb.product.as_deref());
-    let ports = serial::ports()?;
-    if board.id == "chiare" && product == Some("Chiare") {
-        let mut matches = ports.iter().filter(|p| matches!(&p.port_type,
-            serialport::SerialPortType::UsbPort(u) if backends::ch32::application(board,u)
-                && project.config.upload.serial.as_ref().is_none_or(|s|u.serial_number.as_ref()==Some(s))));
-        if let Some(port) = matches.next() {
-            anyhow::ensure!(
-                matches.next().is_none(),
-                "Multiple Chiare boards. Select one with --port PATH"
-            );
-            return Ok(port.port_name.clone());
-        }
-    }
     serial::choose(
-        &ports,
+        &serial::ports()?,
         board.upload.vid.ok_or_else(|| {
             anyhow::anyhow!("board has no USB hints; select --port from `weirdo ports`")
         })?,
@@ -321,9 +308,9 @@ fn run() -> Result<()> {
         _ => (),
     }
     let diretta = cli.board.as_deref() == Some("diretta");
-    let chiare = cli.board.as_deref() == Some("chiare");
+    let logica = cli.board.as_deref() == Some("logica");
     let board_only = matches!(cli.command, Command::Erase { .. })
-        || (chiare
+        || (logica
             && matches!(
                 cli.command,
                 Command::Monitor { .. }
@@ -343,8 +330,8 @@ fn run() -> Result<()> {
     {
         if diretta {
             backends::ag32_usb::board_project()?
-        } else if chiare {
-            init::chiare_project()?
+        } else if logica {
+            init::logica_project()?
         } else {
             provision::station_project(
                 Some(cli.board.as_deref().unwrap_or(provision::STATION_BOARD)),
@@ -381,7 +368,7 @@ fn run() -> Result<()> {
     }
     let board = &project.resolved.board;
     let family = if weird_board_config::ch32::is_chip(&board.chip) {
-        "chiare"
+        "logica"
     } else if weird_board_config::ag32::is_chip(&board.chip) {
         "diretta"
     } else {
@@ -411,7 +398,7 @@ fn run() -> Result<()> {
         | Command::Info { .. }
         | Command::Erase { .. }
         | Command::Dump { .. }
-        | Command::OptionBytes { .. } => Some(device_lock::acquire(if family == "chiare" {
+        | Command::OptionBytes { .. } => Some(device_lock::acquire(if family == "logica" {
             "wch"
         } else {
             family

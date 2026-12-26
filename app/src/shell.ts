@@ -140,7 +140,7 @@ export class BrowserShell {
     } else if (tokens.at(-1) === '--runtime') {
       const index = tokens.indexOf('--board')
       const board = index === -1 ? this.board.id : tokens[index + 1]
-      choices = available(board === 'diretta' ? 'diretta' : 'chiare')
+      choices = available(board === 'diretta' ? 'diretta' : 'logica')
     } else if (tokens[0] === 'weirdo') {
       choices = completions(tokens.slice(1))
       if (tokens.at(-1) === 'check') choices.push(...targets)

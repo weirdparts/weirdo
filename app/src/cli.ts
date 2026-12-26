@@ -42,7 +42,7 @@ export type Plan =
       options?: boolean
     }
   | { action: 'erase'; target: 'diretta'; packet: number[]; initiate?: false }
-  | { action: 'erase'; target: 'chiare'; sectors: number; initiate?: boolean }
+  | { action: 'erase'; target: 'logica'; sectors: number; initiate?: boolean }
   | ({ action: 'monitor'; target: Target } & MonitorOptions)
   | { action: 'write'; path: string; bytes: number[]; binary: boolean; note?: string }
   | { action: 'packages'; changes: Files; message: string; sync: boolean }
@@ -384,7 +384,7 @@ export function plan(
         path.endsWith('/library.properties') ||
         args.includes('pioc') ||
         // A build compiles the PIOC programs that the sketch includes.
-        (inputs && board.id === 'chiare' && path.startsWith('src/')),
+        (inputs && board.id === 'logica' && path.startsWith('src/')),
     ),
   )
   return invoke<Plan>({

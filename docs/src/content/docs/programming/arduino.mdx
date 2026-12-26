@@ -1,6 +1,6 @@
 ---
 title: Arduino
-description: Write a sketch that turns the onboard LED on and off over USB on either Chiare or Diretta.
+description: Write a sketch that turns the onboard LED on and off over USB on either Logica or Diretta.
 ---
 
 import OpenInIde from '../../../components/OpenInIde.astro';
@@ -16,13 +16,13 @@ output pin and the USB connection you already have.
 ## Try the switch
 
 <Tabs syncKey="board">
-<TabItem label="Chiare">
+<TabItem label="Logica">
 
 Install the blink lesson or open serial if it's already running.
 Press **Turn on**, then **Turn off**. Watch D1. The speed buttons
 are an extra feature of the browser version.
 
-<BoardLab board="chiare" />
+<BoardLab board="logica" />
 
 </TabItem>
 <TabItem label="Diretta">
@@ -38,10 +38,10 @@ If needed, click **Open serial** and choose **Diretta**. Watch D2. The sketch do
 ## Make a project
 
 <Tabs syncKey="board">
-<TabItem label="Chiare">
+<TabItem label="Logica">
 
-Reuse your [Chiare Blink project](/boards/chiare/#1-create-the-project).
-Use `LED_BUILTIN` for D1 on Chiare.
+Reuse your [Logica Blink project](/boards/logica/#1-create-the-project).
+Use `LED_BUILTIN` for D1 on Logica.
 
 </TabItem>
 <TabItem label="Diretta">
@@ -78,7 +78,7 @@ weirdo monitor
 ```
 
 Type `1`, then `0`. Watch the light. Press **Ctrl+]** to close the monitor.
-For a first upload on Chiare, follow the [BOOT steps](/boards/chiare/#3-upload-over-usb).
+For a first upload on Logica, follow the [BOOT steps](/boards/logica/#3-upload-over-usb).
 
 ## Make it answer
 
@@ -96,7 +96,7 @@ Can you get a reply for `0` too? Try sending `x`. The LED should stay
 as it was. Next, [compare the switch in three languages](/programming/switch/)
 or [make a double flash](/programming/beacon/).
 
-Have a Chiare and a photoresistor? [Build a light meter](/programming/light-meter/) with `analogRead`.
+Have a Logica and a photoresistor? [Build a light meter](/programming/light-meter/) with `analogRead`.
 
 On Diretta, add a core to `weird.toml` for each
 [serial port, bus, PWM output or analog input](/hal/ag32/#in-arduino-and-micropython) that a sketch uses. Check the [Arduino library guide](https://github.com/weirdparts/weirdo/blob/main/docs/reference/arduino/libraries.md)

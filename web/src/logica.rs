@@ -10,7 +10,7 @@ pub(super) const LIMIT: usize = 60 * 1024; // Leave the last 2 KiB for storage.
 // Return a transport byte (0..255), or a negative validation error.
 // FRAME contains the payload of the ROM's READ_CONFIG(0x1f) response.
 #[unsafe(no_mangle)]
-pub extern "C" fn chiare_config(len: usize) -> i32 {
+pub extern "C" fn logica_config(len: usize) -> i32 {
     if !(26..=60).contains(&len) {
         return -1;
     }
@@ -32,7 +32,7 @@ pub extern "C" fn chiare_config(len: usize) -> i32 {
 
 // Number of 56-byte packets per pass. Zero indicates an invalid application.
 #[unsafe(no_mangle)]
-pub extern "C" fn chiare_chunks(size: usize) -> usize {
+pub extern "C" fn logica_chunks(size: usize) -> usize {
     if size > LIMIT {
         0
     } else {
@@ -42,8 +42,8 @@ pub extern "C" fn chiare_chunks(size: usize) -> usize {
 
 // The final program packet is empty. Verify only the actual padded bytes.
 #[unsafe(no_mangle)]
-pub extern "C" fn chiare_packet(size: usize, index: usize, verify: bool, mask: u8) -> usize {
-    let count = chiare_chunks(size);
+pub extern "C" fn logica_packet(size: usize, index: usize, verify: bool, mask: u8) -> usize {
+    let count = logica_chunks(size);
     if count == 0 || index > count || (verify && index == count) {
         return 0;
     }

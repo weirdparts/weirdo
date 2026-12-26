@@ -18,7 +18,7 @@
     addEventListener('unhandledrejection', (e) => send('error ' + e.reason))
     const card = await wait(() => el('[aria-label="Diretta Rust"]'))
     if (document.querySelectorAll('.starters button').length !== 7)
-      throw Error('Expected all seven Chiare and Diretta starters')
+      throw Error('Expected all seven Logica and Diretta starters')
     const guides = document.querySelectorAll('a[href^="https://docs.weirdware.net/"]')
     if (guides.length < 4) throw Error('Missing documentation links')
     for (const link of guides) {

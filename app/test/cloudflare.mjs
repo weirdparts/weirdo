@@ -26,7 +26,7 @@ test('MCP respects scope, review, revision and revocation on a real browser sock
     }),
   )
   await p.goto(origin)
-  await p.getByRole('button', { name: 'Chiare Arduino' }).click()
+  await p.getByRole('button', { name: 'Logica Arduino' }).click()
   await p.waitForSelector('.view-lines')
   await p.waitForFunction(() => navigator.serviceWorker.controller !== null)
   const button = (name) => p.getByRole('button', { name, exact: true })
@@ -98,7 +98,7 @@ test('IDE returns to the draft after GitHub sign-in, syncs settings and signs ou
     return route.fulfill({ status: 302, headers: { location: callback.href } })
   })
   await p.goto(origin)
-  await button('Chiare Arduino').click()
+  await button('Logica Arduino').click()
   await p.waitForSelector('.view-lines')
   const draft = new URL(p.url()).pathname
   await button('Source Control').click()

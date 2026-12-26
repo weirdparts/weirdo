@@ -5,7 +5,7 @@ default_env = "prototype"
 version = "2026.11.02"
 
 [env.prototype]
-board = "boards/chiare.toml"
+board = "boards/logica.toml"
 framework = "arduino"
 experimental = true
 capture = true

@@ -1,7 +1,7 @@
-import { openChiare } from './chiare.js';
+import { openLogica } from './logica.js';
 
 export { identifyAria } from './wch.js';
-export const chooseChiare = (options) => openChiare(protocol, options);
+export const chooseLogica = (options) => openLogica(protocol, options);
 
 // One isolated WASM instance per transfer. No board traffic on module import.
 export { capabilities, choosePort, enterLoader, returningPort } from './transport.js';

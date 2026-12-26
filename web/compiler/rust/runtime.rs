@@ -296,7 +296,7 @@ mod led {
     }
 }
 
-// The Chiare HAL registers a USB interrupt waker on the first poll.
+// The Logica HAL registers a USB interrupt waker on the first poll.
 // On a wake, the next poll retries the transfer using the original buffer.
 #[cfg(all(feature = "ch32x035g8u6", browser_async))]
 #[unsafe(no_mangle)]

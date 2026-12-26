@@ -7,7 +7,7 @@ There are three places to look when you want to know what you can call.
 
 | Name in your program | Where it comes from | Example |
 | --- | --- | --- |
-| `board::` | Generated from the settings in your project | `board::usb_console` on Chiare |
+| `board::` | Generated from the settings in your project | `board::usb_console` on Logica |
 | `weird_hal::` | Shared library, traits and optional drivers | `weird_hal::embedded_hal::digital::InputPin` |
 | `weird_hal::chip::` | The driver library for the selected chip | `weird_hal::chip::countdown::Mode` on AG32 |
 
@@ -31,7 +31,7 @@ find target/weirdo -name board.rs
 
 Open the file for the environment you just built. Search for `pub fn init`
 to see its return type. For Diretta, look for `pub struct Fabric` to see
-your circuit names. For Chiare, look for the pin name from `boards/chiare.toml`.
+your circuit names. For Logica, look for the pin name from `boards/logica.toml`.
 The next build can overwrite this file. Change your project settings to
 change what it generates.
 

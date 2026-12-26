@@ -11,7 +11,7 @@ const boards = {
     missing: (at) => at < 0x02000000,
     breakpoints: 6,
   },
-  chiare: {
+  logica: {
     flash: 0,
     clock: 0xe000f008,
     /** The oscillator runs, and the flash is idle. */
@@ -156,7 +156,7 @@ function expand(i) {
 
 export function processor(elf) {
   const entry = new DataView(elf.buffer, elf.byteOffset).getUint32(24, true)
-  const { flash, clock, fixed, missing, ...board } = boards[entry ? 'diretta' : 'chiare']
+  const { flash, clock, fixed, missing, ...board } = boards[entry ? 'diretta' : 'logica']
   const memory = new Map([
     [flash >>> 16, Buffer.alloc(1 << 18)],
     [ram >>> 16, Buffer.alloc(1 << 17)],
@@ -194,7 +194,7 @@ export function processor(elf) {
     else if (size === 2) bytes.writeUInt16LE(value & 0xffff, offset)
     else bytes[offset] = value
   }
-  // Exceptions and breakpoints have a vector each on Chiare's processor.
+  // Exceptions and breakpoints have a vector each on Logica's processor.
   if (!entry && ready)
     for (const vector of [3, 9])
       if (load(4 * vector, 4) !== symbol(elf, 'weird_debug_entry'))

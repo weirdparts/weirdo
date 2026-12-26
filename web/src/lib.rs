@@ -2,7 +2,7 @@
 //! writes each outgoing FRAME and replaces it with the loader's reply.
 #![no_std]
 
-mod chiare;
+mod logica;
 
 use weird_flash_protocol::{MAX_DATA, diretta as wire};
 
@@ -14,9 +14,9 @@ const CIRCUIT: usize = 99_944;
 const DEVICE: u32 = 0x4020_0001;
 
 // One transfer per instance. Keep Diretta's smaller bound in finish_seq.
-const _: () = assert!(chiare::LIMIT >= FLASH_LIMIT);
+const _: () = assert!(logica::LIMIT >= FLASH_LIMIT);
 #[unsafe(no_mangle)]
-pub static mut PROGRAM: [u8; chiare::LIMIT] = [0; chiare::LIMIT];
+pub static mut PROGRAM: [u8; logica::LIMIT] = [0; logica::LIMIT];
 #[unsafe(no_mangle)]
 pub static mut FABRIC: [u8; CIRCUIT] = [0; CIRCUIT];
 #[unsafe(no_mangle)]

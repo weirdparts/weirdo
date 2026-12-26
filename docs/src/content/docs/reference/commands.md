@@ -19,14 +19,14 @@ anything to use them in the app's **Terminal**.
 | `weirdo fmt` | Formats a Diretta project's Verilog in `fabric` and `src`. Name files to format only those. `--check` changes nothing and fails if a file isn't formatted |
 | `weirdo block sync` | Adds a [ready-made Verilog block](/hal/verilog/#start-from-a-ready-made-block) to a Diretta project. Without a name, it lists them |
 | `weirdo flash` | Builds, then replaces the program saved on the board |
-| `weirdo flash --debug` | Uploads a program that you can [debug in the app](/ide/debug/). Chiare and Diretta only |
+| `weirdo flash --debug` | Uploads a program that you can [debug in the app](/ide/debug/). Logica and Diretta only |
 | `weirdo run` | Builds, then runs a regular Rust project on Diretta until the next reset |
 | `weirdo monitor` | Shows what the board prints and sends what you type. **Ctrl+]** closes it |
 
 To skip the questions, name the board and language.
 
 ```sh
-weirdo init blink --board chiare --runtime arduino
+weirdo init blink --board logica --runtime arduino
 ```
 
 The languages are `arduino`, `rust`, `embassy` and `micropython`. MicroPython
@@ -69,7 +69,7 @@ before picking one.
 
 | Command | What it does |
 | --- | --- |
-| `weirdo erase --yes` | Erases the saved program from Chiare or Diretta |
+| `weirdo erase --yes` | Erases the saved program from Logica or Diretta |
 | `weirdo cache prune` | Deletes downloaded tools that none of your projects use |
 
 Tools live in `~/.weirdo`. Set `WEIRDO_HOME` to an absolute path to keep them

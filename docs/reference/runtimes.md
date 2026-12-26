@@ -9,7 +9,7 @@ The chip determines which choices appear.
 
 | Board or chip | Rust, no executor | Embassy | Arduino | MicroPython |
 | --- | --- | --- | --- | --- |
-| [Chiare](https://docs.weirdware.net/boards/chiare/) · CH32X035G8U6 | Yes | Yes | Yes, without `Wire` or `SPI` | No |
+| [Logica](https://docs.weirdware.net/boards/logica/) · CH32X035G8U6 | Yes | Yes | Yes, without `Wire` or `SPI` | No |
 | [Diretta](boards/diretta.md) · AG32VF303KCU6 | Yes | Yes | Digital I/O, timing and Serial | Pin, time and USB REPL |
 | [Aria](https://docs.weirdware.net/boards/aria/) · CH572D | No | No | No | No |
 | [Custom boards](../src/content/docs/hal/board-files.md) · CH32X035G8U6 | Yes | Yes | Yes, without `Wire` or `SPI` | No |
@@ -60,14 +60,14 @@ See [MicroPython](micropython.md).
 
 ## Create a project
 
-Each command creates a separate project. The Chiare and Diretta presets
+Each command creates a separate project. The Logica and Diretta presets
 include the wiring for the onboard LED. For a custom PCB, edit
 `boards/custom.toml` to match your wiring.
 
 **Rust**
 
 ```sh
-weirdo init chiare --board chiare --runtime rust
+weirdo init logica --board logica --runtime rust
 weirdo init diretta --board diretta --runtime rust
 weirdo init panel --custom --chip d121bav --runtime rust
 ```
@@ -75,7 +75,7 @@ weirdo init panel --custom --chip d121bav --runtime rust
 **Embassy**
 
 ```sh
-weirdo init chiare-async --board chiare --runtime embassy
+weirdo init logica-async --board logica --runtime embassy
 weirdo init diretta-async --board diretta --runtime embassy
 weirdo init panel-async --custom --chip d121bbv --runtime embassy
 ```
@@ -83,7 +83,7 @@ weirdo init panel-async --custom --chip d121bbv --runtime embassy
 **Arduino**
 
 ```sh
-weirdo init chiare-sketch --board chiare --runtime arduino
+weirdo init logica-sketch --board logica --runtime arduino
 weirdo init spi-sketch --custom --chip ch32x035c8t6 --runtime arduino
 weirdo init diretta-sketch --board diretta --runtime arduino
 weirdo init panel-sketch --custom --chip d121bav --runtime arduino

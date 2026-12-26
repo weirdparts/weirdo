@@ -9,7 +9,7 @@ then refer to `status_led` on either board.
 - The file in `boards/` names the chip and describes the wiring.
 - `weird.toml` selects the board file, the language and how the program starts.
 
-Choose `--board chiare` for [Chiare](/boards/chiare/) or `--board diretta`
+Choose `--board logica` for [Logica](/boards/logica/) or `--board diretta`
 for [Diretta](/hal/diretta/). Both include the board wiring. Weirdo
 can't build for [Aria](/boards/aria/) yet because it doesn't support
 the CH572D chip.
@@ -431,18 +431,18 @@ Select the exact chip so that the build checks its available pins.
 
 ### CH32X035G8U6 (QFN28)
 
-For [Chiare](/boards/chiare/), including LOGICA V1, use the preset.
+For [Logica](/boards/logica/), use the preset.
 
 ```sh
-weirdo init chiare-led --board chiare --runtime arduino
+weirdo init logica-led --board logica --runtime arduino
 ```
 
-The generated `boards/chiare.toml` defines D1 on PB12, BOOT on PC17 and
+The generated `boards/logica.toml` defines D1 on PB12, BOOT on PC17 and
 the USB console. If you're designing a board with similar wiring,
 start from an editable copy and check each pin against your schematic.
 
 ```sh
-weirdo init my-board --custom --from chiare --runtime rust
+weirdo init my-board --custom --from logica --runtime rust
 ```
 
 The QFN28 has no usable I2C1 route. Rust SPI1 can use PA5, PA7 and PA6.
@@ -478,14 +478,14 @@ Treat PA21 as reserved for reset unless your
 Set `[usb] supply_mv` to the MCU's actual supply, 3300 or 5000. It selects the
 USB PHY voltage mode and D+ pull-up. It does not set the voltage on the
 connector. The `1209:0001` pair is a pid.codes test identity for development.
-Use allocated IDs for a shipping device. Chiare uses `16d0:1600` and
+Use allocated IDs for a shipping device. Logica uses `16d0:1600` and
 Diretta uses `16d0:1601`. Use your own pair for a custom product.
 
 `[upload]` tells weirdo how to find
 the firmware already on the board and ask it to enter the ROM. Its IDs can
 therefore differ while you migrate from existing firmware.
 
-Chiare reserves 60 KiB for the application and 2 KiB for storage.
+Logica reserves 60 KiB for the application and 2 KiB for storage.
 Custom boards start with a 28 KiB application budget. Custom LQFP48
 Arduino projects start with 40 KiB. Neither custom layout includes a filesystem.
 Check for existing calibration or update partitions before increasing

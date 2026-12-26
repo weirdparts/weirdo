@@ -12,15 +12,15 @@ for (const asset of [
   'headers.json',
   'fabric-engine.pack',
   'fabric-data.pack',
-  'chiare.json',
-  'chiare-pioc.json',
+  'logica.json',
+  'logica-pioc.json',
   'diretta.json',
   'micropython.json',
   'check.wasm',
   'rustc.pack',
   'diretta-rust-flash.json',
   ...['imc', 'imac'].flatMap((arch) => [arch + '-core.pack', arch + '-compiler_builtins.pack']),
-  ...['chiare', 'diretta'].flatMap((board) => [board + '-rust.json', board + '-embassy.json']),
+  ...['logica', 'diretta'].flatMap((board) => [board + '-rust.json', board + '-embassy.json']),
 ]) {
   if (!files.includes('/' + asset))
     throw Error('Missing ' + asset + '. Run pnpm prepare:compiler before building.')

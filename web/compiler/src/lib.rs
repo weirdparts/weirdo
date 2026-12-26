@@ -8,14 +8,14 @@ mod features;
 mod image;
 use object::{Object, ObjectSymbol};
 
-fn chiare(input: &[u8], embassy: bool, pioc: bool) -> anyhow::Result<Vec<u8>> {
+fn logica(input: &[u8], embassy: bool, pioc: bool) -> anyhow::Result<Vec<u8>> {
     let mut resolved: weird_board_config::Resolved =
-        toml::from_str(include_str!("../chiare.toml"))?;
+        toml::from_str(include_str!("../logica.toml"))?;
     if embassy {
         resolved.runtime = "embassy".into();
     }
     if pioc {
-        let board = [weird_board_config::CHIARE, weird_board_config::CHIARE_PIOC].concat();
+        let board = [weird_board_config::LOGICA, weird_board_config::LOGICA_PIOC].concat();
         resolved.board.pioc = weird_board_config::Board::parse(&board)?.pioc;
     }
     let bytes = image::image(&resolved, input)?;
@@ -27,7 +27,7 @@ fn chiare(input: &[u8], embassy: bool, pioc: bool) -> anyhow::Result<Vec<u8>> {
         for &(prefix, feature, _) in features::FFI_FEATURES {
             anyhow::ensure!(
                 !name.starts_with(prefix) || feature == "irq" || (pioc && feature == "pioc"),
-                "{name} requires {feature}, unavailable in the Chiare browser SDK"
+                "{name} requires {feature}, unavailable in the Logica browser SDK"
             );
         }
     }
@@ -72,7 +72,7 @@ pub fn check(len: usize, target: u32) -> i32 {
         .get(..len)
         .ok_or_else(|| anyhow::anyhow!("ELF too large"))
         .and_then(|elf| match target {
-            0 | 4 | 8 => chiare(elf, target == 4, target == 8),
+            0 | 4 | 8 => logica(elf, target == 4, target == 8),
             1..=3 | 5..=7 => {
                 let mut profile: weird_board_config::Resolved =
                     toml::from_str(include_str!("../diretta.toml"))?;

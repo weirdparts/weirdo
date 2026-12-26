@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- | --- |
 | Diretta USB RAM | Physical loader accepted 1 and 2 Hz blink plus echo | Unsupported | Unsupported | Unsupported | Current loader and 1200-baud reset. Full power cycle returned to the prior saved program. |
 | Diretta USB flash | Built both variants | Unsupported | Unsupported | Unsupported | Simulated upload and explicit confirmation only. No persistent write in this test. |
-| Chiare CDC | Unchanged | Unchanged | Existing switch sketch | Unchanged | Browser serial buttons simulated. Upload still uses the CLI. |
+| Logica CDC | Unchanged | Unchanged | Existing switch sketch | Unchanged | Browser serial buttons simulated. Upload still uses the CLI. |
 | Aria, custom boards and SWD | Unchanged | Unchanged | Unchanged | Unchanged | No browser upload path. |
 
 The [asset generator](../../../../web/tutorial/build.py) built 6,552-byte
@@ -23,7 +23,7 @@ Blink frequencies were configuration values and were not measured.
 
 The built Astro pages ran in Chrome with simulated Web Serial and WebUSB
 devices. Checks covered the two speeds, RAM, cancellation before a flash
-write, confirmed flash, serial echo, Chiare's on/off commands and a browser
+write, confirmed flash, serial echo, Logica's on/off commands and a browser
 with neither API. Run the [automated tests](../../../../web/test/loader.test.js)
 with `node --test web/test/*.test.js`.
 
@@ -61,7 +61,7 @@ cycle, a separate serial check verified the saved application still
 echoed a new message.
 
 Direct WebUSB interface claims, a browser flash write and a physical
-Chiare serial session remain unverified. Only use Save on a board
+Logica serial session remain unverified. Only use Save on a board
 whose saved project can be replaced.
 
 ## USB product rename, 2026-12-22

@@ -17,7 +17,7 @@ import CompilerWorker from '../../web/compiler/worker.js?worker'
 import { checkRustSdk, chooseInput, sources, type Workspace, type Files } from './workspace'
 
 export type Build = (
-  | { target: 'chiare' }
+  | { target: 'logica' }
   | { target: 'd121' }
   | { target: 'diretta'; fabric: Uint8Array; fabricHash: string }
 ) & {

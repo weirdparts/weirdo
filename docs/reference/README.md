@@ -5,7 +5,7 @@ For your first project, [choose your board](https://docs.weirdware.net/). This r
 ## Rust HAL
 
 - [Find a peripheral by task](https://docs.weirdware.net/hal/)
-- [Chiare in Rust](../src/content/docs/hal/chiare.md) and [two tasks with Embassy](../src/content/docs/hal/embassy.md)
+- [Logica in Rust](../src/content/docs/hal/logica.md) and [two tasks with Embassy](../src/content/docs/hal/embassy.md)
 - [Diretta in Rust](../src/content/docs/hal/diretta.md)
 - [Custom D121 projects](../src/content/docs/hal/d121.md) and [serial buses](../src/content/docs/hal/d121-buses.md)
 - [Custom board files](../src/content/docs/hal/board-files.md)

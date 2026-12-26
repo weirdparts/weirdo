@@ -62,13 +62,13 @@ params = {{ hz = {hz} }}
         assert second.stat().st_size == 99944
         shutil.copy(second, Path(tmp) / filename)
 
-    app = Path(tmp) / "chiare"
-    subprocess.run([CLI, "init", app, "--board", "chiare", "--runtime", "arduino"], check=True)
-    shutil.copy(HERE / "chiare.cpp", app / "src/main.cpp")
+    app = Path(tmp) / "logica"
+    subprocess.run([CLI, "init", app, "--board", "logica", "--runtime", "arduino"], check=True)
+    shutil.copy(HERE / "logica.cpp", app / "src/main.cpp")
     subprocess.run([CLI, "build"], cwd=app, check=True)
     image = app / "target/weirdo/prototype/riscv32imc-unknown-none-elf/release/arduino.bin"
-    assert b"Chiare" in image.read_bytes() and 0 < image.stat().st_size <= 60 * 1024
-    shutil.copy(image, Path(tmp) / "chiare.bin")
+    assert b"Logica" in image.read_bytes() and 0 < image.stat().st_size <= 60 * 1024
+    shutil.copy(image, Path(tmp) / "logica.bin")
 
     for file in sorted(Path(tmp).glob("*.bin")):
         manifest[file.name] = hashlib.sha256(file.read_bytes()).hexdigest()

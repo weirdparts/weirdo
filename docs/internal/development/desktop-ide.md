@@ -2,7 +2,7 @@
 
 Proposed first release. Ship macOS, Linux and Windows together. On a clean
 computer with the network disconnected, a new user can install the app, pick
-Chiare, edit Blink, build, upload and see serial output. Opening Terminal in
+Logica, edit Blink, build, upload and see serial output. Opening Terminal in
 that project and typing `weirdo build` uses the same files, CLI and tools.
 No account, developer tools, separate CLI install or shell setup required.
 
@@ -10,16 +10,16 @@ No account, developer tools, separate CLI install or shell setup required.
 
 See [local build and test instructions](../../../app/README.md#desktop-app).
 The [desktop CI matrix](../../../.github/workflows/desktop.yml) runs a disposable
-Chiare Rust project on each runner. A green build alone cannot qualify USB or
+Logica Rust project on each runner. A green build alone cannot qualify USB or
 a signed installation.
 
 | Check | Evidence and remaining work |
 | --- | --- |
-| macOS arm64 | Unsigned app built Chiare and Diretta Rust projects, opened Monaco and Ghostty, staged and unstaged files and checked local MCP permissions. The shell found the bundled CLI in the new project. Intel and clean-machine installs still need testing. |
+| macOS arm64 | Unsigned app built Logica and Diretta Rust projects, opened Monaco and Ghostty, staged and unstaged files and checked local MCP permissions. The shell found the bundled CLI in the new project. Intel and clean-machine installs still need testing. |
 | Windows x64 | [Windows CI](https://github.com/weirdparts/weirdo/actions/runs/51504371861) passed all seven starters, offline custom Verilog, the WebView2 workbench, terminal, Git and MCP. Check USB and installation on a standard user account. |
-| Linux | Ubuntu ARM64 under Xvfb passed the Chiare Rust workbench test twice, including a repeat with Cargo offline. Checked shell directory and bundled CLI, Git staging, MCP access and five native tests. Check x86-64, installers and USB permissions. |
+| Linux | Ubuntu ARM64 under Xvfb passed the Logica Rust workbench test twice, including a repeat with Cargo offline. Checked shell directory and bundled CLI, Git staging, MCP access and five native tests. Check x86-64, installers and USB permissions. |
 | Tool distribution | All seven Apple silicon starters built from an empty store with offline sync, Cargo offline and a final locked sync. The pack includes verified tool archives and a separate Cargo seed. The Diretta Verilog tutorial circuit also built offline. Check first use without developer tools, third-party notices and corresponding source before signing. Git currently comes from the host. |
-| Chiare USB | The macOS desktop app entered WCH ISP at 1200 baud, programmed and verified Rust firmware, reopened the monitor and received an echo. Installed the rebuilt tutorial on the assigned ID. Checked both blink speeds and steady off and on after a USB port power cycle. |
+| Logica USB | The macOS desktop app entered WCH ISP at 1200 baud, programmed and verified Rust firmware, reopened the monitor and received an echo. Installed the rebuilt tutorial on the assigned ID. Checked both blink speeds and steady off and on after a USB port power cycle. |
 | Diretta USB | The desktop controls switched the preview firmware to Diretta Boot and verified a 6,100-byte Rust program and 99,944-byte circuit in RAM. The CLI refused a competing monitor. All 262,144 flash bytes matched the backup before the loader upgrade. After installation, two identical full reads confirmed the new loader, USB circuit, echo application and original FPGA circuit. |
 | Device selection | Tested a mixed pair on macOS. Simulated ambiguous devices, port renumbering, disappearing ports and incorrect product names. Repeat with two physical boards of one model, cable removal, manual recovery, Windows and Linux. |
 | Distribution | Signing, update and rollback tests, clean offline installation and USB qualification on each host remain open. Desktop GitHub sign-in and repository creation are deferred. |
@@ -28,7 +28,7 @@ a signed installation.
 
 Diretta's application and resident loader share a PID. Product strings
 distinguish the modes, and the loader must answer the protocol handshake.
-The native tools also accept named preview devices on `1209:0001`. Browser
+The native tools also accept a preview Diretta on `1209:0001`. Browser
 pickers request only the selected production ID. To migrate a preview
 Diretta for browser use, its resident loader also needs updating. On the
 test board, the 4,136-byte echo program changed only in its VID and PID.
@@ -37,14 +37,14 @@ only USB-C connected before signing off on cold boot.
 
 | Board and runtime | Firmware identity | Evidence and next check |
 | --- | --- | --- |
-| Chiare Rust | `16d0:1600` | Physical desktop flash, verification, monitor reconnect and echo. The ROM still uses `1a86:55e0`. |
-| Chiare Arduino | `16d0:1600` | Programmed and verified the tutorial in WCH ISP. The USB console acknowledged all five LED commands. |
-| Chiare Embassy | `16d0:1600` | Offline build passed. Repeat the earlier physical upload on the assigned ID. |
-| Chiare MicroPython | Unavailable | No desktop starter. |
+| Logica Rust | `16d0:1600` | Physical desktop flash, verification, monitor reconnect and echo. The ROM still uses `1a86:55e0`. |
+| Logica Arduino | `16d0:1600` | Programmed and verified the tutorial in WCH ISP. The USB console acknowledged all five LED commands. |
+| Logica Embassy | `16d0:1600` | Offline build passed. Repeat the earlier physical upload on the assigned ID. |
+| Logica MicroPython | Unavailable | No desktop starter. |
 | Diretta Rust | `16d0:1601` | Verified the production loader over SWD, persistent USB flash, 1200-baud reentry, RAM execution and 1,024-byte echo after reset and USB port cycling. Repeat physical button recovery. |
 | Diretta Arduino, Embassy and MicroPython | `16d0:1601` | Rebuilt tutorial images. Verify serial and recovery with the new loader for each runtime. |
 | Aria | `16d0:1602` reserved | CH572 identification only. No hardware available. No runtime, erase or upload enabled. |
-| Custom boards | Project configuration | Built Rust projects derived from Chiare and Diretta and a D121BAV project. D121 uses the ROM SRAM path. No custom hardware tested. |
+| Custom boards | Project configuration | Built Rust projects derived from Logica and Diretta and a D121BAV project. D121 uses the ROM SRAM path. No custom hardware tested. |
 
 ## What opening the app feels like
 
@@ -94,7 +94,7 @@ participates in the first working build and every release candidate.
 | Linux glibc, x86-64 and ARM64 | AppImage per architecture, plus Debian packages | Build on the [oldest supported base](https://v2.tauri.app/distribute/appimage/), initially Debian 12. Test WebKitGTK, AppImage launch without FUSE, udev, serial permissions and Wayland/X11. |
 | Windows 11 x64 | Signed NSIS installer with [offline WebView2](https://v2.tauri.app/distribute/windows-installer/) | Standard user without WSL, Visual Studio, Git Bash, Python or Developer Mode. Test PowerShell, COM ports, WinUSB and locked files during updates. |
 
-Test all seven existing starters on each host. Chiare supports Arduino, Rust
+Test all seven existing starters on each host. Logica supports Arduino, Rust
 and Embassy. Diretta adds MicroPython. Preserve Diretta Rust's RAM default
 and explicit flash option. Also build a custom D121 fixture and a Diretta
 Verilog project with the native tools. Keep Aria at read-only identification
@@ -196,7 +196,7 @@ compiler runs during a Windows build.
 
 | Target and boot | Rust | Embassy | Arduino | MicroPython | Project checks | Recovery |
 | --- | --- | --- | --- | --- | --- | --- |
-| Chiare, flash | Built in CI | Built in CI | Built in CI | Unsupported by chip | Clean store, locked sync | USB startup unchanged |
+| Logica, flash | Built in CI | Built in CI | Built in CI | Unsupported by chip | Clean store, locked sync | USB startup unchanged |
 | Diretta, RAM | Built in CI | Not applicable | Not applicable | Not applicable | Default circuit and the Verilog guide | Reset exits RAM |
 | Diretta, flash | Built in CI | Built in CI | Built in CI | Built in CI | Managed toolchain and image validation | Existing resident loader and USB startup unchanged |
 | Aria | Unsupported | Unsupported | Unsupported | Unsupported | Identification only | Unchanged |
@@ -232,7 +232,7 @@ arbitrary terminal input outside those scopes.
 
 1. **Prove the difficult paths on all three OSes.** Produce an installable
    Tauri window with Monaco, one live terminal and the real CLI. In clean
-   offline environments build Chiare Arduino and Diretta Rust, then Diretta
+   offline environments build Logica Arduino and Diretta Rust, then Diretta
    MicroPython and a Verilog circuit. Verify actual USB upload, automatic
    reset and serial on each OS. Record failures by host.
 2. **Share the workbench.** Add platform interfaces incrementally. Open,

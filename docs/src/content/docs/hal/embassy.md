@@ -1,9 +1,9 @@
 ---
-title: Run two tasks on Chiare
+title: Run two tasks on Logica
 description: Use Embassy to echo data over USB while a timer blinks the onboard LED.
 ---
 
-Make Chiare echo each byte you send over USB. Keep D1 blinking even
+Make Logica echo each byte you send over USB. Keep D1 blinking even
 when the computer sends nothing. This is a good use for **Embassy**,
 a library that lets Rust switch between tasks as they wait.
 
@@ -13,12 +13,12 @@ Start in the folder where you keep your projects. The Embassy template
 includes the executor that runs the tasks and a timer driver for the chip.
 
 ```sh
-weirdo init chiare-async --board chiare --runtime embassy
-cd chiare-async
+weirdo init logica-async --board logica --runtime embassy
+cd logica-async
 ```
 
 The preset names D1 `status_led` and connects it to PB12.
-You can see the wiring in `boards/chiare.toml`.
+You can see the wiring in `boards/logica.toml`.
 
 ## Give each task its own device
 
@@ -82,7 +82,7 @@ console is disconnected.
 weirdo build
 ```
 
-Follow [Chiare's USB upload instructions](/boards/chiare/#3-upload-over-usb)
+Follow [Logica's USB upload instructions](/boards/logica/#3-upload-over-usb)
 and run `weirdo monitor`. D1 should flash once a second. Send a short
 message and look for the same text coming back. Leave the terminal idle.
 D1 should keep flashing.

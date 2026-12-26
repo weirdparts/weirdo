@@ -351,9 +351,9 @@ fn assigned_pid_is_specific_to_diretta_and_shared_by_both_modes() {
         (wire::PRODUCT, Device::Loader),
     ] {
         let ports = [
-            port("chiare", product, 0x16d0, 0x1600),
+            port("logica", product, 0x16d0, 0x1600),
             port("aria", product, 0x16d0, 0x1602),
-            port("wrong", "Chiare", 0x16d0, 0x1601),
+            port("wrong", "Logica", 0x16d0, 0x1601),
             port("selected", product, 0x16d0, 0x1601),
         ];
         assert_eq!(select_port(&ports, None).unwrap(), Some(("selected", mode)));

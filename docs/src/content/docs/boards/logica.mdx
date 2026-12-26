@@ -1,43 +1,42 @@
 ---
-title: Chiare
-description: Blink Chiare’s LED with an Arduino sketch, then change one number to make it blink twice as fast.
+title: Logica
+description: Blink Logica’s LED with an Arduino sketch, then change one number to make it blink twice as fast.
 ---
 
 import OpenInIde from '../../../components/OpenInIde.astro';
 import BoardLab from '../../../components/BoardLab.astro';
 
 Make **D1**, the little light near the bottom right, blink once a second.
-Then make it blink twice as fast. If your board says **LOGICA V1**, you're
-in the right place.
+Then make it blink twice as fast. The back of your board says **LOGICA V2**.
 
 You can try the buttons below or [start in the terminal](#1-create-the-project).
-[See where D1 and BOOT are on Chiare](/reference/pinouts/#chiare).
+[See where D1 and BOOT are on Logica](/reference/pinouts/#logica).
 
 ## Try it in your browser
 
-<BoardLab board="chiare" />
+<BoardLab board="logica" />
 
 {import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true' && <>
-  <OpenInIde board="chiare" runtime="arduino" />
+  <OpenInIde board="logica" runtime="arduino" />
   <p>In the browser starter, open <code>src/main.cpp</code> and change <code>interval</code> from <code>500</code> to <code>250</code>. Build again, then select <strong>Flash…</strong> to review the upload.</p>
 </>}
 
 ## 1. Create the project
 
 [Install Weirdo](/start/install/) and choose **Arduino** under
-**Chiare** on the welcome screen. The desktop sketch blinks at a fixed
+**Logica** on the welcome screen. The desktop sketch blinks at a fixed
 speed and echoes what you type.
 
 If you're using the standalone CLI, open a terminal in your projects
 folder and run these commands to create the same sketch.
 
 ```sh
-weirdo init chiare-led --board chiare --runtime arduino
-cd chiare-led
+weirdo init logica-led --board logica --runtime arduino
+cd logica-led
 ```
 
 Open `src/main.cpp` in your editor. In this sketch, `LED_BUILTIN` means D1,
-the little light on Chiare. Weirdo also sets up the USB connection for you.
+the little light on Logica. Weirdo also sets up the USB connection for you.
 
 ## 2. Build the sketch
 
@@ -48,16 +47,16 @@ weirdo build
 ```
 
 The first build downloads the tools it needs. When you see
-`Checked … flash bytes for chiare`, the program is ready to upload.
+`Checked … flash bytes for logica`, the program is ready to upload.
 
 ## 3. Upload over USB
 
 :::caution
-Uploading replaces the program on Chiare. USB can't back it up. If you
+Uploading replaces the program on Logica. USB can't back it up. If you
 need to keep the current program, make a backup first.
 :::
 
-Connect Chiare with a USB-C data cable. In Weirdo, select **Flash…**,
+Connect Logica with a USB-C data cable. In Weirdo, select **Flash…**,
 review the upload and choose **Write flash**. In a terminal, run
 
 ```sh
@@ -65,7 +64,7 @@ weirdo flash
 ```
 
 A running Weirdo sketch normally switches to the loader automatically.
-If weirdo is waiting for USB ISP, unplug Chiare, hold **BOOT** and plug
+If weirdo is waiting for USB ISP, unplug Logica, hold **BOOT** and plug
 it back in. Release **BOOT** and leave the cable connected until the upload
 finishes. With USB-C at the top, **BOOT** is the left button.
 

@@ -66,7 +66,7 @@ function fixture(t, target) {
   return { cwd, files, write, browser, compare }
 }
 test('Wasm and desktop share the visible command tree, flags and diagnostics', (t) => {
-  const { compare } = fixture(t, 'chiare')
+  const { compare } = fixture(t, 'logica')
   function visit(node, path = []) {
     compare([...path, '--help'])
     for (const [name, child] of Object.entries(node.commands))
@@ -86,7 +86,7 @@ test('Wasm and desktop share the visible command tree, flags and diagnostics', (
   ])
     compare(args)
 })
-for (const target of ['chiare', 'diretta']) {
+for (const target of ['logica', 'diretta']) {
   test(target + ' snapshot uses the native board resolver', (t) => {
     const { compare, browser, files } = fixture(t, target)
     compare(['board', 'config'])
@@ -97,7 +97,7 @@ for (const target of ['chiare', 'diretta']) {
   })
 }
 test('shared PIOC compiler produces byte-identical listings, headers and binaries', (t) => {
-  const { compare, write, cwd, browser } = fixture(t, 'chiare')
+  const { compare, write, cwd, browser } = fixture(t, 'logica')
   write({ 'src/led.asm': 'loop: BS SFR_PORT_IO, 0\n JMP loop\n' })
   write({
     'src/echo.rs':
@@ -117,7 +117,7 @@ test('shared PIOC compiler produces byte-identical listings, headers and binarie
   assert.match(browser(['pioc', 'asm', '../secret.asm']).error, /outside/)
 })
 test('desktop accepts the browser lock offline, and metadata changes invalidate it', (t) => {
-  const { browser, write, compare, files } = fixture(t, 'chiare')
+  const { browser, write, compare, files } = fixture(t, 'logica')
   const meta = 'libraries/Example/library.properties'
   write({
     [meta]: 'name=Example\nversion=1.2.3\n',
@@ -165,7 +165,7 @@ test('Diretta application erase is scoped to the verified loader protocol', asyn
     ['erase', '--all', '--yes'],
     ['erase'],
     ['--board', 'aria', 'erase', '--yes'],
-    ['erase', '--yes', '--board', 'chiare'],
+    ['erase', '--yes', '--board', 'logica'],
   ])
     assert.ok(browser(args).error)
 })
@@ -216,7 +216,7 @@ test('Diretta Python uses the desktop project, profile and starter without grant
 })
 
 test('Rust and Embassy starters share native profiles and enforce the correct upload modes', (t) => {
-  for (const target of ['chiare', 'diretta'])
+  for (const target of ['logica', 'diretta'])
     for (const runtime of ['rust', 'embassy']) {
       const { cwd, write, browser, compare } = fixture(t, target)
       const args = ['init', 'blink', '--board', target, '--runtime', runtime]
@@ -249,12 +249,12 @@ test('Rust and Embassy starters share native profiles and enforce the correct up
         assert.ok(browser([], { validate: true, base }).diagnostics.length)
       }
     }
-  const { browser } = fixture(t, 'chiare')
-  assert.ok(browser(['init', 'bad', '--board', 'chiare', '--runtime', 'micropython']).error)
+  const { browser } = fixture(t, 'logica')
+  assert.ok(browser(['init', 'bad', '--board', 'logica', '--runtime', 'micropython']).error)
 })
 
 test('browser validates resolved board and active environment rather than TOML spelling', (t) => {
-  for (const target of ['chiare', 'diretta']) {
+  for (const target of ['logica', 'diretta']) {
     const { browser, files, compare, write } = fixture(t, target)
     const path = 'boards/' + target + '.toml'
     const project = files['weird.toml'].replaceAll('prototype', 'lab').replace('features = []', '')
@@ -262,14 +262,14 @@ test('browser validates resolved board and active environment rather than TOML s
     write({ 'weird.toml': project + '\n[env.backup]\nextends = "lab"\n', [path]: board })
     const check = () => browser([], { validate: true })
     const { pins, ...report } = check()
-    assert.deepEqual(pins?.names.at(0), target === 'chiare' ? ['PA0', null] : undefined)
+    assert.deepEqual(pins?.names.at(0), target === 'logica' ? ['PA0', null] : undefined)
     assert.deepEqual(report, {
       environment: 'lab',
       rules: [],
       rustFlash: false,
       wrongBoard: false,
       live: false,
-      pioc: target === 'chiare' ? false : null,
+      pioc: target === 'logica' ? false : null,
       capture: null,
       diagnostics: [],
     })
@@ -305,7 +305,7 @@ test('browser validates resolved board and active environment rather than TOML s
 })
 
 test('library updates keep hand-edited settings, comments and other environments', (t) => {
-  const { browser, files, compare, write } = fixture(t, 'chiare')
+  const { browser, files, compare, write } = fixture(t, 'logica')
   const project =
     '# local wiring\n' +
     files['weird.toml'].replaceAll('prototype', 'lab') +
@@ -328,15 +328,15 @@ test('library updates keep hand-edited settings, comments and other environments
 })
 
 test('an edited flash layout, USB identity or circuit cannot use a stale browser image', (t) => {
-  for (const target of ['chiare', 'diretta']) {
+  for (const target of ['logica', 'diretta']) {
     const { browser, files } = fixture(t, target)
     const path = 'boards/' + target + '.toml'
     const project = files['weird.toml']
     const edits =
-      target === 'chiare'
+      target === 'logica'
         ? [
             ['weird.toml', project.replace('61440', '57344'), 'flash.application.size'],
-            [path, files[path].replace('product = "Chiare"', 'product = "Other"'), 'usb.product'],
+            [path, files[path].replace('product = "Logica"', 'product = "Other"'), 'usb.product'],
           ]
         : [
             ['weird.toml', project.replace('IO18', 'IO2'), 'is not a fabric pin'],

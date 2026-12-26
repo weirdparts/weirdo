@@ -1,6 +1,6 @@
 // Application firmware only. WCH's immutable ROM has its own filter.
 const vendorId = 0x16d0;
-const productIds = new Map([['chiare', 0x1600], ['diretta', 0x1601], ['aria', 0x1602]]);
+const productIds = new Map([['logica', 0x1600], ['diretta', 0x1601], ['aria', 0x1602]]);
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export function capabilities() {
@@ -24,7 +24,7 @@ class SerialPort {
         this.reader = this.port.readable.getReader();
         this.writer = this.port.writable.getWriter();
     }
-    // Chiare resets as soon as SET_LINE_CODING completes. Don't start
+    // Logica resets as soon as SET_LINE_CODING completes. Don't start
     // streams on an interface that may have disappeared by the next task.
     async touch1200() {
         await this.port.open({ baudRate: 1200 });

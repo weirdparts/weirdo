@@ -9,7 +9,7 @@ check() {
 }
 for attempt in {1..15}; do
     if check app index.html && check app offline.js && check app manifest.json &&
-        check docs index.html && check docs boards/chiare/index.html &&
+        check docs index.html && check docs boards/logica/index.html &&
         curl --fail --silent --show-error --compressed --max-time 20 \
             https://app.weirdware.net/api/openapi.json |
             jq -e '.info.title == "Weirdo" and (.paths | length > 0)' >/dev/null; then

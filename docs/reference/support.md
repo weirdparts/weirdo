@@ -4,7 +4,7 @@
 
 | Board | Target | How to start |
 | --- | --- | --- |
-| [Chiare](https://docs.weirdware.net/boards/chiare/) | CH32X035G8U6, QFN28 | Use `--board chiare` for Arduino, Rust or Embassy. The preset includes D1, BOOT and USB serial. |
+| [Logica](https://docs.weirdware.net/boards/logica/) | CH32X035G8U6, QFN28 | Use `--board logica` for Arduino, Rust or Embassy. The preset includes D1, BOOT and USB serial. |
 | [Diretta](boards/diretta.md) | AG32VF303KCU6, QFN32 | Use `--board diretta` and `weirdo flash` over USB-C. Regular Rust projects can also run temporarily with `weirdo run`. |
 | [Aria](https://docs.weirdware.net/boards/aria/) | CH572D | Experimental chip identification with `weirdo --board aria info` or WebUSB. No firmware builds or uploads. |
 | [Custom boards](../src/content/docs/hal/board-files.md) | CH32X035G8U6, CH32X035C8T6, AG32VF303KCU6, D121BAV, D121BBV | Select the exact chip, edit `boards/custom.toml` and check the wiring and recovery path. |
@@ -13,16 +13,16 @@
 
 | Target | Rust | Embassy | Arduino | MicroPython |
 | --- | --- | --- | --- | --- |
-| Chiare and custom CH32X035 | Yes | Yes | Yes, package limits apply | No |
+| Logica and custom CH32X035 | Yes | Yes | Yes, package limits apply | No |
 | Diretta | Yes | Yes | Digital I/O and interrupts, UART, I2C, SPI, PWM, ADC, CAN, USB Serial | The same, with a USB REPL |
 | Custom AG32 | Yes | No | No | No |
 | Aria | No | No | No | No |
 | Custom D121 | Yes | Yes | Yes | Yes |
 
 The IDE can [debug](https://docs.weirdware.net/ide/debug/) Rust, Embassy and Arduino on
-Chiare and Diretta. Other boards and MicroPython have no debugger.
+Logica and Diretta. Other boards and MicroPython have no debugger.
 
-The IDE can [record pins](https://docs.weirdware.net/ide/build/#record-pins-on-chiare) of
+The IDE can [record pins](https://docs.weirdware.net/ide/build/#record-pins-on-logica) of
 Rust, Embassy and Arduino programs on CH32X035 boards with a USB console. On Diretta it
 records [signals in the FPGA](https://docs.weirdware.net/ide/build/#capture-signals-on-the-board).
 
@@ -98,7 +98,7 @@ cannot add them to an installed VM.
 ## CH32X035 capabilities
 
 Chip-level results come from separate test setups. They do not qualify
-Chiare or your custom PCB. Chiare has no CC connection to the PD controller.
+Logica or your custom PCB. Logica has no CC connection to the PD controller.
 
 | Feature | G8U6 (QFN28) | C8T6 (LQFP48) |
 | --- | --- | --- |

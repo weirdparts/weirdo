@@ -183,7 +183,7 @@ export async function compileRust(
   const object = root.get('app.o')?.data
   if (!object?.length) throw Error('rustc produced no object file')
   log('Linking ' + (embassy ? 'Embassy' : 'Rust') + ' · ' + tools.target)
-  const scripts = tools.target === 'chiare' ? ['-T', 'sdk/memory.x', '-T', 'sdk/weirdo.x'] : []
+  const scripts = tools.target === 'logica' ? ['-T', 'sdk/memory.x', '-T', 'sdk/weirdo.x'] : []
   return tools.link(
     [
       '-m',

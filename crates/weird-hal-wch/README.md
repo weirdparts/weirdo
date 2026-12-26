@@ -6,7 +6,7 @@ startup. This crate supplies what upstream lacks for CH32X035.
 
 Most projects do not depend on it directly. Enable `ch32x035g8u6,usb` or
 `ch32x035c8t6,usb` on `weird-hal`, or create a project with
-`weirdo init my-app --board chiare --runtime rust`. For the LQFP48
+`weirdo init my-app --board logica --runtime rust`. For the LQFP48
 ch32-pico board, use `--board ch32-pico`.
 See the [CH32X035 guide](../../docs/src/content/docs/chips/ch32x035.md).
 

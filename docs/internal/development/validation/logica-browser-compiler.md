@@ -1,30 +1,30 @@
-# Chiare browser compiler proof, 2026-12-22
+# Logica browser compiler proof, 2026-12-22
 
 Chrome 159.0.8154.113 on Apple silicon macOS produced a new RV32IMC image
-from edited C++ with networking disabled. The connected Chiare ran that image
+from edited C++ with networking disabled. The connected Logica ran that image
 and returned the edited response. The original published lesson was restored.
 
 | Board and boot | Rust | Embassy | Arduino | MicroPython | Weirdo and templates | Recovery |
 | --- | --- | --- | --- | --- | --- | --- |
-| Chiare CH32X035G8U6, WCH ROM, internal flash | Existing runtime object only | Not affected | Hardware passed for the edited lesson | Unsupported | Fixed Arduino profile, existing board identity and ELF checks | Normal boot after both uploads and 1200-baud re-entry passed. Independent BOOT and cold power cycle pending for this build |
+| Logica CH32X035G8U6, WCH ROM, internal flash | Existing runtime object only | Not affected | Hardware passed for the edited lesson | Unsupported | Fixed Arduino profile, existing board identity and ELF checks | Normal boot after both uploads and 1200-baud re-entry passed. Independent BOOT and cold power cycle pending for this build |
 | Other CH32 packages, Diretta, custom AG32, Aria and D121 | Not affected | Not affected | No browser compiler enabled | Not affected | Existing CLI behavior unchanged | Not affected |
 
 ## Method
 
 1. Prepare the [compiler pack](../../../../app/README.md). The SDK captures
-   the same board and USB config as the [Chiare lesson](chiare-web.md).
+   the same board and USB config as the [Logica lesson](logica-web.md).
    No prelinked sketch remains in the archive.
-2. Load the worker, go offline and compile [the original sketch](../../../../web/tutorial/chiare.cpp).
+2. Load the worker, go offline and compile [the original sketch](../../../../web/tutorial/logica.cpp).
    Replace only the string `D1 on` with `POC42` and build again. The two
    checked flash images were each 25,888 bytes. The first compile took 522 ms
    and the edit took 130 ms in this run, excluding tool download and worker
    initialization. These are individual measurements.
-3. Run the [web uploader](../../../../web/chiare.js) with a PyUSB test adapter
+3. Run the [web uploader](../../../../web/logica.js) with a PyUSB test adapter
    on bus 1, hub 1, port 2. Check the device, protection status and UID before
    the one approved write. The test adapter transports packets only. Compilation
    ran in Chrome. Use a serial test at 115200 baud, request loader re-entry
    at 1200 baud, restore the published tutorial, then repeat the serial checks.
-   The [capture](chiare-browser-compiler.log) includes both transfers.
+   The [capture](logica-browser-compiler.log) includes both transfers.
 4. Repeat in the [production IDE test](../../../../app/test/browser.test.mjs)
    after an offline reload. The downloaded binary matched the hardware-tested
    edited image. Device selection and transfer in this IDE test were simulated.

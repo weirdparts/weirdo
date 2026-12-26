@@ -129,11 +129,11 @@ mod tests {
             info.product = Some(name.to_owned());
             entry
         };
-        let ports = [port("Diretta"), port("Diretta Boot"), port("Chiare")];
-        let selected = |ports: &[SerialPortInfo]| choose(ports, 0x1209, 1, None, Some("Chiare"));
+        let ports = [port("Diretta"), port("Diretta Boot"), port("Logica")];
+        let selected = |ports: &[SerialPortInfo]| choose(ports, 0x1209, 1, None, Some("Logica"));
         assert!(selected(&ports[..2]).is_err());
-        assert_eq!(selected(&ports).unwrap(), "Chiare");
-        assert!(selected(&[port("Chiare"), port("Chiare")]).is_err());
+        assert_eq!(selected(&ports).unwrap(), "Logica");
+        assert!(selected(&[port("Logica"), port("Logica")]).is_err());
     }
 
     #[test]

@@ -7,9 +7,9 @@
 
 unsafe extern "C" {
     fn browser_usb(op: u32, buf: *mut u8, len: usize) -> i32;
-    #[cfg(chiare)]
+    #[cfg(logica)]
     fn browser_delay(ms: u32);
-    #[cfg(chiare)]
+    #[cfg(logica)]
     fn browser_report(buf: *mut u8) -> usize;
     #[cfg(diretta)]
     fn browser_usb_more(op: u32, buf: *mut u8, len: usize) -> i32;
@@ -138,7 +138,7 @@ fn set_handler(source: usize, handler: fn()) {
     unsafe { browser_handler(source, handler as usize) };
 }
 
-#[cfg(chiare)]
+#[cfg(logica)]
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo<'_>) -> ! {
     unsafe extern "C" {
@@ -149,11 +149,11 @@ fn panic(_: &core::panic::PanicInfo<'_>) -> ! {
 
 pub struct Console(());
 impl Console {
-    #[cfg(chiare)]
+    #[cfg(logica)]
     pub fn connected(&self) -> bool {
         unsafe { browser_usb(0, core::ptr::null_mut(), 0) != 0 }
     }
-    #[cfg(chiare)]
+    #[cfg(logica)]
     pub fn try_read(&mut self, buf: &mut [u8]) -> Result<usize, ()> {
         unsafe {
             browser_usb(1, buf.as_mut_ptr(), buf.len())
@@ -161,7 +161,7 @@ impl Console {
                 .map_err(|_| ())
         }
     }
-    #[cfg(chiare)]
+    #[cfg(logica)]
     pub fn try_write(&mut self, buf: &[u8]) -> Result<usize, ()> {
         unsafe {
             browser_usb(2, buf.as_ptr().cast_mut(), buf.len())
@@ -219,7 +219,7 @@ impl core::fmt::Write for Console {
     }
 }
 
-#[cfg(chiare)]
+#[cfg(logica)]
 pub mod crash {
     pub struct Report([u8; 128], usize);
     impl Report {
@@ -234,7 +234,7 @@ pub mod crash {
     }
 }
 
-#[cfg(chiare)]
+#[cfg(logica)]
 #[macro_export]
 macro_rules! pin {
     ($p:ident, status_led) => {
@@ -243,7 +243,7 @@ macro_rules! pin {
 }
 
 pub mod chip {
-    #[cfg(chiare)]
+    #[cfg(logica)]
     pub mod gpio {
         use super::super::board::Peripheral;
         unsafe extern "C" {
@@ -304,7 +304,7 @@ pub mod chip {
         }
     }
 
-    #[cfg(chiare)]
+    #[cfg(logica)]
     pub mod delay {
         pub struct Delay;
         impl Delay {
@@ -363,7 +363,7 @@ pub mod chip {
 }
 
 // Diretta projects generate their board from weird.toml.
-#[cfg(chiare)]
+#[cfg(logica)]
 #[allow(non_snake_case)]
 pub mod board {
     use super::Console;
@@ -404,7 +404,7 @@ pub mod embedded_io_async {
     use super::Console;
     #[cfg(diretta)]
     use super::time::Timer;
-    #[cfg(chiare)]
+    #[cfg(logica)]
     async fn transfer(write: bool, ptr: *mut u8, len: usize) -> Result<usize, ()> {
         use core::task::Poll;
         unsafe extern "C" {
@@ -433,7 +433,7 @@ pub mod embedded_io_async {
     }
     impl Read for Console {
         async fn read(&mut self, buf: &mut [u8]) -> Result<usize, ()> {
-            #[cfg(chiare)]
+            #[cfg(logica)]
             return transfer(false, buf.as_mut_ptr(), buf.len()).await;
             #[cfg(diretta)]
             while !buf.is_empty() {
@@ -449,7 +449,7 @@ pub mod embedded_io_async {
     }
     impl Write for Console {
         async fn write(&mut self, buf: &[u8]) -> Result<usize, ()> {
-            #[cfg(chiare)]
+            #[cfg(logica)]
             return transfer(true, buf.as_ptr().cast_mut(), buf.len()).await;
             #[cfg(diretta)]
             while !buf.is_empty() {

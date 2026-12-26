@@ -1,12 +1,12 @@
 ---
-type Props = { board: 'chiare'; keyboard?: boolean; lesson?: never }
+type Props = { board: 'logica'; keyboard?: boolean; lesson?: never }
     | { board: 'diretta'; lesson?: 'blink' | 'switch' | 'embassy' | 'micropython'; keyboard?: never };
 const { board, keyboard = false, lesson = 'blink' } = Astro.props;
 const python = lesson === 'micropython';
 const blink = lesson === 'blink';
 const title = { blink: 'Blink D2', switch: 'Control D2', embassy: 'Blink and echo', micropython: 'Python console' }[lesson];
 const diretta = board === 'diretta';
-const name = diretta ? 'Diretta' : 'Chiare';
+const name = diretta ? 'Diretta' : 'Logica';
 ---
 <weirdo-lab class="not-content" data-board={board} data-lesson={lesson} data-keyboard={keyboard || undefined} hidden>
     {!blink ? <p class="intro">Plug in Diretta. Select <strong>Connect Diretta</strong>, choose
@@ -16,10 +16,10 @@ const name = diretta ? 'Diretta' : 'Chiare';
         then select <strong>Run in RAM</strong>. To keep it after reset, connect again and
         select <strong>Save to board</strong>.</p> :
         !keyboard ? <div class="intro" data-setup>
-            <p data-auto>Plug in Chiare with a USB-C data cable. Select <strong>Connect Chiare</strong>, choose <strong>Chiare</strong>, then select <strong>Start loader</strong>. Choose the WCH device as soon as it appears.</p>
+            <p data-auto>Plug in Logica with a USB-C data cable. Select <strong>Connect Logica</strong>, choose <strong>Logica</strong>, then select <strong>Start loader</strong>. Choose the WCH device as soon as it appears.</p>
             <details>
-                <summary>First upload or no Chiare in the list?</summary>
-                <p>Unplug Chiare. Select <strong>Use BOOT</strong> and hold the left button while plugging it back in. Release the button and choose the WCH device. Chrome may call it <strong>Unknown device from QinHeng Electronics</strong>.</p>
+                <summary>First upload or no Logica in the list?</summary>
+                <p>Unplug Logica. Select <strong>Use BOOT</strong> and hold the left button while plugging it back in. Release the button and choose the WCH device. Chrome may call it <strong>Unknown device from QinHeng Electronics</strong>.</p>
             </details>
         </div> :
         <p class="intro">Try the buttons after uploading the sketch. It listens without sending
@@ -30,7 +30,7 @@ const name = diretta ? 'Diretta' : 'Chiare';
             <span class="indicator" data-state>Disconnected</span>
         </div>
         <div class="body">
-            <img src={`/pinouts/${board}-v1.webp`} alt="" width="76" height="114" />
+            <img src={`/pinouts/${board}.webp`} alt="" width="76" height="114" />
             <div class="controls">
                 {diretta && blink && (
                     <label>Blinks per second
@@ -56,8 +56,8 @@ const name = diretta ? 'Diretta' : 'Chiare';
                 </div>}
                 <p data-message role="status">{diretta
                     ? 'Choose Diretta or Diretta Boot. Connecting stops the running program. Your saved project stays on the board.'
-                    : keyboard ? 'Upload the switch sketch first, then open the serial port and choose Chiare.'
-                    : 'Installing replaces the program on Chiare. If the lesson is already running, select Open serial.'}</p>
+                    : keyboard ? 'Upload the switch sketch first, then open the serial port and choose Logica.'
+                    : 'Installing replaces the program on Logica. If the lesson is already running, select Open serial.'}</p>
                 <progress aria-label="Upload progress" max="1" value="0" hidden></progress>
             </div>
         </div>
@@ -65,7 +65,7 @@ const name = diretta ? 'Diretta' : 'Chiare';
             <div data-confirm hidden role="group" aria-labelledby={`warning-${board}-${lesson}`}>
                 <p id={`warning-${board}-${lesson}`}>{!blink ? 'Install this lesson in flash? This erases your saved program and circuit. The USB bootloader stays installed.'
                     : diretta ? 'Saving replaces the program and circuit in flash. There’s no undo. You can try the lesson in RAM first.'
-                    : 'Replace the program on Chiare? USB can’t back it up. If you need the current program, cancel now.'}</p>
+                    : 'Replace the program on Logica? USB can’t back it up. If you need the current program, cancel now.'}</p>
                 <div class="buttons">
                     <button data-replace class="destructive">Replace saved project</button>
                     <button data-cancel>Cancel</button>
@@ -93,7 +93,7 @@ const name = diretta ? 'Diretta' : 'Chiare';
         </div>
     </div>
     {!diretta && !keyboard && <p class="after">If serial doesn’t open automatically, click <strong>Open serial</strong> and choose
-        <strong> Chiare</strong>. The speed buttons send <code>s</code> and <code>f</code>.
+        <strong> Logica</strong>. The speed buttons send <code>s</code> and <code>f</code>.
         Send <code>1</code> for steady light or <code>0</code> to turn it off.</p>}
     {diretta && blink && <p class="after">Send a message to see it echoed back. If serial doesn’t open automatically,
         select <strong>Open serial</strong> and choose <strong>Diretta</strong>.

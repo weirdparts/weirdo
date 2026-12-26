@@ -354,10 +354,10 @@ pub async fn open_project(
             Some("d121bav" | "d121bbv") => {
                 init.args(["--custom", "--chip", custom.as_deref().unwrap()]);
             }
-            Some("chiare" | "diretta") => {
+            Some("logica" | "diretta") => {
                 init.args(["--custom", "--from", custom.as_deref().unwrap()]);
             }
-            None if matches!(board.as_str(), "chiare" | "diretta") => {
+            None if matches!(board.as_str(), "logica" | "diretta") => {
                 init.args(["--board", &board]);
             }
             _ => return Err(anyhow::anyhow!("Select a supported board or chip").into()),
