@@ -3348,7 +3348,7 @@ endmodule
   await output.getByText('✓ works · ').waitFor({ timeout: 60000 })
   await output.getByText(/✓ Simulated /).waitFor()
   const signal = (path) => p.getByTitle(path, { exact: true })
-  await signal('steps.at').waitFor()
+  await signal('steps.at').first().waitFor()
 
   // A failed assertion is a problem at its line, and Live runs the fixed test.
   const bench = (at) => `import cocotb
