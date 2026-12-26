@@ -29,7 +29,7 @@ automatically. Try the circuit below, then use
 <summary>Updating an older FPGA project</summary>
 
 Check the `version` in the `[toolchain]` section of `weird.toml`. Use
-`2026.12.10-r2` for the updated PWM circuit, clock and pin settings,
+`2026.12.25` for the updated PWM circuit, clock and pin settings,
 timing exceptions, `scope` and placement fixes.
 
 R2 also fixes full-word RAM write-first and no-change behavior. R1 used

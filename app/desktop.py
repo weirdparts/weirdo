@@ -35,7 +35,7 @@ def packages(host):
     if "windows" in host:
         data = tomllib.loads((TOOLS / "windows/rust-1.95.0.toml").read_text())
         data.update(tomllib.loads((TOOLS / "windows/build.toml").read_text()))
-        sources = tomllib.loads((TOOLS / "2026.12.10-r2.toml").read_text())["sources"]
+        sources = tomllib.loads((TOOLS / "2026.12.25.toml").read_text())["sources"]
         for name in ("target", "ch32-target", "newlib", "micropython", "arduino-api"):
             data[name] = sources[name]
         for item in data.values():

@@ -2,7 +2,7 @@
 //! its device data, released together by date) and the AG32 OpenOCD
 //! (`ag32-openocd`, built from `toolchains/ag32-openocd`), both pinned by the
 //! project's toolchain release.
-use super::{Tools, archive, run};
+use super::{AG32_VERSION, Tools, archive, run};
 use anyhow::{Context, Result, bail, ensure};
 use std::{
     env, fs,
@@ -87,7 +87,7 @@ impl Tools {
         }
         self.installed_ag32_fabric()?.with_context(|| {
             format!(
-                "toolchain release {} has no AG32 fabric toolchain; set [toolchain] version = \"2026.12.10-r2\" in weird.toml",
+                "toolchain release {} has no AG32 fabric toolchain; set [toolchain] version = \"{AG32_VERSION}\" in weird.toml",
                 self.version
             )
         })

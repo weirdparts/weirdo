@@ -469,10 +469,11 @@ To build with another one, such as the source on `main`, set
 `crates/weird-agrv2k` of a weirdo checkout, which weirdo then compiles and runs
 with the Yosys of the pinned release.
 
-Pin `[toolchain] version = "2026.12.10-r2"` for the current PWM core, pin clocks,
+Pin `[toolchain] version = "2026.12.25"` for the current PWM core, pin clocks,
 registered clock enable, timing and pin settings, `scope` and placement fixes.
 The packaged engine includes these changes, corrected full-word read-during-write
-policies, registered masked RAM and Yosys.
+policies, registered masked RAM and Yosys. Older releases get signed operands of
+different widths wrong in adders, subtractors and comparisons.
 
 The toolchain archives are release assets of the weirdo repository. While that
 repository is private, weirdo downloads them with the token in `GH_TOKEN` or

@@ -7,6 +7,8 @@ use std::{
 };
 use weird_board_config::{BOARDS, Board, ProjectFile};
 
+use crate::toolchain::AG32_VERSION;
+
 pub use weirdo_core::init::{CHIPS, Options, Runtime};
 
 struct Selection {
@@ -505,7 +507,7 @@ fn write_ag32_project(root: &Path, selection: &Selection, board_path: &str) -> R
         "\n# FPGA cores, as fields of `board::init().fabric`. Library cores: blink, pwm, uart0.\n# [env.prototype.fabric.cores.led]\n# core = \"blink\"\n# pins = { out = \"IO18\" }\n#\n# [env.prototype.fabric.cores.console]\n# core = \"uart0\"\n# pins = { tx = \"U0_TX\", rx = \"U0_RX\" }\n"
     };
     let project = format!(
-        "schema = 1\ndefault_env = \"prototype\"\n\n[toolchain]\nversion = \"2026.12.10-r2\"\n\n[env.prototype]\nboard = {board_path:?}\nframework = \"{framework}\"\nexperimental = true\nexecutor = \"{executor}\"\n{files}{boot}{usb}{examples}"
+        "schema = 1\ndefault_env = \"prototype\"\n\n[toolchain]\nversion = \"{AG32_VERSION}\"\n\n[env.prototype]\nboard = {board_path:?}\nframework = \"{framework}\"\nexperimental = true\nexecutor = \"{executor}\"\n{files}{boot}{usb}{examples}"
     );
     let (_name, config) = ProjectFile::parse(&project)?.select(None)?;
     let resolved = weird_board_config::resolve(root, &config)?;

@@ -31,8 +31,8 @@ at up to 6 MHz for
 autonomous logic on [all 132 Q32 logic tiles](../../validation/ag32-pin-distribution-2026-12-15/README.md).
 Both plain and registered IO5-enabled shift registers passed on the Diretta.
 Unconstrained designs with at most 16 flip-flops keep the original X19Y12
-placement. The published 2026.12.10-r2 engine supports the earlier 500 kHz,
-single-tile profile. The source engine also clocks both ports of up to
+placement. The 2026.12.10-r2 engine supports the earlier 500 kHz,
+single-tile profile. The 2026.12.25 engine also clocks both ports of up to
 [four 512 × 18 memories](../../validation/ag32-pin-ram-banks-2026-12-17/README.md)
 from PIN21. The project must be autonomous. The
 [split-clock profile](../../validation/ag32-split18-2026-12-15/README.md)

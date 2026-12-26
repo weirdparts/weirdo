@@ -1,0 +1,4 @@
+# The engine of this release. Everything else is in build.toml.
+[ag32-fabric]
+url = "https://github.com/weirdparts/weirdo/releases/download/windows-tools-2026.12.24/weirdo-windows-2026.12.24-x86_64.tar.xz"
+sha256 = "7e435fb94cb7aaddb440e0621e8b2a8ae3be5c57e06c5b1e6a4d7fe0ade6afff"

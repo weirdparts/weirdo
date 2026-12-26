@@ -29,7 +29,7 @@ questions as well as confirmed vendor features.
 | PLL and PWM | [Exact 248 MHz PWM](src/content/docs/boards/diretta.mdx#clock) with a 124 MHz processor | This image allowed a timing miss. Its room-temperature margin at 272 MHz does not increase the supported ceiling. |
 | External clocks | [PIN21 through five buffers](internal/development/validation/ag32-pin-buffers-2026-12-18/README.md), [both IO5 gate modes](internal/development/validation/ag32-gated-buffers-2026-12-18/README.md), [20 ordered buffer pairs](internal/development/validation/ag32-dual-buffers-2026-12-19/README.md) | PIN21 up to 6 MHz. IO5 can gate PIN21 or supply an independent clock up to 7.5 MHz in bursts. |
 | Three domains | [PIN21, IO5 and 10 MHz system together](internal/development/validation/ag32-three-clocks-2026-12-19/README.md) | All 20 pairs compiled. Nine images ran on Q32, including overlapping counters and transfers through four RAMs. All six direct register crossings were rejected. |
-| Distribution | [Managed 2026.12.10-r2](internal/development/validation/ag32-read-policy-release-2026-12-10/README.md) and a [newer local Apple Silicon package](internal/development/validation/ag32-three-clocks-2026-12-19/package.log) | The managed release has the earlier 500 kHz, single-tile pin-clock profile. The local package passed 106 builds. |
+| Distribution | Managed 2026.12.25, the older [managed 2026.12.10-r2](internal/development/validation/ag32-read-policy-release-2026-12-10/README.md) and a [newer local Apple Silicon package](internal/development/validation/ag32-three-clocks-2026-12-19/package.log) | The 2026.12.10-r2 release has the earlier 500 kHz, single-tile pin-clock profile. The local package passed 106 builds. |
 
 ## Release and CLI
 

@@ -19,6 +19,9 @@ bits and `b` has 8.
 | `100 - 1` | 99 | 99 |
 | `-5 - -5` | -256 | 0 |
 
+The published `2026.12.25` toolchain, which `weirdo` installed for a new project on
+2026-12-26, gives the results of the last column too.
+
 A design with only unsigned arithmetic builds to the same image, byte for byte, with both
 maps.
 
@@ -27,6 +30,6 @@ maps.
 `app/test/built.test.mjs` synthesizes a signed adder and subtractor of 9 and 4 bits with
 this map and compares it with the Verilog. It fails with the old map.
 
-Toolchain `2026.12.10-r2` still has the old map. The browser packs the map from this
-repository. Until the next toolchain release, `lut_adders = true` avoids the carry chain
-in circuits that the CLI and the desktop app build.
+Toolchain `2026.12.10-r2` has the old map, and `2026.12.25` has the new one. The browser
+packs the map from this repository. In a project that stays with the older toolchain,
+`lut_adders = true` avoids the carry chain.

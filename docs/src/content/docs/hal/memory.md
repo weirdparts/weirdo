@@ -27,15 +27,15 @@ use the separate profile below, which remains limited to 10 MHz.
 
 ## Read-during-write policies
 
-Use toolchain `2026.12.10-r2` for full-word write-first or no-change behavior.
+Use toolchain `2026.12.10-r2` or newer for full-word write-first or no-change behavior.
 R1 silently mapped both policies to read-first. Existing projects must update
-their explicit `[toolchain] version` with a CLI that recognizes R2.
+their explicit `[toolchain] version` with a CLI that recognizes the new one.
 
 The packaged R2 read-policy tests used a single 512 x 18 Port-A array at `X13Y4_BRAM`, HSE
 8 MHz, 10 MHz fabric clock and SRAM boot. During a write, read-first returns
 the old contents at the write address, write-first returns the newly written
 word, and no-change retains the previous output. These logical policies keep
-the same read clock latency, including consecutive writes. The source engine also supports explicit
+the same read clock latency, including consecutive writes. Toolchain `2026.12.25` also supports explicit
 initial values for full-word arrays at 10 and 20 MHz, as described below.
 For memories with unspecified contents, write each word before reading it.
 
@@ -70,7 +70,7 @@ one lane; 11 updates both. Allow the staged address and registered readout to
 settle before observing `qout`. The qualified CPU probe issues a separate
 settling transaction before its read.
 
-With the source engine, the same registered Port-A interface accepts a known
+With toolchain `2026.12.25`, the same registered Port-A interface accepts a known
 initial value for every word at either 10 or 20 MHz. The first masked write
 preserves the initialized nine bits in each disabled lane. To supply initial
 contents, add an `initial` loop like the one below to the masked array. Use
@@ -83,7 +83,7 @@ sites and split clocks remain outside the registered profile.
 
 ## Initial contents for full-word block RAM
 
-With the source engine selected through `WEIRDO_AG32_FABRIC`, a writable
+With toolchain `2026.12.25`, a writable
 512-word, 18-bit array at `X13Y4_BRAM` can specify known initial values for
 every word. The verified configuration uses full-word writes on Port A and
 a 10 or 20 MHz MCU bus clock. This initializer passed first-read checks
@@ -96,11 +96,11 @@ initial for (i = 0; i < 512; i = i + 1)
     words[i] = 18'h15555 ^ (i * 18'h135);
 ```
 
-The packaged 2026.12.10-r2 engine refuses this nonzero initializer.
+Toolchain `2026.12.10-r2` refuses this nonzero initializer.
 
 ## Independent block RAM read and write addresses
 
-With the source engine selected through `WEIRDO_AG32_FABRIC`, use
+With toolchain `2026.12.25`, use
 `ram_style="ag32_sdp18"` for a 512 × 18 RAM with a synchronous Port-A read
 and a full-word Port-B write. Pin the array to `X13Y4_BRAM` and use the same
 rising edge for both ports. The MCU bus clock supports 10 or 20 MHz. To run

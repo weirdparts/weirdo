@@ -2,7 +2,7 @@ schema = 1
 default_env = "prototype"
 
 [toolchain]
-version = "2026.12.10-r2"
+version = "2026.12.25"
 
 [env.prototype]
 board = "boards/diretta.toml"

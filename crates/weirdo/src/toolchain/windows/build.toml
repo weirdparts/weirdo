@@ -13,5 +13,5 @@ url = "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-12-
 sha256 = "e9d9c744ffb9948672d383481159f2b16558187f4d0931f2f66c969244b4f6fe"
 
 [ag32-fabric]
-url = "https://github.com/weirdparts/weirdo/releases/download/windows-tools-2026.12.24/weirdo-windows-2026.12.24-x86_64.tar.xz"
-sha256 = "7e435fb94cb7aaddb440e0621e8b2a8ae3be5c57e06c5b1e6a4d7fe0ade6afff"
+url = "https://github.com/weirdparts/weirdo/releases/download/windows-tools-2026.12.25/weirdo-windows-2026.12.25-x86_64.tar.xz"
+sha256 = "b781d099b271c5eef80c0f99af82b9e1dab8ee4056d80f315a0ab62e0ed1ec9e"

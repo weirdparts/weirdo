@@ -56,7 +56,8 @@ not install a toolchain. `sync` never connects to hardware.
 | --- | --- | --- |
 | `2026.10.31` | Rust, Zig, newlib, Make, Python, MicroPython, Arduino CLI and ctags | D121 |
 | `2026.11.02` | Includes the QingKe Rust target and WCH USB ISP helper | CH32X035 |
-| `2026.12.10-r2` | Includes the fabric toolchain and AG32 OpenOCD | Diretta and custom AG32 boards |
+| `2026.12.10-r2` | Includes the fabric toolchain and AG32 OpenOCD | Older Diretta projects |
+| `2026.12.25` | A newer fabric toolchain, with corrected signed carry chains | Diretta and custom AG32 boards |
 
 Each release pins the exact Rust compiler and standard libraries, LLVM
 inspection tools, the Zig C/C++ compiler, newlib headers and the applicable

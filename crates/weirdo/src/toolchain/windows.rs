@@ -13,9 +13,17 @@ pub(super) fn add_host(release: &mut Release) -> Result<()> {
     let mut tools: BTreeMap<String, Artifact> = toml::from_str(RUST)?;
     let mut native: BTreeMap<String, Artifact> =
         toml::from_str(include_str!("windows/build.toml"))?;
-    if release.version != "2026.12.10-r2" {
-        native.remove("yosys");
-        native.remove("ag32-fabric");
+    match release.version.as_str() {
+        AG32_VERSION => {}
+        "2026.12.10-r2" => {
+            native.extend(toml::from_str::<BTreeMap<_, _>>(include_str!(
+                "windows/2026.12.10-r2.toml"
+            ))?);
+        }
+        _ => {
+            native.remove("yosys");
+            native.remove("ag32-fabric");
+        }
     }
     tools.extend(native);
     release.hosts.insert(HOST.into(), tools);

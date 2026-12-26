@@ -23,15 +23,19 @@ use weird_board_config::{Framework, Toolchain};
 
 const CH32_RELEASE: &str = include_str!("2026.11.02.toml");
 const LIBRARY_RELEASE: &str = include_str!("2026.10.31.toml");
-const AG32_RELEASE: &str = include_str!("2026.12.10-r2.toml");
+const AG32_R2_RELEASE: &str = include_str!("2026.12.10-r2.toml");
+const AG32_RELEASE: &str = include_str!("2026.12.25.toml");
+/// The release that new Diretta projects use.
+pub const AG32_VERSION: &str = "2026.12.25";
 
 fn release_manifest(version: &str) -> Result<&'static str> {
     match version {
         "2026.10.31" => Ok(LIBRARY_RELEASE),
         "2026.11.02" => Ok(CH32_RELEASE),
-        "2026.12.10-r2" => Ok(AG32_RELEASE),
+        "2026.12.10-r2" => Ok(AG32_R2_RELEASE),
+        AG32_VERSION => Ok(AG32_RELEASE),
         _ => anyhow::bail!(
-            "unsupported toolchain release {version}; supported: 2026.10.31, 2026.11.02, 2026.12.10-r2"
+            "unsupported toolchain release {version}; supported: 2026.10.31, 2026.11.02, 2026.12.10-r2, {AG32_VERSION}"
         ),
     }
 }
@@ -111,7 +115,7 @@ impl Tools {
         if host == windows::HOST {
             ensure!(
                 framework == Framework::Rust
-                    || pin.version == "2026.12.10-r2"
+                    || ["2026.12.10-r2", AG32_VERSION].contains(&pin.version.as_str())
                     || (pin.version == "2026.11.02" && framework == Framework::Arduino),
                 "Windows supports Arduino on Chiare or Diretta, and MicroPython on Diretta"
             );
@@ -587,7 +591,7 @@ mod tests {
     use super::*;
     #[test]
     fn toolchain_pins_are_exact() {
-        for pin in ["2026.10.31", "2026.11.02", "2026.12.10-r2"] {
+        for pin in ["2026.10.31", "2026.11.02", "2026.12.10-r2", AG32_VERSION] {
             let release: Release = toml::from_str(release_manifest(pin).unwrap()).unwrap();
             assert_eq!(release.version, pin);
         }
@@ -598,7 +602,7 @@ mod tests {
     fn ag32_release_adds_only_the_ag32_packages() {
         let ag32: Release = toml::from_str(AG32_RELEASE).unwrap();
         let base: Release = toml::from_str(CH32_RELEASE).unwrap();
-        assert_eq!(ag32.version, "2026.12.10-r2");
+        assert_eq!(ag32.version, AG32_VERSION);
         assert_eq!(ag32.rust, base.rust);
         assert_eq!(
             ag32.sources.keys().collect::<Vec<_>>(),

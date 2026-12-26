@@ -219,8 +219,8 @@ other pin. The system clock stays on buffer 5.
 
 For the development package, set `WEIRDO_AG32_FABRIC` to the extracted
 package directory. Check `ag32-fabric --capabilities` for
-`pin_clock.max_hz` and `pin_clock.logic_tiles`. The published
-2026.12.10-r2 package supports 500 kHz on one tile.
+`pin_clock.max_hz` and `pin_clock.logic_tiles`. The 2026.12.10-r2
+package supports 500 kHz on one tile.
 
 ## Building L48 left-edge outputs
 

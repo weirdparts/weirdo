@@ -85,8 +85,8 @@ Release 2026.12.10-r2 doesn't write it. `weirdo` then keeps the routed netlist a
 reads the layout from that. It links each `seed-N/tmp` to a directory of its own,
 so the engine's cleanup removes only the link, and sets `AG32_FABRIC_REPLAY_DIR`
 for the options of the attempt. The code is in
-`crates/weirdo/src/backends/ag32/layout.rs`. Remove it once the pinned release
-writes `layout.json`.
+`crates/weirdo/src/backends/ag32/layout.rs`. Remove it when support for that
+release ends. Release 2026.12.25 writes `layout.json`.
 
 `tests/fabric_builds.rs` checks that both ways give the same time to spare.
 
