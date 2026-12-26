@@ -1,6 +1,7 @@
 #include <stddef.h>
 #include <stdint.h>
 #include <limits.h>
+#include <math.h>
 // Core-required Arduino numeric hooks. Float conversion uses Rust core's
 // formatter, exported by the Arduino runtime archive. Parsing uses newlib.
 extern "C" char *weird_arduino_dtostrf(double, signed char, unsigned char, char *);
@@ -36,6 +37,13 @@ extern "C" char *itoa(int value, char *out, int radix) {
 }
 extern "C" char *utoa(unsigned value, char *out, int radix) {
     return ultoa(value, out, radix);
+}
+// `isnan` and `isinf` of newlib's math.h, which `Print` uses for a float.
+extern "C" int __fpclassifyf(float value) {
+    return __builtin_fpclassify(FP_NAN, FP_INFINITE, FP_NORMAL, FP_SUBNORMAL, FP_ZERO, value);
+}
+extern "C" int __fpclassifyd(double value) {
+    return __builtin_fpclassify(FP_NAN, FP_INFINITE, FP_NORMAL, FP_SUBNORMAL, FP_ZERO, value);
 }
 #if defined(__riscv)
 // Newlib strtod needs the target's quiet-NaN constructor, not a full libm.
