@@ -312,6 +312,7 @@ export class Debugger {
   private async show(stop: Stop, at = 0) {
     this.stop = stop
     await this.registers()
+    const why = await this.why(stop)
     const { stack } = await this.answer<{ stack: Call[] }>('stack')
     // Start at the project's own code, not in a function that it called.
     const index = Math.max(
@@ -320,7 +321,6 @@ export class Debugger {
     )
     for (const [of, values] of this.latest) this.before.set(of, values)
     this.latest.clear()
-    const why = this.why(stop)
     this.set({ status: 'stopped', why, stack, index })
     await this.values(index)
   }
@@ -344,8 +344,12 @@ export class Debugger {
     if (this.state.status === 'stopped')
       this.set({ ...this.state, globals: compared('*', globals) })
   }
-  private why({ reason, detail }: Stop): Why {
+  private async why({ reason, detail }: Stop): Promise<Why> {
     if (reason === 'f') return { kind: 'crash', message: crash(detail[0], detail[1]) }
+    if (reason === 'x') {
+      const at = await this.answer<{ file: string; line: number }>({ panic: detail[0] })
+      return { kind: 'crash', message: `The program panicked at line ${at.line} of ${at.file}.` }
+    }
     if (reason === 'w') {
       const watch = this.watches.find((w) => w.at === detail[0])
       return { kind: 'changed', name: watch?.name ?? '0x' + hex(detail[0]) }

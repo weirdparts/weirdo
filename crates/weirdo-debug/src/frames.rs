@@ -1,6 +1,6 @@
 //! Where a stopped program is, and who called it.
 use crate::{
-    program::{Program, Scope},
+    program::{Program, Reader, Scope},
     session::{Registers, Session},
 };
 use gimli::{CfaRule, RegisterRule, UnwindSection as _};
@@ -80,6 +80,23 @@ impl Program {
     }
 }
 
+impl Program {
+    /// How the function at `pc` saves its registers. The linker leaves the
+    /// entries of code that it dropped, at 0.
+    pub(crate) fn frame(&self, pc: u64) -> gimli::Result<gimli::FrameDescriptionEntry<Reader>> {
+        let mut entries = self.frames.entries(&self.bases);
+        while let Some(entry) = entries.next()? {
+            if let gimli::CieOrFde::Fde(partial) = entry {
+                let fde = partial.parse(gimli::DebugFrame::cie_from_offset)?;
+                if fde.initial_address() != 0 && fde.contains(pc) {
+                    return Ok(fde);
+                }
+            }
+        }
+        Err(gimli::Error::NoUnwindInfoForAddress)
+    }
+}
+
 impl Session {
     /// The functions that run, innermost first. Ends early when memory is missing.
     pub(crate) fn stack(&self) -> Vec<Frame> {
@@ -122,14 +139,11 @@ impl Session {
         let mut context = gimli::UnwindContext::new();
         let program = &self.program;
         let row = program
-            .frames
-            .unwind_info_for_address(
-                &program.bases,
-                &mut context,
-                pc,
-                gimli::DebugFrame::cie_from_offset,
-            )
-            .cloned()
+            .frame(pc)
+            .and_then(|fde| {
+                fde.unwind_info_for_address(&program.frames, &program.bases, &mut context, pc)
+                    .cloned()
+            })
             .or_else(|_| {
                 program
                     .eh_frames

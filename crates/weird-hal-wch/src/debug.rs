@@ -11,13 +11,18 @@
 use crate::{tools, usb};
 use core::ptr::{addr_of_mut, with_exposed_provenance};
 use qingke::riscv::asm::delay;
-use weird_link::debug::{Breakpoint, Debugger, Frame, Machine, Reason, halt, stop};
+use weird_link::debug::{Breakpoint, Debugger, Frame, Machine, Panic, Reason, halt, stop};
 
 const TRIGGERS: usize = 4;
 
 // In sections of their own, so that builds without the debugger drop them.
 #[unsafe(link_section = ".data.weird_debugger")]
 static mut DEBUGGER: Debugger<{ TRIGGERS - 1 }> = Debugger::new();
+#[unsafe(link_section = ".data.weird_debugger_panic")]
+static mut PANIC: Panic = Panic {
+    file: [0; 2],
+    line: 0,
+};
 
 weird_link::debug_entry!(trap);
 core::arch::global_asm!(
@@ -156,8 +161,15 @@ extern "C" fn ready() {
 }
 
 /// The program panicked. Let the IDE see where.
-extern "C" fn panic() {
+extern "C" fn panic(at: &core::panic::Location<'_>) {
     if attached() && usb::ready() {
+        // SAFETY: a panic ends the program, so this runs once. `trap` reads it.
+        unsafe {
+            PANIC = Panic {
+                file: [at.file().as_ptr() as u32, at.file().len() as u32],
+                line: at.line(),
+            };
+        }
         breakpoint();
     }
 }
@@ -199,6 +211,11 @@ extern "C" fn trap(frame: &mut Frame, cause: u32, value: u32) {
         if cause != 3 {
             d.detail = [cause, value];
             return halt(debugger, &mut Chip, frame, Reason::Fault);
+        }
+        let panic = addr_of_mut!(PANIC);
+        if !trigger && (*panic).line != 0 {
+            d.detail = [panic as u32, 0];
+            return halt(debugger, &mut Chip, frame, Reason::Panic);
         }
         // Code with interrupts off runs to its end, except in a handler.
         let busy = !ready || frame.status & 1 << 7 == 0 && d.depth == 0;

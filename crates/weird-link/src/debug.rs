@@ -26,6 +26,15 @@ pub struct Frame {
     pub status: u32,
 }
 
+/// Where a program panicked, for the IDE to read.
+#[repr(C)]
+pub struct Panic {
+    /// The address and length of the file's name.
+    pub file: [u32; 2],
+    /// The line in it.
+    pub line: u32,
+}
+
 const SP: usize = 2;
 
 /// Where a trigger stops the processor.
@@ -55,6 +64,8 @@ pub enum Reason {
     Pause = b'p',
     /// The program cannot go on.
     Fault = b'f',
+    /// A Rust program panicked. The first detail is the address of a [`Panic`].
+    Panic = b'x',
 }
 
 /// How to go on after a stop.

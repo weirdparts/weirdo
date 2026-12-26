@@ -33,6 +33,7 @@ export type Question =
   | { files: string[] }
   | { breakpoint: { path: string; line: number } }
   | { stopped: number[] }
+  | { panic: number }
   | 'running'
   | { memory: { at: number; words: (number | null)[] } }
   | 'stack'

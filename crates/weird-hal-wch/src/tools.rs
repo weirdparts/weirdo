@@ -9,6 +9,8 @@ use core::ptr::addr_of_mut;
 use weird_link::Writer;
 
 pub type Request = unsafe extern "C" fn(*const u8, usize) -> bool;
+/// Only the place, because the message would add 7 KB to every program.
+pub type Panicked = extern "C" fn(&core::panic::Location<'_>);
 
 // In a section of its own, so that builds without tools drop it.
 #[unsafe(link_section = ".data.weird_tool_reply")]

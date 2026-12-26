@@ -69,6 +69,8 @@ pub fn tool_symbols(environment: &Environment) -> Vec<String> {
     if environment.debug {
         names.extend([
             ("Exception", "debug_entry".to_owned()),
+            // An `ebreak` and a trigger have an entry of their own on this processor.
+            ("Breakpoint", "debug_entry".to_owned()),
             ("__usb_ready", "debug_ready".to_owned()),
             ("__debug_panic", "debug_panic".to_owned()),
         ]);

@@ -26,6 +26,8 @@ enum Request {
     Stopped(Vec<u32>),
     /// The program runs, so its memory changes.
     Running,
+    /// The program panicked, and this is the address of what it says about it.
+    Panic(u32),
     /// Words that the IDE read, or null where there is no memory.
     Memory { at: u32, words: Vec<Option<u32>> },
     /// Who called whom.
@@ -58,6 +60,7 @@ pub struct Session {
     memory: BTreeMap<u32, Option<u32>>,
     want: RefCell<BTreeSet<u32>>,
     pub(crate) step: Option<Step>,
+    panic: Option<u32>,
 }
 
 impl Session {
@@ -69,6 +72,7 @@ impl Session {
             memory: BTreeMap::new(),
             want: RefCell::default(),
             step: None,
+            panic: None,
         }
     }
 
@@ -97,6 +101,16 @@ impl Session {
                 None
             }
         }
+    }
+
+    /// The file and line of the panic at `at`, see `weird_link::debug::Panic`.
+    fn panicked(&self, at: u32) -> Option<(String, u32)> {
+        let words = [0, 1, 2].map(|n| self.word(at + 4 * n));
+        let [Some(file), Some(length), Some(line)] = words else {
+            return None;
+        };
+        let name: Option<Vec<u8>> = (0..length.min(200)).map(|n| self.byte(file + n)).collect();
+        Some((String::from_utf8_lossy(&name?).into_owned(), line))
     }
 
     pub(crate) fn is_ours(&self, file: usize) -> bool {
@@ -145,7 +159,15 @@ impl Session {
                     pc: *pc.first().context("Missing pc")?,
                 });
                 self.memory.clear();
+                self.panic = None;
                 json!({})
+            }
+            Request::Panic(at) => {
+                self.panic = Some(at);
+                self.known(|s| {
+                    let (file, line) = s.panicked(at).unwrap_or_default();
+                    json!({ "file": file, "line": line })
+                })
             }
             Request::Running => {
                 self.registers = None;
@@ -255,6 +277,25 @@ impl Session {
                     "pc": frame.pc(),
                 }));
             }
+        }
+        // The functions of a panic never return, so they don't save who called
+        // them. The panic says where it came from.
+        if let Some((file, line)) = self.panic.and_then(|at| self.panicked(at)) {
+            let row = self.program.rows.iter().find(|row| {
+                let path = self.program.files.get(row.file).map_or("", String::as_str);
+                let path = path.strip_suffix(file.as_str());
+                row.line == line && path.is_some_and(|p| p.is_empty() || p.ends_with('/'))
+            });
+            let positions = row.map(|row| self.program.positions(row.at.start));
+            let name =
+                positions.and_then(|p| Some(p.first()?.scopes[p.first()?.outer].name.clone()));
+            out.push(json!({
+                "name": name.flatten().unwrap_or_else(|| "?".to_owned()),
+                "path": row.and_then(|row| self.project.get(row.file)?.clone()),
+                "file": file,
+                "line": line,
+                "pc": row.map_or(0, |row| row.at.start),
+            }));
         }
         out
     }

@@ -34,8 +34,8 @@ weird-hal gives you:
 :::caution
 **Experimental**
 
-The PIOC self-test, which needs no wiring, passed on an LQFP48 part. The
-ready-made drivers have not yet met a real LED strip, 1-Wire device or IR
+The PIOC self-test, which needs no wiring, passed on an LQFP48 part, and the ready-made
+programs on a Chiare. They have not yet met a real LED strip, 1-Wire device or IR
 receiver. See [status](#status).
 :::
 
@@ -262,7 +262,7 @@ In Weirdo on Chiare, run **PIOC: New Program…** from the command palette and c
 | LED Strip | Runs a light along WS2812 LEDs, in a color from the sketch | IO0 |
 | Serial Port | Sends and receives at 8000 to 115200 baud at the same time, with a queue each way | IO0 sends, IO1 receives |
 | Rotary Encoder | Counts every step, also while the sketch is busy | IO0 is A, IO1 is B |
-| DHT22 | Reads temperature and humidity | IO0 |
+| DHT22 | Reads temperature and humidity. A bare sensor needs a 4.7 kΩ resistor from its data pin to 3.3 V | IO0 |
 | HX711 | Reads the amplifier of a load cell | IO0 is the clock, IO1 the data |
 | DShot | Drives a brushless motor controller with DShot600, and stops the motor if the sketch hangs | IO0 |
 
@@ -271,8 +271,8 @@ starter sketch, it also becomes one that uses the program. The program is yours 
 Select **Simulate** to see it work with its device before you connect anything, and
 **Build** to check its timing.
 
-They run in the simulator with every build of Weirdo. None has been tested with a real
-device yet.
+They run in the simulator with every build of Weirdo. They also ran on a Chiare, where the
+main processor played the part of each device. None has been tested with a real device yet.
 
 ## C and Arduino
 
@@ -325,6 +325,7 @@ ABI has `weird_pioc_open`, `load`, `start`, `stop`, `reset`,
 | Simulator and programs | Host-tested: WS2812 waveform, 1-Wire reset, bytes and ROM search against modelled devices, NEC transmit and receive loopback |
 | Board configuration, linker reservation | Host-tested |
 | Driver, C ABI, Arduino, examples | Build-only on both parts; C and C++ conformance runs on the simulator |
+| Ready-made programs, 1-Wire, live changes | Passed on a Chiare without wiring (2026-12-26). The main processor played each device |
 | Hardware | The no-wiring self-test passed on an LQFP48 part (run 3, 2026-11-11) |
 
 Tests with a WS2812 strip, DS18B20 and IR receiver on PC7 are still pending.

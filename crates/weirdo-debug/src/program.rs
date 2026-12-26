@@ -199,8 +199,12 @@ impl Build<'_> {
         if let Ok(mut ranges) = self.dwarf.die_ranges(&self.units[unit], entry) {
             while let Ok(Some(range)) = ranges.next() {
                 let range = range.begin as u32..range.end as u32;
-                // The linker leaves the entries of code that it dropped.
-                if !range.is_empty() && self.code.iter().any(|c| c.contains(&range.start)) {
+                // The linker leaves the entries of code that it dropped, at 0.
+                // Flash can start there too, but with the vector table.
+                if !range.is_empty()
+                    && range.start != 0
+                    && self.code.iter().any(|c| c.contains(&range.start))
+                {
                     out.push(range);
                 }
             }
@@ -250,6 +254,8 @@ impl Build<'_> {
                 {
                     outer.inner.push(scope)
                 }
+                // In a function that the linker dropped.
+                Some(_) if scope.inlined || scope.name.is_none() => {}
                 _ => functions.push(scope),
             }
         };
@@ -509,17 +515,22 @@ fn rows(units: &[Unit], numbers: &[BTreeMap<u64, usize>], code: &[Range<u32>]) -
         };
         let mut rows = program.rows();
         let mut before: Option<Row> = None;
+        let mut dropped = None;
         while let Some((_, row)) = rows.next_row()? {
             let at = row.address() as u32;
+            // As in `ranges`, for a whole sequence.
+            let skip = *dropped.get_or_insert(at == 0);
             if let Some(mut last) = before.take() {
                 last.at.end = at;
                 // Later rows for one address replace earlier ones, which are
                 // often the lines of variables that have no code.
-                if !last.at.is_empty() && code.iter().any(|c| c.contains(&last.at.start)) {
+                if !skip && !last.at.is_empty() && code.iter().any(|c| c.contains(&last.at.start)) {
                     out.push(last);
                 }
             }
-            if !row.end_sequence() {
+            if row.end_sequence() {
+                dropped = None;
+            } else {
                 before = Some(Row {
                     at: at..at,
                     file: numbers

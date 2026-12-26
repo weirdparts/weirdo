@@ -39,6 +39,13 @@ extern "C" fn _start() -> ! {
     }
 }
 
+#[unsafe(no_mangle)]
+extern "C" fn dropped(by: u32) -> u32 {
+    let mut left = 1000 * double(by as i32) as u32;
+    left /= by;
+    left
+}
+
 #[panic_handler]
 fn panic(_: &core::panic::PanicInfo<'_>) -> ! {
     loop {}
@@ -52,25 +59,32 @@ fn line(text: &str) -> u32 {
 
 fn session() -> Session {
     static ELF: OnceLock<Vec<u8>> = OnceLock::new();
-    let elf = ELF.get_or_init(|| {
-        let folder = std::env::temp_dir().join(format!("weirdo-debug-{}", std::process::id()));
-        fs::create_dir_all(folder.join("src")).unwrap();
-        fs::write(folder.join("src/main.rs"), SOURCE).unwrap();
-        let status = Command::new("rustc")
-            .current_dir(&folder)
-            .args(["src/main.rs", "-o", "out", "--edition=2024", "-g"])
-            .args(["--target=riscv32imac-unknown-none-elf", "-Cpanic=abort"])
-            .args([
-                "-Clink-arg=-Ttext=0x80000000",
-                "-Clink-arg=-Tdata=0x20000000",
-            ])
-            .status()
-            .unwrap();
-        assert!(status.success());
-        let elf = fs::read(folder.join("out")).unwrap();
-        fs::remove_dir_all(folder).unwrap();
-        elf
-    });
+    load(ELF.get_or_init(|| build("80000000")))
+}
+
+fn build(address: &str) -> Vec<u8> {
+    let folder =
+        std::env::temp_dir().join(format!("weirdo-debug-{}-{address}", std::process::id()));
+    fs::create_dir_all(folder.join("src")).unwrap();
+    fs::write(folder.join("src/main.rs"), SOURCE).unwrap();
+    let status = Command::new("rustc")
+        .current_dir(&folder)
+        .args(["src/main.rs", "-o", "out", "--edition=2024", "-g"])
+        .args(["--target=riscv32imac-unknown-none-elf", "-Cpanic=abort"])
+        .args([
+            &format!("-Clink-arg=-Ttext=0x{address}"),
+            "-Clink-arg=-Tdata=0x20000000",
+            "-Clink-arg=--image-base=0",
+        ])
+        .status()
+        .unwrap();
+    assert!(status.success());
+    let elf = fs::read(folder.join("out")).unwrap();
+    fs::remove_dir_all(folder).unwrap();
+    elf
+}
+
+fn load(elf: &[u8]) -> Session {
     let mut session = Session::new(Program::load(elf).unwrap());
     ask(
         &mut session,
@@ -135,6 +149,22 @@ fn finds_lines_with_code() {
     assert!(session.ask(wrong.to_string().as_bytes()).is_err());
 }
 
+/// The linker leaves the debug information of functions that it drops, at 0.
+#[test]
+fn leaves_out_dropped_functions() {
+    for mut session in [session(), load(&build("8"))] {
+        let lines = &ask(&mut session, json!({ "files": ["src/main.rs"] }))["lines"]["src/main.rs"];
+        let lines: Vec<u32> = serde_json::from_value(lines.clone()).unwrap();
+        assert!(lines.contains(&line("total +=")));
+        assert!(!lines.contains(&line("left /=")));
+        let (_, at) = breakpoint(&mut session, line("total +="));
+        let names = session.program.positions(at);
+        assert_eq!(names.len(), 1);
+        assert_eq!(names[0].line, line("total +="));
+        assert!(session.program.frame(at.into()).is_ok());
+    }
+}
+
 #[test]
 fn asks_for_the_memory_that_it_needs() {
     let mut session = session();
@@ -193,4 +223,29 @@ fn steps_by_line_and_shows_the_stack() {
     ask(&mut session, json!({ "stopped": registers }));
     let go = answer(&mut session, json!("stepped"));
     assert_eq!(go["go"], format!("u{body:08x}00000000"));
+}
+
+#[test]
+fn shows_where_a_panic_came_from() {
+    let mut session = session();
+    let place = line("total +=");
+    let memory = |at: u32| {
+        let text = |text: &[u8], from: u32| {
+            let byte = |n| *text.get((at - from + n) as usize).unwrap_or(&0);
+            u32::from_le_bytes([0, 1, 2, 3].map(byte))
+        };
+        match at {
+            0x2000_1000..0x2000_100c => [0x2000_2000, 11, place][(at as usize & 0xff) / 4],
+            0x2000_2000..0x2000_3000 => text(b"src/main.rs", 0x2000_2000),
+            _ => 0,
+        }
+    };
+    ask(&mut session, json!({ "stopped": vec![0; 33] }));
+    let panic = answer(&mut session, json!({ "panic": 0x2000_1000 }), memory);
+    assert_eq!(panic, json!({ "file": "src/main.rs", "line": place }));
+    let stack = answer(&mut session, json!("stack"), memory);
+    let last = stack["stack"].as_array().unwrap().last().unwrap();
+    assert_eq!(last["name"], "_start");
+    assert_eq!(last["path"], "src/main.rs");
+    assert_eq!(last["line"], place);
 }

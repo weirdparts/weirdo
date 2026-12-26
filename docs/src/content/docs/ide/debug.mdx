@@ -135,8 +135,14 @@ variables, and counts as one of the six breakpoints. Chiare's processor can't do
 
 If the program reads or writes memory it shouldn't, it stops with the reason, such
 as **The program wrote to 0x00000020, which it cannot change**. The red
-line is the one that did it. On Chiare it stops at a panic in Rust too. Look at its pointers and array indexes, and select
+line is the one that did it. Look at its pointers and array indexes, and select
 the functions under **Called from** to see where a wrong value came from.
+
+Chiare doesn't notice every wrong address. It ignores a write through a null pointer, for
+example, and the program goes on.
+
+On Chiare, a panic in Rust stops at its line too. The variables of that function are
+gone by then. To see them, set a breakpoint on the line and select **Debug** again.
 
 A crashed program can't go on. Fix the code and select **Debug** again.
 

@@ -353,6 +353,7 @@ function toolSymbols(target, { debug, capture, live }) {
   if (debug)
     Object.assign(names, {
       Exception: "weird_debug_entry",
+      Breakpoint: "weird_debug_entry",
       __usb_ready: "weird_debug_ready",
       __debug_panic: "weird_debug_panic",
     });

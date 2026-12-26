@@ -18,11 +18,11 @@ PCB before depending on its wiring, boot circuit or peripheral timings.
 | Timers and GPIO | PB12 PWM, PA0 and PB11 interrupts | Pad-level PWM and remap checks. Scope measurements pending |
 | Analog | ADC readings | ADC, touch detection, comparator and op-amp self-tests |
 | Buses | USART2 test. USB and SWD occupy the I2C routes | UART and SPI pad tests. Wired SPI and I2C targets still needed |
-| PIOC | PC7 unavailable | Mailbox and timing self-tests |
+| PIOC | Programs on PC18 and PC19. PC7 unavailable | Mailbox and timing self-tests |
 | USB-PD | Chiare lacks the CC routes | A 5 V sink contract on a wired test setup |
-| Debugger and pin recorder | Tested with an emulated processor. Not run on a board yet | Same |
-| Live PIOC changes, commands and queues | Tested in the simulator. Not run on a board yet | Same |
-| Ready-made PIOC programs | Tested in the simulator with a model of each device | Same |
+| Debugger and pin recorder | [Tested on a Chiare](../../../internal/development/validation/chiare-debugger-recorder-pioc-2026-12-26.md) with Arduino and Embassy | Tested with an emulated processor |
+| Live PIOC changes, commands and queues | Tested on a Chiare | Tested in the simulator |
+| Ready-made PIOC programs | Tested on a Chiare, where the main processor played each device. No real devices yet | Tested in the simulator |
 
 ## Check a custom design
 

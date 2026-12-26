@@ -194,6 +194,11 @@ export function processor(elf) {
     else if (size === 2) bytes.writeUInt16LE(value & 0xffff, offset)
     else bytes[offset] = value
   }
+  // Exceptions and breakpoints have a vector each on Chiare's processor.
+  if (!entry && ready)
+    for (const vector of [3, 9])
+      if (load(4 * vector, 4) !== symbol(elf, 'weird_debug_entry'))
+        throw Error(`Vector ${vector} does not lead to the debugger`)
   function fetch(at) {
     const low = load(at, 2, true)
     return (low & 3) === 3 ? [low | (load(at + 2, 2, true) << 16), 4] : [expand(low), 2]

@@ -455,8 +455,7 @@ The recorder shares the chip with your program:
   up to 8 KB. With less free memory, a recording has fewer samples.
 - It uses timer 2, and DMA channels 7, 5 and 1. If your program uses them, the
   recording doesn't start and the panel says so.
-- While it waits for a pin, it can hold up your program's interrupts for a third
-  of a millisecond.
+- While it waits for a pin, it can hold up your program for 0.6 milliseconds at a time.
 
 Select **Remove the recorder from the program** when you're done, then build and
 upload once more.
