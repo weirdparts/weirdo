@@ -173,3 +173,82 @@ endmodule
   assert.deepEqual([again.stopped, again.marks], [undefined, undefined])
   assert.equal(broken.join('\n'), plain.output)
 })
+
+test('waves from other programs are read', () => {
+  const name = 'a_signal_with_a_long_code'
+  const waves = parse(
+    new TextEncoder().encode(`$date today $end
+$version Another program $end
+$comment nothing here $end
+$timescale 10us
+$end
+$var wire 1 ! loose $end
+$scope module top $end
+$var wire 8 # bus[7:0] $end
+$var wire 1 $ data [1] $end
+$var wire 1 % data [0] $end
+$var string 1 & text $end
+$var real 64 ' level $end
+$var wire 1 ${name} slow $end
+$var wire 1 ${name}2 fast $end
+$var wire 1 ! loose $end
+$var wire 1 ! loose $end
+$var std_logic_vector 4 ( vhdl $end
+$scope function inner $end
+$var wire 1 ! seen $end
+$upscope $end
+$upscope $end
+$scope module top $end
+$var wire 1 \\escaped[3:0] odd $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+b101 #
+0$
+x%
+sHello &
+r1.5E-3 '
+1${name}
+0${name}2
+bUL-H (
+$end
+#20
+$dumpoff
+b1 !
+$dumpon
+#15
+0${name}
+#30`),
+  )
+  assert.equal(waves.unit, 1e10)
+  assert.equal(waves.end, 30)
+  assert.deepEqual(
+    waves.scopes.map(({ name }) => name),
+    ['signals', 'top'],
+  )
+  const [top] = waves.scopes.slice(-1)
+  assert.deepEqual(
+    top.signals.map(({ path }) => path),
+    [
+      ...['top.bus', 'top.data', 'top.data[0]', 'top.text', 'top.level', 'top.slow', 'top.fast'],
+      ...['top.loose', 'top.vhdl', 'top.odd'],
+    ],
+  )
+  const at = (path, time) => {
+    const own = top.signals.find((signal) => signal.path === 'top.' + path)
+    return bits(waves, own, changeAt(own, time))
+  }
+  assert.equal(at('bus', 0), '00000101')
+  assert.equal(at('data[0]', 0), 'x')
+  assert.equal(at('text', 0), 'Hello')
+  assert.equal(at('level', 0), '1.5E-3')
+  assert.equal(at('vhdl', 0), 'x0x1')
+  assert.equal(at('loose', 19), 'x')
+  assert.equal(at('loose', 20), '1')
+  assert.equal(at('slow', 19), '1')
+  assert.equal(at('slow', 20), '0')
+  assert.equal(at('fast', 30), '0')
+  assert.equal(top.scopes[0].signals[0].times.length, 1)
+  assert.deepEqual(parse(new TextEncoder().encode('not waves')).scopes, [])
+})

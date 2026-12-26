@@ -3456,7 +3456,8 @@ input[type='range'] {
 .recent-row .place svg {
   flex: none;
 }
-.welcome.dropping {
+.welcome.dropping,
+.studio.dropping {
   outline: 3px dashed var(--focus);
   outline-offset: -8px;
 }

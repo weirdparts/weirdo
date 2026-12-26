@@ -3,7 +3,15 @@ import { chooseInput, download, type Files, type Workspace } from './workspace'
 import { isBench, isHdl, isVhdl } from './verilog/files'
 import { provable } from './prove/store'
 import { library } from './verilog/library'
-import { plan, inspectProject, completions, type DeviceCommand, type ImageRequest } from './cli'
+import {
+  plan,
+  inspectProject,
+  completions,
+  type DeviceCommand,
+  type ImageRequest,
+  type PiocRun,
+} from './cli'
+import { hasProgram } from './pioc/program'
 export type { MonitorOptions } from './cli'
 
 export type ConsoleIO = {
@@ -31,6 +39,8 @@ export type Actions = {
     show: { waves: boolean; coverage: boolean },
   ) => Promise<void>
   checkBuilt: (io: ConsoleIO, testbench: string | undefined) => Promise<void>
+  /** Tell what a PIOC program did in the simulator, and maybe show it. */
+  showProgram: (io: ConsoleIO, done: PiocRun, waves: boolean) => Promise<void>
   prove: (io: ConsoleIO, file: string | undefined, clocks: number) => Promise<void>
   device: (io: ConsoleIO, operation: DeviceCommand) => Promise<void>
 }
@@ -134,7 +144,11 @@ export class BrowserShell {
     } else if (tokens[0] === 'weirdo') {
       choices = completions(tokens.slice(1))
       if (tokens.at(-1) === 'check') choices.push(...targets)
-      if (tokens.at(-1) === 'sim')
+      if (tokens.at(-1) === 'sim' && tokens[1] === 'pioc')
+        for (const [path, text] of Object.entries(this.actions().workspace.files)) {
+          if (hasProgram(path, text)) choices.push(path)
+        }
+      else if (tokens.at(-1) === 'sim')
         choices.push(...Object.keys(this.actions().workspace.files).filter(isBench))
       if (tokens.at(-1) === 'prove')
         for (const [path, text] of Object.entries(this.actions().workspace.files))
@@ -282,6 +296,8 @@ export class BrowserShell {
       case 'sim':
         if (reply.built) return actions.checkBuilt(io, reply.testbench)
         return actions.simulate(io, reply.testbench, reply)
+      case 'pioc':
+        return actions.showProgram(io, reply.simulation, reply.waves)
       case 'prove':
         return actions.prove(io, reply.file ?? undefined, reply.clocks)
       case 'info':

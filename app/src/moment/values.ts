@@ -15,7 +15,7 @@ export function lineValues(
   [first, last]: [number, number],
   waves: Waves,
   all: Map<string, Instance>,
-  moment: Pick<State, 'time' | 'signal' | 'radix' | 'names'> & { before: number },
+  moment: Pick<State, 'time' | 'signal' | 'radix' | 'names' | 'base'> & { before: number },
 ): LineValues[] {
   const lines = new Map<number, LineValues>()
   const { tokens, modules } = parseFile(path, text)

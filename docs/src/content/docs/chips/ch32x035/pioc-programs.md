@@ -170,7 +170,7 @@ gives the same instructions. A few costs:
 | A call to a non-inline function | About 2 per simple argument, 2 for `CALL`, 2 for `RET` |
 
 For anything timing-critical, read `square::ASM`, or measure the program in
-the [simulator](#test-on-your-computer), which counts clocks. Put the code
+the [simulator](#watch-it-run-on-your-computer), which counts clocks. Put the code
 that must be exact between `IO0.set_high()` and `IO0.set_low()` and measure
 the pulse.
 
@@ -340,9 +340,55 @@ For more than a byte, use the shared registers: Rust statics, or in assembly
 data such as a frame buffer, stop the PIOC and write it into the SRAM after
 the program with `Pioc::write_sram`.
 
-## Test on your computer
+## Watch it run on your computer
 
-The simulator runs a program with no hardware and counts clocks. With a
+Open a file with a PIOC program in Weirdo and select **Simulate**. You don't need a
+board. The simulator runs the program clock by clock, and the waves show its pins, its
+shared variables, the mailbox and the line of code that ran. This works for
+`#[program]` modules, for `pioc!` and for `.asm` files.
+
+Comments that start with `sim:` say what the host does meanwhile:
+
+```rust
+#[program]
+mod square {
+    // sim: set HALF_US 10
+    // sim: send 41
+    // sim: expect 42
+    // sim: wait 200us
+    pub static mut HALF_US: u16 = 500;
+    // ...
+}
+```
+
+In assembly, start them with `; sim:`. Weirdo does the steps in order, from 5 µs after
+the program starts. A step that fails shows up in **Problems**, so the steps also test
+your program.
+
+| Step | What it does |
+| --- | --- |
+| `set HALF_US 10` | Writes a shared variable. List each byte for an array. In assembly, use a name from `COUNT EQU SFR_DATA_REG0`, or `R0` to `R31` |
+| `send 41` | Sends a command, after the program took the one before |
+| `expect 42` | Waits for the reply and compares it. `expect` alone takes any reply |
+| `expect HALF_US 10` | Compares a shared variable |
+| `wait 1.5ms` | Waits. Times are in `ns`, `us`, `ms`, `s` or `clocks` |
+| `IO0 low 5us high` | Drives a pin from outside. Use `low`, `high`, `up` for a pull-up or `open`, each with a time if you like |
+| `load 0x00 0xff` | Puts bytes in the SRAM after the program, before it starts. `data.low` and `data.high` are the two halves of their address, for `set` |
+
+The simulation lasts at least 1 ms and at most 1 s.
+
+Press <kbd>F10</kbd> and <kbd>F9</kbd> to go forward and back. In the code, Weirdo marks
+the line that runs and shows the value of each variable and pin. It simulates again as
+you type, until you turn off **Live**. **Decode** reads UART, SPI or I2C from the pins, so
+you can check a protocol before you connect anything.
+
+In the terminal, `weirdo pioc sim src/main.rs` runs the same steps, tells how long the
+pulses are and fails if a step does. Add `--waves` for the VCD file, and `--program square`
+if the file has more than one program.
+
+## Test with Cargo
+
+The simulator is also a library, for tests that need more than a list of steps. With a
 `#[program]` module:
 
 ```rust

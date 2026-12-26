@@ -429,6 +429,13 @@ impl Sim {
         }
     }
 
+    /// Nothing drives a pin or pulls it up.
+    pub fn floating(&self, pin: usize) -> bool {
+        let pin = pin & 1;
+        let pulled = bit(self.regs[sfr::PORT_DIR as usize], 2 + pin as u8);
+        self.driven(pin).is_none() && self.external[pin] == External::Float && !pulled
+    }
+
     fn port_io(&self) -> u8 {
         let out = self.regs[sfr::PORT_IO as usize] & 3;
         let (in0, in1) = (self.level(0), self.level(1));

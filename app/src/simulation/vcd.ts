@@ -35,7 +35,14 @@ export function parse(bytes: Uint8Array): Waves {
     return out
   }
   // Codes are short strings. Read them as numbers, which are faster to look up.
+  // Some tools use names for codes. Those are too long, so number them below zero.
+  const long = new Map<string, number>()
   const code = (from: number, to: number) => {
+    if (to - from > 8) {
+      const name = text.decode(bytes.subarray(from, to))
+      if (!long.has(name)) long.set(name, -1 - long.size)
+      return long.get(name)!
+    }
     let id = 0
     for (let i = from; i < to; i++) id = id * 94 + bytes[i] - 32
     return id
@@ -44,6 +51,14 @@ export function parse(bytes: Uint8Array): Waves {
   const top: Scope = { name: '', path: '', scopes: [], signals: [] }
   const stack = [top]
   const signals = new Map<number, Signal[]>()
+  const paths = new Set<string>()
+  // A scope can come in parts.
+  const inside = ({ path: outer, scopes }: Scope, name: string) => {
+    const path = (outer && outer + '.') + name
+    let scope = scopes.find((scope) => scope.path === path)
+    if (!scope) scopes.push((scope = { name, path, scopes: [], signals: [] }))
+    return scope
+  }
   let unit = 1e6
   header: while (at < bytes.length) {
     switch (token()) {
@@ -54,34 +69,43 @@ export function parse(bytes: Uint8Array): Waves {
         unit = +count * (units[name] ?? 1e6)
         break
       }
-      case '$scope': {
-        const [, name] = words()
-        const parent = stack.at(-1)!
-        const path = (parent.path && parent.path + '.') + name
-        const scope = { name, path, scopes: [], signals: [] }
-        parent.scopes.push(scope)
-        stack.push(scope)
+      case '$scope':
+        stack.push(inside(stack.at(-1)!, words()[1] ?? 'scope'))
         break
-      }
       case '$upscope':
         words()
         if (stack.length > 1) stack.pop()
         break
       case '$var': {
-        const [kind, width, id, ...name] = words()
-        const scope = stack.at(-1)!
+        const [kind, width] = [token(), token()]
+        while (at < bytes.length && bytes[at] <= 32) at++
+        const from = at
+        while (at < bytes.length && bytes[at] > 32) at++
+        const id = code(from, at)
+        const name = words()
+        if (!name.length) break
+        const scope = stack.length > 1 ? stack.at(-1)! : inside(top, 'signals')
+        const start = scope.path + '.'
+        // A name and its range can be one word. Bits of one name can be signals of their own.
+        const [first] = name
+        let path = start + (first[0] === '\\' ? first : first.replace(/\[-?\d+:-?\d+\]$/, ''))
+        const own = signals.get(id) ?? []
+        if (own.some((signal) => signal.path === path)) break
+        const whole = start + name.join('')
+        if (paths.has(path)) path = whole
+        for (let n = 2; paths.has(path); n++) path = whole + '#' + n
+        paths.add(path)
         const signal: Signal = {
           name: name.join(' '),
-          path: scope.path + '.' + name[0],
-          kind,
-          width: +width,
+          path,
+          // Texts and numbers with a fraction both show as they are.
+          kind: /real|string/.test(kind) ? 'real' : kind,
+          width: +width || 1,
           times: new Float64Array(),
           values: new Uint32Array(),
         }
         scope.signals.push(signal)
-        let value = 0
-        for (const c of id) value = value * 94 + c.charCodeAt(0) - 32
-        signals.set(value, [...(signals.get(value) ?? []), signal])
+        signals.set(id, [...own, signal])
         break
       }
       case '$enddefinitions':
@@ -100,16 +124,18 @@ export function parse(bytes: Uint8Array): Waves {
       while (at < bytes.length && bytes[at] <= 32) at++
       const start = at
       while (at < bytes.length && bytes[at] > 32) at++
-      // A dump that was cut short can end inside a line.
-      if (at === bytes.length && bytes[at - 1] > 32) break
       const first = bytes[start]
+      const cut = at === bytes.length && bytes[at - 1] > 32
       if (first === 35) {
-        time = 0
-        for (let i = start + 1; i < at; i++) time = time * 10 + bytes[i] - 48
-        end = time
+        let next = 0
+        for (let i = start + 1; i < at; i++) next = next * 10 + bytes[i] - 48
+        end = time = Math.max(time, next)
+      } else if (cut) {
+        // A dump that was cut short can end inside a line.
+        break
       } else if (first === 36) {
         if (text.decode(bytes.subarray(start, at)) === '$comment') words()
-      } else if ((first | 32) === 98 || (first | 32) === 114) {
+      } else if ((first | 32) === 98 || (first | 32) === 114 || (first | 32) === 115) {
         while (at < bytes.length && bytes[at] <= 32) at++
         const id = at
         while (at < bytes.length && bytes[at] > 32) at++
@@ -148,14 +174,20 @@ export function changeAt({ times }: Signal, time: number) {
   return low - 1
 }
 
+/** VHDL has more kinds of unknown bits, and weak ones. */
+const plain = (value: string) =>
+  value.replace(/[uw-]/g, 'x').replaceAll('l', '0').replaceAll('h', '1')
+
 /** The bits of a change, most significant first, or a real number's digits. */
 export function bits({ bytes }: Waves, { kind, width, values }: Signal, change: number) {
   if (change < 0) return kind === 'real' ? '' : 'x'.repeat(width)
   const start = values[change]
   let end = start + 1
-  if (width > 1 || kind === 'real') while (bytes[end] > 32) end++
-  const value = text.decode(bytes.subarray(start, end)).toLowerCase()
-  if (kind === 'real') return value
+  // Only a value with a letter in front of it has more than one bit.
+  if (bytes[start - 1] > 32) while (bytes[end] > 32) end++
+  const written = text.decode(bytes.subarray(start, end))
+  if (kind === 'real') return written
+  const value = /[^01]/.test(written) ? plain(written.toLowerCase()) : written
   return value.padStart(width, /^[xz]/.test(value) ? value[0] : '0')
 }
 

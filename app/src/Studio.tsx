@@ -50,13 +50,17 @@ import {
 import {
   coverageReport,
   editRule,
+  loadCli,
+  runPioc,
   validateConfig,
   type ImageRequest,
+  type PiocRun,
   type ProofCircuit,
   type TimingRule,
 } from './cli'
 import { Compiler, diagnose, type Build, type Diagnostic } from './build'
 import { diagnosticReader } from './diagnostics'
+import { hasProgram, samePrograms, type Program as PiocProgram } from './pioc/program'
 import { pendingChanges } from './changes'
 import {
   changed,
@@ -113,6 +117,7 @@ import {
   pythonTestbench,
   testbench,
 } from './simulation/testbench'
+import { chooseWaves, openWaves } from './simulation/open'
 import { formatTime, parse } from './simulation/vcd'
 import { library } from './verilog/library'
 import { isBench, isCircuit, isHdl, isPython, isUnit, isVhdl, stem } from './verilog/files'
@@ -161,6 +166,10 @@ const canceled = (what = 'Simulation') => Error(what + ' canceled')
 type Recorded = {
   /** The testbench, or none for a proof and for signals captured on the board. */
   bench?: string
+  /** The name of the file that has the waves, if someone opened one. */
+  opened?: string
+  /** The PIOC program that ran, if it wasn't a circuit. */
+  program?: PiocProgram
   /** What a proof says about the signals. */
   proof?: Check
   /** The netlist that explains the signals, if not the project's circuit. */
@@ -213,6 +222,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const [settingUp, setSettingUp] = useState(false)
   const [editing, setEditing] = useState<Editing>()
   const [renaming, setRenaming] = useState(false)
+  const [dropping, setDropping] = useState(false)
   const [shortcuts, setShortcuts] = useState(false)
   const [split, setSplit] = useState<string>()
   const [paired, setPaired] = useState(false)
@@ -307,8 +317,20 @@ export default function Studio({ initial }: { initial: Workspace }) {
   const current = useRef(initial)
   const editors = useEditors(ws, main)
   const { path, tabs, preview } = editors
-  const wavesName = simulation?.proof ? proofName(simulation.proof) : (simulation?.bench ?? '')
+  const wavesName = simulation?.proof
+    ? proofName(simulation.proof)
+    : (simulation?.bench ?? simulation?.opened ?? simulation?.program?.name ?? '')
   const activeFile = settingUp || pane || !tabs.length ? undefined : path
+  const program = simulation?.program
+  /** The file with a PIOC program to simulate. */
+  const programFile =
+    board.id !== 'chiare'
+      ? undefined
+      : activeFile && hasProgram(activeFile, ws.files[activeFile])
+        ? activeFile
+        : pane === 'waves'
+          ? program?.path
+          : undefined
   useEffect(() => {
     activeTab.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [activeFile, settingUp, pane, tabs])
@@ -517,13 +539,27 @@ export default function Studio({ initial }: { initial: Workspace }) {
   function present(next: Recorded, sources = next.files) {
     const { waves, trigger, step } = next
     const all = instances(waves, sources)
-    const run = { waves, instances: all, ticks: ticks(waves, step) }
+    const { program } = next
+    const run = { waves, instances: all, ticks: ticks(waves, step), program }
     const { state } = moment
-    const time = simulation?.bench === next.bench ? Math.min(state.time, waves.end) : 0
+    const again = simulation?.bench === next.bench && simulation?.program?.name === program?.name
+    const time = again ? Math.min(state.time, waves.end) : 0
     const signal = next.signal ?? (signalAt(run, state.signal) ? state.signal : firstSignal(run))
-    moment.set({ run, signal, time: trigger ?? time, playing: false })
+    const base = program && 'Unsigned'
+    moment.set({ run, signal, base, time: trigger ?? time, playing: false })
     cancelCheck()
     setSimulation(next)
+  }
+  async function openVcd(file?: File) {
+    if (!file) return
+    const waves = await openWaves(file)
+    const { files } = current.current
+    coverage.show(undefined)
+    setRerun(undefined)
+    present({ opened: file.name, waves, files, exact: true })
+    setPane('waves')
+    setSettingUp(false)
+    setExpanded(false)
   }
   /** The netlist that explains the waves. */
   const waveReport =
@@ -990,8 +1026,61 @@ export default function Studio({ initial }: { initial: Workspace }) {
       // Problems lists what is wrong with the code.
     }
   })
+  /** Run a PIOC program in the simulator, and show its waves. */
+  function presentProgram(files: ProjectFiles, done: PiocRun) {
+    const { path, lines, program: name } = done
+    const waves = parse(new TextEncoder().encode(done.waves))
+    present({ program: { name, path, lines }, waves, files, exact: true })
+  }
+  function runProgram(path: string, name?: string) {
+    const start = performance.now()
+    const { files } = current.current
+    const output = ['Simulating ' + (name ?? path)]
+    const reader = diagnosticReader(diagnose)
+    const print = (lines: string[]) => {
+      output.push(...lines)
+      lines.join('\n').split('\n').forEach(reader.read)
+    }
+    let status: Live['status'] = 'broken'
+    try {
+      const done = runPioc(files, path, cursorLine(), name)
+      print([...done.report, ...done.errors])
+      presentProgram(files, done)
+      status = done.errors.length ? 'failed' : 'passed'
+    } catch (e) {
+      print([(e as Error).message])
+    }
+    const ms = Math.round(performance.now() - start)
+    output.push(status === 'passed' ? `✓ Simulated in ${ms} ms` : 'Simulation failed')
+    setCompilerErrors(reader.found)
+    setRerun({ status, ms, output })
+    return { status, output }
+  }
+  async function simulateProgram(path: string) {
+    show('Output')
+    await loadCli()
+    coverage.show(undefined)
+    const { status, output } = runProgram(path, pane === 'waves' ? program?.name : undefined)
+    setLines(output)
+    if (status === 'broken') return output
+    setPane('waves')
+    setSettingUp(false)
+    setExpanded(false)
+    return output
+  }
+  const tried = useRef<ProjectFiles>(undefined)
+  useEffect(() => {
+    if (!follow || !program || running || busy || rerun?.status === 'slow') return
+    if (samePrograms(tried.current ?? simulation!.files, ws.files)) return
+    const timer = setTimeout(() => {
+      tried.current = current.current.files
+      runProgram(program.path, program.name)
+    }, 200)
+    return () => clearTimeout(timer)
+  }, [ws.files, program, follow, running, busy])
   async function simulate(create = true, stay = false): Promise<string[] | undefined> {
     if (running || busy || settingUp) return
+    if (programFile) return simulateProgram(programFile)
     const names = [...Object.keys(ws.files), ...Object.keys(ws.native?.deferred ?? {})]
     const bench =
       chooseBench(names, activeFile, lastBench.current) ??
@@ -1288,7 +1377,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
     setEditing(state)
   }
   const canAddCircuit = board.id === 'diretta' && !custom
-  const inSimulation = !!activeFile && (isHdl(activeFile) || isPython(activeFile))
+  const inSimulation =
+    !!activeFile && (isHdl(activeFile) || isPython(activeFile) || activeFile === program?.path)
   const newFile = () => editName({ dir: 'src' })
   const example = (state?: Editing) =>
     state && 'dir' in state && state.dir.startsWith('fabric')
@@ -1373,6 +1463,15 @@ export default function Studio({ initial }: { initial: Workspace }) {
         throw Error(
           `${failed.length} of ${benches.length} testbenches failed: ${failed.join(', ')}`,
         )
+    },
+    async showProgram(io, done, waves) {
+      if (done.report.length) io.print(done.report.join('\n'))
+      if (waves) {
+        presentProgram(current.current.files, done)
+        setRerun({ status: done.errors.length ? 'failed' : 'passed', output: done.report })
+        setPane('waves')
+      }
+      if (done.errors.length) throw Error(done.errors.join('\n'))
     },
     async checkBuilt(io, testbench) {
       if (running || busy) throw Error('Finish the current operation first.')
@@ -1486,6 +1585,10 @@ export default function Studio({ initial }: { initial: Workspace }) {
       label: desktop || ws.folder || !folderAccess ? 'File: Save' : 'File: Save in New Folder',
       keys: desktop || ws.folder || !folderAccess ? shortcut('Mod+S') : undefined,
       run: () => void attempt(folderAccess ? save : saveDraft),
+    },
+    {
+      label: 'File: Open Waves (VCD)',
+      run: () => void attempt(async () => openVcd(await chooseWaves())),
     },
     { label: 'File: Export ZIP', run: () => void attempt(() => exportZip(ws)) },
     {
@@ -1683,6 +1786,11 @@ export default function Studio({ initial }: { initial: Workspace }) {
       run: () => void simulate(),
     },
     {
+      label: 'PIOC: Simulate Program',
+      disabled: !programFile || running || busy || settingUp,
+      run: () => void simulate(),
+    },
+    {
       label: 'FPGA: Prove Assertions',
       disabled: !hasCircuit || running || busy || settingUp,
       run: () => void startProof(),
@@ -1735,6 +1843,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
         shortcuts: 'Help: Keyboard Shortcuts',
         close: 'File: Close Editor',
         export: 'File: Export ZIP',
+        waves: 'File: Open Waves (VCD)',
         welcome: 'File: Show Welcome',
         explorer: 'View: Show Explorer',
         search: 'Search: Find in Files',
@@ -1850,8 +1959,26 @@ export default function Studio({ initial }: { initial: Workspace }) {
         'studio ' +
         (!side ? 'narrow ' : '') +
         (expanded ? 'expanded ' : '') +
-        (!panelOpen ? 'panel-hidden' : '')
+        (!panelOpen ? 'panel-hidden ' : '') +
+        (dropping ? 'dropping' : '')
       }
+      onDragOverCapture={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return
+        e.preventDefault()
+        e.stopPropagation()
+        setDropping(true)
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropping(false)
+      }}
+      onDropCapture={(e) => {
+        const [file] = e.dataTransfer.files
+        if (!file) return
+        e.preventDefault()
+        e.stopPropagation()
+        setDropping(false)
+        void attempt(() => openVcd(file))
+      }}
     >
       <header className={hasProof ? 'crowded' : undefined}>
         <span className="brand">Weirdo</span>
@@ -1968,13 +2095,17 @@ export default function Studio({ initial }: { initial: Workspace }) {
             <span>Debug</span>
           </button>
         )}
-        {hasCircuit && (
+        {(hasCircuit || programFile) && (
           <button
             className="tool"
             aria-label="Simulate"
             disabled={running || busy || settingUp}
             onClick={() => void simulate()}
-            title="Run the open testbench and show its waves"
+            title={
+              programFile
+                ? 'Run the PIOC program on your computer and show its waves'
+                : 'Run the open testbench and show its waves'
+            }
           >
             <AudioWaveform size={15} />
             <span>Simulate</span>
@@ -2349,7 +2480,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 title={
                   simulation.proof
                     ? `${simulation.proof.at.path}:${simulation.proof.at.line} ${simulation.proof.text}`
-                    : 'Waves from ' + (simulation.bench ?? 'the board')
+                    : 'Waves from ' + (wavesName || 'the board')
                 }
                 onClick={() => {
                   setSettingUp(false)
@@ -2361,7 +2492,9 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   ? proofName(simulation.proof)
                   : simulation.bench
                     ? stem(simulation.bench) + ' waves'
-                    : 'Captured waves'}
+                    : simulation.program
+                      ? simulation.program.name + ' waves'
+                      : (simulation.opened ?? 'Captured waves')}
               </button>
               <button title="Close waves" onClick={closeWaves}>
                 <X size={14} />
@@ -2471,15 +2604,16 @@ export default function Studio({ initial }: { initial: Workspace }) {
               bench={wavesName}
               trigger={simulation.trigger}
               stale={
-                simulation.bench
-                  ? sameCircuit(simulation.files, ws.files, true)
+                simulation.bench || program
+                  ? sameCircuit(simulation.files, ws.files, true) &&
+                    samePrograms(simulation.files, ws.files)
                     ? ''
                     : follow
                       ? rerun?.status === 'broken'
                         ? 'From before the last edit.'
                         : ''
                       : 'Source changed. Simulate again.'
-                  : sameCircuit(simulation.files, ws.files)
+                  : simulation.opened || sameCircuit(simulation.files, ws.files)
                     ? ''
                     : 'The circuit changed since.'
               }
@@ -2514,7 +2648,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
               }
               save={() =>
                 download(
-                  (wavesName ? stem(wavesName).replaceAll(':', '-') : 'capture') + '.vcd',
+                  simulation.opened ??
+                    (wavesName ? stem(wavesName).replaceAll(':', '-') : 'capture') + '.vcd',
                   simulation.waves.bytes,
                 )
               }
@@ -2651,7 +2786,7 @@ export default function Studio({ initial }: { initial: Workspace }) {
             coverage={coverage}
             trigger={simulation.trigger}
             live={
-              simulation.bench
+              simulation.bench || program
                 ? {
                     on: follow,
                     toggle: () => setFollow(!follow),
@@ -2665,7 +2800,9 @@ export default function Studio({ initial }: { initial: Workspace }) {
                 : undefined
             }
             problem={circuit?.error}
-            read={() => (circuit?.error ? showCircuit() : void readCircuit())}
+            read={
+              canInspect ? () => (circuit?.error ? showCircuit() : void readCircuit()) : undefined
+            }
             waves={pane === 'waves' ? undefined : () => setPane('waves')}
             go={jumpTo}
           />

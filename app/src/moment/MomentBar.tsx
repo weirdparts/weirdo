@@ -49,12 +49,13 @@ export default function MomentBar({
   trigger?: number
   live?: Live
   coverage: Coverage
-  read: () => void
+  /** Read the circuit to explain its signals, on boards that have one. */
+  read?: () => void
   /** Open the waves, unless they are in view. */
   waves?: () => void
   go: (location: Location) => void
 }) {
-  const { run, time, signal: path, playing, rate, radix, names } = useMoment(moment)
+  const { run, time, signal: path, playing, rate, radix, names, base } = useMoment(moment)
   const canvas = useRef<HTMLCanvasElement>(null)
   const [size, setSize] = useState({ width: 0, height: 0 })
   const [trail, setTrail] = useState<{ path?: string; time: number }[]>([])
@@ -106,7 +107,7 @@ export default function MomentBar({
         width: size.width,
         top,
         bottom,
-        text: (value) => valueOf({ radix, names }, signal, value),
+        text: (value) => valueOf({ radix, names, base }, signal, value),
         color,
       })
     else {
@@ -117,7 +118,7 @@ export default function MomentBar({
       draw.fillStyle = color.warn
       draw.fillRect(trigger * scale, 0, 1, size.height)
     }
-  }, [run, signal, radix, names, size, trigger, mode])
+  }, [run, signal, radix, names, base, size, trigger, mode])
 
   const explanation = useMemo(
     () =>
@@ -144,8 +145,10 @@ export default function MomentBar({
   }
   const shown = (cause: string, value: string) => {
     const of = signalAt(run, cause)
-    return of ? valueOf({ radix, names }, of, value) : value
+    return of ? valueOf({ radix, names, base }, of, value) : value
   }
+  // Another program's waves can have signals that the project doesn't.
+  const known = read && run.instances.has(path?.slice(0, path.lastIndexOf('.')) ?? '')
   const label = signal && path!.slice(path!.lastIndexOf('.') + 1)
   const clocked = explanation?.causes.some((cause) => cause.time < explanation.time)
   return (
@@ -277,9 +280,9 @@ export default function MomentBar({
           <>
             <strong title={path}>{label}</strong>
             <code>
-              {valueOf({ radix, names }, signal, bits(waves, signal, changeAt(signal, time)))}
+              {valueOf({ radix, names, base }, signal, bits(waves, signal, changeAt(signal, time)))}
             </code>
-            {!report ? (
+            {!known ? null : !report ? (
               reading ? (
                 <span>{reading}</span>
               ) : problem ? (

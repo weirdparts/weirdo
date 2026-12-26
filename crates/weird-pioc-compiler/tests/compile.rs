@@ -337,3 +337,78 @@ fn errors_point_at_the_problem() {
         assert!(e.starts_with("test.rs:1:"), "{e}");
     }
 }
+
+#[test]
+fn words_know_their_line() {
+    let source = "static mut N: u8 = 0;\n\nfn main() -> ! {\n    loop {\n        N += 1;\n        if N == 3 {\n            bump();\n        } else if N == 4 {\n            N = match N {\n                4 => 9,\n                _ => 1,\n            };\n        }\n        delay_cycles(4);\n    }\n}\n\nfn bump() {\n    N += 2;\n}\n";
+    let c = build(source);
+    assert_eq!(c.places.len(), c.assembly.code.len());
+    let line = |code: &str| {
+        let row = 1 + c.asm.lines().position(|l| l.trim() == code).unwrap();
+        let locations = &c.assembly.locations;
+        let word = locations
+            .iter()
+            .position(|at| at.is_some_and(|at| at.line == row));
+        c.places[word.unwrap()].clone().unwrap()
+    };
+    assert_eq!(line("INC   N"), ("main".into(), 5));
+    assert_eq!(line("CALL  F_bump"), ("main".into(), 7));
+    assert_eq!(line("MOVL  9"), ("main".into(), 10));
+    assert_eq!(line("RET"), ("bump".into(), 18));
+    let lines: std::collections::BTreeSet<usize> =
+        c.places.iter().flatten().map(|(_, line)| *line).collect();
+    assert_eq!(
+        lines.into_iter().collect::<Vec<_>>(),
+        [3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 18, 19]
+    );
+}
+
+#[test]
+fn programs_are_found_in_firmware() {
+    let source = r##"#![no_std]
+use weird_hal::pioc::{Program, pioc, program};
+
+#[program(clock_hz = 24_000_000)]
+mod square {
+    fn main() -> ! { loop { IO0.toggle(); } }
+}
+
+const TOGGLE: Program<'static> = pioc!(
+    r#"
+        NOP
+    "#
+);
+
+fn main() {
+    let lines = pioc!(
+        "a: NOP",
+        "   JMP a",
+    );
+    let pioc = board::pioc!(p);
+    let other = pioc!(file = "src/x.asm");
+}
+"##;
+    let found = weird_pioc_compiler::programs("src/main.rs", "main", source).unwrap();
+    let names: Vec<_> = found.iter().map(|f| (&f.name[..], f.lines)).collect();
+    assert_eq!(
+        names,
+        [
+            ("square", (4, 7)),
+            ("TOGGLE", (9, 13)),
+            ("lines", (16, 19)),
+            ("other", (21, 21))
+        ]
+    );
+    use weird_pioc_compiler::Source;
+    assert!(matches!(&found[0].source, Source::Rust(c) if c.clock_hz == 24_000_000));
+    assert!(
+        matches!(&found[1].source, Source::Assembly { text, lines } if text == "\n        NOP\n    \n" && lines == &[10, 11, 12])
+    );
+    assert!(matches!(&found[2].source, Source::Assembly { lines, .. } if lines == &[17, 18]));
+    assert!(matches!(&found[3].source, Source::File(f) if f == "src/x.asm"));
+    let e =
+        weird_pioc_compiler::programs("a.rs", "a", "#[program]\nmod a { fn main() { x(); } }\n");
+    assert!(e.is_err_and(|e| e.starts_with("a.rs:2:")));
+    let bare = weird_pioc_compiler::programs("a.rs", "a", "fn main() {}").unwrap();
+    assert_eq!(bare[0].name, "a");
+}

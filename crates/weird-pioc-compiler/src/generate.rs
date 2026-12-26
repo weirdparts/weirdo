@@ -13,6 +13,8 @@ use weird_pioc::sfr;
 /// A generated function.
 pub(crate) struct Output {
     pub(crate) lines: Vec<Line>,
+    /// The line of the source that each is for.
+    pub(crate) rows: Vec<usize>,
     /// Frame size in registers.
     pub(crate) frame: u8,
     /// Functions it `CALL`s.
@@ -79,9 +81,12 @@ pub(crate) fn function(cx: &mut Ctx, name: &str) -> R<Output> {
     let (block, params, ret) = (f.item.block.clone(), f.params.clone(), f.ret);
     let mut_params = f.mut_params.clone();
     let is_main = name == "main";
+    let row = f.item.sig.ident.span().start().line;
     let mut g = Gen {
         owner: name.to_string(),
         lines: Vec::new(),
+        rows: Vec::new(),
+        row,
         scopes: vec![Vec::new()],
         slots: Vec::new(),
         loops: Vec::new(),
@@ -91,15 +96,15 @@ pub(crate) fn function(cx: &mut Ctx, name: &str) -> R<Output> {
         cx,
     };
     let ret_label = if is_main {
-        g.lines.push(Line::Comment("fn main".into()));
+        g.push(Line::Comment("fn main".into()));
         for (operand, value) in static_inits(g.cx) {
             g.store_const(&operand, value);
         }
         g.label("halt")
     } else {
         let entry = g.cx.fn_label(name);
-        g.lines.push(Line::Comment(format!("fn {name}")));
-        g.lines.push(Line::Label(entry));
+        g.push(Line::Comment(format!("fn {name}")));
+        g.push(Line::Label(entry));
         g.label("ret")
     };
     // Parameters and the u16 return pair occupy the start of the frame.
@@ -123,15 +128,16 @@ pub(crate) fn function(cx: &mut Ctx, name: &str) -> R<Output> {
         main: is_main,
     });
     g.block(&block, ret, &dst)?;
-    g.lines.push(Line::Label(ret_label.clone()));
+    g.push(Line::Label(ret_label.clone()));
     if is_main {
-        g.lines.push(Line::Op("SLEEP".into()));
-        g.lines.push(Line::Jmp(ret_label));
+        g.push(Line::Op("SLEEP".into()));
+        g.push(Line::Jmp(ret_label));
     } else {
-        g.lines.push(Line::Op("RET".into()));
+        g.push(Line::Op("RET".into()));
     }
     Ok(Output {
         lines: g.lines,
+        rows: g.rows,
         frame: g.slots.len() as u8,
         calls: g.calls,
     })
@@ -171,6 +177,9 @@ struct Gen<'c> {
     cx: &'c mut Ctx,
     owner: String,
     lines: Vec<Line>,
+    rows: Vec<usize>,
+    /// The line of the source that code is generated for.
+    row: usize,
     scopes: Vec<Vec<(String, Var)>>,
     /// Frame occupancy.
     slots: Vec<bool>,
@@ -265,21 +274,32 @@ fn base_op(op: &BinOp) -> Option<BinOp> {
 impl Gen<'_> {
     // ----- emission and allocation -------------------------------------
 
+    fn push(&mut self, line: Line) {
+        self.lines.push(line);
+        self.rows.push(self.row);
+    }
+    /// Generate code for another line of the source.
+    fn on<T>(&mut self, at: proc_macro2::Span, generate: impl FnOnce(&mut Self) -> T) -> T {
+        let before = std::mem::replace(&mut self.row, at.start().line);
+        let done = generate(self);
+        self.row = before;
+        done
+    }
     fn op(&mut self, s: impl Into<String>) {
-        self.lines.push(Line::Op(s.into()));
+        self.push(Line::Op(s.into()));
     }
     fn raw(&mut self, s: impl Into<String>) {
-        self.lines.push(Line::Raw(s.into()));
+        self.push(Line::Raw(s.into()));
     }
     fn label(&mut self, base: &str) -> String {
         let owner = self.owner.clone();
         self.cx.symbols.fresh(&format!("{owner}_{base}"))
     }
     fn place(&mut self, l: &str) {
-        self.lines.push(Line::Label(l.into()));
+        self.push(Line::Label(l.into()));
     }
     fn jmp(&mut self, l: &str) {
-        self.lines.push(Line::Jmp(l.into()));
+        self.push(Line::Jmp(l.into()));
     }
     fn jflag(&mut self, flag: &'static str, when: bool, l: &str) {
         let c = match (flag, when) {
@@ -288,7 +308,7 @@ impl Gen<'_> {
             ("C", true) => "JC",
             _ => "JNC",
         };
-        self.lines.push(Line::Jcc(c, l.into()));
+        self.push(Line::Jcc(c, l.into()));
     }
 
     fn reserve(&mut self, n: u8) {
@@ -1540,8 +1560,10 @@ impl Gen<'_> {
         let n = b.stmts.len();
         for (i, s) in b.stmts.iter().enumerate() {
             match s {
-                Stmt::Expr(e, None) if i + 1 == n => self.value(e, ty, dst)?,
-                _ => self.stmt(s, &mut owned)?,
+                Stmt::Expr(e, None) if i + 1 == n => {
+                    self.on(e.span(), |g| g.value(e, ty, dst))?;
+                }
+                _ => self.on(s.span(), |g| g.stmt(s, &mut owned))?,
             }
         }
         self.pop_scope(&owned);
@@ -1947,7 +1969,7 @@ impl Gen<'_> {
                 self.jmp(&end);
             }
             self.place(&other);
-            self.flow(e, ty, dst)?;
+            self.on(e.span(), |g| g.flow(e, ty, dst))?;
         } else {
             self.place(&other);
         }
@@ -2223,7 +2245,7 @@ impl Gen<'_> {
             if let (Some(n), Some(t)) = (bind, &t) {
                 self.bind(&n, st, t.clone(), false);
             }
-            self.flow(body, ty, dst)?;
+            self.on(body.span(), |g| g.flow(body, ty, dst))?;
             self.pop_scope(&[]);
             if !diverges(body) {
                 self.jmp(&end);
@@ -2843,7 +2865,7 @@ impl Gen<'_> {
                 let text = self.substitute(line, &lit)?;
                 let t = text.trim();
                 if !t.is_empty() {
-                    self.raw(t.to_string());
+                    self.on(lit.span(), |g| g.raw(t));
                 }
             }
         }

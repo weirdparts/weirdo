@@ -643,6 +643,75 @@ test('offline add, lock, tree and remove control which library sources are linke
   await terminalOutput(p, 'Blink.h: No such file')
 })
 
+test('a PIOC program runs in the simulator with its steps', async (t) => {
+  const p = await start(t)
+  assert.equal(await button(p, 'Simulate').count(), 0)
+  const create = async (name, text) => {
+    await p.getByTitle('New source file').click()
+    await p.getByLabel('Filename').fill(name)
+    await p.getByLabel('Filename').press('Enter')
+    await source(p, text, { paste: true })
+  }
+  const program = `; Answers each command with the command plus one.
+COUNT   EQU   SFR_DATA_REG0
+; sim: wait 20us
+; sim: send 41
+; sim: expect 42
+        BS    SFR_PORT_DIR, SB_PORT_DIR0
+LOOP:   WAITB WB_DATA_MW_SR_1
+        MOVL  1 << SB_PORT_OUT0
+        XOR   SFR_PORT_IO, F
+        INC   COUNT, F
+        MOV   SFR_CTRL_WR, A
+        ADDL  1
+        MOVA  SFR_CTRL_RD
+        BS    SFR_SYS_CFG, SB_INT_REQ
+        WAITB WB_DATA_SW_MR_0
+        BC    SFR_SYS_CFG, SB_INT_REQ
+        JMP   LOOP
+`
+  await create('echo.asm', program)
+  await button(p, 'Simulate').click()
+  const output = p.locator('.output')
+  await output.getByText('✓ Simulated in').waitFor()
+  await output.getByText('IO0 changes 1 time').waitFor()
+  const signals = p.getByRole('listbox', { name: 'Signals' })
+  const value = (path) => signals.getByTitle(path, { exact: true }).locator('code').innerText()
+  await signals.getByTitle('echo.shared.COUNT', { exact: true }).click()
+  await p.keyboard.press('ArrowRight')
+  await p.keyboard.press('ArrowRight')
+  assert.equal(await value('echo.shared.COUNT'), '1')
+  assert.equal(await value('echo.host.command'), '41')
+  assert.equal(await value('echo.function'), 'LOOP')
+  await p.keyboard.press('F9')
+  if (process.env.SHOT) await p.waitForTimeout(300)
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT })
+
+  // The code shows the line that runs, and steps through it.
+  await p.getByRole('button', { name: 'echo.asm', exact: true }).last().click()
+  const running = p.locator('.view-overlays .debug-line.next')
+  await running.waitFor()
+  await p.locator('.line-value-name').getByText('COUNT').first().waitFor()
+  await p.keyboard.press('F10')
+  if (process.env.SHOT) await p.waitForTimeout(300)
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT.replace('.png', '-code.png') })
+
+  // It follows edits, and a step that finds something else is a problem.
+  await source(p, program.replace('ADDL  1', 'ADDL  2'), { paste: true })
+  await button(p, /^Failed in \d+ ms$/).waitFor()
+  await p.getByRole('button', { name: /^Problems/ }).click()
+  await p.getByText('the reply is 43, expected 42').waitFor()
+  await source(p, program.replace('ADDL  1', 'ADDLW 1'), { paste: true })
+  await button(p, 'Check the code').waitFor()
+  await source(p, program, { paste: true })
+  await button(p, /^Passed in \d+ ms$/).waitFor()
+
+  await terminal(p)
+  await enter(p, 'weirdo pioc sim src/echo.asm --waves')
+  await terminalOutput(p, 'echo ran for 1 ms')
+  await button(p, 'echo waves').waitFor()
+})
+
 test('browser PIOC assembly creates a real header and binary for disassembly', async (t) => {
   const p = await start(t)
   await p.getByTitle('New source file').click()
@@ -1694,6 +1763,61 @@ async function buildCircuit(p) {
     .waitFor({ timeout: 180000 })
   return p.locator('.output').innerText()
 }
+
+test('a VCD file from another program opens on any board', async (t) => {
+  const p = await start(t)
+  const signals = p.getByRole('listbox', { name: 'Signals' })
+  // One frame of 8N1 at 1 MBd, "K".
+  const levels = [1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1]
+  const lines = levels.map((level, i) => `#${i}\n${level}!`)
+  const vcd =
+    '$timescale 1us $end $scope module logic $end $var wire 1 ! D0 $end $upscope $end ' +
+    `$enddefinitions $end\n${lines.join('\n')}\n#14\n`
+  const [chooser] = await Promise.all([
+    p.waitForEvent('filechooser'),
+    command(p, 'File: Open Waves (VCD)'),
+  ])
+  const file = (name, text) => ({ name, mimeType: 'text/plain', buffer: Buffer.from(text) })
+  await chooser.setFiles(file('uart.vcd', vcd))
+  await signals.getByTitle('logic.D0', { exact: true }).click()
+  await button(p, 'uart.vcd').waitFor()
+  await p.getByRole('group', { name: 'Moment' }).getByText('D0', { exact: true }).waitFor()
+  assert.equal(await button(p, 'Why?').count(), 0)
+  await button(p, 'Decode').click()
+  await signals.getByText('UART').waitFor()
+  if (process.env.SHOT) await p.waitForTimeout(300)
+  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT })
+
+  // Drop another one on the editor.
+  const drop = (name, text) =>
+    p.evaluate(
+      ([name, text]) => {
+        const dataTransfer = new DataTransfer()
+        dataTransfer.items.add(new File([text], name))
+        const target = document.querySelector('.waves') ?? document.querySelector('main')
+        for (const type of ['dragover', 'drop'])
+          target.dispatchEvent(
+            new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true }),
+          )
+      },
+      [name, text],
+    )
+  await drop('bus.vcd', vcd.replace('D0', 'SCK'))
+  await signals.getByTitle('logic.SCK', { exact: true }).waitFor()
+  assert.equal(await signals.getByTitle('logic.D0', { exact: true }).count(), 0)
+  const [saved] = await Promise.all([
+    p.waitForEvent('download'),
+    p.getByTitle('Download the waves as VCD').click(),
+  ])
+  assert.equal(saved.suggestedFilename(), 'bus.vcd')
+  await drop('notes.txt', 'hello')
+  await p.getByText('Choose a .vcd file to see its waves.').waitFor()
+  await drop('empty.vcd', 'hello')
+  await p.getByText('empty.vcd has no signals.').waitFor()
+  await signals.getByTitle('logic.SCK', { exact: true }).waitFor()
+  await p.getByTitle('Close waves').click()
+  assert.equal(await p.locator('.waves').count(), 0)
+})
 
 test('a Verilog circuit builds in the browser, online first and then offline', async (t) => {
   const p = await start(t)
@@ -3420,7 +3544,7 @@ endmodule
 `
   await source(p, bench, { paste: true })
   await button(p, 'Simulate').click()
-  const signal = (path) => p.getByTitle(path, { exact: true })
+  const signal = (path) => p.getByRole('option').and(p.getByTitle(path, { exact: true }))
   await signal('alarm_tb.dut.ring').waitFor()
 
   await p.context().setOffline(false)

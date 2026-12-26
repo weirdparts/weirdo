@@ -292,6 +292,18 @@ pub enum PiocCommand {
         #[arg(short, long)]
         output: Option<PathBuf>,
     },
+    /// Run a program in the simulator. Comments that start with `sim:` say what
+    /// the host and the pins do.
+    Sim {
+        /// Assembly, or a Rust file with a `#[pioc::program]` module or `pioc!`.
+        source: PathBuf,
+        /// The program to run, if the file has more than one.
+        #[arg(long)]
+        program: Option<String>,
+        /// Write the signals to target/weirdo/sim, or open them in the IDE.
+        #[arg(long)]
+        waves: bool,
+    },
     /// Disassemble a .BIN of little-endian program words.
     Disasm {
         /// Program .BIN file.

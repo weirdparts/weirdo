@@ -58,6 +58,14 @@ struct Cover {
     runs: Option<Vec<Covered>>,
 }
 
+/// Simulate the PIOC program with a name, or else the one at a line of a file.
+#[derive(Deserialize)]
+struct Pioc {
+    path: String,
+    line: usize,
+    program: Option<String>,
+}
+
 /// Translate the VHDL in `files` for a simulation of `bench`, or say what is
 /// wrong with it.
 #[derive(Deserialize)]
@@ -92,6 +100,7 @@ struct Request {
     built: Option<Built>,
     cover: Option<Cover>,
     vhdl: Option<Vhdl>,
+    pioc: Option<Pioc>,
     explain: String,
     /// The synthesized netlist of a circuit that is too slow, whose log that is.
     mapped: Option<String>,
@@ -196,6 +205,21 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             }
         }
         return Ok(json!({"files":req.assertions,"problems":problems}));
+    }
+    if let Some(Pioc {
+        path,
+        line,
+        program,
+    }) = req.pioc.take()
+    {
+        let run = |pick| pioc::simulate(Path::new(&path), pick, &mut |file| req.read(file));
+        let named = program
+            .as_deref()
+            .and_then(|name| run(pioc::Pick::Name(name)).ok());
+        return Ok(json!(match named {
+            Some(done) => done,
+            None => run(pioc::Pick::Line(line))?,
+        }));
     }
     if let Some(vhdl) = req.vhdl.take() {
         return vhdl::translate(req.files, vhdl.bench.as_deref());
@@ -388,6 +412,18 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
                         );
                         Ok(print(String::from_utf8(bytes)?))
                     }
+                }
+                PiocCommand::Sim {
+                    source,
+                    program,
+                    waves,
+                } => {
+                    let path = req.path(&source)?;
+                    let pick = program
+                        .as_deref()
+                        .map_or(pioc::Pick::Only, pioc::Pick::Name);
+                    let done = pioc::simulate(Path::new(&path), pick, &mut |file| req.read(file))?;
+                    Ok(json!({"action":"pioc","waves":waves,"simulation":done}))
                 }
                 PiocCommand::Disasm { input } => {
                     let path = req.path(&input)?;

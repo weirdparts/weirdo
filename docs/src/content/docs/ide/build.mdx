@@ -60,6 +60,24 @@ value. Weirdo records every signal unless your testbench calls `$dumpvars`.
 A simulation checks your logic, not its speed or its pins. It runs your own
 code. Library circuits from `weird.toml`, such as `pwm`, aren't included.
 
+### Simulate a PIOC program
+
+On Chiare, **Simulate** runs a program for the PIOC, the second processor of the CH32X035.
+It shows the pins, the variables and the line of code in the same waves.
+[Watch it run on your computer](/chips/ch32x035/pioc-programs/#watch-it-run-on-your-computer)
+has the steps that you can give the host.
+
+### Open waves from other tools
+
+Drop a `.vcd` file on the window, or run **File: Open Waves (VCD)** from the command
+palette. This works for every board, so you can look at a recording from a logic analyzer
+next to your firmware. PulseView saves one with **Export Value Change Dump data**, and
+most HDL simulators write VCD files too. `weirdo sim --waves` puts its own in
+`target/weirdo/sim`.
+
+The number formats, the marker and **Decode** work as they do for a simulation. If the
+file has modules of your project, the code shows their values as well.
+
 ### Write the testbench in Python
 
 A testbench can also be a Python file, for [cocotb](https://docs.cocotb.org/) 2.1. Name it

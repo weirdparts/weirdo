@@ -1,4 +1,5 @@
 import { monaco } from '../monaco'
+import { lineAt, programValues, signalsOf } from '../pioc/program'
 import { isHdl } from '../verilog/files'
 import { parseFile } from '../verilog/parse'
 import { instanceOf } from './scopes'
@@ -13,25 +14,37 @@ export function decorate(editor: monaco.editor.IStandaloneCodeEditor, moment: Mo
   const shown = editor.createDecorationsCollection()
   const file = () => editor.getModel()?.uri.path.split('/').slice(2).join('/') ?? ''
   let frame = 0
+  let runs: number | undefined
   function draw() {
     frame = 0
-    const { run, time, signal, radix, names } = moment.state
+    const { run, time, signal, radix, names, base } = moment.state
     const model = editor.getModel()
     const path = file()
     const [view] = editor.getVisibleRanges()
-    if (!run || !model || !view || !isHdl(path)) return shown.clear()
+    const program = run?.program?.path === path ? run.program : undefined
+    if (!run || !model || !view || !(program || isHdl(path))) return shown.clear()
     const last = editor.getVisibleRanges().at(-1)!.endLineNumber
-    const state = { time, before: moment.before(), signal, radix, names }
-    const lines = lineValues(
-      path,
-      model.getValue(),
-      [view.startLineNumber, last],
-      run.waves,
-      run.instances,
-      state,
-    )
-    shown.set(
-      lines.flatMap(({ line, signals }) => {
+    const state = { time, before: moment.before(), signal, radix, names, base }
+    const text = model.getValue()
+    const range: [number, number] = [view.startLineNumber, last]
+    const lines = program
+      ? programValues(program, text, range, run.waves, state)
+      : lineValues(path, text, range, run.waves, run.instances, state)
+    const next = program && lineAt(program, run.waves, time)
+    const known = next && next <= model.getLineCount() ? next : undefined
+    if (known && known !== runs) editor.revealLineInCenterIfOutsideViewport(known)
+    runs = known
+    const running = known
+      ? [
+          {
+            range: new monaco.Range(known, 1, known, 1),
+            options: { description: 'running', isWholeLine: true, className: 'debug-line next' },
+          },
+        ]
+      : []
+    shown.set([
+      ...running,
+      ...lines.flatMap(({ line, signals }) => {
         const column = model.getLineMaxColumn(line)
         const range = new monaco.Range(line, column, line, column)
         return signals.slice(0, most).flatMap(({ name, path, value, changed }, i) => {
@@ -54,7 +67,7 @@ export function decorate(editor: monaco.editor.IStandaloneCodeEditor, moment: Mo
           ]
         })
       }),
-    )
+    ])
   }
   const later = () => {
     frame ||= requestAnimationFrame(draw)
@@ -71,6 +84,12 @@ export function decorate(editor: monaco.editor.IStandaloneCodeEditor, moment: Mo
         const model = editor.getModel()
         const path = file()
         if (!run || !model || reason !== monaco.editor.CursorChangeReason.Explicit) return
+        if (run.program?.path === path) {
+          const word = model.getWordAtPosition(position)?.word
+          const [found] = word ? signalsOf(run.program, run.waves, word) : []
+          if (found && found.path !== signal) moment.set({ signal: found.path })
+          return
+        }
         if (!isHdl(path)) return
         const word = model.getWordAtPosition(position)?.word
         const at = model.getOffsetAt(position)

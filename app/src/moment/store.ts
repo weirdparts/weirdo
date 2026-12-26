@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { format, type Radix, type Signal, type Waves } from '../simulation/vcd.ts'
+import { format, type Radix, type Scope, type Signal, type Waves } from '../simulation/vcd.ts'
+import type { Program } from '../pioc/program'
 import { tickAt, type Instance } from './scopes.ts'
 
 /** One run of the circuit, simulated or captured on the board. */
@@ -7,6 +8,8 @@ export type Run = {
   waves: Waves
   instances: Map<string, Instance>
   ticks: Float64Array
+  /** The PIOC program that ran, if it wasn't a circuit. */
+  program?: Program
 }
 export type State = {
   run?: Run
@@ -19,15 +22,19 @@ export type State = {
   radix: Record<string, Radix>
   /** What the code calls the values of a signal, by its path. */
   names?: Names
+  /** How to write the values that nobody chose a format for. */
+  base?: Radix
 }
 export type Names = Map<string, Map<string, string>>
 
 /** How to write a signal's values, by name if they have one. */
-export const radixOf = ({ radix, names }: Pick<State, 'radix' | 'names'>, path: string): Radix =>
-  radix[path] ?? (names?.has(path) ? 'Name' : 'Hex')
+export const radixOf = (
+  { radix, names, base }: Pick<State, 'radix' | 'names' | 'base'>,
+  path: string,
+): Radix => radix[path] ?? (names?.has(path) ? 'Name' : (base ?? 'Hex'))
 
 export function valueOf(
-  state: Pick<State, 'radix' | 'names'>,
+  state: Pick<State, 'radix' | 'names' | 'base'>,
   { path, kind }: Pick<Signal, 'path' | 'kind'>,
   value: string,
 ) {
@@ -80,10 +87,28 @@ export function firstSignal({ waves, instances }: Run) {
       .map(({ path, kind }) => ({ path, rank: (parent ? 2 : 0) + (kind === 'reg' ? 1 : 0) })),
   )
   busy.sort((a, b) => b.rank - a.rank)
-  return busy[0]?.path ?? waves.scopes[0]?.signals[0]?.path
+  if (busy.length) return busy[0].path
+  const all = [...signalsIn(waves.scopes)]
+  return (all.find((s) => s.times.length > 2 && !/^(clk|clock)$/i.test(s.name)) ?? all[0])?.path
+}
+
+function* signalsIn(scopes: Scope[]): Generator<Signal> {
+  for (const scope of scopes) {
+    yield* scope.signals
+    yield* signalsIn(scope.scopes)
+  }
 }
 
 export function signalAt(run: Run | undefined, path = ''): Signal | undefined {
   const dot = path.lastIndexOf('.')
-  return run?.instances.get(path.slice(0, dot))?.signals.get(path.slice(dot + 1))
+  const instance = run?.instances.get(path.slice(0, dot))
+  if (instance || !run) return instance?.signals.get(path.slice(dot + 1))
+  // Not a module of the project.
+  let { scopes } = run.waves
+  for (;;) {
+    const scope: Scope | undefined = scopes.find((scope) => path.startsWith(scope.path + '.'))
+    const signal = scope?.signals.find((signal) => signal.path === path)
+    if (signal || !scope) return signal
+    scopes = scope.scopes
+  }
 }

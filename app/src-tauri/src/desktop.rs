@@ -63,6 +63,7 @@ pub fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &item("open", "Open Folder…", Some("CmdOrCtrl+O"))?,
             &line()?,
             &item("save", "Save", Some("CmdOrCtrl+S"))?,
+            &item("waves", "Open Waves…", None)?,
             &item("export", "Export ZIP…", None)?,
             &item("history", "Local History", None)?,
             &line()?,

@@ -1,6 +1,11 @@
+mod simulate;
+mod steps;
+#[cfg(test)]
+mod tests;
 use anyhow::{Result, bail};
+pub use simulate::{Pick, Simulation, simulate};
 use std::{fmt::Write, path::Path};
-use weird_pioc::{asm, isa::Instruction};
+use weird_pioc::isa::Instruction;
 
 /// Output of `weirdo pioc asm`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
@@ -52,16 +57,8 @@ pub fn assemble(
         let vars: Vec<(String, u8)> = c.vars.iter().map(|v| (v.name.clone(), v.index)).collect();
         (assembly, vars)
     } else {
-        let mut dirs = vec![source.parent().unwrap_or(source).to_owned()];
         let program =
-            asm::assemble_with(&source.display().to_string(), &text, &mut |name, from| {
-                let path = dirs[from].join(name.replace('\\', "/"));
-                let text = read(&path)
-                    .map_err(|e| format!("cannot open INCLUDE {}: {e}", path.display()))?;
-                dirs.push(path.parent().unwrap_or(&path).to_owned());
-                Ok((path.display().to_string(), text))
-            })
-            .map_err(|e| anyhow::anyhow!("{e}"))?;
+            simulate::assemble(source, &text, &mut read).map_err(|e| anyhow::anyhow!("{e}"))?;
         (program, Vec::new())
     };
     let stem = source

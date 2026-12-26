@@ -34,6 +34,7 @@ import {
   type Workspace,
 } from './workspace'
 import { ColorModeSelect } from './ColorMode'
+import { isWaves } from './simulation/open'
 
 function starterDescription(target: Target, runtime: Runtime) {
   const chiare = target === 'chiare'
@@ -81,6 +82,7 @@ export default function Welcome() {
     }
   }
   async function load(file: File) {
+    if (isWaves(file.name)) return setError('Open a project first, then drop the waves there.')
     setError('')
     setBusy(true)
     try {
@@ -185,18 +187,18 @@ export default function Welcome() {
     <main
       className={'welcome ' + (dropping ? 'dropping' : '')}
       onDragOver={(e) => {
-        if (desktop || busy || !e.dataTransfer.types.includes('Files')) return
+        if (!e.dataTransfer.types.includes('Files')) return
         e.preventDefault()
-        setDropping(true)
+        if (!busy && !desktop) setDropping(true)
       }}
       onDragLeave={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropping(false)
       }}
       onDrop={(e) => {
-        if (desktop || !e.dataTransfer.files.length) return
+        if (!e.dataTransfer.files.length) return
         e.preventDefault()
         setDropping(false)
-        if (!busy) void load(e.dataTransfer.files[0])
+        if (!busy && !desktop) void load(e.dataTransfer.files[0])
       }}
     >
       <div className="welcome-bar">

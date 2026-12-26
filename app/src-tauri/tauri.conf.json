@@ -10,6 +10,7 @@
       {
         "title": "Weirdo",
         "backgroundThrottling": "disabled",
+        "dragDropEnabled": false,
         "width": 1280,
         "height": 850,
         "minWidth": 820,

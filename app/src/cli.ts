@@ -28,6 +28,7 @@ export type Plan =
   | { action: 'boards' | 'ports' | 'prune' | 'build' | 'flash' | 'run' | 'sync' }
   | { action: 'circuit'; json: boolean }
   | { action: 'sim'; testbench?: string; waves: boolean; coverage: boolean; built: boolean }
+  | { action: 'pioc'; waves: boolean; simulation: PiocRun }
   | { action: 'prove'; file?: string | null; clocks: number }
   | { action: 'init'; target: Target; name: string; runtime: Runtime }
   | {
@@ -238,6 +239,20 @@ type ComparisonStep = {
   step: { run: ProofRun | null; bench: string | null; result: BoardComparison | null }
 }
 /** Start to compare a recording, or go on with what the last script or simulation left. */
+/** What a PIOC program did in the simulator. */
+export type PiocRun = {
+  program: string
+  path: string
+  lines: [number, number]
+  /** As a VCD file. */
+  waves: string
+  report: string[]
+  errors: string[]
+}
+/** Run the PIOC program with a name, or else the one at a line of the file. */
+export const runPioc = (files: Files, path: string, line: number, program?: string) =>
+  invoke<PiocRun>({ pioc: { path, line, program }, files })
+
 export function comparisonStep(
   board: Pack,
   compare: { recording: BoardRecording } | { state: unknown; output: ProofOutput },

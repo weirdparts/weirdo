@@ -14,7 +14,9 @@ use syn::{Expr, Item, spanned::Spanned};
 use weird_pioc::asm::Assembly;
 
 mod delay;
+mod find;
 mod generate;
+pub use find::{Found, Source, programs};
 
 /// Compiler options, from the attribute's arguments.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -115,6 +117,10 @@ pub struct Compiled {
     pub stack_depth: usize,
     /// Data registers used by statics and the deepest frame chain.
     pub registers_used: usize,
+    /// The function that each program word belongs to, and its line in the source.
+    pub places: Vec<Option<(String, usize)>>,
+    /// System clock the program's delays assume, in Hz.
+    pub clock_hz: u32,
 }
 
 /// Parse `#[program(...)]` arguments: `clock_hz = N` and `crate = path`.
@@ -151,24 +157,7 @@ pub fn compile(items: &[Item], options: &Options) -> syn::Result<Compiled> {
 /// one `#[program]` module (whose `clock_hz` argument is honoured).
 /// Errors are rendered with `name:line:column`.
 pub fn compile_source(name: &str, source: &str) -> Result<Compiled, String> {
-    let render = |e: syn::Error| {
-        e.into_iter()
-            .map(|e| {
-                let start = e.span().start();
-                let line = source
-                    .lines()
-                    .nth(start.line.saturating_sub(1))
-                    .unwrap_or("");
-                format!(
-                    "{name}:{}:{}: {e}\n  | {line}\n  | {}^",
-                    start.line,
-                    start.column + 1,
-                    " ".repeat(start.column)
-                )
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    };
+    let render = |e| rendered(name, source, e);
     let file = syn::parse_file(source).map_err(render)?;
     let mut options = Options::default();
     let mut items = &file.items;
@@ -194,6 +183,26 @@ pub fn compile_source(name: &str, source: &str) -> Result<Compiled, String> {
         items = &m.content.as_ref().unwrap().1;
     }
     compile(items, &options).map_err(render)
+}
+
+/// Errors with `name:line:column` and the line that they are about.
+fn rendered(name: &str, source: &str, e: syn::Error) -> String {
+    e.into_iter()
+        .map(|e| {
+            let start = e.span().start();
+            let line = source
+                .lines()
+                .nth(start.line.saturating_sub(1))
+                .unwrap_or("");
+            format!(
+                "{name}:{}:{}: {e}\n  | {line}\n  | {}^",
+                start.line,
+                start.column + 1,
+                " ".repeat(start.column)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 // ---------------------------------------------------------------------------
@@ -742,24 +751,29 @@ impl Ctx {
         }
         let mut bodies = Vec::new();
         for f in &order {
-            bodies.push(peephole(&outputs[f].lines));
+            bodies.push((f, peephole(&outputs[f])));
         }
         let assemble = |far: bool| {
             let mut text = asm.clone();
-            for lines in &bodies {
-                text.push_str(&render(lines, far));
+            let mut places = vec![None; text.lines().count()];
+            for (f, lines) in &bodies {
+                for (line, row) in lines {
+                    let line = render(line, far);
+                    places.extend(line.lines().map(|_| Some((f.to_string(), *row))));
+                    text.push_str(&line);
+                }
             }
             let result = weird_pioc::asm::assemble_with("pioc", &text, &mut |name, _| {
                 Err(format!("INCLUDE {name} is not available in Rust programs"))
             });
-            (text, result)
+            (text, places, result)
         };
-        let (mut text, mut result) = assemble(false);
+        let (mut text, mut places, mut result) = assemble(false);
         if result
             .as_ref()
             .is_err_and(|e| e.diagnostics.iter().any(|d| d.message.contains("page")))
         {
-            (text, result) = assemble(true);
+            (text, places, result) = assemble(true);
         }
         let assembly = result.map_err(|e| {
             syn::Error::new(
@@ -772,8 +786,15 @@ impl Ctx {
             .values()
             .map(|s| usize::from(s.ty.bytes()))
             .sum();
+        let places = assembly
+            .locations
+            .iter()
+            .map(|at| places[at.as_ref()?.line - 1].clone())
+            .collect();
         Ok(Compiled {
             asm: text,
+            places,
+            clock_hz: self.options.clock_hz,
             assembly,
             vars: self.vars,
             consts: self.const_items,
@@ -880,7 +901,7 @@ fn topological(outputs: &BTreeMap<String, generate::Output>, root: &str) -> Vec<
 }
 
 /// Drop jumps to the very next instruction.
-fn peephole(lines: &[Line]) -> Vec<Line> {
+fn peephole(generate::Output { lines, rows, .. }: &generate::Output) -> Vec<(Line, usize)> {
     let mut out = Vec::with_capacity(lines.len());
     for (i, line) in lines.iter().enumerate() {
         if let Line::Jmp(target) | Line::Jcc(_, target) = line {
@@ -894,34 +915,28 @@ fn peephole(lines: &[Line]) -> Vec<Line> {
                 continue;
             }
         }
-        out.push(line.clone());
+        out.push((line.clone(), rows[i]));
     }
     out
 }
 
-fn render(lines: &[Line], far: bool) -> String {
-    let mut s = String::new();
-    for line in lines {
-        match line {
-            Line::Label(l) => s.push_str(&format!("{l}:\n")),
-            Line::Op(op) | Line::Raw(op) => s.push_str(&format!("                {op}\n")),
-            Line::Jmp(t) => s.push_str(&format!("                JMP   {t}\n")),
-            Line::Jcc(c, t) if far => {
-                let (skip, flag) = match *c {
-                    "JZ" => ("BTSC", "SB_FLAG_Z"),
-                    "JNZ" => ("BTSS", "SB_FLAG_Z"),
-                    "JC" => ("BTSC", "SB_FLAG_C"),
-                    _ => ("BTSS", "SB_FLAG_C"),
-                };
-                s.push_str(&format!(
-                    "                {skip}  SFR_STATUS_REG, {flag}\n                JMP   {t}\n"
-                ));
-            }
-            Line::Jcc(c, t) => s.push_str(&format!("                {c:<5} {t}\n")),
-            Line::Comment(c) => s.push_str(&format!("; {c}\n")),
+fn render(line: &Line, far: bool) -> String {
+    match line {
+        Line::Label(l) => format!("{l}:\n"),
+        Line::Op(op) | Line::Raw(op) => format!("                {op}\n"),
+        Line::Jmp(t) => format!("                JMP   {t}\n"),
+        Line::Jcc(c, t) if far => {
+            let (skip, flag) = match *c {
+                "JZ" => ("BTSC", "SB_FLAG_Z"),
+                "JNZ" => ("BTSS", "SB_FLAG_Z"),
+                "JC" => ("BTSC", "SB_FLAG_C"),
+                _ => ("BTSS", "SB_FLAG_C"),
+            };
+            format!("                {skip}  SFR_STATUS_REG, {flag}\n                JMP   {t}\n")
         }
+        Line::Jcc(c, t) => format!("                {c:<5} {t}\n"),
+        Line::Comment(c) => format!("; {c}\n"),
     }
-    s
 }
 
 pub(crate) fn parse_ty(t: &syn::Type) -> R<Ty> {

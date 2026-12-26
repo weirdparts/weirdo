@@ -285,6 +285,11 @@ fn run() -> Result<()> {
                         None => std::io::stdout().write_all(&bytes)?,
                     }
                 }
+                PiocCommand::Sim {
+                    source,
+                    program,
+                    waves,
+                } => pioc::simulate(source, program.as_deref(), *waves)?,
                 PiocCommand::Disasm { input } => print!("{}", pioc::disassemble(input)?),
             }
             return Ok(());

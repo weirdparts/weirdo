@@ -689,13 +689,21 @@ the correct board definition.
 
 ### pioc
 
-Assemble, compile or disassemble programs for the CH32X035 PIOC
+Assemble, compile, simulate or disassemble programs for the CH32X035 PIOC
 co-processor. Works on files only, with no project or hardware.
 
 | Command | Effect |
 | --- | --- |
 | `pioc asm SOURCE` | Assemble WASM53B-syntax source, or compile a `.rs` [Rust-subset program](../../src/content/docs/chips/ch32x035/pioc-programs.md) |
+| `pioc sim SOURCE` | Run a program with the steps from its `sim:` comments, and exit with an error if one fails. See [Watch it run on your computer](../../src/content/docs/chips/ch32x035/pioc-programs.md#watch-it-run-on-your-computer) |
 | `pioc disasm INPUT` | Disassemble a `.BIN` of little-endian program words |
+
+`pioc sim` flags:
+
+| Flag | Description |
+| --- | --- |
+| `--program NAME` | The program to run, if the file has more than one |
+| `--waves` | Write every signal to `target/weirdo/sim/NAME.vcd`, or open them in the browser |
 
 `pioc asm` flags:
 
@@ -709,6 +717,7 @@ co-processor. Works on files only, with no project or hardware.
 weirdo pioc asm crates/weird-pioc-programs/asm/ws2812.asm --format rust -o ws2812.rs
 weirdo pioc asm crates/weird-pioc-programs/asm/ws2812.asm --format bin -o ws2812.bin
 weirdo pioc disasm ws2812.bin
+weirdo pioc sim src/main.rs --program square --waves
 weirdo pioc asm square.rs -o square.h
 ```
 
