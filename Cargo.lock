@@ -2703,7 +2703,7 @@ version = "0.1.0"
 
 [[package]]
 name = "weirdo"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "addr2line",
  "anyhow",
@@ -2742,7 +2742,7 @@ dependencies = [
 
 [[package]]
 name = "weirdo-core"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "clap",
@@ -2759,7 +2759,7 @@ dependencies = [
 
 [[package]]
 name = "weirdo-debug"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "gimli",
