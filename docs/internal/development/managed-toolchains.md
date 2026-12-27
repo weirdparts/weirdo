@@ -25,6 +25,8 @@ containing spaces). `store/<key>` entries are immutable and read-only: the key i
 an archive digest, or `installed-<digest>` for rust-installer output. Release
 views under `toolchains/<release>/<host>` hard-link store entries so tool paths
 stay ordinary paths and binaries find their siblings without resolving symlinks.
+On macOS the Rust prefix is copied instead, as APFS clones. rustc finds `std` from
+its own path, and macOS may report the path of another hard link to the same file.
 Never write through a view's linked file. Replace it with a new file
 (`store::replace`) and make build copies with `copy_writable`. A release's Rust
 prefix merges every component it pins, including additional targets. Never

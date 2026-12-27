@@ -227,6 +227,9 @@ impl Tools {
             .collect();
         let receipt_data = if self.host == windows::HOST {
             format!("{release_text}\n{}", keys.join("\n"))
+        } else if cfg!(target_os = "macos") {
+            // Replaces installations that hard-linked rustc into the store.
+            format!("{release_text}\ncopied\n")
         } else {
             release_text.to_owned()
         };

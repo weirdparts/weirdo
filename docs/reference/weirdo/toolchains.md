@@ -89,7 +89,7 @@ set by `WEIRDO_HOME`. Every project that pins the same release shares them.
 | Path | Contents |
 | --- | --- |
 | `store/` | Each verified package once, keyed by its SHA-256. Files are read-only. Releases that pin the same compiler share the same files |
-| `toolchains/RELEASE/HOST/` | One release, as hard links into the store, so it takes no extra space |
+| `toolchains/RELEASE/HOST/` | One release, as hard links into the store, so it takes no extra space. On macOS, Rust is an APFS clone instead |
 | `downloads/` | Verified compressed archives, kept until `cache prune` |
 | `cargo-home/`, `zig-cache/` | Cargo's source cache and Zig's compilation cache, shared by all projects |
 

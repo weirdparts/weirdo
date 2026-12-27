@@ -4,7 +4,8 @@
 //! by SHA-256, or rust-installer output keyed by its component archive. Files
 //! are read-only. `toolchains/<release>/<host>/` is a release view whose
 //! packages are hard links into the store, so binaries keep ordinary paths
-//! and identical files across releases occupy disk space once.
+//! and identical files across releases occupy disk space once. On macOS, Rust
+//! is copied instead, as clones where supported.
 use anyhow::{Context, Result, ensure};
 use std::{
     collections::BTreeSet,
@@ -135,6 +136,10 @@ pub fn link(entry: &Path, destination: &Path) -> Result<()> {
 /// Hard-links `from` into `to`, creating directories as needed. Later files
 /// replace earlier ones, as sequential rust-installer runs would; with
 /// `installer`, its component list and log are concatenated instead.
+///
+/// rustc finds its libraries from its own path. For a file with several links,
+/// macOS may report the path of the store entry, which has no `std`. So the
+/// files of `installer` packages are copied there.
 pub fn merge(from: &Path, to: &Path, installer: bool) -> Result<()> {
     fn walk(from: &Path, to: &Path, top: bool, installer: bool) -> Result<()> {
         fs::create_dir_all(to)?;
@@ -167,7 +172,8 @@ pub fn merge(from: &Path, to: &Path, installer: bool) -> Result<()> {
                 if target.symlink_metadata().is_ok() {
                     fs::remove_file(&target)?;
                 }
-                if fs::hard_link(&source, &target).is_err() {
+                let copy = installer && cfg!(target_os = "macos");
+                if copy || fs::hard_link(&source, &target).is_err() {
                     // Another filesystem: copy (a clone where supported).
                     fs::copy(&source, &target)?;
                 }
@@ -408,6 +414,12 @@ mod tests {
         );
         assert!(prefix.join("lib/rustlib/manifest-cargo").is_file());
         assert!(!prefix.join(RECEIPT).exists());
+        #[cfg(target_os = "macos")]
+        {
+            use std::os::unix::fs::MetadataExt;
+            let manifest = prefix.join("lib/rustlib/manifest-rustc");
+            assert_eq!(fs::metadata(manifest).unwrap().nlink(), 1);
+        }
         assert_eq!(
             fs::read_to_string(home.path().join("store/rustc/lib/rustlib/components")).unwrap(),
             "rustc\n"
