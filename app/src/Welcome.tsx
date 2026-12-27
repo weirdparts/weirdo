@@ -29,6 +29,7 @@ import {
   desktopProject,
   exportZip,
   importZip,
+  OldSdk,
   removeProject,
   renameProject,
   type Workspace,
@@ -81,17 +82,19 @@ export default function Welcome() {
       notifyError(e)
     }
   }
-  async function load(file: File) {
+  async function load(file: File, updateSdk = false) {
     if (isWaves(file.name)) return setError('Open a project first, then drop the waves there.')
     setError('')
     setBusy(true)
     try {
-      const { ws, skipped } = await importZip(file)
+      const { ws, skipped } = await importZip(file, updateSdk)
       await navigate({ to: '/w/$id', params: { id: ws.id } })
       if (skipped.length)
         notify('Skipped files the browser cannot edit: ' + skipped.slice(0, 5).join(', '))
     } catch (e) {
-      setError((e as Error).message)
+      if (e instanceof OldSdk)
+        notify(e.message, { label: 'Update SDK', run: () => void load(file, true) }, true)
+      else setError((e as Error).message)
     } finally {
       setBusy(false)
     }

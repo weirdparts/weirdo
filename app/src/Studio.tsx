@@ -1,7 +1,7 @@
 import { DesktopLink, desktopAvailable, supportedOnWindows } from './DesktopLink'
 import Updates from './desktop/Updates'
 import { desktop, command, openDocs, menuActions, type BoardInfo } from './desktop/bridge'
-import { desktopProject, refreshDesktop, DiskConflict } from './workspace'
+import { desktopProject, refreshDesktop, DiskConflict, OldSdk } from './workspace'
 import { modeNames, useColorMode } from './ColorMode'
 import { colorModes } from '../colorMode'
 import { useMemo, useEffect, useLayoutEffect, useRef, useState, lazy, Suspense } from 'react'
@@ -1025,6 +1025,8 @@ export default function Studio({ initial }: { initial: Workspace }) {
       return artifact
     } catch (e) {
       report('Build stopped · ' + (e as Error).message)
+      if (e instanceof OldSdk)
+        notify(e.message, { label: 'Update SDK', run: () => updateSdk(e.sdk) }, true)
       // It has the slowest path of a circuit that is too slow.
       if (openCircuit.current) void readCircuit()
       if (!prepareOnly && files === current.current.files) setCompilerErrors(reader.found)
@@ -1032,6 +1034,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
       io?.signal.removeEventListener('abort', cancel)
       setRunning(false)
     }
+  }
+  function updateSdk(sdk: Blob) {
+    if (current.current.folder)
+      return notifyError(Error('This project is now in a folder. Build it with desktop Weirdo.'))
+    persist({ ...current.current, sdk })
+    notify('Updated the Rust SDK. Build again.')
   }
   /** The project's files, with the circuit and testbenches that the desktop app has not opened. */
   async function verilogSources() {

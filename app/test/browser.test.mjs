@@ -4454,7 +4454,7 @@ test('projects rename, delete and round trip through an exported ZIP', async (t)
   assert.match(await build(p), /Verified /)
 })
 
-test('Rust projects import only with the SDK this browser can check', async (t) => {
+test('Rust projects import with the SDK of this browser, or update to it', async (t) => {
   const { unzipSync, zipSync, strToU8 } = await import('fflate')
   const p = await start(t)
   await p.locator('.name').click()
@@ -4470,15 +4470,82 @@ test('Rust projects import only with the SDK this browser can check', async (t) 
     p
       .getByLabel('Project ZIP')
       .setInputFiles({ name: 'echo (1).zip', mimeType: 'application/zip', buffer })
-  await upload(
-    Buffer.from(
-      zipSync({ ...unzipSync(zip), 'vendor/weird-hal/Cargo.toml': strToU8('[package]') }),
-    ),
+  const files = unzipSync(zip)
+  const old = Buffer.from(
+    zipSync({
+      ...files,
+      'vendor/weird-hal/Cargo.toml': strToU8('[package]'),
+      'src/main.rs': strToU8('// kept\n' + Buffer.from(files['src/main.rs'])),
+    }),
   )
+  await upload(old)
   await p.getByText(/another Rust SDK/).waitFor()
   await upload(zip)
   await p.locator('.name').getByText('echo', { exact: true }).waitFor()
   assert.match(await build(p), /Verified /)
+
+  await p.locator('.name').click()
+  await button(p, 'Welcome').click()
+  await upload(old)
+  await button(p, 'Update SDK').click()
+  await p.locator('.view-lines').getByText('// kept').waitFor()
+  assert.match(await build(p), /Verified /)
+  await p.locator('.name').click()
+  const updated = unzipSync(await artifact(p, 'Export ZIP'))
+  for (const path of Object.keys(files))
+    if (path.startsWith('vendor/')) assert.deepEqual(updated[path], files[path], path)
+})
+
+test('a Rust draft from an earlier release builds after its SDK is updated', async (t) => {
+  const { unzipSync, zipSync, strToU8 } = await import('fflate')
+  const p = await start(t)
+  await p.locator('.name').click()
+  await button(p, 'New Logica project').click()
+  await p.getByRole('radio', { name: 'Rust', exact: true }).check()
+  await button(p, 'Create').click()
+  await p.locator('.tabs .active').filter({ hasText: 'main.rs' }).waitFor()
+  await p.locator('.name').click()
+  const vendored = (zip) =>
+    Object.fromEntries(
+      Object.entries(unzipSync(zip)).filter(([path]) => path.startsWith('vendor/')),
+    )
+  const sdk = vendored(await artifact(p, 'Export ZIP'))
+  const manifest = 'vendor/weird-hal/Cargo.toml'
+  const old = zipSync({ ...sdk, [manifest]: strToU8('[package]') })
+  await p.evaluate(
+    (bytes) =>
+      new Promise((resolve, reject) => {
+        const open = indexedDB.open('weirdware-ide')
+        open.onerror = () => reject(open.error)
+        open.onsuccess = () => {
+          const tx = open.result.transaction('projects', 'readwrite')
+          const projects = tx.objectStore('projects')
+          projects.getAll().onsuccess = ({ target }) => {
+            for (const ws of target.result)
+              if (ws.sdk) projects.put({ ...ws, sdk: new Blob([Uint8Array.from(bytes)]) })
+          }
+          tx.oncomplete = () => {
+            open.result.close()
+            resolve()
+          }
+          tx.onerror = () => reject(tx.error)
+        }
+      }),
+    [...old],
+  )
+  await p.reload()
+  await p.locator('.tabs .active').filter({ hasText: 'main.rs' }).waitFor()
+  const starters = JSON.parse(await readFile('rust-starters.json', 'utf8'))
+  await source(p, '// kept\n' + starters.logica.rust['src/main.rs'], { paste: true })
+  assert.match(await build(p), /Build stopped · This draft uses another Rust SDK/)
+  await button(p, 'Update SDK').click()
+  await p.getByText('Updated the Rust SDK. Build again.').waitFor()
+  await p.locator('footer').getByText('Saved in browser', { exact: true }).waitFor()
+  await p.reload()
+  await p.locator('.view-lines').getByText('// kept').waitFor()
+  assert.match(await build(p), /Verified /)
+  await p.locator('.name').click()
+  assert.deepEqual(vendored(await artifact(p, 'Export ZIP')), sdk)
 })
 
 test('comparisons, compiler links and definitions open the right source', async (t) => {

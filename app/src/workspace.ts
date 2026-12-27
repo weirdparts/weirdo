@@ -225,6 +225,15 @@ export function changed(ws: Workspace) {
   )
 }
 
+/** A project came with another SDK than `sdk`, which this browser builds with. */
+export class OldSdk extends Error {
+  constructor(
+    readonly sdk: Blob,
+    message: string,
+  ) {
+    super(message)
+  }
+}
 export async function checkRustSdk(ws: Workspace) {
   const { target, runtime } = ws.profile
   const base = starter(target, runtime)
@@ -240,12 +249,19 @@ export async function checkRustSdk(ws: Workspace) {
     )
   const response = await fetch(sdkUrl)
   if (!response.ok || !ws.sdk) throw Error('Missing Rust SDK. Reload the IDE.')
-  const current = new Uint8Array(await response.arrayBuffer())
+  const sdk = await response.blob()
+  const current = new Uint8Array(await sdk.arrayBuffer())
   const saved = new Uint8Array(await ws.sdk.arrayBuffer())
-  if (saved.length !== current.length || !saved.every((v, i) => v === current[i]))
+  if (saved.length === current.length && saved.every((v, i) => v === current[i])) return
+  // The folder has its own copy of the SDK, which the browser never overwrites.
+  if (ws.folder)
     throw Error(
-      'This draft uses another Rust SDK. Export it for desktop Weirdo or create a new project.',
+      'This folder uses another Rust SDK. Build it with desktop Weirdo or create a new project.',
     )
+  throw new OldSdk(
+    sdk,
+    'This draft uses another Rust SDK. Update its SDK to build here, or export it for desktop Weirdo.',
+  )
 }
 
 async function* sourceFiles(
@@ -378,7 +394,7 @@ export async function importedProject(name: string, files: Files, git?: Workspac
   return create(name, undefined, target, runtime, false, { files, git })
 }
 const zipLimit = 32 * 1024 * 1024
-export async function importZip(file: File) {
+export async function importZip(file: File, updateSdk = false) {
   if (file.size > zipLimit) throw Error('Choose a project ZIP up to 32 MiB.')
   let size = 0
   let entries: Record<string, Uint8Array>
@@ -421,10 +437,11 @@ export async function importZip(file: File) {
       }
     else skipped.push(path)
   }
-  if (Object.keys(vendor).length) {
+  if (Object.keys(vendor).length && !updateSdk) {
     const response = await fetch(sdkUrl)
     if (!response.ok) throw Error('Missing Rust starter SDK. Reload the IDE.')
-    const current = await sdkFiles(await response.blob())
+    const sdk = await response.blob()
+    const current = await sdkFiles(sdk)
     if (
       Object.keys(vendor).length !== Object.keys(current).length ||
       !Object.entries(current).every(
@@ -432,7 +449,10 @@ export async function importZip(file: File) {
           vendor[path]?.length === bytes.length && bytes.every((v, i) => vendor[path][i] === v),
       )
     )
-      throw Error('This project uses another Rust SDK. Open it in desktop Weirdo.')
+      throw new OldSdk(
+        sdk,
+        'This project uses another Rust SDK. Update its SDK, which replaces vendor/weird-hal, or open it in desktop Weirdo.',
+      )
   }
   const name = file.name.replace(/( \(\d+\))?\.zip$/i, '') || 'imported-project'
   return { ws: await importedProject(name, files), skipped }
