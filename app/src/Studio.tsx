@@ -134,7 +134,14 @@ import { formatTime, parse } from './simulation/vcd'
 import { library } from './verilog/library'
 import { isBench, isCircuit, isHdl, isPython, isUnit, isVhdl, stem } from './verilog/files'
 import { useProblems as useVerilogProblems } from './verilog/useProblems'
-import { starterBoards, available, resolveBoard, runtimes, type Target } from './boards'
+import {
+  starterBoards,
+  available,
+  resolveBoard,
+  runtimes,
+  uploadBrowsers,
+  type Target,
+} from './boards'
 import Pinout from './Pinout'
 import { symbols } from './symbols'
 import type { Comparison } from './Diff'
@@ -3182,12 +3189,12 @@ export default function Studio({ initial }: { initial: Workspace }) {
                   (!canProgram(board.id) ? (
                     desktopAvailable ? (
                       <>
-                        Build complete. To upload, use Chrome or Edge on a computer, or import your
-                        project ZIP into <DesktopLink>Weirdo for desktop</DesktopLink>
+                        Build complete. To upload, use {uploadBrowsers(board.id)} on a computer, or
+                        import your project ZIP into <DesktopLink>Weirdo for desktop</DesktopLink>
                         {supportedOnWindows(board.id, board.runtime) ? '.' : ' on macOS or Linux.'}
                       </>
                     ) : (
-                      'Build complete. To upload, export the project and open it in Chrome or Edge on a computer.'
+                      `Build complete. To upload, export the project and open it in ${uploadBrowsers(board.id)} on a computer.`
                     )
                   ) : ram ? (
                     'Build complete. Select Run… to review a temporary upload.'

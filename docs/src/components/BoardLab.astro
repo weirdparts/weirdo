@@ -100,7 +100,7 @@ const name = diretta ? 'Diretta' : 'Logica';
         To change the circuit, follow the terminal steps below.</p>}
 </weirdo-lab>
 {!keyboard && <p class="no-device">Browser uploads need USB access. Try a recent desktop version of
-    Chrome or Edge over HTTPS, or follow the terminal steps below.
+    {diretta ? 'Chrome, Edge or Firefox' : 'Chrome or Edge'} over HTTPS, or follow the terminal steps below.
     {import.meta.env.PUBLIC_DESKTOP_DOWNLOADS && <> You can also use <a href="/start/install/#desktop">Weirdo for desktop</a>.</>}</p>}
 
 <script>

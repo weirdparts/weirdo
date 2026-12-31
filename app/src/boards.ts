@@ -39,6 +39,9 @@ export const boards = {
   },
 } as const
 export type Target = keyof typeof boards
+/** Browsers that can upload. Logica's loader needs WebUSB, which Firefox lacks. */
+export const uploadBrowsers = (target: Target) =>
+  target === 'diretta' ? 'Chrome, Edge or Firefox 151 or later' : 'Chrome or Edge'
 export const runtimes = {
   arduino: {
     label: 'Arduino',

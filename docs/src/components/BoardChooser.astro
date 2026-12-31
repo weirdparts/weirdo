@@ -7,7 +7,7 @@ const boards = [
 const ide = import.meta.env.PUBLIC_WEIRDWARE_IDE === 'true'
 ---
 <div class="board-chooser not-content">
-  <p>You can try the first lesson without installing anything. For USB, use Chrome or Edge on a computer.</p>
+  <p>You can try the first lesson without installing anything. For USB, use Chrome or Edge on a computer. Firefox also works with Diretta.</p>
   <div class="boards">
     {boards.map(board => (
       <a href={`/boards/${board.id}/`} class={board.id}>

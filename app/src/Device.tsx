@@ -6,7 +6,7 @@ import type { Build } from './build'
 import type { Actions, ConsoleIO, MonitorOptions } from './shell'
 import { Cable, ChevronRight, Send, Usb, Zap } from 'lucide-react'
 
-import { boards, type Target } from './boards'
+import { boards, uploadBrowsers, type Target } from './boards'
 import { Link, type Ask, type Service } from './link'
 import NoUsb, { warnsNoUsb } from './NoUsb'
 import { loaderCommand, connectLoader, type Loader, type Port } from './loader'
@@ -59,7 +59,7 @@ export default function Device({
   const diretta = target === 'diretta'
   const canFlash = canProgram(target)
   const instructions = !canFlash
-    ? 'You can still edit and build here. To upload, export your project and open it in Chrome or Edge on a computer.'
+    ? `You can still edit and build here. To upload, export your project and open it in ${uploadBrowsers(target)} on a computer.`
     : diretta
       ? 'Choose Diretta or Diretta Boot in the picker. Connecting for upload stops the running program. Open serial to listen without resetting.'
       : 'Connect Logica and start the loader. For manual recovery, choose Use BOOT, then hold BOOT while plugging in.'
@@ -556,8 +556,8 @@ export default function Device({
         <p role="status">
           {!canFlash && desktopAvailable && message === instructions ? (
             <>
-              You can edit and build here. To upload, open the project in Chrome or Edge on a
-              computer or <DesktopLink>check desktop support for your project</DesktopLink>.
+              You can edit and build here. To upload, open the project in {uploadBrowsers(target)}{' '}
+              on a computer or <DesktopLink>check desktop support for your project</DesktopLink>.
             </>
           ) : (
             message
