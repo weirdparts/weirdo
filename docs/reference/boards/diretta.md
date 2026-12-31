@@ -109,7 +109,7 @@ include [USB serial](https://docs.weirdware.net/hal/ag32/#usb-serial).
 After `board::init()`, the USB0 interrupt handles reset requests even
 when the main loop never polls USB. Without `usb0`, use a double tap.
 
-The bootloader appears as `Diretta Boot`. Direct SWD projects with a
+The bootloader appears as `diretta boot`. Direct SWD projects with a
 USB serial port appear as `AG32 USB` by default and do not support
 the 1200-baud reset.
 

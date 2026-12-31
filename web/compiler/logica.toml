@@ -27,7 +27,7 @@ baud = 115200
 vid = 5840
 pid = 5632
 supply_mv = 3300
-product = "Logica"
+product = "logica"
 
 [board.boot_button]
 pin = "PC17"

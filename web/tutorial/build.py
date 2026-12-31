@@ -33,7 +33,7 @@ params = {{ hz = {hz} }}
             executable = result / "riscv32imac-unknown-none-elf/release/app.bin"
             data = executable.read_bytes()
             # The greeting also contains the board name. Check the product string.
-            assert b"Diretta\0" in data
+            assert b"diretta\0" in data
             shutil.copy(executable, Path(tmp) / f"{hz}-{mode}.bin")
         circuit, = result.glob("fabric-*/fabric.bin")
         assert circuit.stat().st_size == 99944
@@ -67,7 +67,7 @@ params = {{ hz = {hz} }}
     shutil.copy(HERE / "logica.cpp", app / "src/main.cpp")
     subprocess.run([CLI, "build"], cwd=app, check=True)
     image = app / "target/weirdo/prototype/riscv32imc-unknown-none-elf/release/arduino.bin"
-    assert b"Logica" in image.read_bytes() and 0 < image.stat().st_size <= 60 * 1024
+    assert b"logica" in image.read_bytes() and 0 < image.stat().st_size <= 60 * 1024
     shutil.copy(image, Path(tmp) / "logica.bin")
 
     for file in sorted(Path(tmp).glob("*.bin")):

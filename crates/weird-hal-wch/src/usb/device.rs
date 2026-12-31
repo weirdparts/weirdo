@@ -234,7 +234,7 @@ mod tests {
         Identity {
             vid: 0x1209,
             pid: 1,
-            manufacturer: "weird.parts",
+            manufacturer: "weirdware",
             product: "ch32-pico",
             serial: "A1B2C3D400000004",
         }

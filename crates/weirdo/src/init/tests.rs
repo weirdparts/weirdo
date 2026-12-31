@@ -431,7 +431,7 @@ fn logica_projects_include_the_led_usb_and_boot_button() {
         assert!(boot.active_high && boot.pin == "PC17");
         assert_eq!(board.console.peripheral, "usb-cdc");
         let usb = board.usb.unwrap();
-        assert_eq!(usb.product.as_deref(), Some("Logica"));
+        assert_eq!(usb.product.as_deref(), Some("logica"));
         assert_eq!(usb.supply_mv, 3300);
         assert_eq!(
             (board.upload.vid, board.upload.pid),

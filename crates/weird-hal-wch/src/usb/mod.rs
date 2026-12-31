@@ -63,7 +63,7 @@ pub struct Config {
     pub pid: u16,
     /// Board's USB product string, at most 31 ASCII characters.
     pub product: &'static str,
-    /// Manufacturer string, at most 31 ASCII characters; "weird.parts" by default.
+    /// Manufacturer string, at most 31 ASCII characters; "weirdware" by default.
     pub manufacturer: &'static str,
     /// MCU supply voltage, not the voltage on the USB connector.
     pub supply: Supply,

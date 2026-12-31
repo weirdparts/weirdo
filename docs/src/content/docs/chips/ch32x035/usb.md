@@ -37,7 +37,7 @@ the chip's built-in loader appears as `1a86:55e0`.
 
 The device takes its identity from the board definition's `[usb]` section.
 That covers VID, PID, an optional `product` (the board id by default) and an
-optional `manufacturer`. The default manufacturer is "weird.parts".
+optional `manufacturer`. The default manufacturer is "weirdware".
 Both strings are 1 to 31 printable ASCII characters. The USB serial
 number comes from the chip's unique ID, the same UID that
 `weirdo --device` takes.
@@ -61,7 +61,7 @@ supply_mv = 3300
 hid = ["gamepad"]        # any of keyboard, mouse, consumer, gamepad
 midi = true              # one USB-MIDI cable in and out
 product = "Pad"          # optional; the board id by default
-manufacturer = "Me"      # optional; "weird.parts" by default
+manufacturer = "Me"      # optional; "weirdware" by default
 ```
 
 The CDC console, its endpoints and 1200-baud ROM entry stay the same.

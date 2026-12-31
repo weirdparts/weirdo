@@ -29,7 +29,7 @@ connected between uploads.
 
 New projects include a [USB serial circuit](/hal/ag32/#usb-serial).
 After `board::init()`, your computer sees `Diretta`. When you upload
-again, weirdo asks the running program to switch to `Diretta Boot`.
+again, weirdo asks the running program to switch to `diretta boot`.
 Close any serial monitor on that port first. Running `weirdo info` also
 stops your program and opens the loader.
 
@@ -84,7 +84,7 @@ doesn't appear, try these checks.
   `Diretta USB loader v1`.
   If you haven't created a project yet, use `weirdo --board diretta info`.
 - With several boards connected, run `weirdo ports`. Choose the path
-  for `Diretta` or `Diretta Boot` with `weirdo --port PORT run`.
+  for `diretta` or `diretta boot` with `weirdo --port PORT run`.
   If the path changes on reset, use the new loader path.
 - For an older Rust project without Embassy, check `[env.prototype]` in `weird.toml`.
   With a current SDK and the standard Diretta board definition, remove

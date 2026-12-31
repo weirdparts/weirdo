@@ -4,7 +4,7 @@ import { Cable, Zap } from 'lucide-react'
 import { command, task } from './bridge'
 import { boards } from '../boards'
 import { Link } from '../link'
-import { reconnect, validUpload, type Port } from './ports'
+import { productOf, reconnect, validUpload, type Port } from './ports'
 import type { Build } from '../build'
 import type { DeviceProps } from '../Device'
 import NoUsb, { warnsNoUsb } from '../NoUsb'
@@ -206,7 +206,7 @@ export default function Device({
         listenAfterUpload &&
         family !== 'd121' &&
         source &&
-        ['Logica', 'Diretta', 'Diretta Boot'].includes(source[1])
+        ['logica', 'diretta', 'diretta boot'].includes(productOf(source))
       if (source && (resume || listen)) {
         let found = false,
           lastError = ''

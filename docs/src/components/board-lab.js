@@ -255,7 +255,7 @@ class BoardLab extends HTMLElement {
         }));
         async function monitor(port) {
             link = port;
-            if (link.product === 'Diretta Boot') throw new Error('Choose the running app for serial output.');
+            if (link.product === 'diretta boot') throw new Error('Choose the running app for serial output.');
             await port.open(115200);
             if (link !== port) return port.close();
             // Some USB serial drivers already assert DTR on open. Pulsing

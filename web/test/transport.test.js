@@ -93,7 +93,7 @@ test('WebUSB rejects retired Diretta names before opening the device', async () 
 test('WebUSB finds the CDC interfaces and bulk endpoints without resetting a loader', async t => {
     const claimed = [];
     const device = {
-        productName: 'Diretta Boot',
+        productName: 'diretta boot',
         open: async () => {},
         close: async () => {},
         configuration: { interfaces: [
@@ -159,8 +159,9 @@ test('after upload reuse only the original serial permission, including Logica',
 });
 
 test('WebUSB follows the same serial number only into one Diretta application', async t => {
-    const boot = { vendorId: 0x16d0, productId: 0x1601, serialNumber: 'A', productName: 'Diretta Boot' };
-    const app = { ...boot, productName: 'Diretta' };
+    for (const names of [['diretta boot', 'diretta'], ['Diretta Boot', 'Diretta']]) {
+    const boot = { vendorId: 0x16d0, productId: 0x1601, serialNumber: 'A', productName: names[0] };
+    const app = { ...boot, productName: names[1] };
     let devices = [boot, { ...app, serialNumber: 'B' }, app];
     browser(t, { usb: { requestDevice: async () => boot, getDevices: async () => devices } });
     const selected = await choosePort();
@@ -168,4 +169,5 @@ test('WebUSB follows the same serial number only into one Diretta application', 
     devices.push({ ...app });
     let checks = 0;
     assert.equal(await returningPort(selected, () => ++checks < 2), undefined);
+    }
 });

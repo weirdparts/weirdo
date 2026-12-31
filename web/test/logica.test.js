@@ -140,7 +140,7 @@ test('canceling the loader chooser never falls back to another paired device', a
 test('a WebUSB-only port requires manual BOOT', async t => {
     const rom = emulate(t);
     navigator.usb.requestDevice = assert.fail;
-    const restartFrom = { product: 'Diretta', open: assert.fail, close: assert.fail };
+    const restartFrom = { product: 'diretta', open: assert.fail, close: assert.fail };
     await assert.rejects(chooseLogica({ restartFrom }), /Select Logica/);
     assert.deepEqual(rom.ops(), []);
 });

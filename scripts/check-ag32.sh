@@ -72,14 +72,14 @@ END
     elf="target/weirdo/prototype/riscv32imac-unknown-none-elf/release/app"
     test -s "$elf"
     test -s "$elf.bin"
-    LC_ALL=C grep -aq 'Diretta' "$elf.bin"
+    LC_ALL=C grep -aq 'diretta' "$elf.bin"
     "$cli" init "$tmp/cooperative" --board diretta --runtime embassy
     (cd "$tmp/cooperative" && "$cli" sync && "$cli" build)
     test -s "$tmp/cooperative/target/weirdo/prototype/riscv32imc-unknown-none-elf/release/app.bin"
     # Removing the USB section leaves a valid, smaller USB-loaded program.
     sed -i.bak '/^\[env.prototype.fabric.cores.usb\]$/,/^core = "usb0"$/d' weird.toml
     "$cli" build
-    if LC_ALL=C grep -aq 'Diretta' "$elf.bin"; then
+    if LC_ALL=C grep -aq 'diretta' "$elf.bin"; then
         echo 'ERROR: USB reset hook remained after removing usb0' >&2
         exit 1
     fi
@@ -163,7 +163,7 @@ END
         s/core::hint::spin_loop();/usb.poll();/
     }' "$tmp/base-main.rs" >src/main.rs
     "$cli" build
-    LC_ALL=C grep -aq 'Diretta' "$elf.bin"
+    LC_ALL=C grep -aq 'diretta' "$elf.bin"
     if "$cli" --board aria bootloader --install >"$tmp/wrong-board.log" 2>&1; then
         echo 'ERROR: accepted a Diretta loader install on Aria' >&2
         exit 1

@@ -332,11 +332,19 @@ test('an edited flash layout, USB identity or circuit cannot use a stale browser
     const { browser, files } = fixture(t, target)
     const path = 'boards/' + target + '.toml'
     const project = files['weird.toml']
+    if (target === 'logica') {
+      // Older projects capitalize the product name.
+      const current = files[path]
+      files[path] = current.replace('product = "logica"', 'product = "Logica"')
+      assert.notEqual(files[path], current)
+      assert.deepEqual(browser([], { validate: true }).diagnostics, [])
+      files[path] = current
+    }
     const edits =
       target === 'logica'
         ? [
             ['weird.toml', project.replace('61440', '57344'), 'flash.application.size'],
-            [path, files[path].replace('product = "Logica"', 'product = "Other"'), 'usb.product'],
+            [path, files[path].replace('product = "logica"', 'product = "Other"'), 'usb.product'],
           ]
         : [
             ['weird.toml', project.replace('IO18', 'IO2'), 'is not a fabric pin'],

@@ -788,7 +788,7 @@ pub fn board_source(r: &Resolved, identity: bool) -> Result<String> {
                 .product
                 .as_ref()
                 .map_or("MODEL".to_owned(), |p| format!("{p:?}")),
-            manufacturer = usb.manufacturer.as_deref().unwrap_or("weird.parts"),
+            manufacturer = usb.manufacturer.as_deref().unwrap_or("weirdware"),
             supply = if usb.supply_mv == 3300 { "V3_3" } else { "V5" },
             midi = usb.midi,
         )?;
@@ -1038,7 +1038,7 @@ mod tests {
             ..Default::default()
         });
         let plain = board_source(&r, false).unwrap();
-        assert!(plain.contains("product: MODEL, manufacturer: \"weird.parts\""));
+        assert!(plain.contains("product: MODEL, manufacturer: \"weirdware\""));
         assert!(plain.contains("HidReports::from_bits(0), midi: false"));
         assert!(!plain.contains("usb::HID"));
         let fingerprint = r.fingerprint().unwrap();

@@ -139,9 +139,10 @@ fn select_port<'a>(
         if !matches!((usb.vid, usb.pid), (0x16d0, 0x1601) | (0x1209, 1)) {
             return None;
         }
-        let device = match usb.product.as_deref()? {
+        // Older firmware capitalizes the name.
+        let device = match usb.product.as_deref()?.to_ascii_lowercase().as_str() {
             wire::PRODUCT => Device::Loader,
-            "Diretta" => Device::Application,
+            "diretta" => Device::Application,
             _ => return None,
         };
         Some((port.port_name.as_str(), device))

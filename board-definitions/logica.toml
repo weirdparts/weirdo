@@ -17,7 +17,7 @@ baud = 115200
 [usb]
 vid = 0x16d0
 pid = 0x1600
-product = "Logica"
+product = "logica"
 supply_mv = 3300
 
 [boot_button]

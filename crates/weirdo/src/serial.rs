@@ -13,6 +13,12 @@ pub fn ports() -> Result<Vec<SerialPortInfo>> {
     ports.sort_by(|a, b| a.port_name.cmp(&b.port_name));
     Ok(ports)
 }
+/// Older firmware capitalizes their product name.
+pub fn is_named(usb: &serialport::UsbPortInfo, name: &str) -> bool {
+    usb.product
+        .as_deref()
+        .is_some_and(|product| product.eq_ignore_ascii_case(name))
+}
 pub fn choose(
     ports: &[SerialPortInfo],
     vid: u16,
@@ -28,7 +34,7 @@ pub fn choose(
                     && u.pid == pid
                     && match serial {
                         Some(s) => u.serial_number.as_deref() == Some(s),
-                        None => product.is_none_or(|p| u.product.as_deref() == Some(p)),
+                        None => product.is_none_or(|name| is_named(u, name)),
                     }
             }
             _ => false,
@@ -133,7 +139,8 @@ mod tests {
         let selected = |ports: &[SerialPortInfo]| choose(ports, 0x1209, 1, None, Some("Logica"));
         assert!(selected(&ports[..2]).is_err());
         assert_eq!(selected(&ports).unwrap(), "Logica");
-        assert!(selected(&[port("Logica"), port("Logica")]).is_err());
+        assert_eq!(selected(&[port("logica")]).unwrap(), "logica");
+        assert!(selected(&[port("Logica"), port("logica")]).is_err());
     }
 
     #[test]

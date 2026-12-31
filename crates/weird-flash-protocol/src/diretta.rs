@@ -2,7 +2,7 @@
 //! never physical addresses. Both ends use the same checksummed framing.
 use crate::{MAX_DATA, crc32, header};
 
-pub const PRODUCT: &str = "Diretta Boot";
+pub const PRODUCT: &str = "diretta boot";
 pub const REQUEST: &[u8; 4] = b"DUB1";
 pub const RESPONSE: &[u8; 4] = b"DUR1";
 pub const HELLO: u8 = 0;
