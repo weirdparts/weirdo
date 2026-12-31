@@ -301,7 +301,7 @@ fn port(name: &str, product: &str, vid: u16, pid: u16) -> SerialPortInfo {
             vid,
             pid,
             serial_number: None,
-            manufacturer: Some("weird.parts".into()),
+            manufacturer: Some("weirdware".into()),
             product: Some(product.into()),
         }),
     }
@@ -318,8 +318,8 @@ fn old_product_names_are_not_selected() {
 
 #[test]
 fn only_an_opted_in_diretta_app_can_be_touched() {
-    assert_eq!(weird_hal_agm::usb::APP_PRODUCT, "Diretta");
-    assert_eq!(wire::PRODUCT, "Diretta Boot");
+    assert_eq!(weird_hal_agm::usb::APP_PRODUCT, "diretta");
+    assert_eq!(wire::PRODUCT, "diretta boot");
     assert_eq!(
         weird_hal_agm::system::USB_MAILBOX as usize,
         USB_MAILBOX as usize
@@ -347,8 +347,10 @@ fn only_an_opted_in_diretta_app_can_be_touched() {
 #[test]
 fn assigned_pid_is_specific_to_diretta_and_shared_by_both_modes() {
     for (product, mode) in [
-        ("Diretta", Device::Application),
+        ("diretta", Device::Application),
         (wire::PRODUCT, Device::Loader),
+        ("Diretta", Device::Application),
+        ("Diretta Boot", Device::Loader),
     ] {
         let ports = [
             port("logica", product, 0x16d0, 0x1600),

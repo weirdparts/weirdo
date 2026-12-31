@@ -23,6 +23,6 @@ vid = 5840
 
 [usb]
 pid = 5632
-product = "Logica"
+product = "logica"
 supply_mv = 3300
 vid = 5840

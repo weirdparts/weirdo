@@ -105,7 +105,7 @@ pub struct Usb {
     pub vid: u16,
     pub pid: u16,
     pub supply_mv: u16,
-    /// Manufacturer string descriptor; "weird.parts" when absent.
+    /// Manufacturer string descriptor; "weirdware" when absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub manufacturer: Option<String>,
     /// Product string descriptor; the board id when absent.

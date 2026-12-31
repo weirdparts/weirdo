@@ -92,7 +92,7 @@ fn application(board: &weird_board_config::Board, u: &serialport::UsbPortInfo) -
             .as_ref()
             .filter(|v| (v.vid, v.pid) == (u.vid, u.pid))
             .and_then(|v| v.product.as_deref())
-            .is_none_or(|name| u.product.as_deref() == Some(name))
+            .is_none_or(|name| crate::serial::is_named(u, name))
 }
 
 fn request_isp(port: &str) -> Result<()> {

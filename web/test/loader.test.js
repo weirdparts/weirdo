@@ -53,7 +53,7 @@ for (const hz of [1, 2]) {
             const program = Buffer.from(await asset(`${hz}-${mode}.bin`));
             const fabric = Buffer.from(await asset(`${hz}-blink.bin`));
             assert.equal(fabric.length, 99944);
-            assert.ok(program.includes('Diretta\0'));
+            assert.ok(program.includes('diretta\0'));
             const link = loader();
             const progress = [];
             await upload(link, { program, fabric, mode }, p => progress.push(p));

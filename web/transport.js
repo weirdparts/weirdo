@@ -3,6 +3,9 @@ const vendorId = 0x16d0;
 const productIds = new Map([['logica', 0x1600], ['diretta', 0x1601], ['aria', 0x1602]]);
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+// Older firmware capitalizes the name.
+const productName = device => device.productName?.toLowerCase();
+
 export function capabilities() {
     const secure = globalThis.isSecureContext === true;
     return {
@@ -61,7 +64,7 @@ function check(result) {
 class UsbPort {
     constructor(device) {
         this.device = device;
-        this.product = device.productName;
+        this.product = productName(device);
     }
     watchDisconnect(fn) {
         this.offline = event => { if (event.device === this.device) fn(); };
@@ -121,7 +124,7 @@ async function authorizedPort(selected) {
         const d = selected.device;
         const matches = (await navigator.usb.getDevices()).filter(candidate =>
             candidate.vendorId === d.vendorId && candidate.productId === d.productId &&
-            candidate.productName === 'Diretta' &&
+            productName(candidate) === 'diretta' &&
             (candidate === d || (d.serialNumber && candidate.serialNumber === d.serialNumber)));
         if (matches.length === 1) return new UsbPort(matches[0]);
     }
@@ -160,10 +163,10 @@ export async function choosePort(board = 'diretta') {
 // Web Serial does not expose the product string. A 1200-baud open/close
 // leaves a waiting Diretta loader alone. A running application re-enumerates.
 export async function enterLoader(link, { restart = true } = {}) {
-    if (link.product && !['Diretta', 'Diretta Boot'].includes(link.product)) {
+    if (link.product && !['diretta', 'diretta boot'].includes(link.product)) {
         throw new Error('Select Diretta or Diretta Boot.');
     }
-    const reset = restart && link.product !== 'Diretta Boot';
+    const reset = restart && link.product !== 'diretta boot';
     if (reset) {
         try {
             await link.open(1200);

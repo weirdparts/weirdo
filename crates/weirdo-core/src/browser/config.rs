@@ -279,6 +279,16 @@ fn check(req: &Request) -> Result<Report> {
         // The rest of the circuit is the project's own.
         resolved.fabric.clone_from(&expected.fabric);
     }
+    // Older projects capitalize the name.
+    if let Ok(resolved) = &mut actual
+        && let Some(product) = resolved
+            .board
+            .usb
+            .as_mut()
+            .and_then(|usb| usb.product.as_mut())
+    {
+        product.make_ascii_lowercase();
+    }
     let expected_board = serde_json::to_value(&expected.board)?;
     let mut project_diff = vec![];
     // These fields are compiled into Resolved. Compare their effective

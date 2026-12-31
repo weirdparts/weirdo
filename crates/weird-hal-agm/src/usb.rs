@@ -130,7 +130,7 @@ const CONFIGURATION: [u8; 67] = [
     7, 5, 0x80 | DATA as u8, 2, PACKET as u8, 0, 0, // bulk IN
 ];
 const LANGUAGES: [u8; 4] = [4, 3, 0x09, 0x04];
-const MANUFACTURER: &[u8] = b"weird.parts";
+const MANUFACTURER: &[u8] = b"weirdware";
 // Direct SWD programs do not opt into Diretta’s 1200-baud reset.
 const PRODUCT: &[u8] = b"AG32 USB";
 
@@ -148,7 +148,7 @@ fn touch_1200(enabled: bool, was_open: bool, opened: bool, coding: &[u8; 7]) -> 
 }
 
 /// USB product name that advertises support for 1200-baud recovery.
-pub const APP_PRODUCT: &str = "Diretta";
+pub const APP_PRODUCT: &str = "diretta";
 
 /// A USB serial port. The host sees a CDC ACM device.
 pub struct UsbSerial {

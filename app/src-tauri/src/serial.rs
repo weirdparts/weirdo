@@ -52,9 +52,9 @@ pub async fn serial_open(
         .into_iter()
         .find(|(p, _, _, _, _)| p == &path)
         .context("Select an available USB port")?;
-    let _lease = crate::device_lock::acquire(match product.as_str() {
-        "Logica" | "Aria" => "wch",
-        "Diretta" | "Diretta Boot" => "diretta",
+    let _lease = crate::device_lock::acquire(match product.to_ascii_lowercase().as_str() {
+        "logica" | "aria" => "wch",
+        "diretta" | "diretta boot" => "diretta",
         _ => "d121",
     })?;
     let mut active = console.0.lock().unwrap();

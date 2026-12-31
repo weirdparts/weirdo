@@ -5,15 +5,18 @@ import { diagnose } from '../src/desktop/diagnose.ts'
 import { parseStatus } from '../src/desktop/gitStatus.ts'
 import { diagnosticReader } from '../src/diagnostics.ts'
 
-const logica = ['COM7', 'Logica', 'uid1', 0x16d0, 0x1600]
-const other = ['COM8', 'Logica', 'uid2', 0x16d0, 0x1600]
-const diretta = ['COM9', 'Diretta', '', 0x16d0, 0x1601]
-const board = { product: 'Logica', vid: 0x16d0, pid: 0x1600 }
+const logica = ['COM7', 'logica', 'uid1', 0x16d0, 0x1600]
+const other = ['COM8', 'logica', 'uid2', 0x16d0, 0x1600]
+const diretta = ['COM9', 'diretta', '', 0x16d0, 0x1601]
+const board = { product: 'logica', vid: 0x16d0, pid: 0x1600 }
 
 test('upload refuses a wrong board even on shared development IDs', () => {
   assert.ok(validUpload(logica, 'logica', board))
   assert.ok(validUpload(diretta, 'diretta'))
+  assert.ok(validUpload(['COM6', 'diretta boot', '', 0x16d0, 0x1601], 'diretta'))
+  // Older firmware capitalizes the names.
   assert.ok(validUpload(['COM6', 'Diretta Boot', '', 0x16d0, 0x1601], 'diretta'))
+  assert.ok(validUpload(['COM7', 'Logica', 'uid1', 0x16d0, 0x1600], 'logica', board))
   for (const port of [
     diretta,
     ['COM9', 'Diretta', '', 0x1209, 1],
