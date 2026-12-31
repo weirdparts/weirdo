@@ -32,6 +32,7 @@ export class Compiler {
         board: string
         target: 'logica' | 'd121' | 'diretta'
         boot: string
+        manual_upload: boolean
       }>(ws.id, debug ? 'build-debug' : 'build', log)
       if (b.target !== ws.native?.board.target || b.board !== ws.native?.board.board)
         throw Error('Board changed. Reopen the folder before uploading.')
@@ -46,6 +47,7 @@ export class Compiler {
         ms: Math.round(performance.now() - start),
         ram: b.boot === 'ag32-usb-sram' || b.boot === 'd121-rom-sram',
         packed: b.packed,
+        silent: b.manual_upload,
         debug,
       }
       return b.target !== 'diretta'

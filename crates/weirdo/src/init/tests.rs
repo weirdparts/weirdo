@@ -685,6 +685,7 @@ fn diretta_runtimes_preserve_boot_and_usb() {
                 ag32::BOOT_USB
             }
         );
+        assert_eq!(resolved.manual_upload(true), None);
         assert!(
             ag32::board_source(&resolved, true)
                 .unwrap()

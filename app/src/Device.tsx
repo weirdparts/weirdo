@@ -8,6 +8,7 @@ import { Cable, ChevronRight, Send, Usb, Zap } from 'lucide-react'
 
 import { boards, type Target } from './boards'
 import { Link, type Ask, type Service } from './link'
+import NoUsb, { warnsNoUsb } from './NoUsb'
 import { loaderCommand, connectLoader, type Loader, type Port } from './loader'
 
 export function canProgram(target: Target) {
@@ -70,6 +71,7 @@ export default function Device({
   const [busy, setBusy] = useState(false)
   const [log, setLog] = useState('')
   const [text, setText] = useState('')
+  const [confirming, setConfirming] = useState(false)
   const scroll = useRef<HTMLPreElement>(null)
   const api = capabilities()
   const canSelect = api.serial || (diretta && api.usb)
@@ -386,8 +388,10 @@ export default function Device({
     }
     if (build.silent) {
       setMessage(
-        'Verified. This circuit has no USB, so the board disconnects while it runs. ' +
-          'Double-tap RESET to upload again.',
+        'Verified. This program has no USB, so the board disconnects while it runs. ' +
+          (diretta
+            ? 'Double-tap RESET to upload again.'
+            : 'Hold BOOT while plugging in to upload again.'),
       )
       return
     }
@@ -441,6 +445,13 @@ export default function Device({
         <Zap size={15} />
         {ram ? 'Run…' : 'Flash…'}
       </button>
+      {confirming && (
+        <NoUsb
+          target={target}
+          close={() => setConfirming(false)}
+          run={() => void perform(() => flash())}
+        />
+      )}
       <section className="device-panel" hidden={!visible}>
         {build?.imported && (
           <code>
@@ -513,7 +524,13 @@ export default function Device({
                   Open serial after upload
                 </label>
               )}
-              <button className="danger" onClick={() => perform(() => flash())}>
+              <button
+                className="danger"
+                onClick={() => {
+                  if (warnsNoUsb(build)) setConfirming(true)
+                  else void perform(() => flash())
+                }}
+              >
                 {build.debug
                   ? 'Replace the saved program and debug'
                   : build.ram

@@ -7,6 +7,7 @@ import { Link } from '../link'
 import { reconnect, validUpload, type Port } from './ports'
 import type { Build } from '../build'
 import type { DeviceProps } from '../Device'
+import NoUsb, { warnsNoUsb } from '../NoUsb'
 
 export const canProgram = () => true
 export default function Device({
@@ -25,6 +26,7 @@ export default function Device({
   settingUp,
   ready,
 }: DeviceProps) {
+  const [warning, setWarning] = useState(false)
   const [ports, setPorts] = useState<Port[]>([])
   const chosen = useRef<Port | undefined>(undefined)
   const pick = (p?: Port) => {
@@ -318,6 +320,9 @@ export default function Device({
             Clear
           </button>
         </div>
+        {warning && (
+          <NoUsb target={target} close={() => setWarning(false)} run={() => void perform(upload)} />
+        )}
         {review && build && (
           <div className="flex flex-wrap gap-2 items-center">
             <span>
@@ -343,7 +348,14 @@ export default function Device({
                 Open serial after upload
               </label>
             )}
-            <button className="primary" disabled={busy || !live()} onClick={() => perform(upload)}>
+            <button
+              className="primary"
+              disabled={busy || !live()}
+              onClick={() => {
+                if (warnsNoUsb(build)) setWarning(true)
+                else void perform(upload)
+              }}
+            >
               {build.debug ? 'Write flash and debug' : ram ? 'Run in RAM' : 'Write flash'}
             </button>
             <button onClick={() => confirm(false)}>Cancel</button>

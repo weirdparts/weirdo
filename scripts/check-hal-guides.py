@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the worked Rust examples on all five supported parts without hardware."""
 
+import json
 import os
 import re
 import shlex
@@ -43,7 +44,11 @@ def project(parent, page, chip=None):
 def build(app, name, source):
     print(f"Building {name}", flush=True)
     (app / "src/main.rs").write_text(source)
-    subprocess.run([WEIRDO, "build"], cwd=app, check=True)
+    result = subprocess.run([WEIRDO, "build"], cwd=app, check=True, stdout=subprocess.PIPE, text=True,
+                            env=dict(os.environ, WEIRDO_OUTPUT="json-v1"))
+    reports = [json.loads(line) for line in result.stdout.splitlines() if line.startswith("{")]
+    (artifact,) = [report for report in reports if report["event"] == "artifact"]
+    assert not artifact["manual_upload"], f"{name} can't be replaced over USB"
 
 
 def check_ch32(parent, chip):

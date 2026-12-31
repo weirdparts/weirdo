@@ -857,6 +857,84 @@ async function selectFile(p, bytes, name = 'test.elf') {
   )
 }
 
+const noUsb = (p) => p.getByRole('dialog', { name: 'This program has no USB' })
+
+test('an imported Logica program without USB warns before the upload until turned off', async (t) => {
+  const p = await start(t)
+  assert.match(await build(p), /Verified /)
+  const elf = await artifact(p, 'ELF')
+  // Without the name of its buffers, the program looks like one that never starts USB.
+  const name = elf.indexOf('weird_hal_wch3usb3DMA')
+  assert.ok(name > 0)
+  elf.write('x', name)
+  const load = async () => {
+    await selectFile(p, elf)
+    await terminal(p)
+    await enter(p, 'weirdo flash test.elf')
+    await p.getByText('test.elf · Flash', { exact: true }).waitFor()
+  }
+  await load()
+  const replace = button(p, 'Replace program on Logica')
+  const review = async () => {
+    await button(p, 'Flash…').click()
+    await button(p, 'Use BOOT').click()
+    await replace.click()
+  }
+  const uploads = () =>
+    p.evaluate(() => window.commands.filter((command) => command === 0xa4).length)
+  await review()
+  await noUsb(p)
+    .getByText(/hold BOOT while plugging in/)
+    .waitFor()
+  await noUsb(p).getByRole('button', { name: 'Cancel' }).click()
+  assert.equal(await uploads(), 0)
+  await replace.click()
+  await noUsb(p).getByLabel('Don’t remind me again').check()
+  await noUsb(p).getByRole('button', { name: 'Flash anyway' }).click()
+  await p.getByText(/This program has no USB, so the board disconnects/).waitFor()
+  assert.equal(await uploads(), 1)
+
+  // The choice stays after a reload, and Settings turns the warning on again.
+  await p.reload()
+  await p.waitForSelector('.view-lines')
+  await load()
+  await review()
+  await p.getByText(/This program has no USB, so the board disconnects/).waitFor()
+  assert.equal(await noUsb(p).count(), 0)
+  await p.getByTitle('Settings', { exact: true }).click()
+  const warn = p.getByLabel('Warn before flashing a program without USB')
+  assert.ok(!(await warn.isChecked()))
+  await warn.check()
+  await review()
+  await noUsb(p).waitFor()
+})
+
+test('a Diretta circuit without USB warns before the upload', async (t) => {
+  const p = await start(t)
+  await p.context().setOffline(false)
+  await circuit(p)
+  const manifest = await readFile('../web/compiler/diretta/weird.toml', 'utf8')
+  const usb = '[env.prototype.fabric.cores.usb]\ncore = "usb0"\n'
+  assert.ok(manifest.includes(usb))
+  await source(p, 'void setup() { pinMode(18, OUTPUT); }\nvoid loop() { digitalWrite(18, HIGH); }')
+  await p.locator('.tree').getByText('weird.toml', { exact: true }).click()
+  await source(p, manifest.replace(usb, ''), { paste: true })
+  const log = await buildCircuit(p)
+  assert.match(log, /✓ Verified /, log)
+  const { packets, correctChip } = await mockDiretta(p)
+  correctChip()
+  await button(p, 'Flash…').click()
+  await button(p, 'Connect Diretta').click()
+  await button(p, 'Replace program and FPGA circuit on Diretta').click()
+  await noUsb(p)
+    .getByText(/double-tap RESET/)
+    .waitFor()
+  assert.ok(packets.every((packet) => packet.op === 0))
+  await noUsb(p).getByRole('button', { name: 'Flash anyway' }).click()
+  await p.getByText(/Double-tap RESET to upload again/).waitFor()
+  assert.equal(packets.at(-1).op, 4)
+})
+
 test('offline flash checks a selected ELF before offering a loader and clears stale builds', async (t) => {
   const p = await start(t)
   assert.match(await build(p), /Verified/)

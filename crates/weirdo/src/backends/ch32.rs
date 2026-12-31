@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 mod image;
-pub use image::image;
+pub use image::{image, starts_usb};
 
 pub fn count(helper: &Path) -> Result<usize> {
     let output = Command::new(helper).arg("count").output()?;

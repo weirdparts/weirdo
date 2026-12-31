@@ -740,8 +740,13 @@ pub fn execute(bytes: &[u8]) -> Result<Value> {
             bin: false,
             replace_bootloader: false,
             debug: false,
+            hide_usb_warning,
             connection,
         } => {
+            ensure!(
+                !hide_usb_warning,
+                "Turn off the USB warning in Settings, or in the warning itself."
+            );
             ensure!(
                 connection.baud == 460800 && !connection.attach,
                 "Choose the loader in Serial to review this upload."

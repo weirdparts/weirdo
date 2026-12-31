@@ -17,6 +17,7 @@ mod sim;
 mod symbols;
 mod terminal;
 mod toolchain;
+mod usb_warning;
 
 use anyhow::{Context, Result, ensure};
 use backends::{Loader, d121::D121};
@@ -472,6 +473,7 @@ fn run() -> Result<()> {
                     serde_json::json!({
                         "version": 1, "event": "artifact", "path": artifact,
                         "board": project.resolved.board.id, "target":family, "boot": project.resolved.boot,
+                        "manual_upload": usb_warning::manual_upload(&project.resolved, &std::fs::read(&artifact)?)?.is_some(),
                         "environment": project.name,
                     })
                 );
@@ -956,6 +958,7 @@ fn ag32_command(cli: &Cli, project: &Project) -> Result<bool> {
             connection,
             replace_bootloader,
             debug: _,
+            hide_usb_warning,
         } => {
             use weird_board_config::ag32::{FABRIC_FLASH, FLASH_START};
             ensure!(
@@ -976,6 +979,7 @@ fn ag32_command(cli: &Cli, project: &Project) -> Result<bool> {
             );
             let elf = project::build(project, None)?;
             let program = ag32::validate_path(&project.resolved, &elf)?;
+            usb_warning::show(&project.resolved, &[], *hide_usb_warning)?;
             if boot == BOOT_USB_PACKED {
                 let (first, second) = ag32::packed_slots(&program)?;
                 ag32_usb::upload(loader_port, BOOT_USB, first, Some(second))?;
@@ -1139,6 +1143,7 @@ fn ch32_command(cli: &Cli, project: &Project) -> Result<bool> {
             image,
             bin,
             connection,
+            hide_usb_warning,
             ..
         } => {
             ensure!(
@@ -1149,10 +1154,10 @@ fn ch32_command(cli: &Cli, project: &Project) -> Result<bool> {
                 Some(path) => path.clone(),
                 None => project::build(project, None)?,
             };
-            (
-                connection.initiate,
-                Some(project::prepare(project, &project::read_image(&path)?)?),
-            )
+            let elf = project::read_image(&path)?;
+            let bytes = project::prepare(project, &elf)?;
+            usb_warning::show(&project.resolved, &elf, *hide_usb_warning)?;
+            (connection.initiate, Some(bytes))
         }
         Command::OptionBytes {
             reset_pin,

@@ -4,6 +4,7 @@ import { ColorModeSelect, useColorMode } from './ColorMode'
 import type { ColorMode } from '../colorMode'
 import { desktop } from './desktop/bridge'
 import { shortcut } from './keys'
+import { usbWarning, usePreference } from './usePreference'
 
 export type Preferences = {
   font: number
@@ -30,6 +31,7 @@ export default function Settings({
   const { mode, setMode } = useColorMode()
   const [message, setMessage] = useState('')
   const [syncing, setSyncing] = useState(false)
+  const [warnUsb, setWarnUsb] = usePreference<boolean>(usbWarning, true)
   async function sync(save: boolean) {
     setSyncing(true)
     try {
@@ -94,6 +96,11 @@ export default function Settings({
       <button className="tool" onClick={showShortcuts}>
         View all shortcuts
       </button>
+      <h3>Upload</h3>
+      <label className="check">
+        <input type="checkbox" checked={warnUsb} onChange={(e) => setWarnUsb(e.target.checked)} />
+        Warn before flashing a program without USB
+      </label>
       {!desktop && (
         <>
           <h3>Account</h3>

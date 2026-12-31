@@ -33,6 +33,12 @@ again, weirdo asks the running program to switch to `Diretta Boot`.
 Close any serial monitor on that port first. Running `weirdo info` also
 stops your program and opens the loader.
 
+If you remove the `usb0` core, Diretta leaves the serial port list while your
+program runs. Weirdo warns you before it saves such a program. To upload
+again, [double-tap **RESET**](#if-weirdo-cant-find-the-board). You need an SWD
+programmer only if the loader itself was erased. To stop the warning, use
+`weirdo flash --hide-usb-warning` once, or select **Don't remind me again** in the IDE.
+
 Plugging in Diretta starts your saved project. Press **RESET** once to
 restart it or leave the loader after `weirdo info`. If there's no valid
 saved project, the loader stays open automatically.

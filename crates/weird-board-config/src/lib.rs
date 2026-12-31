@@ -333,6 +333,26 @@ impl Resolved {
         firmware_target(&self.board.chip, &self.runtime)
     }
 
+    /// How to upload again once a saved program without USB runs. The computer
+    /// can't restart such a board into its loader. `None` if it has USB, or if
+    /// uploads don't go through USB. A CH32 program can leave USB off even on
+    /// a board that has it, so the caller says whether it starts it.
+    pub fn manual_upload(&self, program_starts_usb: bool) -> Option<&'static str> {
+        if ch32::is_chip(&self.board.chip) {
+            return (!program_starts_usb).then_some(
+                "hold BOOT while plugging in USB. A board without a BOOT button needs an SWD programmer",
+            );
+        }
+        let saved = matches!(self.boot.as_str(), ag32::BOOT_USB | ag32::BOOT_USB_PACKED);
+        let usb = self
+            .fabric
+            .as_ref()
+            .is_some_and(|fabric| fabric::usb_core(fabric).is_some());
+        (saved && !usb).then_some(
+            "press RESET twice within half a second. If the board's USB loader was erased, you need an SWD programmer",
+        )
+    }
+
     /// Second stages share the RAM execution contract. Persistent recovery and
     /// storage access belong to their separately validated SRAM first stage.
     pub fn application(&self) -> Self {

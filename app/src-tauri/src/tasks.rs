@@ -99,7 +99,7 @@ fn results(root: &Path, reports: &[Value]) -> Result<Value> {
         vec![]
     };
     Ok(
-        json!({"elf":bytes(&elf,root)?,"image":bytes(&bin,root)?,"extension":bin.extension().and_then(|s|s.to_str()),"fabric":fabric,"packed":packed,"boot":report["boot"],"target":report["target"],"board":report["board"]}),
+        json!({"elf":bytes(&elf,root)?,"image":bytes(&bin,root)?,"extension":bin.extension().and_then(|s|s.to_str()),"fabric":fabric,"packed":packed,"boot":report["boot"],"manual_upload":report["manual_upload"],"target":report["target"],"board":report["board"]}),
     )
 }
 #[tauri::command]

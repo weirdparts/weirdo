@@ -11,6 +11,18 @@ use weird_board_config::{
 
 /// Validate load addresses, RAM/stack use and board identity before USB access.
 /// Accept ELF only: a flat binary cannot describe its runtime RAM requirements.
+/// Whether the program starts the USB console, which takes the request for the
+/// loader. Every program has the interrupt and the recovery code, because the
+/// crash handler uses them. Only `Console::start` links the USB buffers.
+pub fn starts_usb(input: &[u8]) -> Result<bool> {
+    let file = object::read::elf::ElfFile32::<LittleEndian>::parse(input)?;
+    Ok(file.symbols().any(|symbol| {
+        symbol
+            .name()
+            .is_ok_and(|name| name.contains("weird_hal_wch3usb3DMA"))
+    }))
+}
+
 pub fn image(r: &Resolved, input: &[u8]) -> Result<Vec<u8>> {
     r.validate()?;
     let capacity = r

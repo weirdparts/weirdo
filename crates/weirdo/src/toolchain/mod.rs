@@ -4,7 +4,7 @@ pub mod ag32;
 mod archive;
 mod arduino;
 mod desktop;
-mod store;
+pub mod store;
 mod wch;
 mod windows;
 use anyhow::{Context, Result, ensure};

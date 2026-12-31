@@ -1,5 +1,8 @@
 import { useState } from 'react'
 
+/** Warn before saving a program without USB. */
+export const usbWarning = 'warn-usb'
+
 export function usePreference<T extends string | number | boolean>(key: string, fallback: T) {
   const [value, set] = useState<T>(() => {
     const saved = localStorage.getItem('weirdo:' + key)

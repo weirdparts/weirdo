@@ -214,6 +214,9 @@ pub enum Command {
         /// Add the debugger, for stepping through the program in Weirdo IDE. Logica and Diretta only.
         #[arg(long, conflicts_with_all = ["image", "bin"])]
         debug: bool,
+        /// Never warn again on this computer that a program has no USB.
+        #[arg(long)]
+        hide_usb_warning: bool,
         #[command(flatten)]
         connection: FlashConnection,
     },

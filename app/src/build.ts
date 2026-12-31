@@ -29,7 +29,7 @@ export type Build = (
   packed: boolean
   /** The program holds the debugger. */
   debug?: boolean
-  /** The circuit has no USB, so the board does not come back after an upload. */
+  /** The program has no USB, so the board does not come back after an upload. */
   silent?: boolean
   extension?: string
   imported?: string
@@ -61,6 +61,13 @@ export const diagnose = (line: string): Diagnostic[] => {
 async function sha256(bytes: Uint8Array) {
   const hash = await crypto.subtle.digest('SHA-256', bytes.slice())
   return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+// Logica programs built here always start USB, but an imported ELF may not. The
+// CLI looks for the same symbol. Only a program that starts USB has the driver's
+// buffers.
+function startsUsb(elf: Uint8Array) {
+  return new TextDecoder('latin1').decode(elf).includes('weird_hal_wch3usb3DMA')
 }
 
 export class Compiler {
@@ -99,7 +106,10 @@ export class Compiler {
         ram: external.ram,
       })
       if (!result) throw Error('Missing checked firmware.')
-      return this.pair(ws, result, design, log)
+      return {
+        ...(await this.pair(ws, result, design, log)),
+        silent: board.id === 'logica' ? !startsUsb(elf) : design.usb === false,
+      }
     }
     await loadCli()
     if (generation !== this.generation) throw Error('Build canceled')
